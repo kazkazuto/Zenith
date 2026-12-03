@@ -1,23 +1,9 @@
 set +e
 MC=$(find ~/.gradle/caches -name "minecraft-merged-deobf-26.1.2.jar" | head -1)
 CP="$MC:$(find ~/.gradle/caches -name '*.jar' | grep -E 'joml|blaze3d|lwjgl|brigadier|datafixer|guava|authlib|fastutil' | tr '\n' ':')"
-jp() { echo "== $*"; javap -cp "$CP" "$@" 2>&1 | grep -v 'lambda\$' ; }
-jp -p -c net.minecraft.client.gui.screens.inventory.InventoryScreen | sed -n '/extractEntityInInventoryFollowsMouse/,/^$/p;/EntityRenderState extractRenderState/,/^$/p' | head -260
-jp -p -c net.minecraft.client.model.HumanoidModel | sed -n '/HumanoidModel(net.minecraft.client.model.geom.ModelPart, java.util.function.Function/,/return/p' | head -60
-jp -p -c net.minecraft.client.model.EntityModel | head -60
-jp -p net.minecraft.world.entity.EntityType | grep -E " create\(| spawn\(" 
-jp -p net.minecraft.world.entity.EntitySpawnReason | grep "public static final"
-jp -p net.minecraft.world.entity.AgeableMob | grep -iE "baby|setAge"
-jp -p net.minecraft.world.entity.WalkAnimationState
-jp -p net.minecraft.client.renderer.entity.state.EnderDragonRenderState
-jp -p net.minecraft.client.renderer.entity.state.CatRenderState
-jp -p net.minecraft.client.renderer.entity.state.WolfRenderState
-jp -p net.minecraft.client.KeyMapping | grep -E "MAP|ALL|static|click\(|set\(|resetMapping"
-jp -p net.minecraft.client.renderer.RenderPipelines | grep -E "GUI_TEXTURED[ ;]"
-jp -p net.minecraft.client.Minecraft | grep -iE "EntityRenderDispatcher|TextureManager|gameRenderer|getDeltaTracker| level;|gameDirectory"
-jp -p net.minecraft.client.renderer.GameRenderer | grep -iE "getMainCamera|Camera"
-jp -p net.minecraft.world.entity.LivingEntity | grep -E "yBodyRot|yHeadRot|walkAnimation|setYBodyRot|setYHeadRot"
-jp -p net.minecraft.world.entity.Entity | grep -E "public void setYRot|public void setXRot|tickCount|public void setPos\(double|setOldPos|public void setInvisible|public void setNoGravity|public int getId|setId\("
-jp -p net.minecraft.world.entity.animal.feline.Cat | grep -iE "variant|collar"
-jp -p net.minecraft.world.entity.TamableAnimal | grep -iE "public .*(tame|sit|InSittingPose|OrderedToSit)"
-jp -p net.minecraft.world.entity.boss.enderdragon.EnderDragon | grep -iE "flap|public float|public int|phase"
+cd /tmp && mkdir -p x && cd x && unzip -o -q "$MC" net/minecraft/client/gui/screens/inventory/InventoryScreen.class net/minecraft/client/model/HumanoidModel.class net/minecraft/client/renderer/entity/EnderDragonRenderer.class net/minecraft/client/gui/render/pip/GuiEntityRenderer.class 'net/minecraft/client/renderer/state/gui/pip/GuiEntityRenderState.class'
+echo "== INV"; javap -p -c -cp "$CP" net/minecraft/client/gui/screens/inventory/InventoryScreen.class | awk '/public static void extractEntityInInventoryFollowsMouse/{f=1} /private static .*EntityRenderState extractRenderState/{f=1} f{print} /^$/{f=0}' | grep -vE "^\s+[0-9]+: (aload|iload|fload|dup|pop|astore|fstore|istore)" | head -200
+echo "== HUM ctor"; javap -p -c -cp "$CP" net/minecraft/client/model/HumanoidModel.class | awk '/public net.minecraft.client.model.HumanoidModel\(net.minecraft.client.model.geom.ModelPart, java.util.function.Function/{f=1} f{print} /return/{if(f)exit}' | grep -E "getChild|putfield|ldc" 
+echo "== HUM setupAnim"; javap -p -c -cp "$CP" net/minecraft/client/model/HumanoidModel.class | awk '/public void setupAnim\(T\)/{f=1} f{print} /return/{if(f)exit}' | head -20
+echo "== DRAGON"; javap -p -cp "$CP" net/minecraft/client/renderer/entity/EnderDragonRenderer.class
+echo "== GuiEntityRenderState"; javap -p -cp "$CP" 'net/minecraft/client/renderer/state/gui/pip/GuiEntityRenderState.class'
