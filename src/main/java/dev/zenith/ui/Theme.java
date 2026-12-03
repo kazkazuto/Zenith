@@ -26,14 +26,39 @@ public final class Theme {
 	public static final int HALO = 0xFFFFD166;
 	public static final int CHRISTMAS_RED = 0xFFE23D3D, CHRISTMAS_GREEN = 0xFF2FA35A, CHRISTMAS_GOLD = 0xFFFFC94A;
 	public static final int HALLOWEEN_ORANGE = 0xFFFF8A1F;
+	public static final int VALENTINE_PINK = 0xFFFF4D8D, SUMMER_SUN = 0xFFFFC233, EASTER_GREEN = 0xFF8EE3A1, NEW_YEAR_GOLD = 0xFFFFD45E;
+
+	/**
+	 * The season's theme on a date, or null outside every season: New Year on 31 December and 1 January, Christmas
+	 * through the rest of December, Valentine's from 1 to 14 February, Easter in the week before Easter Sunday and the
+	 * day after, Summer through June, July and August, Halloween through October.
+	 */
+	public static MenuTheme season(java.time.LocalDate d) {
+		int m = d.getMonthValue(), day = d.getDayOfMonth();
+		if (m == 12 && day == 31 || m == 1 && day == 1) return MenuTheme.NEW_YEAR;
+		if (m == 12) return MenuTheme.CHRISTMAS;
+		if (m == 2 && day <= 14) return MenuTheme.VALENTINES;
+		java.time.LocalDate easter = easter(d.getYear());
+		if (!d.isBefore(easter.minusDays(7)) && !d.isAfter(easter.plusDays(1))) return MenuTheme.EASTER;
+		if (m >= 6 && m <= 8) return MenuTheme.SUMMER;
+		if (m == 10) return MenuTheme.HALLOWEEN;
+		return null;
+	}
+
+	/** Easter Sunday in a year (the Western date, by the anonymous Gregorian algorithm). */
+	public static java.time.LocalDate easter(int y) {
+		int a = y % 19, b = y / 100, c = y % 100, d = b / 4, e = b % 4, f = (b + 8) / 25, g = (b - f + 1) / 3;
+		int h = (19 * a + b - d - g + 15) % 30, i = c / 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = (a + 11 * h + 22 * l) / 451;
+		int month = (h + l - 7 * m + 114) / 31, day = (h + l - 7 * m + 114) % 31 + 1;
+		return java.time.LocalDate.of(y, month, day);
+	}
 
 	/** The theme in use: the one picked, or the season's when Seasonal is on (Christmas in December, Halloween in October). */
 	public static MenuTheme current() {
 		Config c = Config.get();
 		if (c.seasonalTheme) {
-			int month = java.time.LocalDate.now().getMonthValue();
-			if (month == 12) return MenuTheme.CHRISTMAS;
-			if (month == 10) return MenuTheme.HALLOWEEN;
+			MenuTheme season = season(java.time.LocalDate.now());
+			if (season != null) return season;
 		}
 		return c.menuTheme;
 	}
@@ -58,6 +83,14 @@ public final class Theme {
 	public static void refresh() {
 		Config c = Config.get();
 		switch (current()) {
+			case VALENTINES -> set(0x99000000, 0xF21C0B13, 0xFF13070D, 0xFF2A1220, 0xFF35172A, 0xFF3C1B30, 0xFF4A223B, 0xFF33162A,
+					0xFFFBEFF4, 0xFFD2A9BC, 0xFF8A6577, 0xFF46253A, 0xF50E050A);
+			case SUMMER -> set(0x99000000, 0xF20A1C24, 0xFF071419, 0xFF0F2A35, 0xFF133442, 0xFF173B4A, 0xFF1D4859, 0xFF15323E,
+					0xFFF1FAFC, 0xFFA5C6D0, 0xFF5F8390, 0xFF22434F, 0xF5050F13);
+			case EASTER -> set(0x99000000, 0xF2191726, 0xFF110F1C, 0xFF221F33, 0xFF2A273F, 0xFF302C47, 0xFF3A3656, 0xFF29263A,
+					0xFFF6F4FF, 0xFFB9B3D6, 0xFF726C93, 0xFF37334F, 0xF50B0A14);
+			case NEW_YEAR -> set(0xA6000000, 0xF5080A14, 0xFF04060D, 0xFF10131F, 0xFF161A2A, 0xFF1A1F31, 0xFF22283E, 0xFF181C2B,
+					0xFFF6F3EA, 0xFFB5B0A2, 0xFF6C6A63, 0xFF2A2D3A, 0xF8020308);
 			case HALLOWEEN -> set(0x99000000, 0xF2150D1B, 0xFF0E0812, 0xFF21142A, 0xFF2B1A37, 0xFF32203E, 0xFF3D284B, 0xFF2C1C37,
 					0xFFF7EEE6, 0xFFC2ABB9, 0xFF7B6678, 0xFF3B2A45, 0xF50B0610);
 			case CHRISTMAS -> set(0x99000000, 0xF20D1F17, 0xFF08150E, 0xFF12291D, 0xFF193526, 0xFF1F3B2C, 0xFF284A38, 0xFF22402E,
@@ -103,8 +136,8 @@ public final class Theme {
 	public static int accent(int x, int y) {
 		Config c = Config.get();
 		if (c.accentMode != Config.AccentMode.RAINBOW) {
-			MenuTheme t = current();
-			return t == MenuTheme.CHRISTMAS ? CHRISTMAS_RED : t == MenuTheme.HALLOWEEN ? HALLOWEEN_ORANGE : c.accentColor | 0xFF000000;
+			Integer own = themeAccent(current());
+			return own != null ? own : c.accentColor | 0xFF000000;
 		}
 		float place = (x + y * 0.6f) / 420f;
 		float time = Util.getMillis() / 1000f * c.rainbowSpeed * 0.05f;
@@ -114,6 +147,19 @@ public final class Theme {
 			case WAVE -> place - time;
 		};
 		return hsv(hue, 0.62f, 1f);
+	}
+
+	/** A seasonal theme's own accent, or null for themes that use the accent you pick. */
+	public static Integer themeAccent(MenuTheme t) {
+		return switch (t) {
+			case CHRISTMAS -> CHRISTMAS_RED;
+			case HALLOWEEN -> HALLOWEEN_ORANGE;
+			case VALENTINES -> VALENTINE_PINK;
+			case SUMMER -> SUMMER_SUN;
+			case EASTER -> EASTER_GREEN;
+			case NEW_YEAR -> NEW_YEAR_GOLD;
+			default -> null;
+		};
 	}
 
 	public static int accent() {
@@ -167,6 +213,27 @@ public final class Theme {
 
 	/** Christmas: fairy lights and holly. Halloween: bats, a cobweb and pumpkins. Drawn over everything. */
 	public static void decorations(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		if (!Config.get().themeDecorations) return;
+		switch (current()) {
+			case VALENTINES -> {
+				valentines(g, px, py, pw, ph);
+				return;
+			}
+			case SUMMER -> {
+				summer(g, px, py, pw, ph);
+				return;
+			}
+			case EASTER -> {
+				easter(g, px, py, pw, ph);
+				return;
+			}
+			case NEW_YEAR -> {
+				newYear(g, px, py, pw, ph);
+				return;
+			}
+			default -> {
+			}
+		}
 		if (spooky()) {
 			halloween(g, px, py, pw, ph);
 			return;
@@ -226,6 +293,102 @@ public final class Theme {
 		// Two pumpkins in the bottom-right corner.
 		pumpkin(g, px + pw - 36, py + ph - 20, 8);
 		pumpkin(g, px + pw - 18, py + ph - 16, 6);
+	}
+
+	// ------------------------------------------------------------------ Valentine's, Summer, Easter, New Year
+
+	/** A small pixel heart, centred on (cx, cy), {@code s} pixels per block. */
+	private static void heart(GuiGraphicsExtractor g, int cx, int cy, int s, int color) {
+		String[] rows = {".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."};
+		int x0 = cx - 7 * s / 2, y0 = cy - 6 * s / 2;
+		for (int r = 0; r < rows.length; r++)
+			for (int c = 0; c < 7; c++) if (rows[r].charAt(c) == 'X') Draw.rect(g, x0 + c * s, y0 + r * s, s, s, color);
+	}
+
+	/** Hearts drifting up the panel, and a big one in the corner. */
+	private static void valentines(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		long now = Util.getMillis();
+		int[] pinks = {0x66FF4D8D, 0x55FF8FB5, 0x44FFFFFF, 0x66E8336F};
+		for (int i = 0; i < 14; i++) {
+			float t = fract(now / 7000f + i * 0.37f);
+			int x = px + 20 + Math.round(fract(i * 0.618f) * (pw - 40) + (float) Math.sin(now / 700.0 + i) * 5);
+			int y = py + ph - Math.round(t * ph);
+			heart(g, x, y, i % 3 == 0 ? 2 : 1, Anim.withAlpha(pinks[i % pinks.length], (pinks[i % pinks.length] >>> 24) / 255f * (1f - t)));
+		}
+		heart(g, px + pw - 24, py + ph - 20, 2, VALENTINE_PINK);
+	}
+
+	/** A sun turning in the top corner and a gentle wave along the bottom. */
+	private static void summer(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		long now = Util.getMillis();
+		int cx = px + pw - 22, cy = py + 18;
+		for (int i = 0; i < 12; i++) {
+			double a = now / 3000.0 + i * Math.PI / 6;
+			for (int r = 12; r < 17; r++) Draw.rect(g, cx + (int) Math.round(Math.cos(a) * r), cy + (int) Math.round(Math.sin(a) * r), 1, 1, 0xCCFFD45E);
+		}
+		Draw.circle(g, cx, cy, 9, SUMMER_SUN);
+		Draw.circle(g, cx - 2, cy - 2, 4, 0xFFFFE38A);
+		for (int x = px + 8; x < px + pw - 8; x += 2) {
+			int wave = (int) Math.round(Math.sin((x - px) / 14.0 + now / 600.0) * 2);
+			Draw.rect(g, x, py + ph - 6 + wave, 2, 2, 0x8840C4E0);
+			Draw.rect(g, x, py + ph - 3 + wave, 2, 1, 0x5540C4E0);
+		}
+	}
+
+	/** Pastel eggs in the corner and small flowers along the bottom. */
+	private static void easter(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		long now = Util.getMillis();
+		int[][] eggs = {{-44, 0xFFF7B2D9, 0xFFFFFFFF}, {-30, 0xFFA8D8FF, 0xFFFFF1A8}, {-16, 0xFFB8F2C4, 0xFFF7B2D9}};
+		for (int[] e : eggs) {
+			int ex = px + pw + e[0], ey = py + ph - 22;
+			Draw.round(g, ex - 5, ey - 7, 10, 14, 5, e[1]);
+			Draw.rect(g, ex - 4, ey - 1, 8, 2, e[2]);
+		}
+		int[] petals = {0xFFF7B2D9, 0xFFFFF1A8, 0xFFA8D8FF, 0xFFD7C2FF};
+		for (int i = 0; i < 6; i++) {
+			int fx = px + 24 + i * 22, fy = py + ph - 8 + (int) Math.round(Math.sin(now / 500.0 + i) * 1);
+			Draw.rect(g, fx, fy, 1, 6, 0xFF4CAF6A);
+			int col = petals[i % petals.length];
+			Draw.rect(g, fx - 2, fy - 1, 2, 2, col);
+			Draw.rect(g, fx + 1, fy - 1, 2, 2, col);
+			Draw.rect(g, fx - 1, fy - 3, 3, 2, col);
+			Draw.rect(g, fx, fy - 1, 1, 1, EASTER_GREEN);
+		}
+	}
+
+	/** Fireworks bursting over the top of the panel, and gold sparkles. */
+	private static void newYear(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		long now = Util.getMillis();
+		int[] colours = {NEW_YEAR_GOLD, 0xFFFF5C8A, 0xFF5BD3FF, 0xFFB69CFF, 0xFFFFFFFF};
+		for (int b = 0; b < 4; b++) {
+			long period = 2400 + b * 370;
+			float t = (now + b * 900L) % period / (float) period;
+			int cx = px + 40 + Math.round(fract(b * 0.431f + (now + b * 900L) / period * 0.27f) * (pw - 80));
+			int cy = py + 22 + (b % 2) * 18;
+			int col = colours[(int) ((now + b * 900L) / period + b) % colours.length];
+			if (t < 0.25f) {
+				// The rocket rising.
+				int ry = cy + Math.round((1f - t / 0.25f) * 40);
+				Draw.rect(g, cx, ry, 1, 3, Anim.withAlpha(col, 0.8f));
+				continue;
+			}
+			float burst = (t - 0.25f) / 0.75f;
+			float fade = 1f - burst;
+			int r = Math.round(4 + burst * 18);
+			for (int i = 0; i < 12; i++) {
+				double a = i * Math.PI / 6;
+				int sx = cx + (int) Math.round(Math.cos(a) * r), sy = cy + (int) Math.round(Math.sin(a) * r + burst * burst * 6);
+				Draw.rect(g, sx, sy, 2, 2, Anim.withAlpha(col, fade));
+			}
+		}
+		for (int i = 0; i < 20; i++) {
+			boolean on = ((now / 250) + i * 7) % 5 == 0;
+			if (!on) continue;
+			int x = px + 6 + Math.round(fract(i * 0.618f) * (pw - 12)), y = py + 6 + Math.round(fract(i * 0.414f) * (ph - 12));
+			Draw.rect(g, x, y, 1, 1, NEW_YEAR_GOLD);
+			Draw.rect(g, x - 1, y, 3, 1, 0x88FFD45E);
+			Draw.rect(g, x, y - 1, 1, 3, 0x88FFD45E);
+		}
 	}
 
 	private static void pumpkin(GuiGraphicsExtractor g, int cx, int cy, int r) {

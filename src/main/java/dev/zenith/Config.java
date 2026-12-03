@@ -28,7 +28,7 @@ public final class Config {
 	public enum RainbowStyle {STATIC, SHIFTING, WAVE}
 
 	/** The menu's colours: the original look, a festive one, near-black, or built from a colour you pick. */
-	public enum MenuTheme {DEFAULT, CHRISTMAS, MIDNIGHT, CUSTOM, HALLOWEEN}
+	public enum MenuTheme {DEFAULT, CHRISTMAS, MIDNIGHT, CUSTOM, HALLOWEEN, VALENTINES, SUMMER, EASTER, NEW_YEAR}
 
 	/** How the menu opens. */
 	public enum MenuAnimation {NONE, FADE, SLIDE, ZOOM, BOUNCE}
@@ -161,6 +161,12 @@ public final class Config {
 	/** Tell you in chat when a new Zenith version is out. */
 	public boolean updateNotice = true;
 	public boolean vanishHud = true;
+	// Player check timers (breaking power, mining speed, frozen) and alerts
+	public boolean checkBp = true, checkMs = true, checkFrozen = true;
+	public boolean checkEndMessage = true;
+	/** Seconds a timer stays on screen after its check is lifted, 1 to 10. */
+	public int checkLinger = 5;
+	public boolean dingTurn180 = true, dingTurnAround = true, dingNudge = true, dingSwap = true;
 	public boolean macroCheck = true;
 
 	// Appearance
@@ -252,6 +258,7 @@ public final class Config {
 		if (aliases == null) aliases = new ArrayList<>();
 		customNameSpeed = Math.clamp(customNameSpeed, 1, 10);
 		flySpeedTenths = Math.clamp(flySpeedTenths, 10, 200);
+		checkLinger = Math.clamp(checkLinger, 1, 10);
 		if (flySpeedMode == null) flySpeedMode = dev.zenith.feature.FlySpeed.Mode.HOLD;
 		if (autoGgMessage == null || autoGgMessage.isBlank()) autoGgMessage = "GG!";
 		if (autoGgRules == null) autoGgRules = new ArrayList<>();

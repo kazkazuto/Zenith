@@ -121,6 +121,7 @@ public final class Zenith implements ClientModInitializer {
 		OffhandGuard.init();
 		QuickJoin.init();
 		StaffTools.init();
+		dev.zenith.feature.StaffChecks.init();
 		FireSale.init();
 		Social.init();
 		CommandTools.init();

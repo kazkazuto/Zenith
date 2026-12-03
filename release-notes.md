@@ -1,7 +1,7 @@
 ## Zenith 1.4.0
 
 - **Update from inside the game:** an Update button on the What's New page and a chat message you can click. It downloads the new version and installs it when you close Minecraft.
-- **Staff:** a fly speed boost for normal flying (Hold, Toggle or Always, up to 20×), separate from freecam. Freecam now lives on the Staff page with vanish status and fly speed.
+- **New themes:** Valentine's, Summer, Easter and New Year, and the Seasonal theme switch now follows all of them through the year.
 - **Chat commands** answer in the chat they were asked in: guild with /gc, party with /pc.
 - **/firesale and /fs** typed by hand also put the cursor in the safe spot.
 - **High fives** have a 3 second cooldown.

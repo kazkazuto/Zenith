@@ -11,10 +11,13 @@ public final class Changelog {
 	}
 
 	public static final List<Release> RELEASES = List.of(
-			new Release("1.4.0", "Updates and staff tools", List.of(
+			new Release("1.4.0", "Updates and new themes", List.of(
 					"Update from inside the game: an Update button here and a chat message you can click; it installs when you close Minecraft",
-					"Staff: a fly speed boost for normal flying (Hold, Toggle or Always, up to 20x), separate from freecam",
-					"Staff: freecam now lives on the Staff page, with vanish status and fly speed",
+					"New themes: Valentine's, Summer, Easter and New Year, and Seasonal now follows all of them",
+					"staff:Fly speed boost for normal flying (Hold, Toggle or Always, up to 20x), separate from freecam",
+					"staff:Freecam now lives on the Staff page, with vanish status and fly speed",
+					"staff:Check timers for breaking power, mining speed and frozen checks, with how long each lasted",
+					"staff:Dings for turns, nudges and held item swaps",
 					"Chat commands answer in the chat they were asked in: guild with /gc, party with /pc",
 					"/firesale and /fs typed by hand also put the cursor in the safe spot",
 					"High fives have a 3 second cooldown",
@@ -44,7 +47,7 @@ public final class Changelog {
 					"Block off-hand placement, with a toggle key",
 					"A DragSim quick join button on the title screen",
 					"HUD editor: move the status labels anywhere (/z hud)",
-					"Staff: vanish status and automatic macro checks",
+					"staff:Vanish status and automatic macro checks",
 					"New chat command"
 			)),
 			new Release("1.1.0", "Zenith", List.of(
@@ -56,18 +59,24 @@ public final class Changelog {
 					"!coords drops a waypoint for everyone with Zenith",
 					"/boop <name> sends them a Boop!",
 					"/esp all highlights every player",
-					"Freecam: Show Main Hand option",
+					"staff:Freecam: Show Main Hand option",
 					"Appearance: accent colours and animated rainbow (static, shifting or wave)",
 					"A bigger menu, with descriptions that wrap instead of cutting off",
 					"This What's New page"
 			)),
 			new Release("1.0.0", "First release", List.of(
-					"Freecam with adjustable flight speed and sprint boost",
+					"staff:Freecam with adjustable flight speed and sprint boost",
 					"Player ESP with /esp <name> and /esp off",
 					"Auto clicker up to 10 CPS, Hold or Toggle for each mouse button",
 					"Settings menu and status HUD"
 			))
 	);
+
+	/** Lines starting "staff:" are shown to staff only, without the prefix. */
+	public static List<String> visibleLines(Release r) {
+		boolean staff = dev.zenith.core.Staff.is();
+		return r.lines().stream().filter(l -> staff || !l.startsWith("staff:")).map(l -> l.startsWith("staff:") ? l.substring(6) : l).toList();
+	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
 	public static final Set<String> NEW_PAGES = Set.of("chat", "social", "utilities", "staff", "whatsnew");

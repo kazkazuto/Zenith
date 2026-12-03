@@ -249,6 +249,20 @@ public final class ZenithScreen extends Screen {
 	}
 
 	/** Ease-out with a small overshoot, for the Bounce opening. */
+	private static String themeName(MenuTheme t) {
+		return switch (t) {
+			case DEFAULT -> "Default";
+			case CHRISTMAS -> "Christmas";
+			case MIDNIGHT -> "Midnight";
+			case CUSTOM -> "Custom";
+			case HALLOWEEN -> "Halloween";
+			case VALENTINES -> "Valentine's";
+			case SUMMER -> "Summer";
+			case EASTER -> "Easter";
+			case NEW_YEAR -> "New Year";
+		};
+	}
+
 	private static float back(float t) {
 		float c1 = 1.70158f, c3 = c1 + 1, u = t - 1;
 		return 0.6f + 0.4f * (1 + c3 * u * u * u + c1 * u * u);
@@ -640,15 +654,21 @@ public final class ZenithScreen extends Screen {
 			case MIDNIGHT -> "Pure black, for the darkest look.";
 			case CUSTOM -> "Built from a colour you pick below.";
 			case HALLOWEEN -> "Deep purple and orange, with bats, a cobweb and pumpkins.";
+			case VALENTINES -> "Rose and pink, with hearts floating up.";
+			case SUMMER -> "Ocean blue and sunshine, with a turning sun and waves.";
+			case EASTER -> "Soft lavender and pastels, with eggs and flowers.";
+			case NEW_YEAR -> "Midnight and gold, with fireworks and sparkles.";
 		};
-		y = segmentRow(g, x, y, w, "theme", "Theme", how, new String[]{"Default", "Christmas", "Midnight", "Custom", "Halloween"},
-				c.menuTheme.ordinal(), i -> c.menuTheme = MenuTheme.values()[i]);
-		y = toggleRow(g, x, y, w, "seasonal", "Seasonal theme", "Switches to Christmas through December and Halloween through October, whatever theme is picked above.",
-				c.seasonalTheme, v -> c.seasonalTheme = v);
+		y = choiceRow(g, x, y, w, "theme", "Theme", how + " Click to change; right-click to go back.", themeName(c.menuTheme), step -> {
+			MenuTheme[] all = MenuTheme.values();
+			c.menuTheme = all[Math.floorMod(c.menuTheme.ordinal() + step, all.length)];
+		});
+		y = toggleRow(g, x, y, w, "seasonal", "Seasonal theme", "Follows the calendar whatever theme is picked above: New Year on 31 Dec and 1 Jan, Christmas in December, "
+				+ "Valentine's 1–14 Feb, Easter week, Summer in June to August, Halloween in October.", c.seasonalTheme, v -> c.seasonalTheme = v);
 		MenuTheme now = Theme.current();
-		if (now == MenuTheme.CHRISTMAS || now == MenuTheme.HALLOWEEN) {
-			y = toggleRow(g, x, y, w, "decor", "Decorations", now == MenuTheme.CHRISTMAS ? "Fairy lights along the top, falling snow and a sprig of holly."
-					: "Bats along the top, a cobweb and pumpkins.", c.themeDecorations, v -> c.themeDecorations = v);
+		if (Theme.themeAccent(now) != null) {
+			y = toggleRow(g, x, y, w, "decor", "Decorations", "The theme's animated touches: lights, snow, hearts, fireworks and the rest.",
+					c.themeDecorations, v -> c.themeDecorations = v);
 		}
 		y = segmentRow(g, x, y, w, "anim", "Opening animation", "How the menu appears when you open it. None opens it instantly.",
 				new String[]{"None", "Fade", "Slide", "Zoom", "Bounce"}, c.menuAnimation.ordinal(), i -> {
@@ -669,7 +689,7 @@ public final class ZenithScreen extends Screen {
 			}
 		}
 		y = section(g, x, y, "Accent colour");
-		boolean themed = now == MenuTheme.CHRISTMAS || now == MenuTheme.HALLOWEEN;
+		boolean themed = Theme.themeAccent(now) != null;
 		y = segmentRow(g, x, y, w, "accmode", "Style", themed ? "This theme brings its own colour, unless you pick Rainbow." : "A solid colour, or a rainbow that can move.",
 				new String[]{"Solid", "Rainbow"}, c.accentMode.ordinal(), i -> c.accentMode = AccentMode.values()[i]);
 		if (c.accentMode == AccentMode.SOLID) {
@@ -870,6 +890,18 @@ public final class ZenithScreen extends Screen {
 		};
 		y = segmentRow(g, x, y, w, "flymode", "When", how, new String[]{"Hold", "Toggle", "Always"}, c.flySpeedMode.ordinal(),
 				i -> c.flySpeedMode = dev.zenith.feature.FlySpeed.Mode.values()[i]);
+		y = section(g, x, y, "Check timers");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "chkbp", "Breaking power checks", "A timer while a player's breaking power is set, from the check line until \"No checks\".", c.checkBp, v -> c.checkBp = v);
+		y = toggleRow(g, x, y, w, "chkms", "Mining speed checks", "A timer while a player's mining speed is set.", c.checkMs, v -> c.checkMs = v);
+		y = toggleRow(g, x, y, w, "chkfrozen", "Frozen checks", "A timer while a player is frozen.", c.checkFrozen, v -> c.checkFrozen = v);
+		y = toggleRow(g, x, y, w, "chkmsg", "How long it lasted", "When a check is lifted, a line in your chat says how long the player had it.", c.checkEndMessage, v -> c.checkEndMessage = v);
+		y = sliderRow(g, x, y, w, "chklinger", "Keep on screen", "How long a timer stays up after its check is lifted. Move the timers with Edit HUD.", c.checkLinger, 1, 10, "s", v -> c.checkLinger = v);
+		y = section(g, x, y, "Alert dings");
+		y = toggleRow(g, x, y, w, "ding180", "Turned 180°", "A ding for \"Turned <player> by 180.0°. They didn't move.\"", c.dingTurn180, v -> c.dingTurn180 = v);
+		y = toggleRow(g, x, y, w, "dingaround", "Turned around", "A ding for \"Turned <player> around.\"", c.dingTurnAround, v -> c.dingTurnAround = v);
+		y = toggleRow(g, x, y, w, "dingnudge", "Nudged", "A ding for \"Nudged <player>.\"", c.dingNudge, v -> c.dingNudge = v);
+		y = toggleRow(g, x, y, w, "dingswap", "Held item swapped", "A ding for \"Swapped <player>'s held item with slot <number>.\"", c.dingSwap, v -> c.dingSwap = v);
 		y = section(g, x, y, "Vanish and checks");
 		y = toggleRow(g, x, y, w, "vanishhud", "Vanish status", (StaffTools.vanished() ? "You're vanished right now. " : "")
 				+ "Shows VANISHED on screen while you're vanished. Move it with Edit HUD on the Appearance page.", c.vanishHud, v -> c.vanishHud = v);
@@ -947,7 +979,7 @@ public final class ZenithScreen extends Screen {
 		for (Changelog.Release r : Changelog.RELEASES) {
 			List<List<String>> bullets = new ArrayList<>();
 			int h = 34;
-			for (String line : r.lines()) {
+			for (String line : Changelog.visibleLines(r)) {
 				List<String> wrapped = Draw.wrap(font, line, w - 36);
 				bullets.add(wrapped);
 				h += wrapped.size() * 10 + 3;
