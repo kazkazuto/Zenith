@@ -19,6 +19,10 @@ public final class Changelog {
 					"The menu search box only types after you click it (switch it back in Menu Theme); setting a keybind no longer types into search",
 					"Warning before a chat command goes into public chat, and a question before Zenith answers someone else's command (like !dig) in public chat; both can be switched off",
 					"Ping HUD: choose how often it checks (0.5 to 5 seconds)",
+					"Menu look: pick the background blur, a font (Poppins, Varela Round, Ubuntu, Fira Sans or Audiowide), and sounds for page changes and switches (Menu Theme)",
+					"The little logo beside Zenith now follows the theme: a sun with shades for Summer, hearts for Valentine's, a tree, a pumpkin, a flickering flame for Firestarter and more",
+					"The Firestarter theme is now Firestarter (Akali): flames, sparks, a fire logo and animated Akali artwork behind the sidebar",
+					"New Controls page under General: lock hotbar scrolling at the first and last slot instead of wrapping round",
 					"staff:Fly speed is now exactly the reference mod's: it ramps like normal flight instead of stopping the moment you let go",
 					"staff:\"You are vanished (persisted from last session)\" now turns on vanish in the array list and the timer, and both can show together",
 					"staff:/z cape give <player> <cape> hands out exclusive capes"

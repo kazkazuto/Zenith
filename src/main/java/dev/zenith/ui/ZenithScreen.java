@@ -71,6 +71,7 @@ public final class ZenithScreen extends Screen {
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		UTILITIES("utilities", "Utilities", "Fire sales, off-hand placement blocking and the DragSim quick join button.", Group.SKYBLOCK),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
+		CONTROLS("controls", "Controls", "Input tweaks: lock hotbar scrolling at the first and last slot.", Group.GENERAL),
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
 		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, coloured by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
 		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colours, the opening animation, search and the menu key.", Group.VISUALS),
@@ -182,10 +183,16 @@ public final class ZenithScreen extends Screen {
 	public void added() {
 		super.added();
 		openedAt = Util.getMillis();
+		blurBefore = minecraft.options.menuBackgroundBlurriness().get();
 		show(page);
+		soundsOn = true;
 	}
 
+	private int blurBefore = 5;
+	private boolean soundsOn;
+
 	private void show(Page p) {
+		if (soundsOn && p != page) MenuSounds.tab();
 		// Freecam lives on the Staff page now; staff pages are only for staff.
 		if (p == Page.FREECAM) p = Page.STAFF;
 		if (p.group == Group.STAFF && !Staff.is()) p = Page.CLICKER;
@@ -206,6 +213,7 @@ public final class ZenithScreen extends Screen {
 
 	@Override
 	public void removed() {
+		minecraft.options.menuBackgroundBlurriness().set(blurBefore);
 		Config.save();
 		Features.save();
 		super.removed();
@@ -215,6 +223,8 @@ public final class ZenithScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		this.font = MenuFonts.get(minecraft.font);
+		minecraft.options.menuBackgroundBlurriness().set(Config.get().menuBlur);
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		anim.frame();
 		hits.clear();
@@ -253,6 +263,10 @@ public final class ZenithScreen extends Screen {
 			Draw.round(g, px, py, pw, ph, R + 2, Theme.PANEL);
 			Draw.round(g, px, py, SIDEBAR, ph, R + 2, Theme.SIDEBAR);
 			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, Theme.SIDEBAR);
+			if (Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt) {
+				int aw = SIDEBAR - 6, ah = Math.min(ph - 8, Math.round(aw * 1.6f));
+				dev.zenith.cape.CapeThumb.backdrop(g, "akali_1", px + 3, py + ph - ah - 3, aw, ah, 0x58);
+			}
 			Draw.rect(g, px + SIDEBAR, py, 1, ph, Theme.LINE);
 			Draw.roundOutline(g, px, py, pw, ph, R + 2, 0x30FFFFFF);
 			// A thin accent line along the top, which shows off a rainbow nicely.
@@ -288,7 +302,7 @@ public final class ZenithScreen extends Screen {
 			case SAKURA -> "Sakura";
 			case EMBER -> "Ember";
 			case RAINBOW -> "Rainbow";
-			case FIRESTARTER -> "Firestarter";
+			case FIRESTARTER -> "Firestarter (Akali)";
 		};
 	}
 
@@ -303,8 +317,7 @@ public final class ZenithScreen extends Screen {
 	private void sidebar(GuiGraphicsExtractor g) {
 		int x = px + 12, y = py + 14, w = SIDEBAR - 24;
 		// Wordmark: a star-like mark and the name.
-		Draw.circle(g, x + 5, y + 6, 5, Theme.accent(x, y));
-		Draw.circle(g, x + 5, y + 6, 2, 0xFFFFFFFF);
+		MenuLogo.draw(g, Theme.current(), x - 1, y - 1);
 		Draw.textScaled(g, font, "Zenith", x + 15, y, 1.45f, Theme.TEXT);
 		Draw.text(g, font, "v" + Changelog.VERSION, x + 15, y + 15, Theme.FAINT);
 
@@ -492,6 +505,7 @@ public final class ZenithScreen extends Screen {
 			case STAFF -> StaffTools.vanished();
 			case SOCIAL -> c.autoBoopBack || c.highFive;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
+			case CONTROLS -> c.hotbarScrollLock;
 			case FUN -> c.playerSize != Config.PlayerSize.OFF || c.petEnabled;
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
@@ -567,6 +581,7 @@ public final class ZenithScreen extends Screen {
 			case CAPES -> capesPage(g, x, y, w, false);
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
 			case COMMANDS -> commandsPage(g, x, y, w);
+			case CONTROLS -> controlsPage(g, x, y, w);
 			case FUN -> funPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
@@ -953,6 +968,15 @@ public final class ZenithScreen extends Screen {
 		return y;
 	}
 
+	private int controlsPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Hotbar");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "scrolllock", "Lock hotbar scrolling", "Scrolling stops at the first and last slot instead of jumping from slot 9 back to slot 1 (or 1 to 9).",
+				c.hotbarScrollLock, v -> c.hotbarScrollLock = v);
+		return y;
+	}
+
 	private int menuThemePage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Menu theme");
@@ -1006,8 +1030,30 @@ public final class ZenithScreen extends Screen {
 			for (int i = 0; i < w - 20; i += 2) Draw.rect(g, x + 10 + i, y + 8, 2, 4, Theme.accent(x + 10 + i, y + 8));
 			y += 20 + GAP;
 		}
-		y = section(g, x, y, "Menu");
+		y = section(g, x, y, "Look");
 		nextNew = pageFresh;
+		y = sliderRow(g, x, y, w, "menublur", "Background blur", "How blurred the game looks behind the menu. 0 shows it sharp.", c.menuBlur, 0, 10, "", v -> c.menuBlur = v);
+		y = choiceRow(g, x, y, w, "menufont", "Font", "The typeface the menu is written in.", MenuFonts.label(c.menuFont), d -> {
+			Config.MenuFont[] all = Config.MenuFont.values();
+			c.menuFont = all[Math.floorMod(c.menuFont.ordinal() + d, all.length)];
+		});
+		if (c.menuTheme == MenuTheme.FIRESTARTER) {
+			y = toggleRow(g, x, y, w, "akaliart", "Akali artwork", "The animated Akali artwork behind the sidebar (needs the Akali cape file from the Zenith data).", c.akaliArt, v -> c.akaliArt = v);
+		}
+		y = section(g, x, y, "Sounds");
+		y = choiceRow(g, x, y, w, "soundtab", "Page change sound", "Plays when you click a page.", MenuSounds.label(c.menuSoundTab), d -> {
+			Config.MenuSound[] all = Config.MenuSound.values();
+			c.menuSoundTab = all[Math.floorMod(c.menuSoundTab.ordinal() + d, all.length)];
+			MenuSounds.play(c.menuSoundTab, 1.0f);
+		});
+		y = choiceRow(g, x, y, w, "soundtoggle", "Switch sound", "Plays when you turn a switch on or off.", MenuSounds.label(c.menuSoundToggle), d -> {
+			Config.MenuSound[] all = Config.MenuSound.values();
+			c.menuSoundToggle = all[Math.floorMod(c.menuSoundToggle.ordinal() + d, all.length)];
+			MenuSounds.play(c.menuSoundToggle, 1.2f);
+		});
+		y = sliderRow(g, x, y, w, "soundvol", "Sound volume", "How loud the menu sounds are.", c.menuSoundVolume, 0, 100, "%", v -> c.menuSoundVolume = v);
+		y = section(g, x, y, "Menu");
+		nextNew = false;
 		y = toggleRow(g, x, y, w, "searchclick", "Click the search box to type", "Typing only goes to the search box after you click it (or press Ctrl+F). Off: typing anywhere in the menu searches.",
 				c.searchNeedsClick, v -> c.searchNeedsClick = v);
 		y = keyRow(g, x, y, w, "menukey", "Menu key", "Opens this menu. /z and /zenith work too.", Zenith.MENU_KEY, false);
@@ -1038,7 +1084,7 @@ public final class ZenithScreen extends Screen {
 			case SAKURA -> "Cherry blossom pinks, with petals falling.";
 			case EMBER -> "Red, orange and gold, with sparks rising from coals.";
 			case RAINBOW -> "Every colour flowing through the accents.";
-			case FIRESTARTER -> "Black and red with flames licking up from the bottom, sparks, and a fire-coloured accent.";
+			case FIRESTARTER -> "Black and red with flames licking up from the bottom, drifting sparks, a flickering fire logo and an animated fire-coloured accent. Shows the Akali artwork if you have it.";
 		};
 	}
 
@@ -1727,7 +1773,10 @@ public final class ZenithScreen extends Screen {
 		y = heading(g, x, y);
 		Card c = card(g, id, x, y, w, label, description, 24, false, 0);
 		Draw.toggle(g, x + w - 34, y + c.h / 2 - 5, anim.to(id + "on", value), c.hover);
-		hits.add(new Hit(x, y, w, c.h, true, b -> set.accept(!value)));
+		hits.add(new Hit(x, y, w, c.h, true, b -> {
+			MenuSounds.toggle();
+			set.accept(!value);
+		}));
 		return y + c.h + GAP;
 	}
 

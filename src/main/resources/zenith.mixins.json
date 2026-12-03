@@ -20,6 +20,7 @@
     "MinecraftMixin",
     "NameTagMixin",
     "PlayerSizeMixin",
+    "ScrollLockMixin",
     "TabNameMixin"
   ],
   "injectors": {

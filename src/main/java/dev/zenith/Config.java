@@ -31,6 +31,10 @@ public final class Config {
 	public enum MenuTheme {DEFAULT, CHRISTMAS, MIDNIGHT, CUSTOM, HALLOWEEN, VALENTINES, SUMMER, EASTER, NEW_YEAR,
 		GALAXY, OCEAN, SUNSET, AURORA, SAKURA, EMBER, RAINBOW, FIRESTARTER}
 
+	public enum MenuFont {DEFAULT, POPPINS, VARELA, UBUNTU, FIRA, AUDIOWIDE}
+
+	public enum MenuSound {NONE, CLICK, TICK, POP, BELL, CHIME, BUBBLE}
+
 	/** How the menu opens. */
 	public enum MenuAnimation {NONE, FADE, SLIDE, ZOOM, BOUNCE}
 
@@ -285,6 +289,15 @@ public final class Config {
 	public boolean vanishHud = true;
 	/** Whether the menu's search box needs a click before it takes typing (otherwise typing anywhere searches). */
 	public boolean searchNeedsClick = true;
+	/** Menu look: background blur (0 to 10), font, sounds, and whether the Firestarter theme shows its artwork. */
+	public int menuBlur = 5;
+	public MenuFont menuFont = MenuFont.DEFAULT;
+	public MenuSound menuSoundTab = MenuSound.NONE;
+	public MenuSound menuSoundToggle = MenuSound.NONE;
+	public int menuSoundVolume = 60;
+	public boolean akaliArt = true;
+	/** Scrolling the hotbar stops at the first and last slot instead of wrapping round. */
+	public boolean hotbarScrollLock = false;
 	/** The cape you wear (a Capes id; empty for none), its shape and length, cloth movement, and whether you see other Zenith users' capes. */
 	public String capeId = "";
 	public boolean capeLong = false;
@@ -428,6 +441,11 @@ public final class Config {
 		if (petImage == null) petImage = "";
 		if (petName == null) petName = "";
 		if (capeId == null) capeId = "";
+		if (menuFont == null) menuFont = MenuFont.DEFAULT;
+		if (menuSoundTab == null) menuSoundTab = MenuSound.NONE;
+		if (menuSoundToggle == null) menuSoundToggle = MenuSound.NONE;
+		menuBlur = Math.max(0, Math.min(10, menuBlur));
+		menuSoundVolume = Math.max(0, Math.min(100, menuSoundVolume));
 		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));
 		petSize = Math.clamp(petSize, 50, 200);
 		if (arrayModules == null) arrayModules = new java.util.LinkedHashSet<>();
