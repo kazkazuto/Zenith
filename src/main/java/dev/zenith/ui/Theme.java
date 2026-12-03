@@ -382,7 +382,7 @@ public final class Theme {
 		long now = Util.getMillis();
 		for (int x = 2; x < pw - 2; x += 3) {
 			double n = Math.sin(x * 0.31 + now / 140.0) * 0.5 + Math.sin(x * 0.13 - now / 230.0) * 0.35 + Math.sin(x * 0.7 + now / 90.0) * 0.15;
-			int h = 7 + (int) Math.round((n + 1) * 8);
+			int h = 4 + (int) Math.round((n + 1) * 5);
 			int bottom = py + ph - 1;
 			Draw.rect(g, px + x, bottom - h, 3, h, 0x66E23D1D);
 			Draw.rect(g, px + x, bottom - h * 2 / 3, 3, h * 2 / 3, 0x99FF7A1A);

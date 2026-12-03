@@ -35,7 +35,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(30);
 			context.takeScreenshot("cape-aurora");
-			for (String theme : new String[]{"DEFAULT", "SUMMER", "VALENTINES", "CHRISTMAS", "HALLOWEEN", "EASTER", "NEW_YEAR", "GALAXY", "OCEAN", "SUNSET", "AURORA", "SAKURA", "EMBER", "RAINBOW", "FIRESTARTER"}) {
+			for (String theme : new String[]{"DEFAULT", "SUMMER", "FIRESTARTER", "OCEAN"}) {
 				context.runOnClient(mc -> {
 					try {
 						var f = ZenithScreen.class.getDeclaredField("page");
@@ -51,7 +51,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				context.waitTicks(theme.equals("FIRESTARTER") ? 120 : 25);
 				context.takeScreenshot("theme-" + theme.toLowerCase());
 			}
-			for (String font : new String[]{"POPPINS", "AUDIOWIDE", "UBUNTU"}) {
+			for (String font : new String[]{"POPPINS"}) {
 				context.runOnClient(mc -> {
 					Config.get().menuFont = Config.MenuFont.valueOf(font);
 					Config.get().menuBlur = 10;

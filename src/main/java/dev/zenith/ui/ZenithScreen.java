@@ -120,7 +120,7 @@ public final class ZenithScreen extends Screen {
 	private record Card(int h, float hover) {
 	}
 
-	private static final int SIDEBAR = 156, MIN_CARD = 34, GAP = 6, R = 6;
+	private static final int SIDEBAR = 160, MIN_CARD = 34, GAP = 6, R = 8;
 
 	/** The page you were last on, kept for the next time the menu opens. */
 	private static Page page = Page.CLICKER;
@@ -265,6 +265,7 @@ public final class ZenithScreen extends Screen {
 			Draw.round(g, px, py, pw, ph, R + 2, Theme.PANEL);
 			Draw.round(g, px, py, SIDEBAR, ph, R + 2, Theme.SIDEBAR);
 			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, Theme.SIDEBAR);
+			for (int i = 0; i < 12; i++) Draw.rect(g, px + 1, py + 10 + i * 4, SIDEBAR - 1, 4, Math.max(0, 10 - i) << 24 | 0xFFFFFF);
 			if (Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt) {
 				int aw = SIDEBAR - 6, ah = Math.min(ph - 8, Math.round(aw * 1.6f));
 				dev.zenith.cape.CapeThumb.backdrop(g, "akali_1", px + 3, py + ph - ah - 3, aw, ah, 0x58);
@@ -377,18 +378,20 @@ public final class ZenithScreen extends Screen {
 
 	/** A section's heading: open it to see its pages. A green dot when anything in it is on. */
 	private int groupHeader(GuiGraphicsExtractor g, Group grp, List<Page> inside, int x, int y, int w) {
-		int h = 16;
+		int h = 18;
 		boolean hover = Draw.inside(mouseX, mouseY, x, y, w, h);
 		boolean isOpen = open == grp;
 		boolean holdsPage = page.group == grp && !searching();
 		float hov = anim.to("grph" + grp, hover);
 		if (hov > 0.01f) Draw.round(g, x, y, w, h, 5, Anim.withAlpha(0xFFFFFFFF, hov * 0.04f));
 		float turn = anim.to("grpc" + grp, isOpen ? 1f : 0f, 16f);
-		Draw.text(g, font, turn > 0.5f ? "▾" : "▸", x + 3, y + 4, holdsPage ? Theme.accent(x, y) : Theme.FAINT);
-		Draw.text(g, font, grp.title.toUpperCase(), x + 13, y + 4, Anim.lerpColor(holdsPage ? Theme.MUTED : Theme.FAINT, Theme.TEXT, hov));
+		int iconColor = holdsPage ? Theme.accent(x, y) : Anim.lerpColor(Theme.FAINT, Theme.TEXT, hov);
+		SideIcons.draw(g, grp.title, x + 4, y + 4, iconColor);
+		Draw.text(g, font, grp.title, x + 18, y + 4, Anim.lerpColor(holdsPage ? Theme.TEXT : Theme.MUTED, Theme.TEXT, hov));
+		Draw.text(g, font, turn > 0.5f ? "▾" : "▸", x + w - 11, y + 4, Theme.FAINT);
 		boolean live = inside.stream().anyMatch(p -> stateColor(p) == Theme.GOOD);
 		boolean fresh = inside.stream().anyMatch(p -> p != page && Changelog.isNew(p.id));
-		int rx = x + w - 6;
+		int rx = x + w - 20;
 		if (fresh && !isOpen) {
 			Draw.circle(g, rx, y + 8, 2, Theme.accent(rx, y));
 			rx -= 7;
@@ -406,9 +409,7 @@ public final class ZenithScreen extends Screen {
 		float sel = anim.to("nav" + p, p == page && !searching());
 		float hov = anim.to("navh" + p, hover);
 		int bg = Anim.lerpColor(Anim.withAlpha(0xFFFFFFFF, hov * 0.05f), Theme.accentSoft(x, y, 0.2f), sel);
-		Draw.round(g, x, y, w, h, 5, bg);
-		int bar = Math.round(sel * 10);
-		if (bar > 0) Draw.round(g, x, y + (h - bar) / 2, 2, bar, 1, Theme.accent(x, y));
+		Draw.round(g, x, y, w, h, 7, bg);
 		boolean dot = p != Page.FAVORITES && p != Page.WHATSNEW;
 		if (dot) Draw.circle(g, x + 9, y + h / 2, 2, stateColor(p));
 		int tx = x + (dot ? 16 : 8);
@@ -893,7 +894,7 @@ public final class ZenithScreen extends Screen {
 			if (shown == null && !list.isEmpty()) shown = list.get(0).id();
 			final String shownId = shown;
 			if (shown == null) {
-				Draw.textCentered(g, font, "Loading capes…", x + w / 2, y + ph / 2 - 4, Theme.MUTED);
+				Draw.textCentered(g, font, "Special capes appear here once they've downloaded", x + w / 2, y + ph / 2 - 4, Theme.MUTED);
 			} else {
 				float turn = (Util.getMillis() % 14000L) / 14000f * 360f;
 				int cxm = x + w / 2, cym = y + ph / 2 + 4;
@@ -1096,7 +1097,7 @@ public final class ZenithScreen extends Screen {
 		if (hidden("Theme", "seasonal animated preset default firestarter midnight custom")) return y;
 		y = heading(g, x, y);
 		boolean seasonal = java.util.Arrays.asList(SEASONAL).contains(c.menuTheme), preset = java.util.Arrays.asList(PRESETS).contains(c.menuTheme);
-		String[] labels = {"Default", seasonal ? "Seasonal: " + themeName(c.menuTheme) : "Seasonal ▾", preset ? "Presets: " + themeName(c.menuTheme) : "Presets ▾"};
+		String[] labels = {"Default", seasonal ? themeName(c.menuTheme) + " ▾" : "Seasonal ▾", preset ? themeName(c.menuTheme) + " ▾" : "Presets ▾"};
 		boolean[] active = {c.menuTheme == MenuTheme.DEFAULT, seasonal, preset};
 		int gap = 6, cw = (w - gap * 2) / 3, h = 24;
 		for (int i = 0; i < 3; i++) {
@@ -1739,7 +1740,8 @@ public final class ZenithScreen extends Screen {
 	private int section(GuiGraphicsExtractor g, int x, int y, String label) {
 		if (searching()) return y;
 		y += 8;
-		Draw.text(g, font, label.toUpperCase(), x + 2, y, Theme.FAINT);
+		Draw.round(g, x + 2, y - 1, 2, 10, 1, Theme.accent(x, y));
+		Draw.text(g, font, label.toUpperCase(), x + 9, y, Theme.MUTED);
 		return y + 14;
 	}
 
@@ -1754,6 +1756,7 @@ public final class ZenithScreen extends Screen {
 		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, w, h);
 		float hov = anim.to(id + "hover", hover);
 		Draw.round(g, x, y, w, h, R, Anim.lerpColor(Theme.CARD, Theme.CARD_HOVER, hov));
+		Draw.rect(g, x + R, y, w - R * 2, 1, 0x10FFFFFF);
 		String shown = Draw.fit(font, label, textW);
 		Draw.text(g, font, shown, x + 12, y + 9, dim ? Theme.MUTED : Theme.TEXT);
 		if (nextNew) newPill(g, x + 16 + font.width(shown), y + 8);
