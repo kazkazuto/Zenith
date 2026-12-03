@@ -49,7 +49,7 @@ import java.util.function.IntConsumer;
 public final class ZenithScreen extends Screen {
 	/** The sidebar's sections; each holds a few pages and opens to show them. */
 	private enum Group {
-		NONE(""), CHAT("Chat"), SOCIAL("Social & Fun"), SKYBLOCK("DragSim"), TOOLS("Tools"), VISUALS("Visuals"), STAFF("Staff");
+		NONE(""), GENERAL("General"), CHAT("Chat"), SOCIAL("Social & Fun"), SKYBLOCK("DragSim"), VISUALS("Visuals"), STAFF("Staff"), CAPES("Capes");
 
 		final String title;
 
@@ -65,14 +65,18 @@ public final class ZenithScreen extends Screen {
 		AUTOW("autow", "Auto W", "Says W in all chat when someone activates a live booster. Pick which boosters, and what to say.", Group.CHAT),
 		CHATTOOLS("chattools", "Chat Tools", "Emoji autocomplete, custom names for chosen players, and fake messages only you can see.", Group.CHAT),
 		SOCIAL("social", "Social", "Boop, hug, poke and slap people, boop back automatically, and high five other Zenith users.", Group.SOCIAL),
+		FRIENDS("friends", "Friends List", "Your /f list as a menu: layouts, themes, sorting, keys, and what each friend shows.", Group.SOCIAL),
 		FUN("fun", "Fun", "Big heads, tiny players and a floating pet. Only you see any of it.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		UTILITIES("utilities", "Utilities", "Fire sales, off-hand placement blocking and the DragSim quick join button.", Group.SKYBLOCK),
-		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.TOOLS),
-		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.TOOLS),
+		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
+		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
 		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, coloured by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
-		APPEARANCE("appearance", "Appearance", "Menu themes, colours, an animated rainbow, and the HUD.", Group.VISUALS),
+		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colours, the opening animation, search and the menu key.", Group.VISUALS),
+		APPEARANCE("appearance", "Appearance", "Fullbright, the HUD labels, and updates.", Group.VISUALS),
+		CAPES("capes", "Zenith Capes", "Animated capes made for Zenith. Pick a shape and a design and see it on the preview. Other Zenith users see yours.", Group.CAPES),
+		SPECIALCAPES("specialcapes", "Special Capes", "Capes from clips and art, each fitting Classic and Long flowing.", Group.CAPES),
 		STAFF("staff", "Staff", "Tools for DragSim staff: freecam, fly speed, check timers, vanish status and automatic macro checks.", Group.STAFF),
 		ESP("esp", "Player ESP", "Outline players through walls. /esp <name> adds one, /esp all highlights everyone, /esp off clears it.", Group.STAFF),
 		FREECAM("freecam", "Freecam", "Fly the camera away from your body. Nothing you click, use or drop reaches the world while it's on.", Group.STAFF),
@@ -120,7 +124,7 @@ public final class ZenithScreen extends Screen {
 	/** The page you were last on, kept for the next time the menu opens. */
 	private static Page page = Page.CLICKER;
 	/** The sidebar section that's open; the one holding the page you're on opens with it. */
-	private static Group open = Group.TOOLS;
+	private static Group open = Group.GENERAL;
 
 	private final Anim anim = new Anim();
 	private final List<Hit> hits = new ArrayList<>();
@@ -277,6 +281,14 @@ public final class ZenithScreen extends Screen {
 			case SUMMER -> "Summer";
 			case EASTER -> "Easter";
 			case NEW_YEAR -> "New Year";
+			case GALAXY -> "Galaxy";
+			case OCEAN -> "Ocean";
+			case SUNSET -> "Sunset";
+			case AURORA -> "Aurora";
+			case SAKURA -> "Sakura";
+			case EMBER -> "Ember";
+			case RAINBOW -> "Rainbow";
+			case FIRESTARTER -> "Firestarter";
 		};
 	}
 
@@ -482,7 +494,9 @@ public final class ZenithScreen extends Screen {
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case FUN -> c.playerSize != Config.PlayerSize.OFF || c.petEnabled;
 			case ARRAYLIST -> c.arrayList;
-			case FAVORITES, APPEARANCE, WHATSNEW -> false;
+			case FRIENDS -> false;
+			case CAPES, SPECIALCAPES -> Capes.mine() != null;
+			case FAVORITES, APPEARANCE, MENUTHEME, WHATSNEW -> false;
 		};
 		return live ? Theme.GOOD : Theme.FAINT;
 	}
@@ -548,6 +562,10 @@ public final class ZenithScreen extends Screen {
 			case AUTOW -> autoWPage(g, x, y, w);
 			case CHATTOOLS -> chatToolsPage(g, x, y, w);
 			case SOCIAL -> socialPage(g, x, y, w);
+			case FRIENDS -> friendsSettings(g, x, y, w);
+			case MENUTHEME -> menuThemePage(g, x, y, w);
+			case CAPES -> capesPage(g, x, y, w, false);
+			case SPECIALCAPES -> capesPage(g, x, y, w, true);
 			case COMMANDS -> commandsPage(g, x, y, w);
 			case FUN -> funPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
@@ -749,6 +767,8 @@ public final class ZenithScreen extends Screen {
 				new String[]{"1s", "1.5s", "2s", "2.5s", "3s"}, c.guildReplyDelay - 2, i -> c.guildReplyDelay = i + 2);
 		y = toggleRow(g, x, y, w, "ccmsg", "Private messages", "Commands sent to you in a /msg, answered with a /msg back.", c.replyPrivate, v -> c.replyPrivate = v);
 		y = toggleRow(g, x, y, w, "ccall", "Public chat", "Commands anyone types in public chat, answered in public chat.", c.replyPublic, v -> c.replyPublic = v);
+		y = toggleRow(g, x, y, w, "ccaskpub", "Ask before answering in public", "When someone types a command in public chat, chat shows [Send] and [Skip] instead of answering on its own. Safer: public answers like !dig can get you muted.", c.askBeforePublicReply, v -> c.askBeforePublicReply = v);
+		y = toggleRow(g, x, y, w, "ccwarnpub", "Warn before sending a command", "Asks first when a command you type (like !dig) is about to go to public chat.", c.warnPublicCommands, v -> c.warnPublicCommands = v);
 		y = section(g, x, y, "Commands");
 		for (ChatCommands.Command cmd : ChatCommands.COMMANDS) y = commandRow(g, x, y, w, cmd);
 		y = section(g, x, y, "Your own commands");
@@ -796,27 +816,146 @@ public final class ZenithScreen extends Screen {
 			y = sliderRow(g, x, y, w, "fullbrightlvl", "Brightness", "How bright. 100% is the game's own brightest setting.", c.fullbrightLevel, 100, 1500, "%",
 					v -> c.fullbrightLevel = Math.round(v / 50f) * 50);
 		}
+		y = section(g, x, y, "HUD");
+		y = toggleRow(g, x, y, w, "hud", "Status HUD", "Small labels for whatever is running: freecam, the clickers, ESP.", c.statusHud, v -> c.statusHud = v);
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "hudping", "Ping / TPS", "Your ping and the server's ticks per second.", c.hudPing, v -> c.hudPing = v);
+		y = sliderRow(g, x, y, w, "pingdelay", "Ping check delay", "How often the ping is measured. Longer means a steadier number that changes less often.",
+				c.pingDelayTenths, 5, 50, v -> String.format(java.util.Locale.ROOT, "%.1fs", v / 10.0), v -> c.pingDelayTenths = v);
+		y = toggleRow(g, x, y, w, "hudcoords", "Coordinates", "Your X, Y and Z, and which way you're facing.", c.hudCoords, v -> c.hudCoords = v);
+		y = toggleRow(g, x, y, w, "hudclock", "Clock", "Your real time of day.", c.hudClock, v -> c.hudClock = v);
+		if (c.hudClock) y = toggleRow(g, x, y, w, "hudsecs", "Clock seconds", "Show seconds on the clock.", c.hudClockSeconds, v -> c.hudClockSeconds = v);
+		y = toggleRow(g, x, y, w, "hudsession", "Session time", "How long you've been on the server this time.", c.hudSession, v -> c.hudSession = v);
+		y = buttonRow(g, x, y, w, "hudedit", "HUD layout", "Drag the status labels (and the vanish status, for staff) wherever you like. /z hud works too.",
+				"Edit HUD", () -> minecraft.setScreen(new HudEditorScreen(this)));
+		y = section(g, x, y, "Updates");
+		y = toggleRow(g, x, y, w, "updnotice2", "Tell me about updates", "A chat message with an Update button when a new version is out. The Updates button at the bottom of the sidebar checks and installs too.",
+				Config.get().updateNotice, v -> Config.get().updateNotice = v);
+		if (Config.get().updateNotice) {
+			nextNew = pageFresh;
+			y = segmentRow(g, x, y, w, "updremind", "Remind me", switch (Config.get().updateRemind) {
+				case LOBBY -> "Every time you change lobby, until you update. [Later] in the message skips 30 minutes.";
+				case HALF_HOUR -> "Every 30 minutes, until you update.";
+				case SESSION, NEVER -> "Just once each time you play (and the moment a new version comes out).";
+			}, new String[]{"Lobby", "30 min", "Once"}, Math.min(2, Config.get().updateRemind.ordinal()), i -> Config.get().updateRemind = Config.UpdateRemind.values()[i]);
+		}
+		return y;
+	}
+
+	/** Menu Theme: pick a theme, and everything else that shapes how the menu looks. */
+	// ------------------------------------------------------------------ capes
+
+	private String capePicked() {
+		return Config.get().capeId == null ? "" : Config.get().capeId;
+	}
+
+	private String capePreviewId = null;
+
+	private int capesPage(GuiGraphicsExtractor g, int x, int y, int w, boolean special) {
+		Config c = Config.get();
+		nextNew = pageFresh;
+		y = section(g, x, y, "Look");
+		y = segmentRow(g, x, y, w, "capeshape", "Shape", "Classic is the game's cape. Long flowing is taller and drapes further down your back.",
+				new String[]{"Classic", "Long flowing"}, c.capeLong ? 1 : 0, i -> c.capeLong = i == 1);
+		y = sliderRow(g, x, y, w, "capelength", "Length", "How much of the cape hangs down. Shorter shows the top of the design.", c.capeLengthPct, 25, 100, "%", v -> c.capeLengthPct = v);
+		y = toggleRow(g, x, y, w, "capephys", "Cloth movement", "The cape swings and ripples as you move. Off keeps it hanging still.", c.capePhysics, v -> c.capePhysics = v);
+		y = toggleRow(g, x, y, w, "capeothers", "See other players' capes", "Show the capes other Zenith users picked. They see yours too.", c.seeOtherCapes, v -> c.seeOtherCapes = v);
+
+		java.util.List<dev.zenith.cape.Capes.Entry> list = special ? dev.zenith.cape.Capes.specialCapes() : dev.zenith.cape.Capes.zenithCapes();
+		String mine = capePicked();
+		String base = mine.isEmpty() ? "" : dev.zenith.cape.Capes.baseOf(mine);
+		if (!searching()) {
+			y = section(g, x, y, "Preview");
+			int ph = 150;
+			Draw.round(g, x, y, w, ph, R, Theme.CARD);
+			String shown = capePreviewId != null ? capePreviewId : !mine.isEmpty() ? mine : list.isEmpty() ? null : list.get(0).id();
+			if (shown == null) {
+				Draw.textCentered(g, font, "Loading capes…", x + w / 2, y + ph / 2 - 4, Theme.MUTED);
+			} else {
+				float turn = (Util.getMillis() % 14000L) / 14000f * 360f;
+				int cxm = x + w / 2, cym = y + ph / 2 + 4;
+				g.enableScissor(x, Math.max(y, 0), x + w, y + ph);
+				dev.zenith.cape.CapePreview.draw(g, shown, c.capeLong, c.capePhysics, cxm, cym, ph - 22, turn + 180);
+				g.disableScissor();
+				dev.zenith.cape.Capes.Entry e = dev.zenith.cape.Capes.find(shown);
+				Draw.text(g, font, e != null ? e.name() : shown, x + 10, y + 8, Theme.TEXT);
+				if (e != null && !e.blurb().isEmpty()) Draw.text(g, font, Draw.fit(font, e.blurb(), w / 3), x + 10, y + 20, Theme.MUTED);
+				boolean wearing = shown.equals(mine);
+				String baseId = dev.zenith.cape.Capes.baseOf(shown);
+				java.util.List<dev.zenith.cape.Capes.Entry> vs = dev.zenith.cape.Capes.variantsOf(baseId);
+				if (!vs.isEmpty()) {
+					java.util.List<dev.zenith.cape.Capes.Entry> opts = new ArrayList<>();
+					opts.add(dev.zenith.cape.Capes.find(baseId));
+					opts.addAll(vs);
+					int vx = x + 10, vy = y + 36;
+					for (dev.zenith.cape.Capes.Entry o : opts) {
+						String lbl = o.variantOf() == null ? "Centre" : (o.variantLabel().isEmpty() ? o.name() : o.variantLabel());
+						int vw = font.width(lbl) + 14;
+						boolean sel = o.id().equals(shown), ov = inView(mouseY) && Draw.inside(mouseX, mouseY, vx, vy, vw, 14);
+						Draw.round(g, vx, vy, vw, 14, 5, sel ? Theme.accent(vx, vy) : ov ? Theme.FIELD_HOVER : Theme.FIELD);
+						Draw.text(g, font, lbl, vx + 7, vy + 3, sel ? 0xFFFFFFFF : Theme.MUTED);
+						final String oid = o.id();
+						hits.add(new Hit(vx, vy, vw, 14, true, b -> {
+							capePreviewId = oid;
+							if (capePicked().equals(shown)) c.capeId = oid;
+						}));
+						vx += vw + 4;
+					}
+				}
+				String label = wearing ? "Take off" : "Wear this";
+				int bw = font.width(label) + 20, bx = x + w - bw - 10, by = y + ph - 24;
+				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, by, bw, 16);
+				Draw.round(g, bx, by, bw, 16, 5, wearing ? (over ? Theme.FIELD_HOVER : Theme.FIELD) : Theme.accent(bx, by));
+				Draw.textCentered(g, font, label, bx + bw / 2, by + 4, wearing ? Theme.TEXT : 0xFFFFFFFF);
+				final String target = shown;
+				hits.add(new Hit(bx, by, bw, 16, true, b -> {
+					if (wearing) c.capeId = "";
+					else c.capeId = target;
+				}));
+			}
+			y += ph + GAP;
+		}
+
+		y = section(g, x, y, special ? "Special capes" : "Zenith capes");
+		if (list.isEmpty()) {
+			y = infoRow(g, x, y, w, "capesnone", "Nothing here yet", special ? "Special capes download from the Zenith server when you're online." : "Capes will appear here.");
+			return y;
+		}
+		int cols = 3, gap = 5, cw = (w - gap * (cols - 1)) / cols, ch = 46;
+		int shownCount = 0;
+		for (dev.zenith.cape.Capes.Entry e : list) {
+			if (hidden(e.name(), e.blurb())) continue;
+			int tx = x + (shownCount % cols) * (cw + gap), ty = y + (shownCount / cols) * (ch + gap);
+			shownCount++;
+			boolean picked = e.id().equals(base);
+			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, tx, ty, cw, ch);
+			Draw.round(g, tx, ty, cw, ch, 6, over ? Theme.CARD_HOVER : Theme.CARD);
+			dev.zenith.cape.CapeThumb.draw(g, e.id(), tx + 6, ty + 6, 24, ch - 12);
+			Draw.text(g, font, Draw.fit(font, e.name(), cw - 42), tx + 36, ty + 8, Theme.TEXT);
+			Draw.text(g, font, Draw.fit(font, picked ? "Wearing" : e.blurb(), cw - 42), tx + 36, ty + 21, picked ? Theme.accent(tx, ty) : Theme.MUTED);
+			if (picked) Draw.roundOutline(g, tx, ty, cw, ch, 6, Theme.accent(tx, ty));
+			final String id = e.id();
+			hits.add(new Hit(tx, ty, cw, ch, true, b -> {
+				capePreviewId = id;
+			}));
+		}
+		y += (shownCount + cols - 1) / cols * (ch + gap) + GAP - gap;
+		y = infoRow(g, x, y, w, "capehelp", "How it works", "Click a cape to preview it, then press Wear this. Your pick is saved and shared with other Zenith users.");
+		if (!dev.zenith.cape.Capes.status().isEmpty()) {
+			y = infoRow(g, x, y, w, "capestatus", "Couldn't share your cape", dev.zenith.cape.Capes.status() + ". It will keep trying.");
+		}
+		return y;
+	}
+
+	private int menuThemePage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
 		y = section(g, x, y, "Menu theme");
 		nextNew = pageFresh;
-		String how = switch (c.menuTheme) {
-			case DEFAULT -> "The original dark blue-grey.";
-			case CHRISTMAS -> "Pine green and red, with fairy lights, snow and holly.";
-			case MIDNIGHT -> "Pure black, for the darkest look.";
-			case CUSTOM -> "Built from a colour you pick below.";
-			case HALLOWEEN -> "Deep purple and orange, with bats, a cobweb and pumpkins.";
-			case VALENTINES -> "Rose and pink, with hearts floating up.";
-			case SUMMER -> "Ocean blue and sunshine, with a turning sun and waves.";
-			case EASTER -> "Soft lavender and pastels, with eggs and flowers.";
-			case NEW_YEAR -> "Midnight and gold, with fireworks and sparkles.";
-		};
-		y = choiceRow(g, x, y, w, "theme", "Theme", how + " Click to change; right-click to go back.", themeName(c.menuTheme), step -> {
-			MenuTheme[] all = MenuTheme.values();
-			c.menuTheme = all[Math.floorMod(c.menuTheme.ordinal() + step, all.length)];
-		});
+		y = themePicker(g, x, y, w);
 		y = toggleRow(g, x, y, w, "seasonal", "Seasonal theme", "Follows the calendar whatever theme is picked above: New Year on 31 Dec and 1 Jan, Christmas in December, "
 				+ "Valentine's 1–14 Feb, Easter week, Summer in June to August, Halloween in October.", c.seasonalTheme, v -> c.seasonalTheme = v);
 		MenuTheme now = Theme.current();
-		if (Theme.themeAccent(now) != null) {
+		if (Theme.hasDecorations(now)) {
 			y = toggleRow(g, x, y, w, "decor", "Decorations", "The theme's animated touches: lights, snow, hearts, fireworks and the rest.",
 					c.themeDecorations, v -> c.themeDecorations = v);
 		}
@@ -839,7 +978,7 @@ public final class ZenithScreen extends Screen {
 			}
 		}
 		y = section(g, x, y, "Accent colour");
-		boolean themed = Theme.themeAccent(now) != null;
+		boolean themed = Theme.themeAccent(now) != null || Theme.isAnimated(now);
 		y = segmentRow(g, x, y, w, "accmode", "Style", themed ? "This theme brings its own colour, unless you pick Rainbow." : "A solid colour, or a rainbow that can move.",
 				new String[]{"Solid", "Rainbow"}, c.accentMode.ordinal(), i -> c.accentMode = AccentMode.values()[i]);
 		if (c.accentMode == AccentMode.SOLID) {
@@ -861,29 +1000,91 @@ public final class ZenithScreen extends Screen {
 			for (int i = 0; i < w - 20; i += 2) Draw.rect(g, x + 10 + i, y + 8, 2, 4, Theme.accent(x + 10 + i, y + 8));
 			y += 20 + GAP;
 		}
-		y = section(g, x, y, "HUD");
-		y = toggleRow(g, x, y, w, "hud", "Status HUD", "Small labels for whatever is running: freecam, the clickers, ESP.", c.statusHud, v -> c.statusHud = v);
+		y = section(g, x, y, "Menu");
 		nextNew = pageFresh;
-		y = toggleRow(g, x, y, w, "hudping", "Ping / TPS", "Your ping and the server's ticks per second.", c.hudPing, v -> c.hudPing = v);
-		y = toggleRow(g, x, y, w, "hudcoords", "Coordinates", "Your X, Y and Z, and which way you're facing.", c.hudCoords, v -> c.hudCoords = v);
-		y = toggleRow(g, x, y, w, "hudclock", "Clock", "Your real time of day.", c.hudClock, v -> c.hudClock = v);
-		if (c.hudClock) y = toggleRow(g, x, y, w, "hudsecs", "Clock seconds", "Show seconds on the clock.", c.hudClockSeconds, v -> c.hudClockSeconds = v);
-		y = toggleRow(g, x, y, w, "hudsession", "Session time", "How long you've been on the server this time.", c.hudSession, v -> c.hudSession = v);
-		y = buttonRow(g, x, y, w, "hudedit", "HUD layout", "Drag the status labels (and the vanish status, for staff) wherever you like. /z hud works too.",
-				"Edit HUD", () -> minecraft.setScreen(new HudEditorScreen(this)));
+		y = toggleRow(g, x, y, w, "searchclick", "Click the search box to type", "Typing only goes to the search box after you click it (or press Ctrl+F). Off: typing anywhere in the menu searches.",
+				c.searchNeedsClick, v -> c.searchNeedsClick = v);
 		y = keyRow(g, x, y, w, "menukey", "Menu key", "Opens this menu. /z and /zenith work too.", Zenith.MENU_KEY, false);
-		y = section(g, x, y, "Updates");
-		y = toggleRow(g, x, y, w, "updnotice2", "Tell me about updates", "A chat message with an Update button when a new version is out. The Updates button at the bottom of the sidebar checks and installs too.",
-				Config.get().updateNotice, v -> Config.get().updateNotice = v);
-		if (Config.get().updateNotice) {
-			nextNew = pageFresh;
-			y = segmentRow(g, x, y, w, "updremind", "Remind me", switch (Config.get().updateRemind) {
-				case LOBBY -> "Every time you change lobby, until you update. [Later] in the message skips 30 minutes.";
-				case HALF_HOUR -> "Every 30 minutes, until you update.";
-				case SESSION, NEVER -> "Just once each time you play (and the moment a new version comes out).";
-			}, new String[]{"Lobby", "30 min", "Once"}, Math.min(2, Config.get().updateRemind.ordinal()), i -> Config.get().updateRemind = Config.UpdateRemind.values()[i]);
-		}
 		return y;
+	}
+
+	/** Which of the theme lists is open: -1 none, 0 seasonal, 1 animated and presets. */
+	private int themeDrop = -1;
+	private static final MenuTheme[] SEASONAL = {MenuTheme.CHRISTMAS, MenuTheme.HALLOWEEN, MenuTheme.VALENTINES, MenuTheme.SUMMER, MenuTheme.EASTER, MenuTheme.NEW_YEAR};
+	private static final MenuTheme[] PRESETS = {MenuTheme.MIDNIGHT, MenuTheme.CUSTOM, MenuTheme.GALAXY, MenuTheme.OCEAN, MenuTheme.SUNSET, MenuTheme.AURORA,
+			MenuTheme.SAKURA, MenuTheme.EMBER, MenuTheme.RAINBOW, MenuTheme.FIRESTARTER};
+
+	private static String themeBlurb(MenuTheme t) {
+		return switch (t) {
+			case DEFAULT -> "The original dark blue-grey.";
+			case CHRISTMAS -> "Pine green and red, with fairy lights, snow and holly.";
+			case MIDNIGHT -> "Pure black, for the darkest look.";
+			case CUSTOM -> "Built from a colour you pick below.";
+			case HALLOWEEN -> "Deep purple and orange, with bats, a cobweb and pumpkins.";
+			case VALENTINES -> "Rose and pink, with hearts floating up.";
+			case SUMMER -> "Ocean blue and sunshine, with a turning sun and waves.";
+			case EASTER -> "Soft lavender and pastels, with eggs and flowers.";
+			case NEW_YEAR -> "Midnight and gold, with fireworks and sparkles.";
+			case GALAXY -> "Deep purple and violet, with twinkling stars.";
+			case OCEAN -> "Deep blue and cyan, with bubbles rising.";
+			case SUNSET -> "Rose, orange and gold, with drifting sparks.";
+			case AURORA -> "Green, teal and violet, with ribbons of light.";
+			case SAKURA -> "Cherry blossom pinks, with petals falling.";
+			case EMBER -> "Red, orange and gold, with sparks rising from coals.";
+			case RAINBOW -> "Every colour flowing through the accents.";
+			case FIRESTARTER -> "Black and red with flames licking up from the bottom, sparks, and a fire-coloured accent.";
+		};
+	}
+
+	/** Three tabs (Default, Seasonal, Presets): the last two open a drop-down list of themes. */
+	private int themePicker(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		if (hidden("Theme", "seasonal animated preset default firestarter midnight custom")) return y;
+		y = heading(g, x, y);
+		boolean seasonal = java.util.Arrays.asList(SEASONAL).contains(c.menuTheme), preset = java.util.Arrays.asList(PRESETS).contains(c.menuTheme);
+		String[] labels = {"Default", seasonal ? "Seasonal: " + themeName(c.menuTheme) : "Seasonal ▾", preset ? "Presets: " + themeName(c.menuTheme) : "Presets ▾"};
+		boolean[] active = {c.menuTheme == MenuTheme.DEFAULT, seasonal, preset};
+		int gap = 6, cw = (w - gap * 2) / 3, h = 24;
+		for (int i = 0; i < 3; i++) {
+			int cx = x + i * (cw + gap);
+			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, y, cw, h);
+			boolean open = themeDrop == i - 1;
+			Draw.round(g, cx, y, cw, h, 6, over || open ? Theme.CARD_HOVER : Theme.CARD);
+			if (active[i]) Draw.roundOutline(g, cx, y, cw, h, 6, Theme.accent(cx, y));
+			Draw.textCentered(g, font, Draw.fit(font, labels[i], cw - 10), cx + cw / 2, y + 8, active[i] ? Theme.TEXT : Theme.MUTED);
+			int idx = i;
+			hits.add(new Hit(cx, y, cw, h, true, b -> {
+				if (idx == 0) {
+					c.menuTheme = MenuTheme.DEFAULT;
+					themeDrop = -1;
+				} else themeDrop = themeDrop == idx - 1 ? -1 : idx - 1;
+			}));
+		}
+		y += h + GAP;
+		if (themeDrop >= 0) {
+			MenuTheme[] list = themeDrop == 0 ? SEASONAL : PRESETS;
+			int cols = 2, rh = 22, lw = (w - gap) / cols;
+			int rows = (list.length + cols - 1) / cols;
+			Draw.round(g, x, y - 2, w, rows * (rh + 4) + 6, 6, Theme.CARD);
+			for (int i = 0; i < list.length; i++) {
+				MenuTheme t = list[i];
+				int ix = x + 4 + (i % cols) * (lw), iy = y + 2 + (i / cols) * (rh + 4), iw = lw - 8;
+				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, ix, iy, iw, rh);
+				boolean picked = c.menuTheme == t;
+				Draw.round(g, ix, iy, iw, rh, 5, over ? Theme.FIELD_HOVER : Theme.FIELD);
+				int[] sw = Theme.sample(t);
+				for (int k = 0; k < 14; k += 2) Draw.rect(g, ix + 6 + k, iy + 7, 2, 8, Anim.lerpColor(sw[0], sw[1], k / 14f));
+				Draw.text(g, font, themeName(t), ix + 26, iy + 7, picked ? Theme.TEXT : Theme.MUTED);
+				if (picked) Draw.roundOutline(g, ix, iy, iw, rh, 5, Theme.accent(ix, iy));
+				if (over) tooltip = themeBlurb(t);
+				hits.add(new Hit(ix, iy, iw, rh, true, b -> {
+					c.menuTheme = t;
+					themeDrop = -1;
+				}));
+			}
+			y += rows * (rh + 4) + 6;
+		}
+		return infoRow(g, x, y, w, "themeblurb", themeName(c.menuTheme), themeBlurb(c.menuTheme));
 	}
 
 	private int arrayListPage(GuiGraphicsExtractor g, int x, int y, int w) {
@@ -1128,7 +1329,6 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = segmentRow(g, x, y, w, "highfivedelay", "High five delay", "The least time between presses of the high five key. None lets you press it as often as you like.",
 				new String[]{"None", "0.5s", "1s", "1.5s", "2s", "2.5s", "3s"}, c.highFiveDelay, i -> c.highFiveDelay = i);
-		y = friendsSettings(g, x, y, w);
 		y = section(g, x, y, "Hugs, pokes and slaps");
 		nextNew = pageFresh;
 		y = infoRow(g, x, y, w, "socialcmds", "/hug, /poke and /slap", "Type /hug <name>, /poke <name> or /slap <name> to send one by /msg. "
@@ -1527,6 +1727,11 @@ public final class ZenithScreen extends Screen {
 
 	private int sliderRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description,
 			int value, int min, int max, String unit, IntConsumer set) {
+		return sliderRow(g, x, y, w, id, label, description, value, min, max, v -> v + unit, set);
+	}
+
+	private int sliderRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description,
+			int value, int min, int max, java.util.function.IntFunction<String> shown, IntConsumer set) {
 		if (hidden(label, description)) return y;
 		y = heading(g, x, y);
 		int trackW = Math.clamp(w / 4, 80, 130);
@@ -1541,7 +1746,7 @@ public final class ZenithScreen extends Screen {
 		float grow = anim.to(id + "knob", c.hover > 0.5f || active);
 		Draw.circle(g, kx, ty + 1, 4 + Math.round(grow), 0xFFFFFFFF);
 		Draw.circle(g, kx, ty + 1, 2, Theme.accent(kx, ty));
-		Draw.textRight(g, font, value + unit, tx - 10, ty - 3, Theme.TEXT);
+		Draw.textRight(g, font, shown.apply(value), tx - 10, ty - 3, Theme.TEXT);
 		hits.add(new Hit(tx - 6, y + 4, trackW + 12, c.h - 8, true, b -> {
 			dragging = new Slider(id, tx, trackW, min, max, set);
 			dragging.at(mouseX);
@@ -1861,7 +2066,14 @@ public final class ZenithScreen extends Screen {
 			Config.save();
 			return true;
 		}
-		if (searchFocused || editing == null && listening == null && !search.isEmpty()) {
+		if (listening != null) {
+			// Setting a key comes before everything else: the search box never sees it.
+			searchFocused = false;
+			Keys.bind(listening, key == GLFW.GLFW_KEY_ESCAPE ? InputConstants.UNKNOWN : InputConstants.Type.KEYSYM.getOrCreate(key));
+			listening = null;
+			return true;
+		}
+		if (searchFocused || editing == null && !search.isEmpty()) {
 			if (key == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
 				search = search.substring(0, search.length() - 1);
 				scroll = 0;
@@ -1878,11 +2090,6 @@ public final class ZenithScreen extends Screen {
 		if (key == GLFW.GLFW_KEY_F && (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0) {
 			searchFocused = true;
 			editing = null;
-			return true;
-		}
-		if (listening != null) {
-			Keys.bind(listening, key == GLFW.GLFW_KEY_ESCAPE ? InputConstants.UNKNOWN : InputConstants.Type.KEYSYM.getOrCreate(key));
-			listening = null;
 			return true;
 		}
 		if (editing != null) {
@@ -1911,6 +2118,7 @@ public final class ZenithScreen extends Screen {
 		if (editing == null && listening == null && bindingCommand == null) {
 			// Typing with nothing else to type into goes to the search box.
 			String typed = event.codepointAsString();
+			if (Config.get().searchNeedsClick && !searchFocused) return true;
 			if (typed.codePointAt(0) >= 32 && typed.indexOf('§') < 0 && search.length() < 40 && (searchFocused || !typed.isBlank())) {
 				search += typed;
 				searchFocused = true;

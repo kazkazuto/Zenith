@@ -1,7 +1,10 @@
-## Zenith 1.6.1
+## Zenith 1.7.0
 
-- **Updates spotted within a minute:** Zenith now checks for a new version every minute while you play. When one comes out you get a pop-up and a chat message with **[Update]**, **[Changelog]** (opens the release on GitHub) and **[Later]** buttons.
-- **Reminders until you update:** the message comes back every time you change lobby (or every 30 minutes, or once a session; pick in Appearance → Updates). [Later] pauses them for 30 minutes.
-- **Extra keys for attack and use:** bind a key to attack/destroy and another to use/place, alongside your mouse buttons (Tools → Auto Clicker). They work just like the mouse: holding one breaks or places at the game's normal pace, not as fast as the key repeats.
+- **Capes:** a new Capes section. **Zenith Capes** (Ocean Waves, Aurora, Lava, Prism, Galaxy, Sakura, Ember, Matrix, Armour match) and **Special Capes**, each in **Classic** or **Long flowing**, with length, cloth movement and a spinning live preview. Other Zenith users see your cape.
+- **Menu themes:** a Seasonal dropdown and animated themes (including Firestarter with flames) in the new **Menu Theme** page under Visuals.
+- **A tidier menu:** Tools is now **General** and sits at the top; there's a Friends page under Social & Fun.
+- **Search box:** click it to type (switchable); setting a keybind no longer types into it.
+- **Public chat warnings:** a warning before a command goes into public chat, and a question before Zenith answers someone else's command there. Both can be turned off.
+- **Ping HUD:** choose how often it checks (0.5 to 5 seconds).
 
 Update from inside the game: the Updates button at the bottom of the menu's sidebar, the message in chat, or `/z update`. It installs when you close Minecraft.

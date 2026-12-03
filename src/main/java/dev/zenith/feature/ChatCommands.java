@@ -180,8 +180,26 @@ public final class ChatCommands {
 			case PRIVATE -> "/msg " + privateWith + " " + answer;
 			case PUBLIC -> answer;
 		};
+		// Someone else's command answered in public chat waits for your OK (unless you turned that off).
+		if (channel == Channel.PUBLIC && c.askBeforePublicReply && !from.equalsIgnoreCase(me())) {
+			PublicChatGuard.askToAnswer(from, "!" + name, line);
+			return;
+		}
 		// Guild chat blocks messages sent too soon after another, so guild answers wait a moment.
 		Outbox.sendAfter(line, channel == Channel.GUILD ? c.guildReplyDelay * 500L : 0);
+	}
+
+	/** Whether a line you typed is one of the chat commands Zenith answers (including "how do you dig"). */
+	public static boolean isCommandText(String message) {
+		String said = message.trim();
+		if (said.toLowerCase(Locale.ROOT).contains("how do you dig")) return Config.get().commandOn("dig");
+		if (!said.startsWith("!")) return false;
+		String body = said.substring(1).trim();
+		int space = body.indexOf(' ');
+		String name = (space < 0 ? body : body.substring(0, space)).toLowerCase(Locale.ROOT);
+		Command cmd = COMMANDS.stream().filter(k -> k.name.equals(name)).findFirst().orElse(null);
+		if (cmd == null) cmd = custom(name);
+		return cmd != null && Config.get().commandOn(cmd.name);
 	}
 
 	/** One of your own commands with this name, if it's on and has an answer. */

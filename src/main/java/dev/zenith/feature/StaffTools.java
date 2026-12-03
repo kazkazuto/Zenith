@@ -32,6 +32,8 @@ import java.util.Locale;
  */
 public final class StaffTools {
 	public static final String VANISHED = "You are now vanished. Only staff can see you.";
+	/** Said when you log in still vanished from last time. */
+	public static final String VANISHED_PERSISTED = "You are vanished (persisted from last session)";
 
 	private static boolean vanished;
 	private static long vanishedAt;
@@ -71,8 +73,8 @@ public final class StaffTools {
 				}
 				return;
 			}
-			if (Chat.fromPlayer(t) && !t.equals(VANISHED)) return; // a player typing it doesn't count
-			if (t.equals(VANISHED)) {
+			if (Chat.fromPlayer(t) && !t.equals(VANISHED) && !t.startsWith(VANISHED_PERSISTED)) return; // a player typing it doesn't count
+			if (t.equals(VANISHED) || t.startsWith(VANISHED_PERSISTED)) {
 				if (!vanished) Toasts.show("§dVanished", 0xFFE879F9);
 				vanished = true;
 				vanishedAt = Util.getMillis();
@@ -159,7 +161,6 @@ public final class StaffTools {
 		@Override
 		public int[] size(boolean sample) {
 			if (!shows(sample)) return null;
-			if (!sample && dev.zenith.ui.ArrayListHud.shows("vanish")) return null; // the array list shows it instead
 			Font font = Minecraft.getInstance().font;
 			return new int[]{Math.round(font.width("VANISHED") * 1.25f) + font.width(line(sample)) + 30, 20};
 		}

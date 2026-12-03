@@ -1,0 +1,368 @@
+package dev.zenith.cape;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.zenith.Config;
+import dev.zenith.Zenith;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Capes: the list of them, which one each player wears, and drawing them. Your own pick is saved in the config and
+ * told to the Zenith server so other Zenith users see it; theirs come back the same way.
+ */
+public final class Capes {
+	public static final String WORKER = "https://zenith.limmyxo1.workers.dev";
+	private static final String DATA = "https://raw.githubusercontent.com/kazkazuto/zenith-data/main/capes/";
+	public static final int PREVIEW_ID = -4242;
+
+	/** One cape in the list. {@code variantOf} is set on variants (Centre/Upright), which show as chips under their cape. */
+	public record Entry(String id, String name, String blurb, boolean special, String file, String variantOf, String variantLabel, boolean exclusive) {
+	}
+
+	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
+	private static final Map<String, CapeSource> SOURCES = new ConcurrentHashMap<>();
+	private static final Map<String, Boolean> LOADING = new ConcurrentHashMap<>();
+	private static final Map<String, CapeTexture> TEXTURES = new HashMap<>();
+	private static final Map<String, String> OTHERS = new ConcurrentHashMap<>();
+	private static volatile List<Entry> catalog = builtIn();
+	private static ZenithCapeModel classicModel, longModel;
+	private static long lastPoll, lastPublishTry;
+	private static String publishedId = null;
+	private static volatile String status = "";
+
+	private Capes() {
+	}
+
+	// ------------------------------------------------------------------ the list
+
+	private static List<Entry> builtIn() {
+		List<Entry> l = new ArrayList<>();
+		l.add(new Entry("ocean", "Ocean Waves", "Hokusai's wave, rolling", false, null, null, null, false));
+		l.add(new Entry("aurora", "Aurora", "Northern lights", false, null, null, null, false));
+		l.add(new Entry("lava", "Lava", "Slow molten flow", false, null, null, null, false));
+		l.add(new Entry("prism", "Prism", "Shifting spectrum", false, null, null, null, false));
+		l.add(new Entry("galaxy", "Galaxy", "Spiral and stars", false, null, null, null, false));
+		l.add(new Entry("sakura", "Sakura", "Falling petals", false, null, null, null, false));
+		l.add(new Entry("ember", "Ember", "Rising sparks", false, null, null, null, false));
+		l.add(new Entry("matrix", "Matrix", "Falling code", false, null, null, null, false));
+		l.add(new Entry("armor", "Armour match", "Your chestplate's colour", false, null, null, null, false));
+		l.add(new Entry("armorfull", "Armour set", "Chestplate to boots, blended", false, null, null, null, false));
+		return l;
+	}
+
+	public static List<Entry> all() {
+		return catalog;
+	}
+
+	public static List<Entry> zenithCapes() {
+		return catalog.stream().filter(e -> !e.special() && e.variantOf() == null).toList();
+	}
+
+	public static List<Entry> specialCapes() {
+		return catalog.stream().filter(e -> e.special() && e.variantOf() == null).toList();
+	}
+
+	public static List<Entry> variantsOf(String id) {
+		return catalog.stream().filter(e -> id.equals(e.variantOf())).toList();
+	}
+
+	public static Entry find(String id) {
+		for (Entry e : catalog) if (e.id().equals(id)) return e;
+		return null;
+	}
+
+	/** The base cape an id belongs to (a variant's own cape), for highlighting the right card. */
+	public static String baseOf(String id) {
+		Entry e = find(id);
+		return e != null && e.variantOf() != null ? e.variantOf() : id;
+	}
+
+	public static String mine() {
+		String id = Config.get().capeId;
+		return id == null || id.isBlank() ? null : id;
+	}
+
+	public static String status() {
+		return status;
+	}
+
+	// ------------------------------------------------------------------ setup
+
+	public static void init() {
+		Thread t = new Thread(Capes::loadCatalog, "Zenith cape list");
+		t.setDaemon(true);
+		t.start();
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Capes::tick);
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> {
+			publishedId = null;
+			lastPoll = 0;
+		});
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> OTHERS.clear());
+	}
+
+	private static void loadCatalog() {
+		try {
+			HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(DATA + "catalog.json")).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith").GET().build(),
+					HttpResponse.BodyHandlers.ofString());
+			if (r.statusCode() != 200) return;
+			JsonArray arr = JsonParser.parseString(r.body()).getAsJsonObject().getAsJsonArray("capes");
+			List<Entry> l = builtIn();
+			for (JsonElement el : arr) {
+				JsonObject o = el.getAsJsonObject();
+				String id = str(o, "id");
+				if (id.isEmpty() || find(id) != null && l.stream().anyMatch(e -> e.id().equals(id))) continue;
+				boolean special = !"zenith".equals(str(o, "group"));
+				l.add(new Entry(id, str(o, "name").isEmpty() ? id : str(o, "name"), str(o, "blurb"), special,
+						str(o, "file").isEmpty() ? id + ".zcape" : str(o, "file"),
+						str(o, "variantOf").isEmpty() ? null : str(o, "variantOf"), str(o, "variantLabel"),
+						o.has("exclusive") && o.get("exclusive").getAsBoolean()));
+			}
+			catalog = List.copyOf(l);
+		} catch (Exception e) {
+			Zenith.LOG.debug("Cape list unavailable", e);
+		}
+	}
+
+	private static String str(JsonObject o, String k) {
+		return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : "";
+	}
+
+	// ------------------------------------------------------------------ the picture for a cape id
+
+	/** The pictures for an id, or null while they're still loading (or if they can't be). Armour capes need the wearer's pieces. */
+	static CapeSource source(String id, AvatarRenderState state) {
+		if (id.equals("armor") || id.equals("armorfull")) {
+			if (state == null) return ArmorSource.of(new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE), new ItemStack(net.minecraft.world.item.Items.GOLDEN_LEGGINGS), new ItemStack(net.minecraft.world.item.Items.NETHERITE_BOOTS), id.equals("armorfull"));
+			ArmorSource a = ArmorSource.of(state.chestEquipment, state.legsEquipment, state.feetEquipment, id.equals("armorfull"));
+			if (a == null) return null;
+			return SOURCES.computeIfAbsent("armor:" + a.key, k -> a);
+		}
+		for (String p : Procedural.IDS) if (p.equals(id)) return SOURCES.computeIfAbsent(id, Procedural::new);
+		CapeSource s = SOURCES.get(id);
+		if (s != null) return s;
+		if (LOADING.putIfAbsent(id, true) == null) {
+			Thread t = new Thread(() -> loadFile(id), "Zenith cape " + id);
+			t.setDaemon(true);
+			t.start();
+		}
+		return null;
+	}
+
+	private static void loadFile(String id) {
+		try {
+			byte[] bytes;
+			Entry e = find(id);
+			if (id.equals("ocean")) {
+				try (InputStream in = Capes.class.getResourceAsStream("/assets/zenith/capes/ocean.zcape")) {
+					if (in == null) throw new java.io.IOException("missing");
+					bytes = in.readAllBytes();
+				}
+			} else {
+				if (e == null || e.file() == null) return;
+				Path dir = FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("capes");
+				Files.createDirectories(dir);
+				Path cached = dir.resolve(e.file().replaceAll("[^A-Za-z0-9._-]", "_"));
+				if (Files.isRegularFile(cached)) bytes = Files.readAllBytes(cached);
+				else {
+					HttpResponse<byte[]> r = HTTP.send(HttpRequest.newBuilder(URI.create(DATA + e.file())).timeout(Duration.ofSeconds(30)).header("User-Agent", "Zenith").GET().build(),
+							HttpResponse.BodyHandlers.ofByteArray());
+					if (r.statusCode() != 200) throw new java.io.IOException("HTTP " + r.statusCode());
+					bytes = r.body();
+					Files.write(cached, bytes);
+				}
+			}
+			SOURCES.put(id, ZipSource.read(bytes));
+		} catch (Exception ex) {
+			Zenith.LOG.debug("Couldn't load cape {}", id, ex);
+			// Try again later rather than never.
+			new Thread(() -> {
+				try {
+					Thread.sleep(60_000);
+				} catch (InterruptedException ignored) {
+				}
+				LOADING.remove(id);
+			}).start();
+		}
+	}
+
+	// ------------------------------------------------------------------ who wears what
+
+	/** The cape id a rendered player wears, or null for none. */
+	private static String idFor(AvatarRenderState state) {
+		if (state.id == PREVIEW_ID) return previewId;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return null;
+		Entity e = mc.level.getEntity(state.id);
+		if (!(e instanceof Player p)) return null;
+		if (mc.player != null && p.getUUID().equals(mc.player.getUUID())) return mine();
+		if (!Config.get().seeOtherCapes) return null;
+		return OTHERS.get(p.getUUID().toString().replace("-", ""));
+	}
+
+	private static String previewId;
+
+	/** Sets what the menu's live preview shows. */
+	public static void preview(String id) {
+		previewId = id;
+	}
+
+	// ------------------------------------------------------------------ drawing
+
+	/** Draws a Zenith cape for this player in place of the game's. Returns false to let the game draw its own. */
+	public static boolean submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state) {
+		if (state.isInvisible || !state.showCape && state.id != PREVIEW_ID) return false;
+		String id = idFor(state);
+		if (id == null) return false;
+		if (state.chestEquipment != null && BuiltInRegistries.ITEM.getKey(state.chestEquipment.getItem()).getPath().contains("elytra")) return false;
+		CapeSource source = source(id, state);
+		if (source == null) return false;
+		Config c = Config.get();
+		boolean longShape = state.id == PREVIEW_ID ? previewLong : (isMe(state) ? c.capeLong : sharedLong);
+		ZenithCapeModel model = model(longShape);
+		int visible = state.id == PREVIEW_ID || isMe(state) ? Math.max(1, (int) Math.ceil(model.segments * c.capeLengthPct / 100.0)) : model.segments;
+		String key = id + (source instanceof ArmorSource a ? ":" + a.key : "") + (longShape ? ":L" : ":C") + ":" + visible;
+		CapeTexture tex = TEXTURES.get(key);
+		if (tex == null) {
+			tex = new CapeTexture(longShape, model.segments, model.segHeight);
+			TEXTURES.put(key, tex);
+		}
+		tex.update(source, longShape, visible);
+		ZenithCapeModel.look(state.id, new ZenithCapeModel.Look(state.id == PREVIEW_ID ? previewPhysics : (isMe(state) ? c.capePhysics : true), visible));
+
+		pose.pushPose();
+		boolean armoured = state.chestEquipment != null && !state.chestEquipment.isEmpty();
+		if (armoured) pose.translate(0f, -0.053125f, 0.06875f);
+		collector.submitModel(model, state, pose, RenderTypes.entitySolid(tex.id), light, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+		pose.popPose();
+		return true;
+	}
+
+	public static boolean previewLong, previewPhysics = true;
+	private static final boolean sharedLong = false;
+
+	private static boolean isMe(AvatarRenderState state) {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.player != null && state.id == mc.player.getId();
+	}
+
+	private static ZenithCapeModel model(boolean longShape) {
+		if (longShape) return longModel != null ? longModel : (longModel = ZenithCapeModel.create(true));
+		return classicModel != null ? classicModel : (classicModel = ZenithCapeModel.create(false));
+	}
+
+	// ------------------------------------------------------------------ talking to the Zenith server
+
+	private static void tick(Minecraft mc) {
+		long now = System.currentTimeMillis();
+		if (!TEXTURES.isEmpty() && now % 20 == 0) {
+			TEXTURES.values().removeIf(t -> {
+				if (net.minecraft.util.Util.getMillis() - t.lastUsed > 30_000) {
+					t.close();
+					return true;
+				}
+				return false;
+			});
+		}
+		if (mc.player == null) return;
+		if (now - lastPoll > 60_000) {
+			lastPoll = now;
+			async("Zenith cape sync", Capes::pollOthers);
+		}
+		String mineNow = mine() == null ? "" : mine();
+		if (!mineNow.equals(publishedId) && now - lastPublishTry > 15_000) {
+			lastPublishTry = now;
+			async("Zenith cape publish", () -> publish(mineNow, null));
+		}
+	}
+
+	private static void async(String name, Runnable r) {
+		Thread t = new Thread(r, name);
+		t.setDaemon(true);
+		t.start();
+	}
+
+	private static void pollOthers() {
+		try {
+			HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(WORKER + "/capes")).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith").GET().build(),
+					HttpResponse.BodyHandlers.ofString());
+			if (r.statusCode() != 200) return;
+			JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
+			Map<String, String> fresh = new HashMap<>();
+			for (String k : o.keySet()) {
+				JsonObject v = o.getAsJsonObject(k);
+				if (v.has("cape")) fresh.put(k, v.get("cape").getAsString());
+			}
+			OTHERS.clear();
+			OTHERS.putAll(fresh);
+		} catch (Exception e) {
+			Zenith.LOG.debug("Cape sync failed", e);
+		}
+	}
+
+	/** Tells the server which cape {@code username} (you, or for staff another player) wears. Proves it's you through Mojang. */
+	public static String publish(String cape, String target) {
+		try {
+			Minecraft mc = Minecraft.getInstance();
+			var user = mc.getUser();
+			HttpResponse<String> n = HTTP.send(HttpRequest.newBuilder(URI.create(WORKER + "/nonce")).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith").GET().build(),
+					HttpResponse.BodyHandlers.ofString());
+			if (n.statusCode() != 200) return "couldn't reach the Zenith server";
+			String serverId = JsonParser.parseString(n.body()).getAsJsonObject().get("serverId").getAsString();
+			mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+			JsonObject body = new JsonObject();
+			body.addProperty("username", user.getName());
+			body.addProperty("serverId", serverId);
+			body.addProperty("cape", cape);
+			if (target != null) body.addProperty("target", target);
+			HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(WORKER + "/cape")).timeout(Duration.ofSeconds(15)).header("User-Agent", "Zenith")
+					.header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
+			if (r.statusCode() == 200) {
+				if (target == null) publishedId = cape;
+				lastPoll = 0;
+				status = "";
+				return "ok";
+			}
+			String msg = "couldn't save";
+			try {
+				msg = JsonParser.parseString(r.body()).getAsJsonObject().get("error").getAsString();
+			} catch (Exception ignored) {
+			}
+			status = msg;
+			return msg;
+		} catch (Exception e) {
+			status = "couldn't reach the Zenith server";
+			return status;
+		}
+	}
+
+	/** Staff: give another player a cape (runs in the background). */
+	public static void give(String player, String cape, java.util.function.Consumer<String> done) {
+		async("Zenith cape give", () -> done.accept(publish(cape, player)));
+	}
+}

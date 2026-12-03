@@ -124,6 +124,7 @@ public final class Zenith implements ClientModInitializer {
 		Outbox.init();
 		ServerStats.init();
 		ChatCommands.init();
+		dev.zenith.feature.PublicChatGuard.init();
 		Waypoints.init();
 		AutoGG.init();
 		dev.zenith.feature.AutoW.init();
@@ -141,10 +142,11 @@ public final class Zenith implements ClientModInitializer {
 		Hud.register(new dev.zenith.ui.ArrayListHud());
 		InfoHuds.init();
 		dev.zenith.feature.Pets.init();
+		dev.zenith.cape.Capes.init();
 		dev.zenith.update.Updater.init();
 
 		ClientTickEvents.START_CLIENT_TICK.register(Freecam::startTick);
-		ClientTickEvents.START_CLIENT_TICK.register(dev.zenith.feature.FlySpeed::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(dev.zenith.feature.FlySpeed::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(dev.zenith.feature.ExtraKeys::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(this::endTick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
@@ -212,6 +214,15 @@ public final class Zenith implements ClientModInitializer {
 					openFriends = true;
 					return 1;
 				}))
+				.then(ClientCommands.literal("answer")
+						.then(ClientCommands.literal("send").executes(c -> {
+							dev.zenith.feature.PublicChatGuard.answer(true);
+							return 1;
+						}))
+						.then(ClientCommands.literal("skip").executes(c -> {
+							dev.zenith.feature.PublicChatGuard.answer(false);
+							return 1;
+						})))
 				.then(ClientCommands.literal("update").executes(c -> {
 					dev.zenith.update.Updater.update();
 					return 1;
@@ -249,6 +260,12 @@ public final class Zenith implements ClientModInitializer {
 		else if (a.equals("update")) dev.zenith.update.Updater.update();
 		else if (a.equals("update later")) dev.zenith.update.Updater.later();
 		else if (a.startsWith("tp add ") && dev.zenith.core.Staff.is()) dev.zenith.feature.StaffTeleport.set(args.trim().substring(7).trim());
+		else if (a.startsWith("cape give ") && dev.zenith.core.Staff.is()) {
+			String[] w = args.trim().substring(10).trim().split("\\s+");
+			if (w.length != 2) PlayerEsp.say("§7Use §f/z cape give <player> <cape id>§7 (or §fnone§7 to take it off).");
+			else dev.zenith.cape.Capes.give(w[0], w[1].equalsIgnoreCase("none") ? "" : w[1].toLowerCase(java.util.Locale.ROOT),
+					r -> Minecraft.getInstance().execute(() -> PlayerEsp.say(r.equals("ok") ? "§7Gave §f" + w[0] + "§7 the cape §f" + w[1] + "§7." : "§cCouldn't: " + r)));
+		}
 		else if (a.equals("waypoints clear")) {
 			int n = Waypoints.count();
 			Waypoints.clear();

@@ -5,6 +5,7 @@
   "client": [
     "BigHeadMixin",
     "CameraMixin",
+    "CapeLayerMixin",
     "ChatNameMixin",
     "ChatScreenAccess",
     "ClientPacketListenerMixin",

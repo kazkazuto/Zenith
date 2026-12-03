@@ -28,7 +28,8 @@ public final class Config {
 	public enum RainbowStyle {STATIC, SHIFTING, WAVE}
 
 	/** The menu's colours: the original look, a festive one, near-black, or built from a colour you pick. */
-	public enum MenuTheme {DEFAULT, CHRISTMAS, MIDNIGHT, CUSTOM, HALLOWEEN, VALENTINES, SUMMER, EASTER, NEW_YEAR}
+	public enum MenuTheme {DEFAULT, CHRISTMAS, MIDNIGHT, CUSTOM, HALLOWEEN, VALENTINES, SUMMER, EASTER, NEW_YEAR,
+		GALAXY, OCEAN, SUNSET, AURORA, SAKURA, EMBER, RAINBOW, FIRESTARTER}
 
 	/** How the menu opens. */
 	public enum MenuAnimation {NONE, FADE, SLIDE, ZOOM, BOUNCE}
@@ -131,6 +132,10 @@ public final class Config {
 	public boolean replyGuild = true;
 	public boolean replyPrivate = true;
 	public boolean replyPublic = false;
+	/** Ask before a chat command you type goes to public chat. */
+	public boolean warnPublicCommands = true;
+	/** Ask before answering someone else's chat command in public chat. */
+	public boolean askBeforePublicReply = true;
 	/** How long to wait before answering in guild chat, in half seconds (2 = 1s ... 6 = 3s): its spam filter blocks quick replies. */
 	public int guildReplyDelay = 4;
 	/** How long coordinate waypoints stay up, in seconds. */
@@ -278,6 +283,14 @@ public final class Config {
 
 	public UpdateRemind updateRemind = UpdateRemind.LOBBY;
 	public boolean vanishHud = true;
+	/** Whether the menu's search box needs a click before it takes typing (otherwise typing anywhere searches). */
+	public boolean searchNeedsClick = true;
+	/** The cape you wear (a Capes id; empty for none), its shape and length, cloth movement, and whether you see other Zenith users' capes. */
+	public String capeId = "";
+	public boolean capeLong = false;
+	public boolean capePhysics = true;
+	public boolean seeOtherCapes = true;
+	public int capeLengthPct = 100;
 	// Player check timers (breaking power, mining speed, frozen) and alerts
 	public boolean checkBp = true, checkMs = true, checkFrozen = true;
 	public boolean checkEndMessage = true;
@@ -301,6 +314,8 @@ public final class Config {
 	public Set<String> favorites = new java.util.LinkedHashSet<>();
 	// Info HUD elements
 	public boolean hudPing = false;
+	/** How often the ping is measured, in tenths of a second (0.5s to 5s). */
+	public int pingDelayTenths = 10;
 	public boolean hudCoords = false;
 	public boolean hudClock = false;
 	public boolean hudClockSeconds = false;
@@ -380,6 +395,7 @@ public final class Config {
 		customNameSpeed = Math.clamp(customNameSpeed, 1, 10);
 		flySpeedTenths = Math.clamp(flySpeedTenths, 10, 200);
 		checkLinger = Math.clamp(checkLinger, 1, 10);
+		pingDelayTenths = Math.clamp(pingDelayTenths, 5, 50);
 		guildReplyDelay = Math.clamp(guildReplyDelay, 2, 6);
 		if (flySpeedMode == null) flySpeedMode = dev.zenith.feature.FlySpeed.Mode.HOLD;
 		if (autoGgMessage == null || autoGgMessage.isBlank()) autoGgMessage = "GG!";
@@ -411,6 +427,8 @@ public final class Config {
 		if (pet == null) pet = PetKind.CAT;
 		if (petImage == null) petImage = "";
 		if (petName == null) petName = "";
+		if (capeId == null) capeId = "";
+		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));
 		petSize = Math.clamp(petSize, 50, 200);
 		if (arrayModules == null) arrayModules = new java.util.LinkedHashSet<>();
 		if (arrayTheme == null) arrayTheme = ArrayTheme.GALAXY;

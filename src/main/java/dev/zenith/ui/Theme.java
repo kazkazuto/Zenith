@@ -97,6 +97,14 @@ public final class Theme {
 					0xFFF6F2E6, 0xFFB7C5B4, 0xFF6C8470, 0xFF34493B, 0xF5071009);
 			case MIDNIGHT -> set(0xB3000000, 0xF7040405, 0xFF000000, 0xFF0D0D0F, 0xFF151518, 0xFF1A1A1D, 0xFF232327, 0xFF1A1A1D,
 					0xFFF2F2F2, 0xFF8E8E94, 0xFF505056, 0xFF2A2A2E, 0xF8000000);
+			case GALAXY -> fromBase(hsv(0.74f, 0.70f, 0.85f), 0.12f);
+			case OCEAN -> fromBase(hsv(0.55f, 0.75f, 0.85f), 0.12f);
+			case SUNSET -> fromBase(hsv(0.92f, 0.65f, 0.85f), 0.12f);
+			case AURORA -> fromBase(hsv(0.45f, 0.70f, 0.80f), 0.11f);
+			case SAKURA -> fromBase(hsv(0.94f, 0.45f, 0.90f), 0.13f);
+			case EMBER -> fromBase(hsv(0.03f, 0.85f, 0.85f), 0.12f);
+			case RAINBOW -> fromBase(hsv(0.68f, 0.30f, 0.80f), 0.11f);
+			case FIRESTARTER -> fromBase(hsv(0.02f, 0.92f, 0.80f), 0.10f);
 			case CUSTOM -> {
 				int base = hsv(c.customHue / 360f, c.customSat / 100f, Math.max(0.15f, c.customBright / 100f));
 				set(0x99000000, mix(base, 0.16f, 0xF2), mix(base, 0.10f, 0xFF), mix(base, 0.24f, 0xFF), mix(base, 0.30f, 0xFF),
@@ -106,6 +114,13 @@ public final class Theme {
 			default -> set(0x99000000, 0xF20F1118, 0xFF0B0D13, 0xFF161922, 0xFF1C202C, 0xFF222736, 0xFF2A3042, 0xFF242937,
 					0xFFECEEF4, 0xFF959CAF, 0xFF5D6478, 0xFF353B4B, 0xF5090A0F);
 		}
+	}
+
+	/** Surfaces made from one colour, as Custom does: {@code depth} is how bright the lightest surface gets. */
+	private static void fromBase(int base, float depth) {
+		set(0x99000000, mix(base, depth * 0.9f, 0xF2), mix(base, depth * 0.55f, 0xFF), mix(base, depth * 1.35f, 0xFF), mix(base, depth * 1.7f, 0xFF),
+				mix(base, depth * 1.9f, 0xFF), mix(base, depth * 2.3f, 0xFF), mix(base, depth * 1.55f, 0xFF),
+				0xFFECEEF4, 0xFF9DA3B4, 0xFF636A7E, mix(base, depth * 2.1f, 0xFF), mix(base, depth * 0.45f, 0xF5));
 	}
 
 	private static void set(int scrim, int panel, int sidebar, int card, int cardHover, int field, int fieldHover, int line,
@@ -137,7 +152,9 @@ public final class Theme {
 		Config c = Config.get();
 		if (c.accentMode != Config.AccentMode.RAINBOW) {
 			Integer own = themeAccent(current());
-			return own != null ? own : c.accentColor | 0xFF000000;
+			if (own != null) return own;
+			if (isAnimated(current())) return animatedAccent(current(), x, y);
+			return c.accentColor | 0xFF000000;
 		}
 		float place = (x + y * 0.6f) / 420f;
 		float time = Util.getMillis() / 1000f * c.rainbowSpeed * 0.05f;
@@ -159,6 +176,57 @@ public final class Theme {
 			case EASTER -> EASTER_GREEN;
 			case NEW_YEAR -> NEW_YEAR_GOLD;
 			default -> null;
+		};
+	}
+
+	/** The flowing themes: they colour the menu's accent with a moving gradient. */
+	public static boolean isAnimated(MenuTheme t) {
+		return switch (t) {
+			case GALAXY, OCEAN, SUNSET, AURORA, SAKURA, EMBER, RAINBOW, FIRESTARTER -> true;
+			default -> false;
+		};
+	}
+
+	private static final int[] FIRE = {0xFFFF3B1D, 0xFFFF7A1A, 0xFFFFC53D, 0xFFFF5A1A};
+
+	/** An animated theme's accent at a spot: its gradient, flowing across the menu. */
+	public static int animatedAccent(MenuTheme t, int x, int y) {
+		float place = (x + y * 0.6f) / 420f;
+		Config.ArrayTheme at = switch (t) {
+			case GALAXY -> Config.ArrayTheme.GALAXY;
+			case OCEAN -> Config.ArrayTheme.OCEAN;
+			case SUNSET -> Config.ArrayTheme.SUNSET;
+			case AURORA -> Config.ArrayTheme.AURORA;
+			case SAKURA -> Config.ArrayTheme.SAKURA;
+			case EMBER -> Config.ArrayTheme.EMBER;
+			case RAINBOW -> Config.ArrayTheme.RAINBOW;
+			default -> null;
+		};
+		if (at != null) return ArrayListHud.color(at, place, x, y);
+		float p = place - Util.getMillis() / 1000f * 0.5f;
+		float f = (p - (float) Math.floor(p)) * FIRE.length;
+		int i = (int) f % FIRE.length;
+		float k = f - (int) f;
+		return Anim.lerpColor(FIRE[i], FIRE[(i + 1) % FIRE.length], k * k * (3 - 2 * k));
+	}
+
+	/** Whether a theme has moving decorations the Decorations switch turns on and off. */
+	public static boolean hasDecorations(MenuTheme t) {
+		return themeAccent(t) != null || isAnimated(t) && t != MenuTheme.RAINBOW;
+	}
+
+	/** A theme's own two-colour sample, for its swatch in the picker. */
+	public static int[] sample(MenuTheme t) {
+		Integer own = themeAccent(t);
+		if (own != null) return new int[]{own, own};
+		if (isAnimated(t)) return new int[]{animatedAccent(t, 0, 0), animatedAccent(t, 160, 0)};
+		return switch (t) {
+			case MIDNIGHT -> new int[]{0xFF2A2A2E, 0xFF8E8E94};
+			case CUSTOM -> {
+				int b = hsv(Config.get().customHue / 360f, Config.get().customSat / 100f, Math.max(0.3f, Config.get().customBright / 100f));
+				yield new int[]{b, b};
+			}
+			default -> new int[]{0xFF2A3042, ACCENT};
 		};
 	}
 
@@ -231,6 +299,35 @@ public final class Theme {
 				newYear(g, px, py, pw, ph);
 				return;
 			}
+			case EMBER -> {
+				embers(g, px, py, pw, ph, 0xFFFF7A1A, 0xFFFFC53D, 22);
+				return;
+			}
+			case FIRESTARTER -> {
+				flames(g, px, py, pw, ph);
+				embers(g, px, py, pw, ph, 0xFFFF5A1A, 0xFFFFD76A, 30);
+				return;
+			}
+			case SAKURA -> {
+				petals(g, px, py, pw, ph);
+				return;
+			}
+			case GALAXY -> {
+				stars(g, px, py, pw, ph);
+				return;
+			}
+			case OCEAN -> {
+				bubbles(g, px, py, pw, ph);
+				return;
+			}
+			case AURORA -> {
+				ribbons(g, px, py, pw);
+				return;
+			}
+			case SUNSET -> {
+				embers(g, px, py, pw, ph, 0xFFFF8FB5, 0xFFFFD45E, 14);
+				return;
+			}
 			default -> {
 			}
 		}
@@ -264,6 +361,81 @@ public final class Theme {
 		Draw.circle(g, hx + 4, hy + 2, 3, CHRISTMAS_RED);
 		Draw.circle(g, hx + 9, hy + 1, 3, 0xFFC92F2F);
 		Draw.circle(g, hx + 6, hy + 6, 3, 0xFFE85050);
+	}
+
+	// ------------------------------------------------------------------ the animated themes
+
+	/** Sparks rising from the bottom, fading as they go. */
+	private static void embers(GuiGraphicsExtractor g, int px, int py, int pw, int ph, int a, int b, int count) {
+		long now = Util.getMillis();
+		for (int i = 0; i < count; i++) {
+			float t = fract(now / (4200f + i % 5 * 600f) + i * 0.37f);
+			int x = px + 6 + Math.round(fract(i * 0.618f) * (pw - 12) + (float) Math.sin(now / 500.0 + i) * 5);
+			int y = py + ph - Math.round(t * ph);
+			int s = i % 4 == 0 ? 2 : 1;
+			Draw.rect(g, x, y, s, s, Anim.withAlpha(i % 2 == 0 ? a : b, 0.85f * (1f - t)));
+		}
+	}
+
+	/** Tongues of flame along the bottom edge, flickering. */
+	private static void flames(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		long now = Util.getMillis();
+		for (int x = 2; x < pw - 2; x += 3) {
+			double n = Math.sin(x * 0.31 + now / 140.0) * 0.5 + Math.sin(x * 0.13 - now / 230.0) * 0.35 + Math.sin(x * 0.7 + now / 90.0) * 0.15;
+			int h = 7 + (int) Math.round((n + 1) * 8);
+			int bottom = py + ph - 1;
+			Draw.rect(g, px + x, bottom - h, 3, h, 0x66E23D1D);
+			Draw.rect(g, px + x, bottom - h * 2 / 3, 3, h * 2 / 3, 0x99FF7A1A);
+			Draw.rect(g, px + x, bottom - h / 3, 3, h / 3, 0xCCFFC53D);
+		}
+	}
+
+	private static void petals(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		long now = Util.getMillis();
+		int[] pinks = {0xBBFFB7D0, 0xBBFF8FB5, 0x99FFFFFF};
+		for (int i = 0; i < 22; i++) {
+			float t = fract(now / 9000f + i * 0.29f);
+			int x = px + 4 + Math.round(fract(i * 0.618f) * (pw - 8) + (float) Math.sin(now / 800.0 + i * 1.7) * 14);
+			int y = py + Math.round(t * ph);
+			boolean wide = (now / 300 + i) % 2 == 0;
+			Draw.round(g, x, y, wide ? 4 : 3, wide ? 3 : 4, 1, pinks[i % pinks.length]);
+		}
+	}
+
+	private static void stars(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		long now = Util.getMillis();
+		for (int i = 0; i < 38; i++) {
+			int x = px + 4 + Math.round(fract(i * 0.618f) * (pw - 8)), y = py + 4 + Math.round(fract(i * 0.4142f + 0.1f) * (ph - 8));
+			float tw = 0.35f + 0.65f * (float) (Math.sin(now / 700.0 + i * 2.3) * 0.5 + 0.5);
+			Draw.rect(g, x, y, 1, 1, Anim.withAlpha(0xFFFFFFFF, tw));
+			if (i % 6 == 0) {
+				Draw.rect(g, x - 1, y, 3, 1, Anim.withAlpha(0xFFC7A6F0, tw * 0.5f));
+				Draw.rect(g, x, y - 1, 1, 3, Anim.withAlpha(0xFFC7A6F0, tw * 0.5f));
+			}
+		}
+	}
+
+	private static void bubbles(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		long now = Util.getMillis();
+		for (int i = 0; i < 16; i++) {
+			float t = fract(now / (6500f + i % 4 * 700f) + i * 0.31f);
+			int x = px + 8 + Math.round(fract(i * 0.618f) * (pw - 16) + (float) Math.sin(now / 900.0 + i) * 4);
+			int y = py + ph - Math.round(t * ph);
+			int r = 2 + i % 3;
+			Draw.roundOutline(g, x, y, r * 2, r * 2, r, Anim.withAlpha(0xFF9BE8FF, 0.6f * (1f - t)));
+		}
+	}
+
+	/** Soft ribbons of light swaying across the top. */
+	private static void ribbons(GuiGraphicsExtractor g, int px, int py, int pw) {
+		long now = Util.getMillis();
+		for (int x = 2; x < pw - 2; x += 3) {
+			double w = Math.sin(x * 0.045 + now / 1400.0) * 6 + Math.sin(x * 0.02 - now / 2300.0) * 8;
+			int y = py + 10 + (int) Math.round(w);
+			float fade = 0.35f + 0.25f * (float) Math.sin(x * 0.03 + now / 1800.0);
+			Draw.rect(g, px + x, y, 3, 14, Anim.withAlpha(animatedAccent(MenuTheme.AURORA, px + x, py), fade * 0.5f));
+			Draw.rect(g, px + x, y + 14, 3, 10, Anim.withAlpha(animatedAccent(MenuTheme.AURORA, px + x, py), fade * 0.2f));
+		}
 	}
 
 	private static void halloween(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {

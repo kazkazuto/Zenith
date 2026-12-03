@@ -5,12 +5,24 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "1.6.1";
+	public static final String VERSION = "1.7.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("1.7.0", "Capes, menu themes and a tidier menu", List.of(
+					"Capes: a new Capes section with Zenith Capes (Ocean Waves, Aurora, Lava, Prism, Galaxy, Sakura, Ember, Matrix and Armour match) and Special Capes. Each comes in Classic and Long flowing shapes, with length, cloth movement and a spinning live preview. Other Zenith users see your cape",
+					"Menu themes: a Seasonal dropdown (Christmas, Halloween, Valentine's, Summer, Easter, New Year) and animated themes (Galaxy, Ocean, Sunset, Aurora, Sakura, Ember, Rainbow, Firestarter with flames) in a new Menu Theme page under Visuals",
+					"New Friends page under Social & Fun for everything about /f list",
+					"Tools is now General, at the top of the menu, with the auto clicker and chat command keys",
+					"The menu search box only types after you click it (switch it back in Menu Theme); setting a keybind no longer types into search",
+					"Warning before a chat command goes into public chat, and a question before Zenith answers someone else's command (like !dig) in public chat; both can be switched off",
+					"Ping HUD: choose how often it checks (0.5 to 5 seconds)",
+					"staff:Fly speed is now exactly the reference mod's: it ramps like normal flight instead of stopping the moment you let go",
+					"staff:\"You are vanished (persisted from last session)\" now turns on vanish in the array list and the timer, and both can show together",
+					"staff:/z cape give <player> <cape> hands out exclusive capes"
+			)),
 			new Release("1.6.1", "Faster update notices and extra keys", List.of(
 					"New versions are spotted within a minute, while you play: a pop-up and a message with Update, Changelog and Later buttons",
 					"Update reminders until you update: every lobby change, every 30 minutes, or once a session (Appearance → Updates)",

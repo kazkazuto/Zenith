@@ -34,7 +34,7 @@ public final class Outbox {
 			lastSent = now;
 			String next = QUEUE.poll().line;
 			if (next.startsWith("/")) mc.getConnection().sendCommand(next.substring(1));
-			else mc.getConnection().sendChat(next);
+			else dev.zenith.feature.PublicChatGuard.ownSend(() -> mc.getConnection().sendChat(next));
 		});
 	}
 

@@ -28,7 +28,7 @@ public final class ServerStats {
 			}
 			if (mc.getConnection() == null) return;
 			long now = Util.getMillis();
-			if (now - lastPingMs >= 1000) {
+			if (now - lastPingMs >= Math.clamp(dev.zenith.Config.get().pingDelayTenths, 5, 50) * 100L) {
 				lastPingMs = now;
 				mc.getConnection().send(new ServerboundPingRequestPacket(now));
 			}
