@@ -24,6 +24,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				c.highFive = true;
 				c.arrayList = true;
 				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				mc.options.guiScale().set(2);
 			});
 			context.waitTicks(30);
 			String[][] capes = {{"ocean", "false"}, {"aurora", "true"}, {"lava", "true"}, {"galaxy", "false"}, {"armor", "false"}};
@@ -49,6 +50,19 @@ public class ZenithClientTest implements FabricClientGameTest {
 				});
 				context.waitTicks(40);
 				context.takeScreenshot("menu-" + page.toLowerCase());
+				if (page.contains("CAPES")) {
+					context.runOnClient(mc -> {
+						try {
+							var f = ZenithScreen.class.getDeclaredField("scroll");
+							f.setAccessible(true);
+							f.setFloat(mc.screen, 250f);
+						} catch (Exception e) {
+							throw new RuntimeException(e);
+						}
+					});
+					context.waitTicks(30);
+					context.takeScreenshot("menu-" + page.toLowerCase() + "-preview");
+				}
 			}
 			context.runOnClient(mc -> {
 				Config.get().menuTheme = Config.MenuTheme.FIRESTARTER;
