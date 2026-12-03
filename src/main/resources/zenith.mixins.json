@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "dev.zenith.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "CameraMixin",
+    "ChatNameMixin",
+    "ChatScreenAccess",
+    "ClientPacketListenerMixin",
+    "ContainerScreenAccess",
+    "EntityMixin",
+    "GameRendererMixin",
+    "GuiMixin",
+    "KeyMappingMixin",
+    "MinecraftAccess",
+    "MinecraftMixin",
+    "NameTagMixin",
+    "TabNameMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

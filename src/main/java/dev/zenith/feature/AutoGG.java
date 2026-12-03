@@ -1,0 +1,71 @@
+package dev.zenith.feature;
+
+import dev.zenith.Config;
+import dev.zenith.core.Chat;
+import dev.zenith.core.Outbox;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
+
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Says GG in all chat when the server announces someone's rare drop:
+ * "WOW! [MVP+] sharkie_8 found a Warden Heart from the Atoned Horror!".
+ * <p>
+ * Only the server's own line counts: it has to come from the server rather than a player (player lines always have a
+ * "Name:" before what they said, and server lines never start with one), and match the announcement exactly from
+ * start to end. Drops found by an [ADMIN], [MANAGER] or [OWNER] are skipped, except your own when Your Own Drops is on. Each announcement is answered once,
+ * and never within a few seconds of the last, so nothing can make it spam.
+ */
+public final class AutoGG {
+	/** "WOW! [MVP+] sharkie_8 found a Warden Heart from the Atoned Horror!" */
+	static final Pattern ANNOUNCEMENT = Pattern.compile("^WOW! (?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16}) found (?:an? |the )?(.+?) from (?:an? |the )?(.+?)!$");
+	private static final Set<String> SKIP_RANKS = Set.of("ADMIN", "MANAGER", "OWNER");
+	private static final long COOLDOWN_MS = 5000;
+
+	private static long lastAt;
+	private static String lastLine = "";
+
+	private AutoGG() {
+	}
+
+	public static void init() {
+		Chat.listen(line -> read(line.text()));
+	}
+
+	static void read(String text) {
+		Config c = Config.get();
+		if (!c.autoGgEnabled) return;
+		String t = text.trim();
+		Matcher m = ANNOUNCEMENT.matcher(t);
+		if (!m.matches()) return;
+		String rank = m.group(1) == null ? "" : m.group(1).trim().toUpperCase(Locale.ROOT);
+		String who = m.group(2), item = m.group(3);
+		var player = Minecraft.getInstance().player;
+		boolean mine = player != null && who.equalsIgnoreCase(player.getGameProfile().name());
+		// Your own drop: only when Your Own Drops is on, and then whatever your rank. Anyone else's: never a staff rank's.
+		if (mine ? !c.autoGgOwn : SKIP_RANKS.contains(rank)) return;
+		long now = Util.getMillis();
+		if (now - lastAt < COOLDOWN_MS || t.equals(lastLine) && now - lastAt < 60_000) return;
+		lastAt = now;
+		lastLine = t;
+
+		String message = messageFor(item);
+		Outbox.send("/allchat");
+		for (int i = 0; i < Math.clamp(c.autoGgRepeat, 1, 10); i++) Outbox.send(message);
+	}
+
+	/** The message for a drop: the first rule whose text is in the drop's name, else the default. */
+	static String messageFor(String item) {
+		Config c = Config.get();
+		String name = item.toLowerCase(Locale.ROOT);
+		for (Config.GgRule r : c.autoGgRules) {
+			if (r.match == null || r.match.isBlank() || r.message == null || r.message.isBlank()) continue;
+			if (name.contains(r.match.trim().toLowerCase(Locale.ROOT))) return r.message.trim();
+		}
+		return c.autoGgMessage.trim();
+	}
+}

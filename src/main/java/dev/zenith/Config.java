@@ -1,0 +1,273 @@
+package dev.zenith;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Zenith's own settings, saved as config/zenith.json. Keybinds live in Minecraft's options; the settings of
+ * the settings-driven features (Drop Alerts, Room Trails, Key Alerts) live in config/zenith-features.json.
+ */
+public final class Config {
+	public enum ClickMode {OFF, HOLD, TOGGLE}
+
+	public enum AccentMode {SOLID, RAINBOW}
+
+	/** Static: a fixed rainbow across the menu. Shifting: one colour that cycles. Wave: the rainbow rolls across. */
+	public enum RainbowStyle {STATIC, SHIFTING, WAVE}
+
+	/** The menu's colours: the original look, a festive one, near-black, or built from a colour you pick. */
+	public enum MenuTheme {DEFAULT, CHRISTMAS, MIDNIGHT, CUSTOM, HALLOWEEN}
+
+	/** How the menu opens. */
+	public enum MenuAnimation {NONE, FADE, SLIDE, ZOOM, BOUNCE}
+
+	/** An Auto GG message for drops whose name holds {@code match}. */
+	public static final class GgRule {
+		public String match = "";
+		public String message = "GG!";
+
+		public GgRule() {
+		}
+
+		public GgRule(String match, String message) {
+			this.match = match;
+			this.message = message;
+		}
+	}
+
+	/** A key that runs a command (or says a message). */
+	public static final class CommandBind {
+		public int key = -1;
+		public String command = "";
+
+		public CommandBind() {
+		}
+	}
+
+	/** A short command that stands for a longer one: /w for /warp. Both without the slash. */
+	public static final class Alias {
+		public String from = "";
+		public String to = "";
+
+		public Alias() {
+		}
+	}
+
+	/** A saved /fake message: its name, its text (with &amp; colour codes), and the key that sends it (-1 for none). */
+	public static final class FakeTemplate {
+		public String name = "";
+		public String text = "";
+		public int key = -1;
+
+		public FakeTemplate() {
+		}
+
+		public FakeTemplate(String name, String text) {
+			this.name = name;
+			this.text = text;
+		}
+	}
+
+	// Freecam
+	public int freecamSpeed = 12;
+	public int freecamBoost = 3;
+	public boolean freecamSmooth = true;
+	/** Show your hand and held item while flying (first person); off shows your body instead. */
+	public boolean freecamShowHand = false;
+
+	// Player ESP
+	public boolean espEnabled = true;
+	/** /esp all: every player glows, listed or not. */
+	public boolean espAll = false;
+	public int espColor = 0xFF5BD3FF;
+	public List<String> espTargets = new ArrayList<>();
+
+	// Auto clicker
+	public boolean clickerEnabled = true;
+	public ClickMode leftMode = ClickMode.HOLD;
+	public int leftCps = 10;
+	public ClickMode rightMode = ClickMode.OFF;
+	public int rightCps = 10;
+	public boolean clickInMenus = false;
+
+	// Chat commands
+	public boolean chatCommandsEnabled = true;
+	/** Each command's own switch, by name ("gay", "ping", ...). Missing ones count as on. */
+	public Map<String, Boolean> chatCommands = new LinkedHashMap<>();
+	public boolean replyParty = true;
+	public boolean replyGuild = true;
+	public boolean replyPrivate = true;
+	public boolean replyPublic = false;
+	/** How long coordinate waypoints stay up, in seconds. */
+	public int waypointSeconds = 60;
+
+	// Utilities
+	/** Stops blocks, paintings, item frames and armour stands being placed from your off hand. */
+	public boolean offhandBlock = false;
+	/** Blocks every right click with the off hand on a block, not just placing things. */
+	public boolean offhandEverything = false;
+	public boolean quickJoinButton = true;
+
+	// Chat tools
+	public boolean emojiEnabled = true;
+	public boolean customNamesEnabled = true;
+	/** How fast rainbow names flow, 1 (slow) to 10 (fast). */
+	public int customNameSpeed = 5;
+	/** Paint the rank in front of a custom name ("[DRAGON]") in the rainbow too. */
+	public boolean rainbowRank = false;
+	/** Where the shared custom names (and any extra emojis) are read from; empty uses the address built into the mod. */
+	public String dataUrl = "";
+	public List<FakeTemplate> fakeTemplates = new ArrayList<>();
+
+	// Auto GG
+	public boolean autoGgEnabled = true;
+	public String autoGgMessage = "GG!";
+	/** How many times the message is sent, 1 to 10. */
+	public int autoGgRepeat = 1;
+	public boolean autoGgOwn = false;
+	public List<GgRule> autoGgRules = new ArrayList<>();
+
+	// Fire sale
+	/** Runs /firesale the moment the server announces one. */
+	public boolean firesaleAuto = true;
+	/** Puts the mouse two slots above the gems emerald when the fire sale menu opens. */
+	public boolean firesaleCursor = true;
+
+	// Commands
+	public List<CommandBind> commandBinds = new ArrayList<>();
+	public List<Alias> aliases = new ArrayList<>();
+
+	// Social
+	public boolean autoBoopBack = true;
+	public boolean highFive = true;
+
+	// Staff
+	public boolean flySpeedEnabled = false;
+	public dev.zenith.feature.FlySpeed.Mode flySpeedMode = dev.zenith.feature.FlySpeed.Mode.HOLD;
+	/** Fly speed multiplier in tenths: 30 is 3 times normal. */
+	public int flySpeedTenths = 30;
+	/** Tell you in chat when a new Zenith version is out. */
+	public boolean updateNotice = true;
+	public boolean vanishHud = true;
+	public boolean macroCheck = true;
+
+	// Appearance
+	public boolean statusHud = true;
+	public MenuTheme menuTheme = MenuTheme.DEFAULT;
+	/** The Custom theme's colour: hue 0-360, saturation and brightness 0-100. */
+	public int customHue = 265, customSat = 45, customBright = 55;
+	public boolean themeDecorations = true;
+	/** Christmas through December and Halloween through October, whatever theme is picked. */
+	public boolean seasonalTheme = false;
+	public MenuAnimation menuAnimation = MenuAnimation.ZOOM;
+	/** Menu pages starred as favourites, by id. */
+	public Set<String> favorites = new java.util.LinkedHashSet<>();
+	// Info HUD elements
+	public boolean hudPing = false;
+	public boolean hudCoords = false;
+	public boolean hudClock = false;
+	public boolean hudClockSeconds = false;
+	public boolean hudSession = false;
+	/** Where each movable HUD element sits, as {x, y} fractions of the screen. */
+	public Map<String, float[]> hud = new LinkedHashMap<>();
+	public AccentMode accentMode = AccentMode.SOLID;
+	public int accentColor = 0xFF8B6CFF;
+	public RainbowStyle rainbowStyle = RainbowStyle.WAVE;
+	/** 1 (slow) to 10 (fast). */
+	public int rainbowSpeed = 4;
+
+	// What's new
+	/** The version whose new things have been looked at, and the pages already visited since it arrived. */
+	public String newFor = "";
+	public Set<String> seenNew = new HashSet<>();
+
+	public static final int MAX_CPS = 10;
+	public static final int MIN_SPEED = 1, MAX_SPEED = 60, MIN_BOOST = 1, MAX_BOOST = 6;
+
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static Config instance = new Config();
+
+	public static Config get() {
+		return instance;
+	}
+
+	private static Path file() {
+		return FabricLoader.getInstance().getConfigDir().resolve("zenith.json");
+	}
+
+	public static void load() {
+		Path file = file();
+		if (!Files.exists(file)) return;
+		try (Reader r = Files.newBufferedReader(file)) {
+			Config read = GSON.fromJson(r, Config.class);
+			if (read != null) instance = read.clamped();
+		} catch (Exception e) {
+			Zenith.LOG.warn("Couldn't read {}, using defaults", file, e);
+		}
+	}
+
+	public static void save() {
+		try {
+			Files.createDirectories(file().getParent());
+			try (Writer w = Files.newBufferedWriter(file())) {
+				GSON.toJson(instance.clamped(), w);
+			}
+		} catch (Exception e) {
+			Zenith.LOG.warn("Couldn't save the config", e);
+		}
+	}
+
+	public boolean commandOn(String name) {
+		return chatCommands.getOrDefault(name, true);
+	}
+
+	/** Puts any hand-edited or missing value back in range. */
+	private Config clamped() {
+		freecamSpeed = Math.clamp(freecamSpeed, MIN_SPEED, MAX_SPEED);
+		freecamBoost = Math.clamp(freecamBoost, MIN_BOOST, MAX_BOOST);
+		leftCps = Math.clamp(leftCps, 1, MAX_CPS);
+		rightCps = Math.clamp(rightCps, 1, MAX_CPS);
+		rainbowSpeed = Math.clamp(rainbowSpeed, 1, 10);
+		waypointSeconds = Math.clamp(waypointSeconds, 10, 600);
+		autoGgRepeat = Math.clamp(autoGgRepeat, 1, 10);
+		customHue = Math.clamp(customHue, 0, 360);
+		customSat = Math.clamp(customSat, 0, 100);
+		customBright = Math.clamp(customBright, 0, 100);
+		if (menuTheme == null) menuTheme = MenuTheme.DEFAULT;
+		if (menuAnimation == null) menuAnimation = MenuAnimation.ZOOM;
+		if (favorites == null) favorites = new java.util.LinkedHashSet<>();
+		if (commandBinds == null) commandBinds = new ArrayList<>();
+		if (aliases == null) aliases = new ArrayList<>();
+		customNameSpeed = Math.clamp(customNameSpeed, 1, 10);
+		flySpeedTenths = Math.clamp(flySpeedTenths, 10, 200);
+		if (flySpeedMode == null) flySpeedMode = dev.zenith.feature.FlySpeed.Mode.HOLD;
+		if (autoGgMessage == null || autoGgMessage.isBlank()) autoGgMessage = "GG!";
+		if (autoGgRules == null) autoGgRules = new ArrayList<>();
+		if (fakeTemplates == null) fakeTemplates = new ArrayList<>();
+		if (hud == null) hud = new LinkedHashMap<>();
+		if (dataUrl == null) dataUrl = "";
+		if (leftMode == null) leftMode = ClickMode.HOLD;
+		if (rightMode == null) rightMode = ClickMode.OFF;
+		if (accentMode == null) accentMode = AccentMode.SOLID;
+		if (rainbowStyle == null) rainbowStyle = RainbowStyle.WAVE;
+		if (espTargets == null) espTargets = new ArrayList<>();
+		if (chatCommands == null) chatCommands = new LinkedHashMap<>();
+		if (seenNew == null) seenNew = new HashSet<>();
+		if (newFor == null) newFor = "";
+		espColor |= 0xFF000000;
+		accentColor |= 0xFF000000;
+		return this;
+	}
+}

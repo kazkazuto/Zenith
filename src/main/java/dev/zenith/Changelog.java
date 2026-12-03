@@ -1,0 +1,99 @@
+package dev.zenith;
+
+import java.util.List;
+import java.util.Set;
+
+/** What changed in each version, for the What's New page, and which menu pages have something new on them. */
+public final class Changelog {
+	public static final String VERSION = "1.4.0";
+
+	public record Release(String version, String title, List<String> lines) {
+	}
+
+	public static final List<Release> RELEASES = List.of(
+			new Release("1.4.0", "Updates and staff tools", List.of(
+					"Update from inside the game: an Update button here and a chat message you can click; it installs when you close Minecraft",
+					"Staff: a fly speed boost for normal flying (Hold, Toggle or Always, up to 20x), separate from freecam",
+					"Staff: freecam now lives on the Staff page, with vanish status and fly speed",
+					"Chat commands answer in the chat they were asked in: guild with /gc, party with /pc",
+					"/firesale and /fs typed by hand also put the cursor in the safe spot",
+					"High fives have a 3 second cooldown",
+					"NEW badges no longer cover page names",
+					"The DragSim button is wider, so the player count fits"
+			)),
+			new Release("1.3.0", "Search, favourites and fire sales", List.of(
+					"Search box at the top right of the menu (or just start typing), and Ctrl+F",
+					"Favourites: star any page and find it on the Favourites page",
+					"Auto fire sale: runs /firesale the instant one is announced, with a safe cursor spot",
+					"Command keybinds and short commands (/w for /warp)",
+					"Auto boop back, and high fives with confetti",
+					"New HUD elements: ping/TPS, coordinates, clock (with optional seconds) and session time",
+					"Server status and player count on the DragSim title screen button",
+					"Opening animations for the menu: fade, slide, zoom or bounce (or none)",
+					"Halloween theme, and a Seasonal theme switch",
+					"Custom names: rainbow speed, and rainbow over the rank too",
+					"Auto GG: your own drops can be GG'd whatever your rank",
+					"/z and /zenith work in any capitals"
+			)),
+			new Release("1.2.0", "Themes, Auto GG and more", List.of(
+					"Menu themes: Christmas (with lights, snow and holly), Midnight, and Custom with a colour picker",
+					"Auto GG: says GG in all chat for the server's rare drop announcements, with a message for each drop",
+					"Emoji autocomplete in chat, with previews",
+					"Custom names: chosen players get a custom rainbow name for everyone with Zenith",
+					"/fake: fake chat lines only you see, with an editor, colours and templates",
+					"Block off-hand placement, with a toggle key",
+					"A DragSim quick join button on the title screen",
+					"HUD editor: move the status labels anywhere (/z hud)",
+					"Staff: vanish status and automatic macro checks",
+					"New chat command"
+			)),
+			new Release("1.1.0", "Zenith", List.of(
+					"Vantage is now Zenith: /z or /zenith opens the menu",
+					"/z help lists every command",
+					"Drop Alerts: sound, flash and pop-up for rare drops",
+					"Dungeons: Room Trails and Key Alerts",
+					"Chat Commands: !gay !racism !time !ping !dt !invite !8ball !tps !coords !holding !location",
+					"!coords drops a waypoint for everyone with Zenith",
+					"/boop <name> sends them a Boop!",
+					"/esp all highlights every player",
+					"Freecam: Show Main Hand option",
+					"Appearance: accent colours and animated rainbow (static, shifting or wave)",
+					"A bigger menu, with descriptions that wrap instead of cutting off",
+					"This What's New page"
+			)),
+			new Release("1.0.0", "First release", List.of(
+					"Freecam with adjustable flight speed and sprint boost",
+					"Player ESP with /esp <name> and /esp off",
+					"Auto clicker up to 10 CPS, Hold or Toggle for each mouse button",
+					"Settings menu and status HUD"
+			))
+	);
+
+	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
+	public static final Set<String> NEW_PAGES = Set.of("chat", "social", "utilities", "staff", "whatsnew");
+
+	private Changelog() {
+	}
+
+	/** Starts the badges over when a new version is opened for the first time. */
+	public static void check() {
+		Config c = Config.get();
+		if (!VERSION.equals(c.newFor)) {
+			c.newFor = VERSION;
+			c.seenNew.clear();
+			Config.save();
+		}
+	}
+
+	public static boolean isNew(String page) {
+		return NEW_PAGES.contains(page) && !Config.get().seenNew.contains(page);
+	}
+
+	public static void seen(String page) {
+		if (NEW_PAGES.contains(page) && Config.get().seenNew.add(page)) Config.save();
+	}
+
+	public static boolean anyNew() {
+		return NEW_PAGES.stream().anyMatch(Changelog::isNew);
+	}
+}

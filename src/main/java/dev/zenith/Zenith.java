@@ -1,0 +1,251 @@
+package dev.zenith;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.zenith.core.Area;
+import dev.zenith.core.Chat;
+import dev.zenith.core.Feature;
+import dev.zenith.core.Features;
+import dev.zenith.core.LootFeed;
+import dev.zenith.core.Outbox;
+import dev.zenith.core.ServerStats;
+import dev.zenith.core.World;
+import dev.zenith.feature.AutoClicker;
+import dev.zenith.feature.AutoGG;
+import dev.zenith.feature.CommandTools;
+import dev.zenith.feature.FireSale;
+import dev.zenith.feature.Social;
+import dev.zenith.feature.CustomNames;
+import dev.zenith.feature.Emojis;
+import dev.zenith.feature.FakeMessages;
+import dev.zenith.feature.OffhandGuard;
+import dev.zenith.feature.QuickJoin;
+import dev.zenith.feature.StaffTools;
+import dev.zenith.feature.ChatCommands;
+import dev.zenith.feature.DropAlerts;
+import dev.zenith.feature.Freecam;
+import dev.zenith.feature.PlayerEsp;
+import dev.zenith.feature.Waypoints;
+import dev.zenith.feature.dungeon.KeyAlerts;
+import dev.zenith.feature.dungeon.RoomTrails;
+import dev.zenith.ui.Hud;
+import dev.zenith.ui.HudEditorScreen;
+import dev.zenith.ui.InfoHuds;
+import dev.zenith.ui.StatusHud;
+import dev.zenith.ui.Toasts;
+import dev.zenith.ui.ZenithScreen;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class Zenith implements ClientModInitializer {
+	public static final String ID = "zenith";
+	public static final Logger LOG = LoggerFactory.getLogger("Zenith");
+
+	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "zenith"));
+
+	public static final KeyMapping MENU_KEY = key("menu", GLFW.GLFW_KEY_RIGHT_CONTROL);
+	public static final KeyMapping FREECAM_KEY = key("freecam", GLFW.GLFW_KEY_F4);
+	public static final KeyMapping LEFT_KEY = key("clickerLeft", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping RIGHT_KEY = key("clickerRight", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping OFFHAND_KEY = key("offhand", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping HIGH_FIVE_KEY = key("highFive", GLFW.GLFW_KEY_H);
+
+	/** Every command, for /z help: how it's typed and what it does. */
+	private static final String[][] HELP = {
+			{"/z, /zenith", "Open the Zenith menu (any capitals)"},
+			{"/z help", "This list"},
+			{"/esp <name>", "Highlight a player through walls (again to stop)"},
+			{"/esp all", "Highlight every player"},
+			{"/esp off", "Stop highlighting anyone"},
+			{"/esp", "List who's highlighted"},
+			{"/boop <name>", "Send someone a Boop!"},
+			{"/fake <message>", "A fake chat line only you see (& colour codes)"},
+			{"/fake", "The fake message editor and templates"},
+			{"/fake template <name>", "Show a saved template"},
+			{"/z hud", "Move the HUD elements"},
+			{"/z update", "Install the newest Zenith (when there is one)"},
+			{"/z waypoints clear", "Remove every waypoint"},
+	};
+
+	/** Whether the "updated" note has been shown this game session. */
+	private static boolean announced;
+
+	/** Set by /z and /z hud: the chat screen closes after a command runs, so these open on the next tick. */
+	private static boolean openMenu, openHud;
+
+	private static KeyMapping key(String name, int glfwKey) {
+		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key." + ID + "." + name, InputConstants.Type.KEYSYM, glfwKey, CATEGORY));
+	}
+
+	@Override
+	public void onInitializeClient() {
+		Config.load();
+		Changelog.check();
+
+		// Chat, area and world-drawing services, and the settings-driven features.
+		Features.register(new DropAlerts());
+		Features.register(new RoomTrails());
+		Features.register(new KeyAlerts());
+		Features.load();
+		Area.init();
+		Chat.init();
+		LootFeed.init();
+		World.init();
+		for (Feature f : Features.all()) f.init();
+
+		Outbox.init();
+		ServerStats.init();
+		ChatCommands.init();
+		Waypoints.init();
+		AutoGG.init();
+		Emojis.init();
+		CustomNames.init();
+		OffhandGuard.init();
+		QuickJoin.init();
+		StaffTools.init();
+		FireSale.init();
+		Social.init();
+		CommandTools.init();
+		Hud.register(new StatusHud());
+		InfoHuds.init();
+		dev.zenith.update.Updater.init();
+
+		ClientTickEvents.START_CLIENT_TICK.register(Freecam::startTick);
+		ClientTickEvents.END_CLIENT_TICK.register(this::endTick);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
+			Freecam.disable();
+			AutoClicker.reset();
+			Waypoints.clear();
+		});
+
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> {
+			if (announced || !Changelog.anyNew()) return;
+			announced = true;
+			mc.execute(() -> {
+				if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§5§lZenith §r§7updated to §fv" + Changelog.VERSION
+						+ "§7. Open §f/z§7 and look for the §dNEW§7 badges, or see §fWhat's New§7."));
+			});
+		});
+
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> {
+			PlayerEsp.registerCommand(dispatcher);
+			FakeMessages.registerCommand(dispatcher);
+			registerMenu(dispatcher, "z");
+			registerMenu(dispatcher, "zenith");
+			dispatcher.register(ClientCommands.literal("boop")
+					.then(ClientCommands.argument("player", StringArgumentType.word())
+							.suggests((c, b) -> SharedSuggestionProvider.suggest(online(), b))
+							.executes(c -> {
+								Social.boop(StringArgumentType.getString(c, "player"));
+								return 1;
+							})));
+		});
+
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(ID, "status"), (g, delta) -> {
+			Hud.drawAll(g);
+			Toasts.draw(g);
+			Social.drawConfetti(g);
+		});
+	}
+
+	private static void registerMenu(CommandDispatcher<FabricClientCommandSource> dispatcher, String name) {
+		dispatcher.register(ClientCommands.literal(name)
+				.executes(c -> {
+					openMenu = true;
+					return 1;
+				})
+				.then(ClientCommands.literal("help").executes(c -> {
+					help();
+					return 1;
+				}))
+				.then(ClientCommands.literal("hud").executes(c -> {
+					openHud = true;
+					return 1;
+				}))
+				.then(ClientCommands.literal("update").executes(c -> {
+					dev.zenith.update.Updater.update();
+					return 1;
+				}))
+				.then(ClientCommands.literal("waypoints").then(ClientCommands.literal("clear").executes(c -> {
+					int n = Waypoints.count();
+					Waypoints.clear();
+					PlayerEsp.say("§7Cleared " + n + " waypoint" + (n == 1 ? "" : "s") + ".");
+					return 1;
+				}))));
+	}
+
+	/** /z with its arguments, for capitals the command system doesn't match (/Z HELP). */
+	public static void runMenuCommand(String args) {
+		String a = args.trim().toLowerCase(java.util.Locale.ROOT);
+		if (a.isEmpty()) openMenu = true;
+		else if (a.equals("help")) help();
+		else if (a.equals("hud")) openHud = true;
+		else if (a.equals("update")) dev.zenith.update.Updater.update();
+		else if (a.equals("waypoints clear")) {
+			int n = Waypoints.count();
+			Waypoints.clear();
+			PlayerEsp.say("§7Cleared " + n + " waypoint" + (n == 1 ? "" : "s") + ".");
+		} else PlayerEsp.say("§7Unknown: §f/z " + args + "§7. Try §f/z help§7.");
+	}
+
+	private static void help() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return;
+		mc.player.sendSystemMessage(Component.literal("§5§lZenith §r§8v" + Changelog.VERSION + " §7— commands"));
+		for (String[] h : HELP) mc.player.sendSystemMessage(Component.literal(" §d" + h[0] + " §8· §7" + h[1]));
+		mc.player.sendSystemMessage(Component.literal(" §7Chat commands (typed by anyone, answered by you): §d!" + String.join(" !",
+				ChatCommands.COMMANDS.stream().map(ChatCommands.Command::name).toList())));
+		mc.player.sendSystemMessage(Component.literal(" §7Menu key: §f" + Keys.name(MENU_KEY) + " §8· §7Freecam: §f" + Keys.name(FREECAM_KEY)));
+	}
+
+	private static List<String> online() {
+		List<String> names = new ArrayList<>();
+		var connection = Minecraft.getInstance().getConnection();
+		if (connection == null) return names;
+		connection.getOnlinePlayers().forEach(p -> {
+			String n = p.getProfile().name();
+			if (n != null && n.matches("\\w{1,16}")) names.add(n);
+		});
+		return names;
+	}
+
+	private void endTick(Minecraft mc) {
+		if (openMenu) {
+			openMenu = false;
+			mc.setScreen(new ZenithScreen());
+		}
+		if (openHud) {
+			openHud = false;
+			mc.setScreen(new HudEditorScreen(null));
+		}
+		while (OFFHAND_KEY.consumeClick()) OffhandGuard.toggle();
+		while (HIGH_FIVE_KEY.consumeClick()) Social.highFiveKey(mc);
+		FakeMessages.tick(mc);
+		CommandTools.tick(mc);
+		dev.zenith.feature.FlySpeed.tick(mc);
+		while (MENU_KEY.consumeClick()) {
+			if (mc.screen == null) mc.setScreen(new ZenithScreen());
+		}
+		while (FREECAM_KEY.consumeClick()) Freecam.toggle();
+		Freecam.endTick(mc);
+		AutoClicker.tick(mc);
+	}
+}

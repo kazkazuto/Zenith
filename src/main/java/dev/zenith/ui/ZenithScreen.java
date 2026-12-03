@@ -1,0 +1,1402 @@
+package dev.zenith.ui;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.zenith.Changelog;
+import dev.zenith.Config;
+import dev.zenith.Config.AccentMode;
+import dev.zenith.Config.ClickMode;
+import dev.zenith.Config.MenuTheme;
+import dev.zenith.Config.RainbowStyle;
+import dev.zenith.Keys;
+import dev.zenith.Zenith;
+import dev.zenith.core.Category;
+import dev.zenith.core.Feature;
+import dev.zenith.core.Features;
+import dev.zenith.core.Staff;
+import dev.zenith.feature.CustomNames;
+import dev.zenith.feature.Emojis;
+import dev.zenith.feature.QuickJoin;
+import dev.zenith.feature.StaffTools;
+import dev.zenith.feature.ChatCommands;
+import dev.zenith.feature.DropAlerts;
+import dev.zenith.feature.Freecam;
+import dev.zenith.feature.PlayerEsp;
+import dev.zenith.setting.ActionSetting;
+import dev.zenith.setting.BoolSetting;
+import dev.zenith.setting.ChoiceSetting;
+import dev.zenith.setting.ColorSetting;
+import dev.zenith.setting.IntSetting;
+import dev.zenith.setting.Setting;
+import dev.zenith.setting.TextSetting;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
+import net.minecraft.world.entity.player.Player;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+
+/** The settings menu: a sidebar of pages on the left, each page's settings as cards on the right. */
+public final class ZenithScreen extends Screen {
+	private enum Page {
+		FAVORITES("favorites", "Favourites", "Your starred pages, all on one page. Star a page with the ☆ next to its name.", false),
+		FREECAM("freecam", "Freecam", "Fly the camera away from your body. Nothing you click, use or drop reaches the world while it's on.", false),
+		ESP("esp", "Player ESP", "Outline players through walls. /esp <name> adds one, /esp all highlights everyone, /esp off clears it.", false),
+		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", false),
+		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", false),
+		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", false),
+		AUTOGG("autogg", "Auto GG", "Says GG in all chat when the server announces someone's rare drop. Only the server's own announcement counts, and staff drops are skipped.", false),
+		CHAT("chat", "Chat Commands", "Commands anyone can type in chat with a ! in front, answered by you automatically. Hover a command to see what it does.", false),
+		CHATTOOLS("chattools", "Chat Tools", "Emoji autocomplete, custom names for chosen players, and fake messages only you can see.", false),
+		SOCIAL("social", "Social", "Boop people with /boop, boop back automatically, and high five other Zenith users.", false),
+		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", false),
+		UTILITIES("utilities", "Utilities", "Fire sales, off-hand placement blocking and the DragSim quick join button.", false),
+		STAFF("staff", "Staff", "Tools for DragSim staff: freecam, fly speed, vanish status and automatic macro checks.", false),
+		APPEARANCE("appearance", "Appearance", "Menu themes, colours, an animated rainbow, and where the HUD sits.", true),
+		WHATSNEW("whatsnew", "What's New", "Everything that's changed, newest first.", true);
+
+		final String id, title, description;
+		final boolean settingsGroup;
+
+		Page(String id, String title, String description, boolean settingsGroup) {
+			this.id = id;
+			this.title = title;
+			this.description = description;
+			this.settingsGroup = settingsGroup;
+		}
+	}
+
+	private record Hit(int x, int y, int w, int h, boolean scrolls, Consumer<Integer> action) {
+	}
+
+	private record Slider(String id, int x, int w, int min, int max, IntConsumer set) {
+		void at(double mouseX) {
+			double t = Math.clamp((mouseX - x) / (double) w, 0, 1);
+			set.accept((int) Math.round(min + t * (max - min)));
+		}
+	}
+
+	/** A text box being typed in: the ESP name box, or a text setting of a ported feature. */
+	private interface Field {
+		String get();
+
+		void set(String value);
+
+		int max();
+
+		boolean accepts(String typed);
+
+		void enter();
+	}
+
+	private record Card(int h, float hover) {
+	}
+
+	private static final int SIDEBAR = 156, MIN_CARD = 34, GAP = 6, R = 6;
+
+	/** The page you were last on, kept for the next time the menu opens. */
+	private static Page page = Page.ESP;
+
+	private final Anim anim = new Anim();
+	private final List<Hit> hits = new ArrayList<>();
+	private long openedAt;
+	private int px, py, pw, ph, viewTop, viewBottom;
+	private int mouseX, mouseY;
+	private float scroll, scrollShown;
+	private int contentHeight;
+	/** Whether this page had something new when it was opened, so its NEW badges stay up while you look. */
+	private boolean pageFresh;
+	/** Set just before a row is drawn to give its card a NEW badge. */
+	private boolean nextNew;
+	private String tooltip;
+	/** What's typed in the search box; non-empty shows matching settings from every page. */
+	private String search = "";
+	private boolean searchFocused;
+	/** While searching: the page title to draw before that page's first match, and how many matched. */
+	private String pendingHeader;
+	private int matches;
+	private boolean searching() {
+		return !search.isBlank();
+	}
+
+	private Slider dragging;
+	private KeyMapping listening;
+	private Field editing;
+	private String espField = "";
+	private final Field espBox = new Field() {
+		public String get() {
+			return espField;
+		}
+
+		public void set(String value) {
+			espField = value;
+		}
+
+		public int max() {
+			return 16;
+		}
+
+		public boolean accepts(String typed) {
+			return typed.matches("\\w");
+		}
+
+		public void enter() {
+			addEspName();
+		}
+	};
+
+	public ZenithScreen() {
+		super(Component.literal("Zenith"));
+	}
+
+	@Override
+	public void added() {
+		super.added();
+		openedAt = Util.getMillis();
+		show(page);
+	}
+
+	private void show(Page p) {
+		// Freecam lives on the Staff page now; staff pages are only for staff.
+		if (p == Page.FREECAM) p = Page.STAFF;
+		if (p == Page.STAFF && !Staff.is()) p = Page.ESP;
+		page = p;
+		pageFresh = Changelog.isNew(p.id);
+		Changelog.seen(p.id);
+		scroll = scrollShown = 0;
+		anim.set("scroll", 0);
+		editing = null;
+		listening = null;
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	@Override
+	public void removed() {
+		Config.save();
+		Features.save();
+		super.removed();
+	}
+
+	// ------------------------------------------------------------------ frame
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
+		anim.frame();
+		hits.clear();
+		tooltip = null;
+		this.mouseX = mouseX;
+		this.mouseY = mouseY;
+
+		Theme.refresh();
+		pw = Math.min(600, width - 20);
+		ph = Math.min(390, height - 20);
+		px = (width - pw) / 2;
+		py = (height - ph) / 2;
+
+		// The opening animation: how far in (0 to 1), and the fade, slide and zoom that go with the style picked.
+		Config.MenuAnimation style = Config.get().menuAnimation;
+		float raw = style == Config.MenuAnimation.NONE ? 1f : Anim.clamp01((Util.getMillis() - openedAt) / (style == Config.MenuAnimation.BOUNCE ? 420f : 260f));
+		animating = raw < 1f;
+		float eased = Anim.out(raw);
+		float alpha = style == Config.MenuAnimation.NONE ? 1f : Math.min(1f, raw * 2.2f);
+		float scale = switch (style) {
+			case ZOOM -> 0.88f + 0.12f * eased;
+			case BOUNCE -> back(raw);
+			default -> 1f;
+		};
+		float lift = style == Config.MenuAnimation.SLIDE ? (1f - eased) * 28 : 0;
+
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(px + pw / 2f, py + ph / 2f + lift);
+		pose.scale(scale, scale);
+		pose.translate(-(px + pw / 2f), -(py + ph / 2f));
+		Draw.alpha = alpha;
+		try {
+			Draw.rect(g, 0, 0, width, height, Theme.SCRIM);
+			for (int i = 3; i >= 1; i--) Draw.round(g, px - i * 2, py - i * 2 + 2, pw + i * 4, ph + i * 4, R + i * 2, 0x14000000);
+			Draw.round(g, px, py, pw, ph, R + 2, Theme.PANEL);
+			Draw.round(g, px, py, SIDEBAR, ph, R + 2, Theme.SIDEBAR);
+			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, Theme.SIDEBAR);
+			Draw.rect(g, px + SIDEBAR, py, 1, ph, Theme.LINE);
+			Draw.roundOutline(g, px, py, pw, ph, R + 2, 0x30FFFFFF);
+			// A thin accent line along the top, which shows off a rainbow nicely.
+			for (int i = 0; i < pw - 16; i += 4) Draw.rect(g, px + 8 + i, py, Math.min(4, pw - 16 - i), 1, Theme.accent(px + 8 + i, py));
+			Theme.snow(g, px + SIDEBAR, py, pw - SIDEBAR, ph);
+			sidebar(g);
+			content(g);
+			Theme.decorations(g, px, py, pw, ph);
+			if (tooltip != null) Draw.tooltip(g, font, tooltip, mouseX, mouseY, width, height);
+		} finally {
+			Draw.alpha = 1f;
+			pose.popMatrix();
+		}
+		DropAlerts.drawOver(g); // the Preview button's flash and pop-up, over the menu
+	}
+
+	/** Ease-out with a small overshoot, for the Bounce opening. */
+	private static float back(float t) {
+		float c1 = 1.70158f, c3 = c1 + 1, u = t - 1;
+		return 0.6f + 0.4f * (1 + c3 * u * u * u + c1 * u * u);
+	}
+
+	/** Whether the menu is still opening: clicks wait until it's in place. */
+	private boolean animating;
+
+	private void sidebar(GuiGraphicsExtractor g) {
+		int x = px + 12, y = py + 14;
+		// Wordmark: a star-like mark and the name.
+		Draw.circle(g, x + 5, y + 6, 5, Theme.accent(x, y));
+		Draw.circle(g, x + 5, y + 6, 2, 0xFFFFFFFF);
+		Draw.textScaled(g, font, "Zenith", x + 15, y, 1.45f, Theme.TEXT);
+		Draw.text(g, font, "v" + Changelog.VERSION, x + 15, y + 15, Theme.FAINT);
+
+		y = py + 48;
+		List<Page> pages = visiblePages();
+		// Items shrink a little on short screens so every page still fits.
+		int room = py + ph - 24 - y - 2 * 22;
+		int NAV_H = Math.clamp(room / pages.size() - 3, 14, 22);
+		boolean group = false, features = false;
+		for (Page p : pages) {
+			if (p != Page.FAVORITES && !features) {
+				features = true;
+				y += 4;
+				Draw.text(g, font, "FEATURES", x + 2, y, Theme.FAINT);
+				y += 12;
+			}
+			if (p.settingsGroup && !group) {
+				group = true;
+				y += 6;
+				Draw.text(g, font, "SETTINGS", x + 2, y, Theme.FAINT);
+				y += 12;
+			}
+			int w = SIDEBAR - 24;
+			boolean hover = Draw.inside(mouseX, mouseY, x, y, w, NAV_H);
+			float sel = anim.to("nav" + p, p == page);
+			float hov = anim.to("navh" + p, hover);
+			int bg = Anim.lerpColor(Anim.withAlpha(0xFFFFFFFF, hov * 0.05f), Theme.accentSoft(x, y, 0.2f), sel);
+			Draw.round(g, x, y, w, NAV_H, 5, bg);
+			int bar = Math.round(sel * 12);
+			if (bar > 0) Draw.round(g, x, y + (NAV_H - bar) / 2, 2, bar, 1, Theme.accent(x, y));
+			Draw.circle(g, x + 11, y + NAV_H / 2, 2, stateColor(p));
+			boolean starrable = p != Page.FAVORITES && p != Page.WHATSNEW;
+			boolean fav = Config.get().favorites.contains(p.id);
+			// A NEW badge sits right after the name, which is shortened to make room for it while it shows.
+			boolean fresh = p != page && (Changelog.isNew(p.id) || p == Page.WHATSNEW && dev.zenith.update.Updater.available());
+			String title = Draw.fit(font, p.title, w - 19 - (fresh ? 26 : 0) - 14);
+			Draw.text(g, font, title, x + 19, y + (NAV_H - 8) / 2, Anim.lerpColor(Theme.MUTED, Theme.TEXT, Math.max(sel, hov)));
+			if (fresh) newPill(g, x + 19 + font.width(title) + 4, y + (NAV_H - 10) / 2);
+			if (p == Page.FAVORITES) Draw.text(g, font, "★", x + w - 12, y + (NAV_H - 8) / 2, Theme.accent(x + w, y));
+			Page target = p;
+			hits.add(new Hit(x, y, w, NAV_H, false, b -> {
+				if (page != target || searching()) {
+					search = "";
+					show(target);
+				}
+			}));
+			if (starrable && (fav || hover)) {
+				boolean overStar = Draw.inside(mouseX, mouseY, x + w - 14, y, 14, NAV_H);
+				Draw.text(g, font, fav ? "★" : "☆", x + w - 12, y + (NAV_H - 8) / 2, fav ? Theme.accent(x + w, y) : overStar ? Theme.TEXT : Theme.FAINT);
+				hits.add(new Hit(x + w - 14, y, 14, NAV_H, false, b -> toggleFavorite(target)));
+			}
+			y += NAV_H + 3;
+		}
+
+		if (y < py + ph - 20) Draw.text(g, font, Draw.fit(font, "/z help · all commands", SIDEBAR - 24), x + 2, py + ph - 16, Theme.FAINT);
+	}
+
+	private void toggleFavorite(Page p) {
+		var favs = Config.get().favorites;
+		if (!favs.remove(p.id)) favs.add(p.id);
+		Config.save();
+	}
+
+	/** A small NEW badge. */
+	private void newPill(GuiGraphicsExtractor g, int x, int y) {
+		Draw.round(g, x, y, 21, 10, 3, Theme.accent(x, y));
+		Draw.textScaled(g, font, "NEW", x + 3.5f, y + 2.2f, 0.75f, 0xFFFFFFFF);
+	}
+
+	/** The dot by each page: green when that feature is doing something right now. */
+	private int stateColor(Page p) {
+		Config c = Config.get();
+		boolean live = switch (p) {
+			case FREECAM -> Freecam.active();
+			case ESP -> c.espEnabled && (c.espAll || !c.espTargets.isEmpty());
+			case CLICKER -> c.clickerEnabled && (c.leftMode != ClickMode.OFF || c.rightMode != ClickMode.OFF);
+			case DROPS -> Features.in(Category.GENERAL).stream().anyMatch(Feature::enabled);
+			case DUNGEONS -> Features.in(Category.DUNGEONS).stream().anyMatch(Feature::enabled);
+			case CHAT -> c.chatCommandsEnabled;
+			case AUTOGG -> c.autoGgEnabled;
+			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
+			case UTILITIES -> c.offhandBlock;
+			case STAFF -> StaffTools.vanished();
+			case SOCIAL -> c.autoBoopBack || c.highFive;
+			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
+			case FAVORITES, APPEARANCE, WHATSNEW -> false;
+		};
+		return live ? Theme.GOOD : Theme.FAINT;
+	}
+
+	private void content(GuiGraphicsExtractor g) {
+		int x = px + SIDEBAR + 16, w = pw - SIDEBAR - 32;
+		int boxW = Math.min(150, w / 3), boxX = x + w - boxW;
+		searchBox(g, boxX, py + 13, boxW);
+
+		String title = searching() ? "Search" : page.title;
+		String description = searching() ? "Settings from every page that match \"" + search.trim() + "\"." : page.description;
+		Draw.textScaled(g, font, title, x, py + 14, 1.5f, Theme.TEXT);
+		int titleEnd = x + Math.round(font.width(title) * 1.5f);
+		if (!searching() && page != Page.FAVORITES && page != Page.WHATSNEW) {
+			boolean fav = Config.get().favorites.contains(page.id);
+			boolean over = Draw.inside(mouseX, mouseY, titleEnd + 5, py + 13, 12, 14);
+			Draw.textScaled(g, font, fav ? "★" : "☆", titleEnd + 6, py + 15, 1.2f, fav ? Theme.accent(titleEnd, py) : over ? Theme.TEXT : Theme.FAINT);
+			if (over) tooltip = fav ? "Remove from favourites" : "Add to favourites";
+			Page here = page;
+			hits.add(new Hit(titleEnd + 5, py + 13, 12, 14, false, b -> toggleFavorite(here)));
+			titleEnd += 18;
+		}
+		if (pageFresh && !searching()) newPill(g, titleEnd + 7, py + 16);
+		List<String> desc = Draw.wrap(font, description, w);
+		int dy = py + 32;
+		for (String line : desc) {
+			Draw.text(g, font, line, x, dy, Theme.MUTED);
+			dy += 10;
+		}
+		Draw.rect(g, x, dy + 4, w, 1, Theme.LINE);
+
+		viewTop = dy + 10;
+		viewBottom = py + ph - 8;
+		int viewH = viewBottom - viewTop;
+		scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - viewH));
+		scrollShown = anim.to("scroll", scroll, 22f);
+
+		g.enableScissor(px + SIDEBAR + 1, viewTop, px + pw - 1, viewBottom);
+		int y = viewTop + 2 - Math.round(scrollShown);
+		int start = y;
+		if (searching()) y = searchResults(g, x, y, w);
+		else if (page == Page.FAVORITES) y = favoritesPage(g, x, y, w);
+		else y = render(page, g, x, y, w);
+		g.disableScissor();
+		contentHeight = y - start + 6;
+
+		if (contentHeight > viewH) {
+			int barH = Math.max(18, viewH * viewH / contentHeight);
+			int barY = viewTop + Math.round((viewH - barH) * (scrollShown / (contentHeight - viewH)));
+			Draw.round(g, px + pw - 7, barY, 3, barH, 1, 0x40FFFFFF);
+		}
+	}
+
+	private int render(Page p, GuiGraphicsExtractor g, int x, int y, int w) {
+		return switch (p) {
+			case FREECAM -> freecamPage(g, x, y, w);
+			case ESP -> espPage(g, x, y, w);
+			case CLICKER -> clickerPage(g, x, y, w);
+			case DROPS -> featurePage(g, x, y, w, Category.GENERAL);
+			case DUNGEONS -> featurePage(g, x, y, w, Category.DUNGEONS);
+			case CHAT -> chatPage(g, x, y, w);
+			case AUTOGG -> autoGgPage(g, x, y, w);
+			case CHATTOOLS -> chatToolsPage(g, x, y, w);
+			case SOCIAL -> socialPage(g, x, y, w);
+			case COMMANDS -> commandsPage(g, x, y, w);
+			case UTILITIES -> utilitiesPage(g, x, y, w);
+			case STAFF -> staffPage(g, x, y, w);
+			case APPEARANCE -> appearancePage(g, x, y, w);
+			case WHATSNEW -> whatsNewPage(g, x, y, w);
+			case FAVORITES -> favoritesPage(g, x, y, w);
+		};
+	}
+
+	private void searchBox(GuiGraphicsExtractor g, int x, int y, int w) {
+		int h = 16;
+		boolean over = Draw.inside(mouseX, mouseY, x, y, w, h);
+		float focus = anim.to("searchfocus", searchFocused);
+		Draw.round(g, x, y, w, h, 8, Anim.lerpColor(over ? Theme.FIELD_HOVER : Theme.FIELD, Theme.FIELD_HOVER, focus));
+		if (focus > 0.01f) Draw.roundOutline(g, x, y, w, h, 8, Anim.withAlpha(Theme.accent(x, y), focus));
+		Draw.text(g, font, "⌕", x + 7, y + 4, Theme.FAINT);
+		if (search.isEmpty() && !searchFocused) {
+			Draw.text(g, font, "Search settings…", x + 17, y + 4, Theme.FAINT);
+		} else {
+			String shown = search;
+			while (font.width(shown) > w - 34 && !shown.isEmpty()) shown = shown.substring(1);
+			Draw.text(g, font, shown, x + 17, y + 4, Theme.TEXT);
+			if (searchFocused && Util.getMillis() / 500 % 2 == 0) Draw.rect(g, x + 18 + font.width(shown), y + 3, 1, 10, Theme.TEXT);
+		}
+		if (!search.isEmpty()) {
+			boolean overX = Draw.inside(mouseX, mouseY, x + w - 14, y, 14, h);
+			Draw.text(g, font, "×", x + w - 11, y + 4, overX ? Theme.TEXT : Theme.FAINT);
+			hits.add(new Hit(x + w - 14, y, 14, h, false, b -> {
+				search = "";
+				scroll = 0;
+			}));
+		}
+		hits.add(new Hit(x, y, w, h, false, b -> {
+			searchFocused = true;
+			editing = null;
+		}));
+	}
+
+	/** Every setting on every page whose name or description holds the search, under its page's name. */
+	private int searchResults(GuiGraphicsExtractor g, int x, int y, int w) {
+		matches = 0;
+		for (Page p : visiblePages()) {
+			if (p == Page.FAVORITES || p == Page.WHATSNEW) continue;
+			pendingHeader = p.title;
+			y = render(p, g, x, y, w);
+		}
+		pendingHeader = null;
+		if (matches == 0) {
+			Draw.textCentered(g, font, "Nothing matches \"" + search.trim() + "\"", x + w / 2, y + 16, Theme.MUTED);
+			y += 40;
+		}
+		return y;
+	}
+
+	private int favoritesPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		List<Page> favs = new ArrayList<>();
+		for (Page p : visiblePages()) if (Config.get().favorites.contains(p.id) && p != Page.FAVORITES) favs.add(p);
+		if (favs.isEmpty()) {
+			Draw.round(g, x, y, w, 48, R, Theme.CARD);
+			Draw.textCentered(g, font, "No favourites yet", x + w / 2, y + 12, Theme.MUTED);
+			Draw.textCentered(g, font, Draw.fit(font, "Hover a page in the sidebar and click its ☆, or the ☆ by a page's title", w - 20), x + w / 2, y + 27, Theme.FAINT);
+			return y + 48 + GAP;
+		}
+		boolean fresh = pageFresh;
+		pageFresh = false;
+		for (Page p : favs) {
+			// The page's name, with a link to open it.
+			Draw.textScaled(g, font, p.title, x + 2, y + 4, 1.2f, Theme.TEXT);
+			int lx = x + 2 + Math.round(font.width(p.title) * 1.2f) + 8;
+			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, lx, y + 4, font.width("Open ›") + 2, 10);
+			Draw.text(g, font, "Open ›", lx, y + 6, over ? Theme.accent(lx, y) : Theme.FAINT);
+			hits.add(new Hit(lx, y + 4, font.width("Open ›") + 2, 10, true, b -> show(p)));
+			y += 20;
+			y = render(p, g, x, y, w);
+			y += 8;
+		}
+		pageFresh = fresh;
+		return y;
+	}
+
+	/** While searching: whether a row is hidden, because neither its name nor its description holds the search. */
+	private boolean hidden(String label, String description) {
+		if (!searching()) return false;
+		String q = search.trim().toLowerCase(java.util.Locale.ROOT);
+		return !(label.toLowerCase(java.util.Locale.ROOT).contains(q) || description != null && description.toLowerCase(java.util.Locale.ROOT).contains(q));
+	}
+
+	/** While searching: draws the page's name before its first match. Returns where the row starts. */
+	private int heading(GuiGraphicsExtractor g, int x, int y) {
+		if (!searching()) return y;
+		matches++;
+		if (pendingHeader == null) return y;
+		Draw.text(g, font, pendingHeader.toUpperCase(), x + 2, y + 4, Theme.accent(x, y));
+		pendingHeader = null;
+		return y + 16;
+	}
+
+	// ------------------------------------------------------------------ pages
+
+	private int freecamPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = toggleRow(g, x, y, w, "fc", "Freecam", "On or off right now. The toggle key below does the same in game.", Freecam.active(), on -> {
+			if (on) Freecam.enable();
+			else Freecam.disable();
+		});
+		y = keyRow(g, x, y, w, "fckey", "Toggle key", "Press it in game to start or stop flying.", Zenith.FREECAM_KEY, false);
+		y = sliderRow(g, x, y, w, "fcspeed", "Flight speed", "How fast the camera flies. WASD to move, Space to go up, Shift to go down.",
+				c.freecamSpeed, Config.MIN_SPEED, Config.MAX_SPEED, " b/s", v -> c.freecamSpeed = v);
+		y = sliderRow(g, x, y, w, "fcboost", "Sprint boost", "Hold your sprint key to fly this many times faster.",
+				c.freecamBoost, Config.MIN_BOOST, Config.MAX_BOOST, "×", v -> c.freecamBoost = v);
+		y = toggleRow(g, x, y, w, "fcsmooth", "Smooth movement", "Ease in and out of moving instead of starting and stopping dead.", c.freecamSmooth, v -> c.freecamSmooth = v);
+		y = toggleRow(g, x, y, w, "fchand", "Show main hand", "Shows your hand and held item while flying, like first person. When off, you see your body instead.",
+				c.freecamShowHand, v -> c.freecamShowHand = v);
+		return y;
+	}
+
+	private int espPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = toggleRow(g, x, y, w, "esp", "Player ESP", "Outline the players below through walls, in the colour you pick.", c.espEnabled, v -> c.espEnabled = v);
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "espall", "Highlight everyone", "Every real player glows, listed or not. Same as /esp all.", c.espAll, PlayerEsp::setAll);
+		y = colorRow(g, x, y, w, "espcolor", "Outline colour", "The glow your highlighted players get.", Theme.SWATCHES, c.espColor, v -> c.espColor = v);
+		y = section(g, x, y, "Players");
+		if (!searching()) {
+			y = addRow(g, x, y, w);
+			y = playerList(g, x, y, w);
+		}
+		return y;
+	}
+
+	private int clickerPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = toggleRow(g, x, y, w, "ac", "Auto clicker", "Master switch for both mouse buttons.", c.clickerEnabled, v -> c.clickerEnabled = v);
+		y = side(g, x, y, w, "Left click", "acl", c.leftMode, m -> c.leftMode = m, c.leftCps, v -> c.leftCps = v, Zenith.LEFT_KEY);
+		y = side(g, x, y, w, "Right click", "acr", c.rightMode, m -> c.rightMode = m, c.rightCps, v -> c.rightCps = v, Zenith.RIGHT_KEY);
+		y = section(g, x, y, "Other");
+		y = toggleRow(g, x, y, w, "acmenu", "Click in menus", "Keep clicking with a chest or inventory open. Each click goes to the slot under your mouse.", c.clickInMenus, v -> c.clickInMenus = v);
+		return y;
+	}
+
+	private int side(GuiGraphicsExtractor g, int x, int y, int w, String name, String id, ClickMode mode, Consumer<ClickMode> setMode,
+			int cps, IntConsumer setCps, KeyMapping key) {
+		y = section(g, x, y, name);
+		String how = switch (mode) {
+			case OFF -> "Not clicking.";
+			case HOLD -> "Clicks while you hold the button down.";
+			case TOGGLE -> "Press the toggle key to start clicking, and again to stop.";
+		};
+		String[] labels = {"Off", "Hold", "Toggle"};
+		y = segmentRow(g, x, y, w, id + "mode", "Mode", how, labels, mode.ordinal(), i -> setMode.accept(ClickMode.values()[i]));
+		y = sliderRow(g, x, y, w, id + "cps", "Clicks per second", "Up to " + Config.MAX_CPS + ", spread evenly over each second.", cps, 1, Config.MAX_CPS, " CPS", setCps);
+		y = keyRow(g, x, y, w, id + "key", "Toggle key", mode == ClickMode.TOGGLE ? "Starts and stops this button's clicking." : "Only used in Toggle mode.", key, mode != ClickMode.TOGGLE);
+		return y;
+	}
+
+	/** A ported feature's page: each feature's switch, then its settings. */
+	private int featurePage(GuiGraphicsExtractor g, int x, int y, int w, Category category) {
+		boolean first = true;
+		for (Feature f : Features.in(category)) {
+			if (!first) y = section(g, x, y, f.name);
+			first = false;
+			nextNew = pageFresh;
+			y = toggleRow(g, x, y, w, f.id, f.name, f.description, f.enabled(), f::setEnabled);
+			for (Setting<?> s : f.settings()) y = settingRow(g, x, y, w, f.id + "." + s.key, s, !f.enabled());
+		}
+		return y;
+	}
+
+	private int settingRow(GuiGraphicsExtractor g, int x, int y, int w, String id, Setting<?> s, boolean dim) {
+		if (s instanceof BoolSetting b) return toggleRow(g, x, y, w, id, s.name, s.description, b.on(), b::set);
+		if (s instanceof IntSetting i) return sliderRow(g, x, y, w, id, s.name, s.description, i.get(), i.min, i.max, i.unit, i::set);
+		if (s instanceof ChoiceSetting<?> c) return choiceRow(g, x, y, w, id, s.name, s.description, c.display(), c::cycle);
+		if (s instanceof ColorSetting c) return colorRow(g, x, y, w, id, s.name, s.description, ColorSetting.PALETTE, c.argb(), c::set);
+		if (s instanceof TextSetting t) return textRow(g, x, y, w, id, t);
+		if (s instanceof ActionSetting a) return buttonRow(g, x, y, w, id, s.name, s.description, a.label(), a::press);
+		return y;
+	}
+
+	private int chatPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "cc", "Chat commands", "Answer !commands typed in chat. Only one answer goes out every couple of seconds, so nobody can spam you into a kick.",
+				c.chatCommandsEnabled, v -> c.chatCommandsEnabled = v);
+		y = section(g, x, y, "Answer in");
+		y = toggleRow(g, x, y, w, "ccparty", "Party chat", "Commands typed in party chat, answered with /pc.", c.replyParty, v -> c.replyParty = v);
+		y = toggleRow(g, x, y, w, "ccguild", "Guild chat", "Commands typed in guild chat, answered with /gc.", c.replyGuild, v -> c.replyGuild = v);
+		y = toggleRow(g, x, y, w, "ccmsg", "Private messages", "Commands sent to you in a /msg, answered with a /msg back.", c.replyPrivate, v -> c.replyPrivate = v);
+		y = toggleRow(g, x, y, w, "ccall", "Public chat", "Commands anyone types in public chat, answered in public chat.", c.replyPublic, v -> c.replyPublic = v);
+		y = section(g, x, y, "Commands");
+		for (ChatCommands.Command cmd : ChatCommands.COMMANDS) y = commandRow(g, x, y, w, cmd);
+		y = section(g, x, y, "Waypoints");
+		y = sliderRow(g, x, y, w, "wpsecs", "Waypoint time", "How long a waypoint from !coords stays up. /z waypoints clear removes them all.",
+				c.waypointSeconds, 10, 600, "s", v -> c.waypointSeconds = v);
+		return y;
+	}
+
+	/** A compact row for one chat command: its usage, hovered for what it does, and its switch. */
+	private int commandRow(GuiGraphicsExtractor g, int x, int y, int w, ChatCommands.Command cmd) {
+		if (hidden("!" + cmd.name(), cmd.description())) return y;
+		y = heading(g, x, y);
+		Config c = Config.get();
+		int h = 26;
+		String id = "cmd" + cmd.name();
+		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, w, h);
+		float hov = anim.to(id + "hover", hover);
+		Draw.round(g, x, y, w, h, R, Anim.lerpColor(Theme.CARD, Theme.CARD_HOVER, hov));
+		boolean on = c.commandOn(cmd.name());
+		Draw.text(g, font, "!" + cmd.name(), x + 12, y + 9, on ? Theme.accent(x, y) : Theme.FAINT);
+		String usage = cmd.usage().substring(cmd.usage().indexOf(' ') < 0 ? cmd.usage().length() : cmd.usage().indexOf(' '));
+		Draw.text(g, font, usage, x + 14 + font.width("!" + cmd.name()), y + 9, Theme.MUTED);
+		int nameW = font.width(cmd.usage()) + 4;
+		if (inView(mouseY) && Draw.inside(mouseX, mouseY, x + 8, y + 4, nameW + 8, h - 8)) tooltip = cmd.description().isEmpty() ? "???" : cmd.description();
+		else if (hover) Draw.textRight(g, font, "hover the name for info", x + w - 44, y + 9, Theme.FAINT);
+		Draw.toggle(g, x + w - 32, y + 8, anim.to(id + "on", on), hov);
+		hits.add(new Hit(x, y, w, h, true, b -> c.chatCommands.put(cmd.name(), !on)));
+		return y + h + 4;
+	}
+
+	private int appearancePage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Menu theme");
+		nextNew = pageFresh;
+		String how = switch (c.menuTheme) {
+			case DEFAULT -> "The original dark blue-grey.";
+			case CHRISTMAS -> "Pine green and red, with fairy lights, snow and holly.";
+			case MIDNIGHT -> "Pure black, for the darkest look.";
+			case CUSTOM -> "Built from a colour you pick below.";
+			case HALLOWEEN -> "Deep purple and orange, with bats, a cobweb and pumpkins.";
+		};
+		y = segmentRow(g, x, y, w, "theme", "Theme", how, new String[]{"Default", "Christmas", "Midnight", "Custom", "Halloween"},
+				c.menuTheme.ordinal(), i -> c.menuTheme = MenuTheme.values()[i]);
+		y = toggleRow(g, x, y, w, "seasonal", "Seasonal theme", "Switches to Christmas through December and Halloween through October, whatever theme is picked above.",
+				c.seasonalTheme, v -> c.seasonalTheme = v);
+		MenuTheme now = Theme.current();
+		if (now == MenuTheme.CHRISTMAS || now == MenuTheme.HALLOWEEN) {
+			y = toggleRow(g, x, y, w, "decor", "Decorations", now == MenuTheme.CHRISTMAS ? "Fairy lights along the top, falling snow and a sprig of holly."
+					: "Bats along the top, a cobweb and pumpkins.", c.themeDecorations, v -> c.themeDecorations = v);
+		}
+		y = segmentRow(g, x, y, w, "anim", "Opening animation", "How the menu appears when you open it. None opens it instantly.",
+				new String[]{"None", "Fade", "Slide", "Zoom", "Bounce"}, c.menuAnimation.ordinal(), i -> {
+					c.menuAnimation = Config.MenuAnimation.values()[i];
+					openedAt = Util.getMillis(); // play it once so you can see it
+				});
+		if (c.menuTheme == MenuTheme.CUSTOM) {
+			y = sliderRow(g, x, y, w, "chue", "Hue", "Which colour: red, through the rainbow, back to red.", c.customHue, 0, 360, "°", v -> c.customHue = v);
+			y = sliderRow(g, x, y, w, "csat", "Saturation", "How strong the colour is. 0 is grey.", c.customSat, 0, 100, "%", v -> c.customSat = v);
+			y = sliderRow(g, x, y, w, "cbright", "Brightness", "How bright the menu's surfaces are.", c.customBright, 0, 100, "%", v -> c.customBright = v);
+			int base = Theme.hsv(c.customHue / 360f, c.customSat / 100f, Math.max(0.15f, c.customBright / 100f));
+			if (!searching()) {
+			Draw.round(g, x, y, w, 20, R, Theme.CARD);
+			int[] shades = {Theme.SIDEBAR, Theme.PANEL | 0xFF000000, Theme.CARD, Theme.CARD_HOVER, Theme.FIELD, Theme.FIELD_HOVER, base};
+			int sw = (w - 20) / shades.length;
+			for (int i = 0; i < shades.length; i++) Draw.round(g, x + 10 + i * sw, y + 5, sw - 3, 10, 3, shades[i]);
+			y += 20 + GAP;
+			}
+		}
+		y = section(g, x, y, "Accent colour");
+		boolean themed = now == MenuTheme.CHRISTMAS || now == MenuTheme.HALLOWEEN;
+		y = segmentRow(g, x, y, w, "accmode", "Style", themed ? "This theme brings its own colour, unless you pick Rainbow." : "A solid colour, or a rainbow that can move.",
+				new String[]{"Solid", "Rainbow"}, c.accentMode.ordinal(), i -> c.accentMode = AccentMode.values()[i]);
+		if (c.accentMode == AccentMode.SOLID) {
+			if (!themed) {
+				y = colorRow(g, x, y, w, "acccolor", "Colour", "Used for switches, sliders, highlights and badges.", Theme.ACCENTS, c.accentColor, v -> c.accentColor = v);
+			}
+		} else {
+			String rb = switch (c.rainbowStyle) {
+				case STATIC -> "A still rainbow spread across the menu.";
+				case SHIFTING -> "One colour at a time, cycling through the rainbow.";
+				case WAVE -> "The rainbow rolls across the menu.";
+			};
+			y = segmentRow(g, x, y, w, "rbstyle", "Rainbow", rb, new String[]{"Static", "Shifting", "Wave"},
+					c.rainbowStyle.ordinal(), i -> c.rainbowStyle = RainbowStyle.values()[i]);
+			y = sliderRow(g, x, y, w, "rbspeed", "Speed", "How fast it moves. Static doesn't move.", c.rainbowSpeed, 1, 10, "", v -> c.rainbowSpeed = v);
+		}
+		if (!searching()) {
+			Draw.round(g, x, y, w, 20, R, Theme.CARD);
+			for (int i = 0; i < w - 20; i += 2) Draw.rect(g, x + 10 + i, y + 8, 2, 4, Theme.accent(x + 10 + i, y + 8));
+			y += 20 + GAP;
+		}
+		y = section(g, x, y, "HUD");
+		y = toggleRow(g, x, y, w, "hud", "Status HUD", "Small labels for whatever is running: freecam, the clickers, ESP.", c.statusHud, v -> c.statusHud = v);
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "hudping", "Ping / TPS", "Your ping and the server's ticks per second.", c.hudPing, v -> c.hudPing = v);
+		y = toggleRow(g, x, y, w, "hudcoords", "Coordinates", "Your X, Y and Z, and which way you're facing.", c.hudCoords, v -> c.hudCoords = v);
+		y = toggleRow(g, x, y, w, "hudclock", "Clock", "Your real time of day.", c.hudClock, v -> c.hudClock = v);
+		if (c.hudClock) y = toggleRow(g, x, y, w, "hudsecs", "Clock seconds", "Show seconds on the clock.", c.hudClockSeconds, v -> c.hudClockSeconds = v);
+		y = toggleRow(g, x, y, w, "hudsession", "Session time", "How long you've been on the server this time.", c.hudSession, v -> c.hudSession = v);
+		y = buttonRow(g, x, y, w, "hudedit", "HUD layout", "Drag the status labels (and the vanish status, for staff) wherever you like. /z hud works too.",
+				"Edit HUD", () -> minecraft.setScreen(new HudEditorScreen(this)));
+		y = keyRow(g, x, y, w, "menukey", "Menu key", "Opens this menu. /z and /zenith work too.", Zenith.MENU_KEY, false);
+		return y;
+	}
+
+	private int autoGgPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "gg", "Auto GG", "Runs /allchat and says your message when the server announces a rare drop, like \"WOW! [MVP+] Steve found a Warden Heart from the Atoned Horror!\"",
+				c.autoGgEnabled, v -> c.autoGgEnabled = v);
+		y = stringRow(g, x, y, w, "ggmsg", "Message", "What's said for any drop without its own message below.", () -> c.autoGgMessage, v -> c.autoGgMessage = v, 100, "GG!");
+		y = sliderRow(g, x, y, w, "ggrep", "Times to send", "How many times the message is sent, a second apart.", c.autoGgRepeat, 1, 10, "×", v -> c.autoGgRepeat = v);
+		y = toggleRow(g, x, y, w, "ggown", "Your own drops", "Also say it when the drop is yours, whatever your rank (staff drops are skipped otherwise).", c.autoGgOwn, v -> c.autoGgOwn = v);
+		y = section(g, x, y, "Message for each drop");
+		List<Config.GgRule> rules = c.autoGgRules;
+		if (!searching()) for (int i = 0; i < rules.size(); i++) y = ruleRow(g, x, y, w, i, rules.get(i));
+		y = buttonRow(g, x, y, w, "ggadd", "Add a drop", "A drop whose name holds the text you give gets its own message. Part of a name is enough: \"heart\" matches Warden Heart.",
+				"Add", () -> rules.add(new Config.GgRule("", "GG!")));
+		return y;
+	}
+
+	/** One Auto GG rule: the drop's name, its message, and a remove button. */
+	private int ruleRow(GuiGraphicsExtractor g, int x, int y, int w, int index, Config.GgRule rule) {
+		int h = 30;
+		Draw.round(g, x, y, w, h, R, Theme.CARD);
+		int del = 18, gap = 6, boxW = (w - 24 - del - gap * 2) / 2;
+		textBox(g, "rulem" + index, x + 10, y + 7, boxW, field(() -> rule.match, v -> rule.match = v, 40), "Drop name…", "rulem" + index);
+		textBox(g, "rulemsg" + index, x + 10 + boxW + gap, y + 7, boxW, field(() -> rule.message, v -> rule.message = v, 100), "Message…", "rulemsg" + index);
+		int dx = x + w - 10 - del;
+		boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, dx, y + 7, del, 16);
+		Draw.round(g, dx, y + 7, del, 16, 4, over ? 0x40F87171 : Theme.FIELD);
+		Draw.textCentered(g, font, "×", dx + del / 2, y + 11, over ? Theme.BAD : Theme.MUTED);
+		hits.add(new Hit(dx, y + 7, del, 16, true, b -> Config.get().autoGgRules.remove(rule)));
+		return y + h + GAP;
+	}
+
+	private int chatToolsPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Emojis");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "emoji", "Emoji autocomplete", "Type : and two letters (like :so) for a list of emojis with previews; Tab or Enter picks one. A full name like :sob: turns into the emoji in the chat box. "
+				+ Emojis.count() + " emojis.", c.emojiEnabled, v -> c.emojiEnabled = v);
+		y = section(g, x, y, "Custom names");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "cnames", "Custom names", "Chosen players show with a custom name in an animated rainbow, in chat, the tab list and name tags, for everyone with Zenith. The list is a file on GitHub.",
+				c.customNamesEnabled, v -> c.customNamesEnabled = v);
+		y = sliderRow(g, x, y, w, "cnspeed", "Rainbow speed", "How fast the rainbow flows along custom names.", c.customNameSpeed, 1, 10, "", v -> c.customNameSpeed = v);
+		y = toggleRow(g, x, y, w, "cnrank", "Rainbow over rank", "Paint the rank in front of a custom name ([DRAGON], [MVP+]) in the rainbow too.", c.rainbowRank, v -> c.rainbowRank = v);
+		y = buttonRow(g, x, y, w, "cnreload", "Name list", CustomNames.status() + ".", "Reload", CustomNames::fetch);
+		y = stringRow(g, x, y, w, "cnurl", "List address", "Leave empty to use the address built into Zenith. Only change this to test a different list.",
+				() -> c.dataUrl, v -> c.dataUrl = v, 200, CustomNames.DEFAULT_URL);
+		y = section(g, x, y, "Fake messages");
+		nextNew = pageFresh;
+		int n = c.fakeTemplates.size();
+		y = buttonRow(g, x, y, w, "fake", "Fake messages", "Chat lines only you can see, with & colour codes. /fake <message>, or the editor for colours and templates (" + n + " saved).",
+				"Open editor", () -> minecraft.setScreen(new FakeScreen(this)));
+		return y;
+	}
+
+	private int utilitiesPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Fire sale");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "firesale", "Auto fire sale", "Runs /firesale the instant the server announces \"⚔ FIRE SALE! Limited stock\".", c.firesaleAuto, v -> c.firesaleAuto = v);
+		y = toggleRow(g, x, y, w, "firecursor", "Safe cursor", "When the fire sale menu opens, puts the mouse two slots above the gems emerald instead of on it.", c.firesaleCursor, v -> c.firesaleCursor = v);
+		y = section(g, x, y, "Off-hand placement");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "offhand", "Block off-hand placement", "Stops blocks, paintings, item frames and armour stands being placed from your off hand. On stays on until you switch it off.",
+				c.offhandBlock, v -> c.offhandBlock = v);
+		y = toggleRow(g, x, y, w, "offhandall", "Everything in the off hand", "Block every right click on a block with the off hand, not just placing things.", c.offhandEverything, v -> c.offhandEverything = v);
+		y = keyRow(g, x, y, w, "offhandkey", "Toggle key", "Switch off-hand blocking on or off in game.", Zenith.OFFHAND_KEY, false);
+		y = section(g, x, y, "Quick join");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "qj", "DragSim button", "A button on Minecraft's title screen, left of the main buttons, that joins " + QuickJoin.ADDRESS + " in one click.",
+				c.quickJoinButton, v -> c.quickJoinButton = v);
+		return y;
+	}
+
+	private int socialPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "boopback", "Auto boop back", "When someone boops you, boop them back. Never someone you booped in the last minute, so two Zenith users can't boop each other forever.",
+				c.autoBoopBack, v -> c.autoBoopBack = v);
+		y = toggleRow(g, x, y, w, "highfive", "High fives", "Look at a player and press the key below. If they have Zenith and press theirs within 10 seconds, you both get confetti. It's sent as /msg \"o/ High five!\".",
+				c.highFive, v -> c.highFive = v);
+		y = keyRow(g, x, y, w, "highfivekey", "High five key", "Offer a high five to the player you're looking at, or answer one.", Zenith.HIGH_FIVE_KEY, !c.highFive);
+		return y;
+	}
+
+	private int commandsPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Command keybinds");
+		nextNew = pageFresh;
+		if (!searching()) for (int i = 0; i < c.commandBinds.size(); i++) y = bindRow(g, x, y, w, i, c.commandBinds.get(i));
+		y = buttonRow(g, x, y, w, "bindadd", "Add a command keybind", "A key that runs a command, like /warp end or /pets. Set the key, then type the command.",
+				"Add", () -> c.commandBinds.add(new Config.CommandBind()));
+		y = section(g, x, y, "Short commands");
+		nextNew = pageFresh;
+		if (!searching()) for (int i = 0; i < c.aliases.size(); i++) y = aliasRow(g, x, y, w, i, c.aliases.get(i));
+		y = buttonRow(g, x, y, w, "aliasadd", "Add a short command", "A short command that runs a longer one: /w for /warp, so /w end runs /warp end. Anything after it is passed along.",
+				"Add", () -> c.aliases.add(new Config.Alias()));
+		return y;
+	}
+
+	/** One command keybind: its key, its command, and a remove button. */
+	private int bindRow(GuiGraphicsExtractor g, int x, int y, int w, int index, Config.CommandBind bind) {
+		int h = 30;
+		Draw.round(g, x, y, w, h, R, Theme.CARD);
+		boolean waiting = bindingCommand == bind;
+		String keyName = waiting ? "Press…" : bind.key < 0 ? "Set key" : InputConstants.Type.KEYSYM.getOrCreate(bind.key).getDisplayName().getString();
+		int kw = Math.max(60, font.width(keyName) + 16), del = 18;
+		int kx = x + 10;
+		boolean overKey = inView(mouseY) && Draw.inside(mouseX, mouseY, kx, y + 7, kw, 16);
+		Draw.round(g, kx, y + 7, kw, 16, 5, waiting ? Theme.accentSoft(kx, y, 0.25f) : overKey ? Theme.FIELD_HOVER : Theme.FIELD);
+		if (waiting) Draw.roundOutline(g, kx, y + 7, kw, 16, 5, Theme.accent(kx, y));
+		Draw.textCentered(g, font, keyName, kx + kw / 2, y + 11, bind.key < 0 && !waiting ? Theme.FAINT : Theme.TEXT);
+		hits.add(new Hit(kx, y + 7, kw, 16, true, b -> bindingCommand = waiting ? null : bind));
+		int tx = kx + kw + 6, tw = w - 20 - kw - 6 - del - 6;
+		textBox(g, "bind" + index, tx, y + 7, tw, field(() -> bind.command, v -> bind.command = v, 120), "/warp end", "bind" + index);
+		removeButton(g, x + w - 10 - del, y + 7, () -> c().commandBinds.remove(bind));
+		return y + h + GAP;
+	}
+
+	/** One short command: the short one, what it stands for, and a remove button. */
+	private int aliasRow(GuiGraphicsExtractor g, int x, int y, int w, int index, Config.Alias alias) {
+		int h = 30;
+		Draw.round(g, x, y, w, h, R, Theme.CARD);
+		int del = 18, arrow = 14, boxW = (w - 20 - arrow - del - 12) / 2;
+		textBox(g, "aliasf" + index, x + 10, y + 7, boxW, field(() -> alias.from, v -> alias.from = v, 24), "/w", "aliasf" + index);
+		Draw.textCentered(g, font, "→", x + 10 + boxW + 3 + arrow / 2, y + 11, Theme.FAINT);
+		textBox(g, "aliast" + index, x + 10 + boxW + arrow + 6, y + 7, boxW, field(() -> alias.to, v -> alias.to = v, 120), "/warp", "aliast" + index);
+		removeButton(g, x + w - 10 - del, y + 7, () -> c().aliases.remove(alias));
+		return y + h + GAP;
+	}
+
+	private void removeButton(GuiGraphicsExtractor g, int x, int y, Runnable remove) {
+		boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, 18, 16);
+		Draw.round(g, x, y, 18, 16, 4, over ? 0x40F87171 : Theme.FIELD);
+		Draw.textCentered(g, font, "×", x + 9, y + 4, over ? Theme.BAD : Theme.MUTED);
+		hits.add(new Hit(x, y, 18, 16, true, b -> {
+			remove.run();
+			Config.save();
+		}));
+	}
+
+	private static Config c() {
+		return Config.get();
+	}
+
+	/** The command keybind waiting for its key. */
+	private Config.CommandBind bindingCommand;
+
+	private int staffPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Freecam");
+		nextNew = pageFresh;
+		y = freecamPage(g, x, y, w);
+		y = section(g, x, y, "Fly speed");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "fly", "Fly speed boost", "Faster normal flying (creative, or /fly), separate from freecam's speed. Not used while freecam is on.",
+				c.flySpeedEnabled, v -> c.flySpeedEnabled = v);
+		y = sliderRow(g, x, y, w, "flymult", "Fly speed", "How many times faster than normal flying.", c.flySpeedTenths / 10, 1, 20, "×",
+				v -> c.flySpeedTenths = v * 10);
+		String how = switch (c.flySpeedMode) {
+			case HOLD -> "Faster while you hold your sprint key.";
+			case TOGGLE -> "Your sprint key switches the boost on and off while flying.";
+			case ALWAYS -> "Faster whenever you fly.";
+		};
+		y = segmentRow(g, x, y, w, "flymode", "When", how, new String[]{"Hold", "Toggle", "Always"}, c.flySpeedMode.ordinal(),
+				i -> c.flySpeedMode = dev.zenith.feature.FlySpeed.Mode.values()[i]);
+		y = section(g, x, y, "Vanish and checks");
+		y = toggleRow(g, x, y, w, "vanishhud", "Vanish status", (StaffTools.vanished() ? "You're vanished right now. " : "")
+				+ "Shows VANISHED on screen while you're vanished. Move it with Edit HUD on the Appearance page.", c.vanishHud, v -> c.vanishHud = v);
+		y = toggleRow(g, x, y, w, "macro", "Macro check on join", "Runs /macrocheck classic once each time you join an instance that isn't the hub: the End, the Rift, the Crypts, dungeons.",
+				c.macroCheck, v -> c.macroCheck = v);
+		return y;
+	}
+
+	/** Whether you're up to date, with an Update button when you aren't. */
+	private int updateRow(GuiGraphicsExtractor g, int x, int y, int w) {
+		String description = switch (dev.zenith.update.Updater.state()) {
+			case CHECKING -> "Checking GitHub for a newer version…";
+			case UP_TO_DATE -> "You're on the newest version, v" + Changelog.VERSION + ".";
+			case AVAILABLE -> "v" + dev.zenith.update.Updater.latest() + " is out. Update downloads it now; it installs when you close Minecraft.";
+			case DOWNLOADING -> "Downloading v" + dev.zenith.update.Updater.latest() + "…";
+			case READY -> "v" + dev.zenith.update.Updater.latest() + " is downloaded. Close Minecraft and it installs; the next launch runs it.";
+			case FAILED -> "The update failed (" + dev.zenith.update.Updater.error() + "). Try again.";
+			case UNAVAILABLE -> "Couldn't reach GitHub to check (" + dev.zenith.update.Updater.error() + ").";
+		};
+		boolean canUpdate = dev.zenith.update.Updater.available() || dev.zenith.update.Updater.state() == dev.zenith.update.Updater.State.FAILED;
+		String button = canUpdate ? "Update" : "Check again";
+		Runnable press = canUpdate ? dev.zenith.update.Updater::update : dev.zenith.update.Updater::check;
+		y = buttonRow(g, x, y, w, "update", canUpdate ? "Update available" : "Updates", description, button, press);
+		y = toggleRow(g, x, y, w, "updnotice", "Tell me about updates", "A chat message with an Update button when a new version is out.",
+				Config.get().updateNotice, v -> Config.get().updateNotice = v);
+		return y;
+	}
+
+	/** A Zenith text setting: label, description and a full-width box under them. */
+	private int stringRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description,
+			java.util.function.Supplier<String> get, Consumer<String> set, int max, String hint) {
+		if (hidden(label, description)) return y;
+		y = heading(g, x, y);
+		Card c = card(g, id, x, y, w, label, description, 0, false, 24);
+		textBox(g, id, x + 12, y + c.h - 26, w - 24, field(get, set, max), hint, id);
+		return y + c.h + GAP;
+	}
+
+	private Field field(java.util.function.Supplier<String> get, Consumer<String> set, int max) {
+		return new Field() {
+			public String get() {
+				String v = get.get();
+				return v == null ? "" : v;
+			}
+
+			public void set(String value) {
+				set.accept(value);
+			}
+
+			public int max() {
+				return max;
+			}
+
+			public boolean accepts(String typed) {
+				return typed.codePointAt(0) >= 32 && typed.indexOf('§') < 0;
+			}
+
+			public void enter() {
+				editing = null;
+				Config.save();
+			}
+		};
+	}
+
+	private List<Page> visiblePages() {
+		List<Page> out = new ArrayList<>();
+		for (Page p : Page.values()) if (p != Page.FREECAM && (p != Page.STAFF || Staff.is())) out.add(p);
+		return out;
+	}
+
+	private int whatsNewPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		y = updateRow(g, x, y, w);
+		y += 4;
+		boolean latest = true;
+		for (Changelog.Release r : Changelog.RELEASES) {
+			List<List<String>> bullets = new ArrayList<>();
+			int h = 34;
+			for (String line : r.lines()) {
+				List<String> wrapped = Draw.wrap(font, line, w - 36);
+				bullets.add(wrapped);
+				h += wrapped.size() * 10 + 3;
+			}
+			h += 6;
+			Draw.round(g, x, y, w, h, R, Theme.CARD);
+			if (latest) Draw.roundOutline(g, x, y, w, h, R, Theme.accentSoft(x, y, 0.5f));
+			int vx = x + 12;
+			Draw.round(g, vx, y + 10, font.width("v" + r.version()) + 10, 13, 4, latest ? Theme.accent(vx, y) : Theme.FIELD);
+			Draw.text(g, font, "v" + r.version(), vx + 5, y + 13, 0xFFFFFFFF);
+			Draw.text(g, font, r.title(), vx + font.width("v" + r.version()) + 18, y + 13, Theme.TEXT);
+			if (latest) Draw.textRight(g, font, "Latest", x + w - 12, y + 13, Theme.accent(x + w, y));
+			int ly = y + 32;
+			for (List<String> b : bullets) {
+				Draw.circle(g, x + 17, ly + 4, 1, latest ? Theme.accent(x, ly) : Theme.FAINT);
+				for (String part : b) {
+					Draw.text(g, font, part, x + 24, ly, latest ? Theme.TEXT : Theme.MUTED);
+					ly += 10;
+				}
+				ly += 3;
+			}
+			y += h + GAP + 2;
+			latest = false;
+		}
+		return y;
+	}
+
+	// ------------------------------------------------------------------ rows
+
+	private int section(GuiGraphicsExtractor g, int x, int y, String label) {
+		if (searching()) return y;
+		y += 8;
+		Draw.text(g, font, label.toUpperCase(), x + 2, y, Theme.FAINT);
+		return y + 14;
+	}
+
+	/**
+	 * A card: its label, its description wrapped onto as many lines as it needs, and room on the right for a
+	 * control {@code controlWidth} wide. Returns its height and how hovered it is.
+	 */
+	private Card card(GuiGraphicsExtractor g, String id, int x, int y, int w, String label, String description, int controlWidth, boolean dim, int extraHeight) {
+		int textW = Math.max(60, w - 34 - controlWidth);
+		List<String> lines = Draw.wrap(font, description, textW);
+		int h = Math.max(MIN_CARD, 28 + lines.size() * 10) + extraHeight;
+		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, w, h);
+		float hov = anim.to(id + "hover", hover);
+		Draw.round(g, x, y, w, h, R, Anim.lerpColor(Theme.CARD, Theme.CARD_HOVER, hov));
+		String shown = Draw.fit(font, label, textW);
+		Draw.text(g, font, shown, x + 12, y + 9, dim ? Theme.MUTED : Theme.TEXT);
+		if (nextNew) newPill(g, x + 16 + font.width(shown), y + 8);
+		nextNew = false;
+		for (int i = 0; i < lines.size(); i++) Draw.text(g, font, lines.get(i), x + 12, y + 21 + i * 10, dim ? Theme.FAINT : Theme.MUTED);
+		return new Card(h, hov);
+	}
+
+	private int toggleRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, boolean value, Consumer<Boolean> set) {
+		if (hidden(label, description)) return y;
+		y = heading(g, x, y);
+		Card c = card(g, id, x, y, w, label, description, 24, false, 0);
+		Draw.toggle(g, x + w - 34, y + c.h / 2 - 5, anim.to(id + "on", value), c.hover);
+		hits.add(new Hit(x, y, w, c.h, true, b -> set.accept(!value)));
+		return y + c.h + GAP;
+	}
+
+	private int sliderRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description,
+			int value, int min, int max, String unit, IntConsumer set) {
+		if (hidden(label, description)) return y;
+		y = heading(g, x, y);
+		int trackW = Math.clamp(w / 4, 80, 130);
+		Card c = card(g, id, x, y, w, label, description, trackW + 48, false, 0);
+		int tx = x + w - 14 - trackW, ty = y + c.h / 2 - 1;
+		float t = anim.to(id + "val", max == min ? 0 : (value - min) / (float) (max - min), 24f);
+		boolean active = dragging != null && dragging.id.equals(id);
+		Draw.round(g, tx, ty, trackW, 3, 1, Theme.OFF);
+		int fill = Math.max(3, Math.round(trackW * t));
+		for (int i = 0; i < fill; i += 3) Draw.rect(g, tx + i, ty, Math.min(3, fill - i), 3, Theme.accent(tx + i, ty));
+		int kx = tx + Math.round(trackW * t);
+		float grow = anim.to(id + "knob", c.hover > 0.5f || active);
+		Draw.circle(g, kx, ty + 1, 4 + Math.round(grow), 0xFFFFFFFF);
+		Draw.circle(g, kx, ty + 1, 2, Theme.accent(kx, ty));
+		Draw.textRight(g, font, value + unit, tx - 10, ty - 3, Theme.TEXT);
+		hits.add(new Hit(tx - 6, y + 4, trackW + 12, c.h - 8, true, b -> {
+			dragging = new Slider(id, tx, trackW, min, max, set);
+			dragging.at(mouseX);
+		}));
+		return y + c.h + GAP;
+	}
+
+	private int segmentRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, String[] labels, int selected, IntConsumer set) {
+		if (hidden(label, description)) return y;
+		y = heading(g, x, y);
+		int segW = 0;
+		for (String l : labels) segW = Math.max(segW, font.width(l) + 16);
+		int segH = 16, total = segW * labels.length;
+		Card c = card(g, id, x, y, w, label, description, total, false, 0);
+		int sx = x + w - 12 - total, sy = y + (c.h - segH) / 2;
+		Draw.round(g, sx, sy, total, segH, 5, Theme.FIELD);
+		float at = anim.to(id + "seg", selected, 20f);
+		int hx = sx + Math.round(at * segW) + 1;
+		Draw.round(g, hx, sy + 1, segW - 2, segH - 2, 4, Theme.accent(hx, sy));
+		for (int i = 0; i < labels.length; i++) {
+			int bx = sx + i * segW;
+			boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, sy, segW, segH);
+			int color = i == selected ? 0xFFFFFFFF : hover ? Theme.TEXT : Theme.MUTED;
+			Draw.textCentered(g, font, labels[i], bx + segW / 2, sy + 4, color);
+			int index = i;
+			hits.add(new Hit(bx, sy, segW, segH, true, b -> set.accept(index)));
+		}
+		return y + c.h + GAP;
+	}
+
+	/** A value that steps through choices: left click for the next, right click for the one before. */
+	private int choiceRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, String value, IntConsumer cycle) {
+		if (hidden(label, description)) return y;
+		y = heading(g, x, y);
+		String shown = "‹  " + value + "  ›";
+		int bw = Math.max(80, font.width(shown) + 16), bh = 16;
+		Card c = card(g, id, x, y, w, label, description, bw, false, 0);
+		int bx = x + w - 12 - bw, by = y + (c.h - bh) / 2;
+		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, by, bw, bh);
+		Draw.round(g, bx, by, bw, bh, 5, Anim.lerpColor(Theme.FIELD, Theme.FIELD_HOVER, anim.to(id + "btn", hover)));
+		Draw.textCentered(g, font, shown, bx + bw / 2, by + 4, Theme.TEXT);
+		hits.add(new Hit(bx, by, bw, bh, true, b -> cycle.accept(b == 1 ? -1 : 1)));
+		return y + c.h + GAP;
+	}
+
+	private int buttonRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, String button, Runnable press) {
+		if (hidden(label, description)) return y;
+		y = heading(g, x, y);
+		int bw = Math.max(70, font.width(button) + 20), bh = 16;
+		Card c = card(g, id, x, y, w, label, description, bw, false, 0);
+		int bx = x + w - 12 - bw, by = y + (c.h - bh) / 2;
+		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, by, bw, bh);
+		float hov = anim.to(id + "btn", hover);
+		int base = Theme.accent(bx, by);
+		Draw.round(g, bx, by, bw, bh, 5, Anim.lerpColor(base, Anim.lerpColor(base, 0xFFFFFFFF, 0.25f), hov));
+		Draw.textCentered(g, font, button, bx + bw / 2, by + 4, 0xFFFFFFFF);
+		hits.add(new Hit(bx, by, bw, bh, true, b -> press.run()));
+		return y + c.h + GAP;
+	}
+
+	private int keyRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, KeyMapping key, boolean dim) {
+		if (hidden(label, description)) return y;
+		y = heading(g, x, y);
+		boolean waiting = listening == key;
+		String name = waiting ? "Press a key…" : Keys.name(key);
+		int bw = Math.max(64, font.width(name) + 18), bh = 16;
+		Card c = card(g, id, x, y, w, label, description, bw, dim, 0);
+		int bx = x + w - 12 - bw, by = y + (c.h - bh) / 2;
+		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, by, bw, bh);
+		float hov = anim.to(id + "btn", hover);
+		Draw.round(g, bx, by, bw, bh, 5, waiting ? Theme.accentSoft(bx, by, 0.25f) : Anim.lerpColor(Theme.FIELD, Theme.FIELD_HOVER, hov));
+		if (waiting) {
+			float pulse = 0.55f + 0.45f * (float) Math.sin(Util.getMillis() / 160.0);
+			Draw.roundOutline(g, bx, by, bw, bh, 5, Anim.withAlpha(Theme.accent(bx, by), pulse));
+		}
+		int color = waiting ? Theme.TEXT : key.isUnbound() ? Theme.FAINT : dim ? Theme.MUTED : Theme.TEXT;
+		Draw.textCentered(g, font, name, bx + bw / 2, by + 4, color);
+		hits.add(new Hit(bx, by, bw, bh, true, b -> listening = waiting ? null : key));
+		return y + c.h + GAP;
+	}
+
+	private int colorRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, int[] palette, int current, IntConsumer set) {
+		if (hidden(label, description)) return y;
+		y = heading(g, x, y);
+		int step = 16, total = palette.length * step;
+		Card c = card(g, id, x, y, w, label, description, total, false, 0);
+		int sx = x + w - 12 - total + 8, cy = y + c.h / 2;
+		for (int i = 0; i < palette.length; i++) {
+			int col = palette[i] | 0xFF000000;
+			int cx = sx + i * step;
+			boolean chosen = (current | 0xFF000000) == col;
+			boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, cx - 7, cy - 7, 14, 14);
+			float ring = anim.to(id + "sw" + i, chosen ? 1f : hover ? 0.5f : 0f, 18f);
+			if (ring > 0.01f) Draw.circle(g, cx, cy, 7, Anim.withAlpha(0xFFFFFFFF, ring));
+			Draw.circle(g, cx, cy, 6, 0xFF101219);
+			Draw.circle(g, cx, cy, 5, col);
+			hits.add(new Hit(cx - 7, cy - 7, 14, 14, true, b -> set.accept(col)));
+		}
+		return y + c.h + GAP;
+	}
+
+	/** A ported feature's text setting: its label and description, with a full-width box to type in underneath. */
+	private int textRow(GuiGraphicsExtractor g, int x, int y, int w, String id, TextSetting t) {
+		if (hidden(t.name, t.description)) return y;
+		y = heading(g, x, y);
+		Field field = new Field() {
+			public String get() {
+				return t.get();
+			}
+
+			public void set(String value) {
+				t.set(value);
+			}
+
+			public int max() {
+				return t.maxLength;
+			}
+
+			public boolean accepts(String typed) {
+				return typed.codePointAt(0) >= 32 && typed.indexOf('§') < 0;
+			}
+
+			public void enter() {
+				editing = null;
+				Features.save();
+			}
+		};
+		Card c = card(g, id, x, y, w, t.name, t.description, 0, false, 24);
+		int fy = y + c.h - 26;
+		textBox(g, id, x + 12, fy, w - 24, field, "Type here…", t);
+		return y + c.h + GAP;
+	}
+
+	/** A box to type in; {@code owner} tells which setting it edits, so the right box shows the caret. */
+	private void textBox(GuiGraphicsExtractor g, String id, int x, int y, int w, Field field, String hint, Object owner) {
+		int h = 16;
+		boolean focused = editing != null && java.util.Objects.equals(editingOwner, owner);
+		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, w, h);
+		float focus = anim.to(id + "focus", focused);
+		Draw.round(g, x, y, w, h, 5, Anim.lerpColor(hover ? Theme.FIELD_HOVER : Theme.FIELD, Theme.FIELD_HOVER, focus));
+		if (focus > 0.01f) Draw.roundOutline(g, x, y, w, h, 5, Anim.withAlpha(Theme.accent(x, y), focus));
+		String value = field.get();
+		if (value.isEmpty() && !focused) {
+			Draw.text(g, font, hint, x + 7, y + 4, Theme.FAINT);
+		} else {
+			// Long text shows its end, where you're typing.
+			String shown = value;
+			while (font.width(shown) > w - 16 && !shown.isEmpty()) shown = shown.substring(1);
+			Draw.text(g, font, shown, x + 7, y + 4, Theme.TEXT);
+			if (focused && Util.getMillis() / 500 % 2 == 0) Draw.rect(g, x + 8 + font.width(shown), y + 3, 1, 10, Theme.TEXT);
+		}
+		hits.add(new Hit(x, y, w, h, true, b -> {
+			editing = field;
+			editingOwner = owner;
+		}));
+	}
+
+	private Object editingOwner;
+
+	private int addRow(GuiGraphicsExtractor g, int x, int y, int w) {
+		int h = MIN_CARD;
+		Draw.round(g, x, y, w, h, R, Theme.CARD);
+		int bw = 48, fy = y + (h - 16) / 2;
+		textBox(g, "espadd", x + 9, fy, w - 18 - bw - 6, espBox, "Player name…", espBox);
+		int bx = x + w - 9 - bw;
+		boolean canAdd = !espField.isBlank();
+		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, fy, bw, 16);
+		float hov = anim.to("addbtn", hover && canAdd);
+		int base = Theme.accent(bx, fy);
+		Draw.round(g, bx, fy, bw, 16, 5, canAdd ? Anim.lerpColor(base, Anim.lerpColor(base, 0xFFFFFFFF, 0.25f), hov) : Theme.OFF);
+		Draw.textCentered(g, font, "Add", bx + bw / 2, fy + 4, canAdd ? 0xFFFFFFFF : Theme.FAINT);
+		hits.add(new Hit(bx, fy, bw, 16, true, b -> addEspName()));
+		return y + h + GAP;
+	}
+
+	private void addEspName() {
+		String name = espField.trim();
+		if (name.isEmpty()) return;
+		if (!PlayerEsp.tracking(name)) PlayerEsp.toggle(name);
+		espField = "";
+	}
+
+	private int playerList(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		List<String> names = new ArrayList<>(c.espTargets);
+		if (names.isEmpty()) {
+			Draw.round(g, x, y, w, 44, R, Theme.CARD);
+			Draw.textCentered(g, font, c.espAll ? "Everyone is highlighted" : "No players listed yet", x + w / 2, y + 12, Theme.MUTED);
+			Draw.textCentered(g, font, Draw.fit(font, "Add one above, or type /esp <name> in chat", w - 20), x + w / 2, y + 25, Theme.FAINT);
+			return y + 44 + GAP;
+		}
+		int pad = 9, chipH = 18, cx = x + pad, cy = y + pad;
+		List<int[]> placed = new ArrayList<>();
+		for (String n : names) {
+			int cw = chipWidth(n);
+			if (cx + cw > x + w - pad && cx > x + pad) {
+				cx = x + pad;
+				cy += chipH + 5;
+			}
+			placed.add(new int[]{cx, cy, cw});
+			cx += cw + 5;
+		}
+		int h = cy + chipH + pad - y;
+		Draw.round(g, x, y, w, h, R, Theme.CARD);
+		for (int i = 0; i < names.size(); i++) {
+			int[] p = placed.get(i);
+			drawChip(g, names.get(i), p[0], p[1], p[2], chipH);
+		}
+		Draw.text(g, font, names.size() + " listed · click × to remove", x + 2, y + h + 5, Theme.FAINT);
+		return y + h + 18;
+	}
+
+	private int chipWidth(String name) {
+		String extra = distance(name);
+		return font.width(name) + (extra.isEmpty() ? 0 : font.width(extra) + 5) + 32;
+	}
+
+	/** How far a listed player is, when they're near enough to be loaded, e.g. "24m". */
+	private String distance(String name) {
+		if (minecraft == null || minecraft.level == null || minecraft.player == null) return "";
+		for (Player p : minecraft.level.players()) {
+			if (p.getGameProfile().name().equalsIgnoreCase(name)) return Math.round(minecraft.player.distanceTo(p)) + "m";
+		}
+		return "";
+	}
+
+	private void drawChip(GuiGraphicsExtractor g, String name, int x, int y, int w, int h) {
+		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, w, h);
+		float hov = anim.to("chip" + name, hover);
+		Draw.round(g, x, y, w, h, 8, Anim.lerpColor(Theme.FIELD, Theme.FIELD_HOVER, hov));
+		String dist = distance(name);
+		Draw.circle(g, x + 9, y + 9, 2, dist.isEmpty() ? Theme.FAINT : Config.get().espColor);
+		Draw.text(g, font, name, x + 15, y + 5, Theme.TEXT);
+		if (!dist.isEmpty()) Draw.text(g, font, dist, x + 20 + font.width(name), y + 5, Theme.MUTED);
+		int xx = x + w - 12;
+		boolean overX = inView(mouseY) && Draw.inside(mouseX, mouseY, xx - 4, y, 14, h);
+		Draw.text(g, font, "×", xx, y + 5, overX ? Theme.BAD : Theme.FAINT);
+		hits.add(new Hit(xx - 4, y, 14, h, true, b -> PlayerEsp.remove(name)));
+	}
+
+	private boolean inView(double my) {
+		return my >= viewTop && my < viewBottom;
+	}
+
+	// ------------------------------------------------------------------ input
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (animating) return true;
+		if (bindingCommand != null) {
+			bindingCommand = null;
+			return true;
+		}
+		searchFocused = false;
+		if (listening != null) {
+			if (event.button() >= 2) Keys.bind(listening, InputConstants.Type.MOUSE.getOrCreate(event.button()));
+			listening = null;
+			return true;
+		}
+		boolean wasEditing = editing != null;
+		if (wasEditing) Features.save();
+		editing = null;
+		for (int i = hits.size() - 1; i >= 0; i--) {
+			Hit h = hits.get(i);
+			if (h.scrolls && !inView(event.y())) continue;
+			if (Draw.inside(event.x(), event.y(), h.x, h.y, h.w, h.h)) {
+				h.action.accept(event.button());
+				return true;
+			}
+		}
+		if (wasEditing) return true;
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (dragging != null) {
+			dragging.at(event.x());
+			return true;
+		}
+		return super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		if (dragging != null) {
+			dragging = null;
+			Config.save();
+			Features.save();
+		}
+		return super.mouseReleased(event);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+		scroll -= (float) dy * 24;
+		return true;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		int key = event.key();
+		if (bindingCommand != null) {
+			bindingCommand.key = key == GLFW.GLFW_KEY_ESCAPE ? -1 : key;
+			bindingCommand = null;
+			Config.save();
+			return true;
+		}
+		if (searchFocused || editing == null && listening == null && !search.isEmpty()) {
+			if (key == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
+				search = search.substring(0, search.length() - 1);
+				scroll = 0;
+				return true;
+			}
+			if (key == GLFW.GLFW_KEY_ESCAPE && (!search.isEmpty() || searchFocused)) {
+				search = "";
+				searchFocused = false;
+				scroll = 0;
+				return true;
+			}
+		}
+		// Ctrl+F jumps to the search box.
+		if (key == GLFW.GLFW_KEY_F && (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0) {
+			searchFocused = true;
+			editing = null;
+			return true;
+		}
+		if (listening != null) {
+			Keys.bind(listening, key == GLFW.GLFW_KEY_ESCAPE ? InputConstants.UNKNOWN : InputConstants.Type.KEYSYM.getOrCreate(key));
+			listening = null;
+			return true;
+		}
+		if (editing != null) {
+			String v = editing.get();
+			if (key == GLFW.GLFW_KEY_BACKSPACE && !v.isEmpty()) editing.set(v.substring(0, v.length() - 1));
+			else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+				Field f = editing;
+				f.enter();
+				if (f == espBox) editing = espBox;
+			} else if (key == GLFW.GLFW_KEY_ESCAPE) {
+				editing = null;
+				Features.save();
+			}
+			return true;
+		}
+		InputConstants.Key menu = KeyMappingHelper.getBoundKeyOf(Zenith.MENU_KEY);
+		if (menu.getType() == InputConstants.Type.KEYSYM && menu.getValue() == key) {
+			onClose();
+			return true;
+		}
+		return super.keyPressed(event);
+	}
+
+	@Override
+	public boolean charTyped(CharacterEvent event) {
+		if (editing == null && listening == null && bindingCommand == null) {
+			// Typing with nothing else to type into goes to the search box.
+			String typed = event.codepointAsString();
+			if (typed.codePointAt(0) >= 32 && typed.indexOf('§') < 0 && search.length() < 40 && (searchFocused || !typed.isBlank())) {
+				search += typed;
+				searchFocused = true;
+				scroll = 0;
+			}
+			return true;
+		}
+		if (editing == null) return super.charTyped(event);
+		String typed = event.codepointAsString();
+		if (editing.accepts(typed) && editing.get().length() < editing.max()) editing.set(editing.get() + typed);
+		return true;
+	}
+}

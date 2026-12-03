@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "zenith",
+  "version": "${version}",
+  "name": "Zenith",
+  "description": "Freecam, player ESP, auto clicker, drop alerts, dungeon trails and chat commands, with a clean settings menu.",
+  "authors": ["dragsim"],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/zenith/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.zenith.Zenith"]
+  },
+  "mixins": [
+    { "config": "zenith.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.1",
+    "minecraft": "~26.1.2",
+    "java": ">=25",
+    "fabric-api": ">=0.155.0"
+  }
+}
