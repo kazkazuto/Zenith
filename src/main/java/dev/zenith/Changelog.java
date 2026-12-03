@@ -5,13 +5,13 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "1.7.0";
+	public static final String VERSION = "2.0.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
-			new Release("1.7.0", "Capes, menu themes and a tidier menu", List.of(
+			new Release("2.0.0", "Zenith 2.0: capes, themes and a new look", List.of(
 					"Capes: a new Capes section with Zenith Capes (Ocean Waves, Aurora, Lava, Prism, Galaxy, Sakura, Ember, Matrix and Armour match) and Special Capes. Each comes in Classic and Long flowing shapes, with length, cloth movement and a spinning live preview. Other Zenith users see your cape",
 					"Menu themes: a Seasonal dropdown (Christmas, Halloween, Valentine's, Summer, Easter, New Year) and animated themes (Galaxy, Ocean, Sunset, Aurora, Sakura, Ember, Rainbow, Firestarter with flames) in a new Menu Theme page under Visuals",
 					"New Friends page under Social & Fun for everything about /f list",
@@ -19,6 +19,7 @@ public final class Changelog {
 					"The menu search box only types after you click it (switch it back in Menu Theme); setting a keybind no longer types into search",
 					"Warning before a chat command goes into public chat, and a question before Zenith answers someone else's command (like !dig) in public chat; both can be switched off",
 					"Ping HUD: choose how often it checks (0.5 to 5 seconds)",
+					"Quick join (the DragSim button) now accepts DragSim's server resource pack for you, so there's no prompt",
 					"Menu look: pick the background blur, a font (Poppins, Varela Round, Ubuntu, Fira Sans or Audiowide), and sounds for page changes and switches (Menu Theme)",
 					"The little logo beside Zenith now follows the theme: a sun with shades for Summer, hearts for Valentine's, a tree, a pumpkin, a flickering flame for Firestarter and more",
 					"The Firestarter theme is now Firestarter (Akali): flames, sparks, a fire logo and animated Akali artwork behind the sidebar",

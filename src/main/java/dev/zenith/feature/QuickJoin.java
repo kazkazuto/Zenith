@@ -92,6 +92,7 @@ public final class QuickJoin {
 				data = c.newInstance(args);
 				break;
 			}
+			acceptServerPack(dataClass, data);
 			Class<?> connect = Class.forName("net.minecraft.client.gui.screens.ConnectScreen");
 			for (Method m : connect.getMethods()) {
 				if (!m.getName().equals("startConnecting")) continue;
@@ -110,6 +111,24 @@ public final class QuickJoin {
 			Zenith.LOG.warn("Quick join: no ConnectScreen.startConnecting found");
 		} catch (ReflectiveOperationException | RuntimeException e) {
 			Zenith.LOG.warn("Quick join to {} failed", ADDRESS, e);
+		}
+	}
+
+	/** DragSim uses a server resource pack: mark it as accepted for this join so there's no prompt. */
+	private static void acceptServerPack(Class<?> dataClass, Object data) {
+		if (data == null) return;
+		try {
+			for (Method m : dataClass.getMethods()) {
+				if (!m.getName().equals("setResourcePackStatus") || m.getParameterCount() != 1 || !m.getParameterTypes()[0].isEnum()) continue;
+				for (Object constant : m.getParameterTypes()[0].getEnumConstants()) {
+					if (constant.toString().equals("ENABLED")) {
+						m.invoke(data, constant);
+						return;
+					}
+				}
+			}
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			Zenith.LOG.debug("Couldn't pre-accept the server resource pack", e);
 		}
 	}
 
