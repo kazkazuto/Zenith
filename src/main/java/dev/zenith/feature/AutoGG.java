@@ -21,8 +21,12 @@ import java.util.regex.Pattern;
  * and never within a few seconds of the last, so nothing can make it spam.
  */
 public final class AutoGG {
-	/** "WOW! [MVP+] sharkie_8 found a Warden Heart from the Atoned Horror!" */
-	static final Pattern ANNOUNCEMENT = Pattern.compile("^WOW! (?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16}) found (?:an? |the )?(.+?) from (?:an? |the )?(.+?)!$");
+	/**
+	 * "WOW! [MVP+] sharkie_8 found a Warden Heart from the Atoned Horror!", "WOW! PoWDr_ found a Bal Pet mining a
+	 * Crying Obsidian!": with a rank or without, and however the line says where the drop came from (or not at all).
+	 */
+	static final Pattern ANNOUNCEMENT = Pattern.compile("^WOW! (?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16}) found (?:an? |the )?(.+?)"
+			+ "(?: (?:from|mining|while|by|killing|fishing|digging|breaking|opening|in|at|on) .+?)?!$");
 	private static final Set<String> SKIP_RANKS = Set.of("ADMIN", "MANAGER", "OWNER");
 	private static final long COOLDOWN_MS = 5000;
 

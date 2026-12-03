@@ -11,8 +11,9 @@ public final class Changelog {
 	}
 
 	public static final List<Release> RELEASES = List.of(
-			new Release("1.4.1", "Guild reply delay", List.of(
-					"Chat commands wait 1 to 3 seconds before answering in guild chat (you pick), so guild chat's spam filter doesn't block the reply"
+			new Release("1.4.1", "Guild reply delay and Auto GG fix", List.of(
+					"Chat commands wait 1 to 3 seconds before answering in guild chat (you pick), so guild chat's spam filter doesn't block the reply",
+					"Auto GG now catches every rare drop announcement, like \"WOW! Steve found a Bal Pet mining a Crying Obsidian!\", not just \"…from the…\" ones"
 			)),
 			new Release("1.4.0", "Updates and new themes", List.of(
 					"Update from inside the game: an Update button here and a chat message you can click; it installs when you close Minecraft",
@@ -82,7 +83,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("chat", "whatsnew");
+	public static final Set<String> NEW_PAGES = Set.of("chat", "autogg", "whatsnew");
 
 	private Changelog() {
 	}
