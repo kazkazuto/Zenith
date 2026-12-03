@@ -5,12 +5,16 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.0.0";
+	public static final String VERSION = "2.0.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.0.1", "Update check fixes", List.of(
+					"/z update now checks for a new version instead of repeating the last answer, and says what it found",
+					"Zenith also does a full update check every 5 minutes while you play, so a new version is never missed"
+			)),
 			new Release("2.0.0", "Zenith 2.0: capes, themes and a new look", List.of(
 					"Capes: a new Capes section with Zenith Capes (Ocean Waves, Aurora, Lava, Prism, Galaxy, Sakura, Ember, Matrix and Armour match) and Special Capes. Each comes in Classic and Long flowing shapes, with length, cloth movement and a spinning live preview. Other Zenith users see your cape",
 					"Menu themes: a Seasonal dropdown (Christmas, Halloween, Valentine's, Summer, Easter, New Year) and animated themes (Galaxy, Ocean, Sunset, Aurora, Sakura, Ember, Rainbow, Firestarter with flames) in a new Menu Theme page under Visuals",

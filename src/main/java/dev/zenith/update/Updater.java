@@ -56,6 +56,9 @@ public final class Updater {
 	private static volatile String seenTag = "";
 	private static long lastPoll, lastReminder = -1, snoozedUntil;
 	private static boolean remindedThisSession;
+	/** Set when you asked for a check (/z update), so a result with nothing new is still said. */
+	private static volatile boolean announce;
+	private static int polls;
 	private static Object lastLevel;
 
 	private Updater() {
@@ -95,6 +98,8 @@ public final class Updater {
 		if (now - lastPoll >= POLL_MS && state != State.DOWNLOADING && state != State.READY && state != State.CHECKING) {
 			lastPoll = now;
 			poll();
+			// A backstop: the quick look above only sees a new tag, so every 5 minutes ask for the full answer too.
+			if (++polls % 5 == 0 && (state == State.UP_TO_DATE || state == State.UNAVAILABLE)) check();
 		}
 		if (mc.level != lastLevel) {
 			boolean changed = lastLevel != null && mc.level != null;
@@ -134,6 +139,10 @@ public final class Updater {
 			if (e != null || response.statusCode() != 200) {
 				state = State.UNAVAILABLE;
 				error = e != null ? e.getClass().getSimpleName() : "HTTP " + response.statusCode();
+				if (announce) {
+					announce = false;
+					Minecraft.getInstance().execute(() -> say("§cCouldn't reach GitHub (" + error + ")."));
+				}
 				return;
 			}
 			try {
@@ -150,16 +159,17 @@ public final class Updater {
 						sumUrl = a.get("browser_download_url").getAsString();
 					}
 				}
-				if (newer(tag, Changelog.VERSION) <= 0) {
-					seenTag = tag;
+				if (newer(tag, Changelog.VERSION) <= 0 || jarUrl.isEmpty()) {
+					// Up to date, or a release whose jar isn't attached yet (looked at again soon).
+					if (newer(tag, Changelog.VERSION) <= 0) seenTag = tag;
 					state = State.UP_TO_DATE;
+					if (announce) {
+						announce = false;
+						Minecraft.getInstance().execute(() -> say("§7You're on the newest version (v" + Changelog.VERSION + ")."));
+					}
 					return;
 				}
-				// A release whose jar isn't attached yet: looked at again next minute.
-				if (jarUrl.isEmpty()) {
-					state = State.UP_TO_DATE;
-					return;
-				}
+				announce = false;
 				seenTag = tag;
 				boolean fresh = !tag.equals(latest);
 				if (digest.isEmpty() && !sumUrl.isEmpty()) digest = fetchText(sumUrl).trim().split("\\s+")[0];
@@ -253,7 +263,12 @@ public final class Updater {
 		}
 		if (state == State.FAILED && !url.isEmpty()) state = State.AVAILABLE; // try again
 		if (state != State.AVAILABLE) {
-			say(state == State.UP_TO_DATE ? "§7You're on the newest version (v" + Changelog.VERSION + ")." : "§7No update to install right now.");
+			if (state == State.UP_TO_DATE || state == State.UNAVAILABLE) {
+				// Look again rather than repeating the last answer; the result is said when it comes in.
+				say("§7Checking for updates…");
+				announce = true;
+				check();
+			} else say("§7Still checking, one moment…");
 			return;
 		}
 		Optional<Path> current = ownJar();
