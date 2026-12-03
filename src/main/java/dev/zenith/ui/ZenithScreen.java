@@ -1362,7 +1362,7 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Vanish and checks");
 		y = toggleRow(g, x, y, w, "vanishhud", "Vanish status", (StaffTools.vanished() ? "You're vanished right now. " : "")
 				+ "Shows VANISHED on screen while you're vanished. Move it with Edit HUD on the Appearance page.", c.vanishHud, v -> c.vanishHud = v);
-		y = toggleRow(g, x, y, w, "macro", "Macro check on join", "Runs /macrocheck classic once each time you join an instance that isn't the hub: the End, the Rift, the Crypts, dungeons.",
+		y = toggleRow(g, x, y, w, "macro", "Macro check on join", "Runs /macrocheck classic when you join an instance that isn't the hub, unless patrol menus already open as chests (the server remembers that across instance swaps). If it ever switches them back to full screen, it runs it again.",
 				c.macroCheck, v -> c.macroCheck = v);
 		return y;
 	}

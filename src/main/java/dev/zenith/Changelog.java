@@ -21,7 +21,8 @@ public final class Changelog {
 					"staff:Fly speed sets your speed directly: the same speed all the way, and you stop the moment you let go of sprint or switch it off",
 					"staff:Teleport key: /z tp add <name> binds a player, the key runs /tp (Staff page); can forget them when you change lobby",
 					"staff:The vanish timer's dot flashes in time with its seconds",
-					"staff:Staff-only features are hidden from everyone else's array list settings"
+					"staff:Staff-only features are hidden from everyone else's array list settings",
+					"staff:Macro check on join only runs /macrocheck classic when the server hasn't already switched patrol menus to chests, and turns it back on if a run switched it off"
 			)),
 			new Release("1.5.0", "Array list, pets and more fun", List.of(
 					"Array List: a modern list of what's switched on, sliding in and out, with themes (Galaxy, Ocean, Sunset, Aurora, Sakura, Ember), a flowing rainbow, the menu accent or your own colours. Pick what it shows; movable and resizable with Edit HUD",

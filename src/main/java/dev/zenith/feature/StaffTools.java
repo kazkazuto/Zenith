@@ -24,7 +24,9 @@ import java.util.Locale;
  * <ul>
  * <li>Vanish status: "VANISHED" on screen while you're vanished, movable in the HUD editor. Set by the server's
  * "You are now vanished. Only staff can see you." and cleared when it says you're visible again.</li>
- * <li>Macro check: runs /macrocheck classic once each time you join an instance that isn't the hub (the End, the
+ * <li>Macro check: runs /macrocheck classic when you join an instance that isn't the hub, unless the server has
+ * already said patrol menus open as chests (it remembers across instance swaps). If a run turns it off instead, it's
+ * run once more. Forgotten on disconnect. Earlier: once each time you join an instance that isn't the hub (the End, the
  * Rift, the Crypts, a dungeon...).</li>
  * </ul>
  */
@@ -35,6 +37,12 @@ public final class StaffTools {
 	private static long vanishedAt;
 	/** The world last checked for a macro check, so each instance gets one. */
 	private static Object checkedLevel;
+	/** Whether the server has said patrol menus open as chests (TRUE), full screen (FALSE), or not yet (null). */
+	private static Boolean classic;
+	/** When Zenith last ran /macrocheck classic itself, and whether it has already re-run it to undo a toggle off. */
+	private static long sentAt = -60_000;
+	private static boolean retried;
+	static final String CLASSIC_ON = "Patrol menus now open as chest menus.", CLASSIC_OFF = "Patrol menus now open full screen.";
 	private static Object joinedLevel;
 	private static long joinedAt;
 
@@ -49,6 +57,20 @@ public final class StaffTools {
 		Chat.listen(line -> {
 			if (!Staff.is()) return;
 			String t = line.text().trim();
+			if (t.equals(CLASSIC_ON)) {
+				classic = true;
+				return;
+			}
+			if (t.equals(CLASSIC_OFF)) {
+				classic = false;
+				// Zenith's own run turned it off (it was already on): run it once more to turn it back on.
+				if (Util.getMillis() - sentAt < 8000 && !retried) {
+					retried = true;
+					sentAt = Util.getMillis();
+					Outbox.send("/macrocheck classic");
+				}
+				return;
+			}
 			if (Chat.fromPlayer(t) && !t.equals(VANISHED)) return; // a player typing it doesn't count
 			if (t.equals(VANISHED)) {
 				if (!vanished) Toasts.show("§dVanished", 0xFFE879F9);
@@ -67,6 +89,7 @@ public final class StaffTools {
 			vanished = false;
 			checkedLevel = null;
 			joinedLevel = null;
+			classic = null; // the server may have forgotten it; check again after reconnecting
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(StaffTools::tick);
 		Hud.register(new VanishHud());
@@ -88,6 +111,10 @@ public final class StaffTools {
 		}
 		checkedLevel = mc.level;
 		if (place == Area.Place.HUB) return;
+		// The server remembers it across instance swaps: once it's said chest menus are on, there's nothing to do.
+		if (Boolean.TRUE.equals(classic)) return;
+		retried = false;
+		sentAt = Util.getMillis();
 		Outbox.send("/macrocheck classic");
 	}
 
