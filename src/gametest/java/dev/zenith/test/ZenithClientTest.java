@@ -55,7 +55,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 						try {
 							var f = ZenithScreen.class.getDeclaredField("scroll");
 							f.setAccessible(true);
-							f.setFloat(mc.screen, 250f);
+							f.setFloat(mc.screen, 330f);
 						} catch (Exception e) {
 							throw new RuntimeException(e);
 						}

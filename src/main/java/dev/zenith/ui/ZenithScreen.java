@@ -868,7 +868,12 @@ public final class ZenithScreen extends Screen {
 			y = section(g, x, y, "Preview");
 			int ph = 150;
 			Draw.round(g, x, y, w, ph, R, Theme.CARD);
-			String shown = capePreviewId != null ? capePreviewId : !mine.isEmpty() ? mine : list.isEmpty() ? null : list.get(0).id();
+			String shown = null;
+			for (dev.zenith.cape.Capes.Entry e : list) {
+				if (capePreviewId != null && e.id().equals(dev.zenith.cape.Capes.baseOf(capePreviewId))) shown = capePreviewId;
+				else if (shown == null && !mine.isEmpty() && e.id().equals(base)) shown = mine;
+			}
+			if (shown == null && !list.isEmpty()) shown = list.get(0).id();
 			if (shown == null) {
 				Draw.textCentered(g, font, "Loading capes…", x + w / 2, y + ph / 2 - 4, Theme.MUTED);
 			} else {
