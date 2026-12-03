@@ -27,49 +27,52 @@ public class ZenithClientTest implements FabricClientGameTest {
 				mc.options.guiScale().set(2);
 			});
 			context.waitTicks(30);
-			String[][] capes = {{"ocean", "false"}, {"aurora", "true"}, {"lava", "true"}, {"galaxy", "false"}, {"armor", "false"}};
-			for (String[] cp : capes) {
-				context.runOnClient(mc -> {
-					Config.get().capeId = cp[0];
-					Config.get().capeLong = Boolean.parseBoolean(cp[1]);
-					mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-				});
-				context.waitTicks(40);
-				context.takeScreenshot("cape-" + cp[0]);
-			}
-			for (String page : new String[]{"CAPES", "SPECIALCAPES", "MENUTHEME", "GENERAL", "FRIENDS"}) {
+			context.runOnClient(mc -> {
+				Config.get().capeId = "aurora";
+				Config.get().capeLong = true;
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+				Config.get().hotbarScrollLock = true;
+			});
+			context.waitTicks(30);
+			context.takeScreenshot("cape-aurora");
+			for (String theme : new String[]{"DEFAULT", "SUMMER", "VALENTINES", "CHRISTMAS", "HALLOWEEN", "EASTER", "NEW_YEAR", "GALAXY", "OCEAN", "SUNSET", "AURORA", "SAKURA", "EMBER", "RAINBOW", "FIRESTARTER"}) {
 				context.runOnClient(mc -> {
 					try {
 						var f = ZenithScreen.class.getDeclaredField("page");
 						f.setAccessible(true);
-						f.set(null, Enum.valueOf((Class) f.getType(), page));
+						f.set(null, Enum.valueOf((Class) f.getType(), "MENUTHEME"));
 					} catch (Exception e) {
 						throw new RuntimeException(e);
 					}
+					Config.get().menuTheme = Config.MenuTheme.valueOf(theme);
+					Config.get().seasonalTheme = false;
 					mc.setScreen(new ZenithScreen());
 				});
-				context.waitTicks(40);
-				context.takeScreenshot("menu-" + page.toLowerCase());
-				if (page.contains("CAPES")) {
-					context.runOnClient(mc -> {
-						try {
-							var f = ZenithScreen.class.getDeclaredField("scroll");
-							f.setAccessible(true);
-							f.setFloat(mc.screen, 330f);
-						} catch (Exception e) {
-							throw new RuntimeException(e);
-						}
-					});
-					context.waitTicks(30);
-					context.takeScreenshot("menu-" + page.toLowerCase() + "-preview");
-				}
+				context.waitTicks(theme.equals("FIRESTARTER") ? 120 : 25);
+				context.takeScreenshot("theme-" + theme.toLowerCase());
+			}
+			for (String font : new String[]{"POPPINS", "AUDIOWIDE", "UBUNTU"}) {
+				context.runOnClient(mc -> {
+					Config.get().menuFont = Config.MenuFont.valueOf(font);
+					Config.get().menuBlur = 10;
+					Config.get().menuTheme = Config.MenuTheme.DEFAULT;
+				});
+				context.waitTicks(20);
+				context.takeScreenshot("font-" + font.toLowerCase());
 			}
 			context.runOnClient(mc -> {
-				Config.get().menuTheme = Config.MenuTheme.FIRESTARTER;
+				Config.get().menuFont = Config.MenuFont.DEFAULT;
+				try {
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "CONTROLS"));
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
 				mc.setScreen(new ZenithScreen());
 			});
-			context.waitTicks(40);
-			context.takeScreenshot("menu-firestarter");
+			context.waitTicks(20);
+			context.takeScreenshot("menu-controls");
 			context.runOnClient(mc -> mc.setScreen(null));
 		}
 	}
