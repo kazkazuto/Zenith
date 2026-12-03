@@ -59,15 +59,51 @@ public final class Hud {
 
 	public static void reset(Element e) {
 		Config.get().hud.remove(e.id());
+		Config.get().hudScale.remove(e.id());
 	}
 
-	/** Draws every element that has something to show, where it's been put. */
+	public static final float MIN_SCALE = 0.5f, MAX_SCALE = 3f;
+
+	/** An element's size: 1 is normal. */
+	public static float scale(Element e) {
+		Float s = Config.get().hudScale.get(e.id());
+		return s == null ? 1f : Math.clamp(s, MIN_SCALE, MAX_SCALE);
+	}
+
+	/** Makes an element bigger (positive steps) or smaller, a tenth at a time. */
+	public static void resize(Element e, int steps) {
+		float next = Math.round((scale(e) + steps * 0.1f) * 10) / 10f;
+		next = Math.clamp(next, MIN_SCALE, MAX_SCALE);
+		if (Math.abs(next - 1f) < 0.001f) Config.get().hudScale.remove(e.id());
+		else Config.get().hudScale.put(e.id(), next);
+	}
+
+	/** Where an element sits on screen at its size: {x, y, w, h}, or null when it has nothing to show. */
+	public static int[] box(Element e, boolean sample, int screenW, int screenH) {
+		int[] s = e.size(sample);
+		if (s == null) return null;
+		float sc = scale(e);
+		int w = Math.round(s[0] * sc), h = Math.round(s[1] * sc);
+		int[] at = place(e, w, h, screenW, screenH);
+		return new int[]{at[0], at[1], w, h};
+	}
+
+	/** Draws an element at its place and size; returns its box, or null when there was nothing to draw. */
+	public static int[] draw(GuiGraphicsExtractor g, Element e, boolean sample) {
+		int[] b = box(e, sample, g.guiWidth(), g.guiHeight());
+		if (b == null) return null;
+		float sc = scale(e);
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(b[0], b[1]);
+		pose.scale(sc, sc);
+		e.draw(g, 0, 0, sample);
+		pose.popMatrix();
+		return b;
+	}
+
+	/** Draws every element that has something to show, where it's been put, at its size. */
 	public static void drawAll(GuiGraphicsExtractor g) {
-		for (Element e : ELEMENTS) {
-			int[] s = e.size(false);
-			if (s == null) continue;
-			int[] at = place(e, s[0], s[1], g.guiWidth(), g.guiHeight());
-			e.draw(g, at[0], at[1], false);
-		}
+		for (Element e : ELEMENTS) draw(g, e, false);
 	}
 }

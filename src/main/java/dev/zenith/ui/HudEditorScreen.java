@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Drag Zenith's HUD elements where you want them. Right-click one to put it back where it started. */
+/** Drag Zenith's HUD elements where you want them and scroll over one to resize it. Right-click one to put it back as it started. */
 public final class HudEditorScreen extends Screen {
 	private final Screen parent;
 	private Hud.Element dragging;
@@ -29,29 +29,35 @@ public final class HudEditorScreen extends Screen {
 		// A faint grid, to line things up by.
 		for (int x = 0; x < width; x += 20) Draw.rect(g, x, 0, 1, height, 0x10FFFFFF);
 		for (int y = 0; y < height; y += 20) Draw.rect(g, 0, y, width, 1, 0x10FFFFFF);
-		Draw.textCentered(g, font, "Drag to move · right-click to reset · Esc when done", width / 2, height / 2 - 4, Theme.MUTED);
+		Draw.textCentered(g, font, "Drag to move · scroll to resize · right-click to reset · Esc when done", width / 2, height / 2 - 4, Theme.MUTED);
 
 		for (Hud.Element e : Hud.elements()) {
 			if (!e.available()) continue;
-			int[] s = e.size(true);
-			if (s == null) continue;
-			int[] at = Hud.place(e, s[0], s[1], width, height);
-			e.draw(g, at[0], at[1], true);
-			boolean over = dragging == e || Draw.inside(mouseX, mouseY, at[0] - 2, at[1] - 2, s[0] + 4, s[1] + 4);
-			Draw.roundOutline(g, at[0] - 2, at[1] - 2, s[0] + 4, s[1] + 4, 3, over ? Theme.accent(at[0], at[1]) : 0x60FFFFFF);
-			Draw.text(g, font, e.name(), at[0], at[1] + s[1] + 4 > height - 10 ? at[1] - 12 : at[1] + s[1] + 4, over ? Theme.TEXT : Theme.FAINT);
+			int[] b = Hud.draw(g, e, true);
+			if (b == null) continue;
+			boolean over = dragging == e || Draw.inside(mouseX, mouseY, b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4);
+			Draw.roundOutline(g, b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4, 3, over ? Theme.accent(b[0], b[1]) : 0x60FFFFFF);
+			String label = e.name() + (Math.abs(Hud.scale(e) - 1f) > 0.001f ? " · " + Math.round(Hud.scale(e) * 100) + "%" : "");
+			Draw.text(g, font, label, b[0], b[1] + b[3] + 4 > height - 10 ? b[1] - 12 : b[1] + b[3] + 4, over ? Theme.TEXT : Theme.FAINT);
 		}
 	}
 
 	private Hud.Element under(double mx, double my) {
 		for (Hud.Element e : Hud.elements()) {
 			if (!e.available()) continue;
-			int[] s = e.size(true);
-			if (s == null) continue;
-			int[] at = Hud.place(e, s[0], s[1], width, height);
-			if (Draw.inside(mx, my, at[0] - 2, at[1] - 2, s[0] + 4, s[1] + 4)) return e;
+			int[] b = Hud.box(e, true, width, height);
+			if (b != null && Draw.inside(mx, my, b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4)) return e;
 		}
 		return null;
+	}
+
+	/** Scrolling over an element makes it bigger (up) or smaller (down). */
+	@Override
+	public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+		Hud.Element e = under(mx, my);
+		if (e == null || dy == 0) return super.mouseScrolled(mx, my, dx, dy);
+		Hud.resize(e, dy > 0 ? 1 : -1);
+		return true;
 	}
 
 	@Override
@@ -62,11 +68,10 @@ public final class HudEditorScreen extends Screen {
 			Hud.reset(e);
 			return true;
 		}
-		int[] s = e.size(true);
-		int[] at = Hud.place(e, s[0], s[1], width, height);
+		int[] b = Hud.box(e, true, width, height);
 		dragging = e;
-		grabX = (int) event.x() - at[0];
-		grabY = (int) event.y() - at[1];
+		grabX = (int) event.x() - b[0];
+		grabY = (int) event.y() - b[1];
 		return true;
 	}
 

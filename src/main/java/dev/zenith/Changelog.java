@@ -13,6 +13,7 @@ public final class Changelog {
 	public static final List<Release> RELEASES = List.of(
 			new Release("1.4.1", "Guild reply delay and Auto GG fix", List.of(
 					"Chat commands wait 1 to 3 seconds before answering in guild chat (you pick), so guild chat's spam filter doesn't block the reply",
+					"HUD elements can be resized: scroll over one in the HUD editor (/z hud)",
 					"Auto GG now catches every rare drop announcement, like \"WOW! Steve found a Bal Pet mining a Crying Obsidian!\", not just \"…from the…\" ones"
 			)),
 			new Release("1.4.0", "Updates and new themes", List.of(

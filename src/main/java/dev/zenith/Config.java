@@ -190,6 +190,8 @@ public final class Config {
 	public boolean hudSession = false;
 	/** Where each movable HUD element sits, as {x, y} fractions of the screen. */
 	public Map<String, float[]> hud = new LinkedHashMap<>();
+	/** Each movable HUD element's size, 0.5 to 3 (1 is normal); set by scrolling over it in the HUD editor. */
+	public Map<String, Float> hudScale = new LinkedHashMap<>();
 	public AccentMode accentMode = AccentMode.SOLID;
 	public int accentColor = 0xFF8B6CFF;
 	public RainbowStyle rainbowStyle = RainbowStyle.WAVE;
@@ -267,6 +269,7 @@ public final class Config {
 		if (autoGgRules == null) autoGgRules = new ArrayList<>();
 		if (fakeTemplates == null) fakeTemplates = new ArrayList<>();
 		if (hud == null) hud = new LinkedHashMap<>();
+		if (hudScale == null) hudScale = new LinkedHashMap<>();
 		if (dataUrl == null) dataUrl = "";
 		if (leftMode == null) leftMode = ClickMode.HOLD;
 		if (rightMode == null) rightMode = ClickMode.OFF;

@@ -4,4 +4,6 @@
 
 - **Auto GG fix:** now catches every rare drop announcement, with or without a rank, like "WOW! PoWDr_ found a Bal Pet mining a Crying Obsidian!". Before, it only caught lines saying "…from the…".
 
+- **Resizable HUD:** scroll over any HUD element in the HUD editor (`/z hud`, or Edit HUD under Appearance) to make it bigger or smaller, from 50% to 300%. Right-click resets its size and place.
+
 Update from inside the game: click the Update message in chat, use the Update button on the What's New page, or type `/z update`. It installs when you close Minecraft.
