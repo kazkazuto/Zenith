@@ -874,6 +874,7 @@ public final class ZenithScreen extends Screen {
 				else if (shown == null && !mine.isEmpty() && e.id().equals(base)) shown = mine;
 			}
 			if (shown == null && !list.isEmpty()) shown = list.get(0).id();
+			final String shownId = shown;
 			if (shown == null) {
 				Draw.textCentered(g, font, "Loading capes…", x + w / 2, y + ph / 2 - 4, Theme.MUTED);
 			} else {
