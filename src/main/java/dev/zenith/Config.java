@@ -139,6 +139,10 @@ public final class Config {
 	/** How many times the message is sent, 1 to 10. */
 	public int autoGgRepeat = 1;
 	public boolean autoGgOwn = false;
+	/** Says gg with random capitals and 1 to 5 "!" instead of the set message. */
+	public boolean autoGgRandom = false;
+	/** Drops that always get exactly "GG!", whatever else is set: comma separated, matched anywhere in the drop's name. */
+	public String autoGgSuperRare = "Necron's Handle, [Lvl 100] Phoenix";
 	public List<GgRule> autoGgRules = new ArrayList<>();
 
 	// Fire sale
@@ -269,6 +273,7 @@ public final class Config {
 		if (flySpeedMode == null) flySpeedMode = dev.zenith.feature.FlySpeed.Mode.HOLD;
 		if (autoGgMessage == null || autoGgMessage.isBlank()) autoGgMessage = "GG!";
 		if (autoGgRules == null) autoGgRules = new ArrayList<>();
+		if (autoGgSuperRare == null) autoGgSuperRare = "";
 		if (fakeTemplates == null) fakeTemplates = new ArrayList<>();
 		if (hud == null) hud = new LinkedHashMap<>();
 		if (hudScale == null) hudScale = new LinkedHashMap<>();

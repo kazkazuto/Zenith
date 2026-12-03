@@ -8,6 +8,7 @@ import net.minecraft.util.Util;
 
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -57,19 +58,45 @@ public final class AutoGG {
 		lastAt = now;
 		lastLine = t;
 
-		String message = messageFor(item);
 		Outbox.send("/allchat");
-		for (int i = 0; i < Math.clamp(c.autoGgRepeat, 1, 10); i++) Outbox.send(message);
+		for (int i = 0; i < Math.clamp(c.autoGgRepeat, 1, 10); i++) Outbox.send(messageFor(item));
 	}
 
-	/** The message for a drop: the first rule whose text is in the drop's name, else the default. */
+	/** Lower case with runs of spaces made one, so "[Lvl 100]  Phoenix" still matches "[lvl 100] phoenix". */
+	private static String norm(String s) {
+		return s.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+	}
+
+	/** Whether a drop is on the super rare list, which always gets exactly "GG!". */
+	static boolean superRare(String item) {
+		String name = norm(item);
+		for (String entry : Config.get().autoGgSuperRare.split(",")) {
+			String e = norm(entry);
+			if (!e.isEmpty() && name.contains(e)) return true;
+		}
+		return false;
+	}
+
+	/** "gg", "Gg", "gG" or "GG" at random, then 1 to 5 "!". */
+	static String randomGg() {
+		var r = ThreadLocalRandom.current();
+		StringBuilder sb = new StringBuilder();
+		for (char ch : new char[]{'g', 'g'}) sb.append(r.nextBoolean() ? Character.toUpperCase(ch) : ch);
+		return sb.append("!".repeat(r.nextInt(1, 6))).toString();
+	}
+
+	/**
+	 * The message for a drop: "GG!" for a super rare one; otherwise the first rule whose text is in the drop's name;
+	 * otherwise a random gg when Random GG is on, else the default. Random ones are picked again for each repeat.
+	 */
 	static String messageFor(String item) {
 		Config c = Config.get();
+		if (superRare(item)) return "GG!";
 		String name = item.toLowerCase(Locale.ROOT);
 		for (Config.GgRule r : c.autoGgRules) {
 			if (r.match == null || r.match.isBlank() || r.message == null || r.message.isBlank()) continue;
 			if (name.contains(r.match.trim().toLowerCase(Locale.ROOT))) return r.message.trim();
 		}
-		return c.autoGgMessage.trim();
+		return c.autoGgRandom ? randomGg() : c.autoGgMessage.trim();
 	}
 }

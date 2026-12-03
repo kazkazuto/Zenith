@@ -734,6 +734,8 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "gg", "Auto GG", "Runs /allchat and says your message when the server announces a rare drop, like \"WOW! [MVP+] Steve found a Warden Heart from the Atoned Horror!\"",
 				c.autoGgEnabled, v -> c.autoGgEnabled = v);
 		y = stringRow(g, x, y, w, "ggmsg", "Message", "What's said for any drop without its own message below.", () -> c.autoGgMessage, v -> c.autoGgMessage = v, 100, "GG!");
+		y = toggleRow(g, x, y, w, "ggrandom", "Random GG", "Says gg with random capitals and 1 to 5 \"!\" (like \"gG!!!\") instead of the message above. Drops with their own message below keep it.", c.autoGgRandom, v -> c.autoGgRandom = v);
+		y = stringRow(g, x, y, w, "ggsuper", "Super rare drops", "Always just \"GG!\" for these, whatever else is set. Separate them with commas.", () -> c.autoGgSuperRare, v -> c.autoGgSuperRare = v, 300, "Necron's Handle, [Lvl 100] Phoenix");
 		y = sliderRow(g, x, y, w, "ggrep", "Times to send", "How many times the message is sent, a second apart.", c.autoGgRepeat, 1, 10, "×", v -> c.autoGgRepeat = v);
 		y = toggleRow(g, x, y, w, "ggown", "Your own drops", "Also say it when the drop is yours, whatever your rank (staff drops are skipped otherwise).", c.autoGgOwn, v -> c.autoGgOwn = v);
 		y = section(g, x, y, "Message for each drop");

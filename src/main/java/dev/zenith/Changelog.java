@@ -15,6 +15,7 @@ public final class Changelog {
 					"Chat commands wait 1 to 3 seconds before answering in guild chat (you pick), so guild chat's spam filter doesn't block the reply",
 					"HUD elements can be resized: scroll over one in the HUD editor (/z hud)",
 					"Auto GG now catches every rare drop announcement, like \"WOW! Steve found a Bal Pet mining a Crying Obsidian!\", not just \"…from the…\" ones",
+					"Auto GG: Random GG says gg with random capitals and 1 to 5 \"!\", and super rare drops like Necron's Handle and a [Lvl 100] Phoenix always get \"GG!\"",
 					"staff:Check timers ding when a check starts and a lower ding when it's lifted (toggles under Alert dings)"
 			)),
 			new Release("1.4.0", "Updates and new themes", List.of(
