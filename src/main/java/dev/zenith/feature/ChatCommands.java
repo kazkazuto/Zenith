@@ -169,11 +169,13 @@ public final class ChatCommands {
 		if (answer == null || answer.isBlank()) return;
 		answer = answer.replace('§', ' ');
 		if (answer.length() > 240) answer = answer.substring(0, 240);
-		Outbox.send(switch (channel) {
+		String line = switch (channel) {
 			case PARTY, GUILD -> "/" + channel.reply + answer;
 			case PRIVATE -> "/msg " + privateWith + " " + answer;
 			case PUBLIC -> answer;
-		});
+		};
+		// Guild chat blocks messages sent too soon after another, so guild answers wait a moment.
+		Outbox.sendAfter(line, channel == Channel.GUILD ? c.guildReplyDelay * 500L : 0);
 	}
 
 	private static boolean answers(Channel channel) {

@@ -5,12 +5,15 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "1.4.0";
+	public static final String VERSION = "1.4.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("1.4.1", "Guild reply delay", List.of(
+					"Chat commands wait 1 to 3 seconds before answering in guild chat (you pick), so guild chat's spam filter doesn't block the reply"
+			)),
 			new Release("1.4.0", "Updates and new themes", List.of(
 					"Update from inside the game: an Update button here and a chat message you can click; it installs when you close Minecraft",
 					"New themes: Valentine's, Summer, Easter and New Year, and Seasonal now follows all of them",
@@ -79,7 +82,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("chat", "social", "utilities", "staff", "whatsnew");
+	public static final Set<String> NEW_PAGES = Set.of("chat", "whatsnew");
 
 	private Changelog() {
 	}

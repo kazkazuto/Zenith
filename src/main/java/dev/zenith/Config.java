@@ -110,6 +110,8 @@ public final class Config {
 	public boolean replyGuild = true;
 	public boolean replyPrivate = true;
 	public boolean replyPublic = false;
+	/** How long to wait before answering in guild chat, in half seconds (2 = 1s ... 6 = 3s): its spam filter blocks quick replies. */
+	public int guildReplyDelay = 4;
 	/** How long coordinate waypoints stay up, in seconds. */
 	public int waypointSeconds = 60;
 
@@ -259,6 +261,7 @@ public final class Config {
 		customNameSpeed = Math.clamp(customNameSpeed, 1, 10);
 		flySpeedTenths = Math.clamp(flySpeedTenths, 10, 200);
 		checkLinger = Math.clamp(checkLinger, 1, 10);
+		guildReplyDelay = Math.clamp(guildReplyDelay, 2, 6);
 		if (flySpeedMode == null) flySpeedMode = dev.zenith.feature.FlySpeed.Mode.HOLD;
 		if (autoGgMessage == null || autoGgMessage.isBlank()) autoGgMessage = "GG!";
 		if (autoGgRules == null) autoGgRules = new ArrayList<>();

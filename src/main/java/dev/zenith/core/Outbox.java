@@ -12,7 +12,11 @@ import java.util.ArrayDeque;
 public final class Outbox {
 	private static final long GAP_MS = 1100;
 	private static final int MAX_WAITING = 20;
-	private static final ArrayDeque<String> QUEUE = new ArrayDeque<>();
+	/** A line to send, and the earliest time it may go. */
+	private record Entry(String line, long notBefore) {
+	}
+
+	private static final ArrayDeque<Entry> QUEUE = new ArrayDeque<>();
 	private static long lastSent;
 
 	private Outbox() {
@@ -26,17 +30,22 @@ public final class Outbox {
 				return;
 			}
 			long now = Util.getMillis();
-			if (now - lastSent < GAP_MS) return;
+			if (now - lastSent < GAP_MS || now < QUEUE.peek().notBefore) return;
 			lastSent = now;
-			String next = QUEUE.poll();
+			String next = QUEUE.poll().line;
 			if (next.startsWith("/")) mc.getConnection().sendCommand(next.substring(1));
 			else mc.getConnection().sendChat(next);
 		});
 	}
 
 	public static void send(String line) {
+		sendAfter(line, 0);
+	}
+
+	/** Sends a line no sooner than {@code delayMs} from now (and still in turn after anything queued before it). */
+	public static void sendAfter(String line, long delayMs) {
 		if (line == null || line.isBlank() || QUEUE.size() >= MAX_WAITING) return;
 		// Section signs get a player kicked for illegal characters.
-		QUEUE.add(line.replace('§', '&'));
+		QUEUE.add(new Entry(line.replace('§', '&'), Util.getMillis() + Math.max(0, delayMs)));
 	}
 }

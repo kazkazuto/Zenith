@@ -612,6 +612,9 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Answer in");
 		y = toggleRow(g, x, y, w, "ccparty", "Party chat", "Commands typed in party chat, answered with /pc.", c.replyParty, v -> c.replyParty = v);
 		y = toggleRow(g, x, y, w, "ccguild", "Guild chat", "Commands typed in guild chat, answered with /gc.", c.replyGuild, v -> c.replyGuild = v);
+		nextNew = pageFresh;
+		y = segmentRow(g, x, y, w, "ccguilddelay", "Guild reply delay", "How long to wait before answering in guild chat. Its spam filter blocks messages sent too quickly.",
+				new String[]{"1s", "1.5s", "2s", "2.5s", "3s"}, c.guildReplyDelay - 2, i -> c.guildReplyDelay = i + 2);
 		y = toggleRow(g, x, y, w, "ccmsg", "Private messages", "Commands sent to you in a /msg, answered with a /msg back.", c.replyPrivate, v -> c.replyPrivate = v);
 		y = toggleRow(g, x, y, w, "ccall", "Public chat", "Commands anyone types in public chat, answered in public chat.", c.replyPublic, v -> c.replyPublic = v);
 		y = section(g, x, y, "Commands");
