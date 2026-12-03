@@ -132,6 +132,7 @@ public final class StaffTools {
 		@Override
 		public int[] size(boolean sample) {
 			if (!shows(sample)) return null;
+			if (!sample && dev.zenith.ui.ArrayListHud.shows("vanish")) return null; // the array list shows it instead
 			Font font = Minecraft.getInstance().font;
 			return new int[]{Math.round(font.width("VANISHED") * 1.25f) + font.width(line(sample)) + 30, 20};
 		}

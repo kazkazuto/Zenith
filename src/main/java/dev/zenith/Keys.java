@@ -30,6 +30,11 @@ public final class Keys {
 		Minecraft.getInstance().options.save();
 	}
 
+	/** Whether {@code mapping} is bound to a mouse button. */
+	public static boolean isMouse(KeyMapping mapping) {
+		return !mapping.isUnbound() && KeyMappingHelper.getBoundKeyOf(mapping).getType() == InputConstants.Type.MOUSE;
+	}
+
 	/** The bound key's name for display, e.g. "F4" or "Not set". */
 	public static String name(KeyMapping mapping) {
 		return mapping.isUnbound() ? "Not set" : mapping.getTranslatedKeyMessage().getString();

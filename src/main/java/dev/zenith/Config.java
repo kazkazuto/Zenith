@@ -65,6 +65,24 @@ public final class Config {
 		}
 	}
 
+	/** Your own chat command: !name answered with reply ({sender}, {me} and {arg} filled in). */
+	public static final class CustomCommand {
+		public String name = "";
+		public String reply = "";
+		public boolean on = true;
+
+		public CustomCommand() {
+		}
+	}
+
+	/** The array list's colours: preset gradients, the menu's accent, an animated rainbow, or two colours you pick. */
+	public enum ArrayTheme {GALAXY, OCEAN, SUNSET, AURORA, SAKURA, EMBER, RAINBOW, ACCENT, CUSTOM}
+
+	/** Off, bigger heads, tiny players, or both at once (bobbleheads). */
+	public enum PlayerSize {OFF, BIG_HEADS, TINY, BOBBLEHEADS}
+
+	public enum PetKind {CAT, DOG, DRAGON, CUSTOM}
+
 	/** A saved /fake message: its name, its text (with &amp; colour codes), and the key that sends it (-1 for none). */
 	public static final class FakeTemplate {
 		public String name = "";
@@ -158,6 +176,40 @@ public final class Config {
 	// Social
 	public boolean autoBoopBack = true;
 	public boolean highFive = true;
+	/** Least time between high five key presses, in half seconds: 0 (none) to 6 (3s). */
+	public int highFiveDelay = 0;
+	/** Your own !commands. */
+	public List<CustomCommand> customCommands = new ArrayList<>();
+	/** Fireworks and confetti on your screen when Auto GG answers a super rare drop. */
+	public boolean dropCelebration = true;
+
+	// Fun
+	public PlayerSize playerSize = PlayerSize.OFF;
+	/** Head size for big heads, in tenths: 15 to 40. */
+	public int bigHeadSize = 25;
+	/** Body size for tiny players, in percent: 20 to 90. */
+	public int tinySize = 50;
+	public boolean petEnabled = false;
+	public PetKind pet = PetKind.CAT;
+	/** The custom pet's picture: a PNG file name in .minecraft/zenith/pets. */
+	public String petImage = "";
+	public String petName = "";
+	/** Pet size in percent, 50 to 200. */
+	public int petSize = 100;
+
+	// Array list
+	public boolean arrayList = false;
+	/** Which features show in the array list, by id. */
+	public Set<String> arrayModules = new java.util.LinkedHashSet<>(List.of("freecam", "clickleft", "clickright", "esp", "vanish", "fly", "offhand", "autogg"));
+	public ArrayTheme arrayTheme = ArrayTheme.GALAXY;
+	/** The Custom theme's two colours. */
+	public int arrayColorA = 0xFF8B6CFF, arrayColorB = 0xFF5BD3FF;
+	/** How fast the colours flow, 1 to 10. */
+	public int arraySpeed = 4;
+	public boolean arrayBackground = true;
+	public boolean arrayBar = true;
+	public boolean arraySuffix = true;
+	public boolean arrayLowercase = false;
 
 	// Staff
 	public boolean flySpeedEnabled = false;
@@ -278,6 +330,20 @@ public final class Config {
 		if (hud == null) hud = new LinkedHashMap<>();
 		if (hudScale == null) hudScale = new LinkedHashMap<>();
 		if (dataUrl == null) dataUrl = "";
+		highFiveDelay = Math.clamp(highFiveDelay, 0, 6);
+		if (customCommands == null) customCommands = new ArrayList<>();
+		if (playerSize == null) playerSize = PlayerSize.OFF;
+		bigHeadSize = Math.clamp(bigHeadSize, 15, 40);
+		tinySize = Math.clamp(tinySize, 20, 90);
+		if (pet == null) pet = PetKind.CAT;
+		if (petImage == null) petImage = "";
+		if (petName == null) petName = "";
+		petSize = Math.clamp(petSize, 50, 200);
+		if (arrayModules == null) arrayModules = new java.util.LinkedHashSet<>();
+		if (arrayTheme == null) arrayTheme = ArrayTheme.GALAXY;
+		arraySpeed = Math.clamp(arraySpeed, 1, 10);
+		arrayColorA |= 0xFF000000;
+		arrayColorB |= 0xFF000000;
 		if (leftMode == null) leftMode = ClickMode.HOLD;
 		if (rightMode == null) rightMode = ClickMode.OFF;
 		if (accentMode == null) accentMode = AccentMode.SOLID;

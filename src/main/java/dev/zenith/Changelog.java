@@ -5,12 +5,24 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "1.4.1";
+	public static final String VERSION = "1.5.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("1.5.0", "Array list, pets and more fun", List.of(
+					"Array List: a modern list of what's switched on, sliding in and out, with themes (Galaxy, Ocean, Sunset, Aurora, Sakura, Ember), a flowing rainbow, the menu accent or your own colours. Pick what it shows; movable and resizable with Edit HUD",
+					"Floating pets: a baby cat, a wolf puppy, a tiny ender dragon, or a custom skin (as a mini 3D player) or picture from .minecraft/zenith/pets or the shared pets list",
+					"Big heads, tiny players and bobbleheads for other players, on your screen only (new Fun page)",
+					"/hug, /poke and /slap (with a fish)",
+					"!cf flips a coin, and you can make your own chat commands on the Chat Commands page",
+					"Drop celebration: fireworks and confetti on your screen when Auto GG answers a super rare drop",
+					"The auto clicker toggle keys take any mouse button: left, right, middle or a side button",
+					"High fives no longer have a fixed 3 second wait; set your own delay (up to 3s) on the Social page",
+					"The menu is tidier: pages sit in sections (Chat, Social & Fun, SkyBlock, Tools, Visuals) that open and close, with Edit HUD and Updates buttons at the bottom of the sidebar",
+					"staff:Player ESP is now staff only and lives in the Staff section"
+			)),
 			new Release("1.4.1", "Guild reply delay and Auto GG fix", List.of(
 					"Chat commands wait 1 to 3 seconds before answering in guild chat (you pick), so guild chat's spam filter doesn't block the reply",
 					"HUD elements can be resized: scroll over one in the HUD editor (/z hud)",
@@ -86,7 +98,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("chat", "autogg", "whatsnew");
+	public static final Set<String> NEW_PAGES = Set.of("arraylist", "fun", "social", "chat", "autogg", "clicker", "whatsnew");
 
 	private Changelog() {
 	}

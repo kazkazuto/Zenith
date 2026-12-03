@@ -90,6 +90,8 @@ public final class ChatCommands {
 					}),
 			new Command("location", "!location", "Says where you are: the End, the Crypts, the Rift, a dungeon...",
 					(from, arg) -> me() + " is in " + location()),
+			new Command("cf", "!cf", "Flips a coin: heads or tails.",
+					(from, arg) -> from + " flipped a coin: " + (RANDOM.nextBoolean() ? "Heads!" : "Tails!")),
 			new Command("dig", "!dig", "", (from, arg) -> DIG)
 	);
 
@@ -154,6 +156,7 @@ public final class ChatCommands {
 		String name = (space < 0 ? body : body.substring(0, space)).toLowerCase(Locale.ROOT);
 		String arg = space < 0 ? "" : body.substring(space + 1).trim();
 		Command cmd = COMMANDS.stream().filter(k -> k.name.equals(name)).findFirst().orElse(null);
+		if (cmd == null) cmd = custom(name);
 		if (cmd == null || !c.commandOn(cmd.name)) return;
 
 		long now = Util.getMillis();
@@ -168,6 +171,9 @@ public final class ChatCommands {
 		String answer = cmd.answer.apply(from, arg);
 		if (answer == null || answer.isBlank()) return;
 		answer = answer.replace('§', ' ');
+		// An answer is never a command: nobody can make you run one by what they type after a command.
+		answer = answer.replaceFirst("^[\\s/]+", "");
+		if (answer.isBlank()) return;
 		if (answer.length() > 240) answer = answer.substring(0, 240);
 		String line = switch (channel) {
 			case PARTY, GUILD -> "/" + channel.reply + answer;
@@ -176,6 +182,23 @@ public final class ChatCommands {
 		};
 		// Guild chat blocks messages sent too soon after another, so guild answers wait a moment.
 		Outbox.sendAfter(line, channel == Channel.GUILD ? c.guildReplyDelay * 500L : 0);
+	}
+
+	/** One of your own commands with this name, if it's on and has an answer. */
+	private static Command custom(String name) {
+		for (Config.CustomCommand cc : Config.get().customCommands) {
+			if (!cc.on || cc.name == null || cc.reply == null || cc.reply.isBlank()) continue;
+			if (!cc.name.trim().equalsIgnoreCase(name)) continue;
+			String reply = cc.reply.trim();
+			return new Command(name, "!" + name, "", (from, arg) -> reply.replace("{sender}", from).replace("{me}", me()).replace("{arg}", arg).trim());
+		}
+		return null;
+	}
+
+	/** Names of your own commands that are on, for /z help. */
+	public static List<String> customNames() {
+		return Config.get().customCommands.stream().filter(cc -> cc.on && cc.name != null && !cc.name.isBlank() && cc.reply != null && !cc.reply.isBlank())
+				.map(cc -> cc.name.trim().toLowerCase(Locale.ROOT)).filter(n -> COMMANDS.stream().noneMatch(k -> k.name.equals(n))).toList();
 	}
 
 	private static boolean answers(Channel channel) {

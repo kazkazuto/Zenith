@@ -46,13 +46,14 @@ public final class StatusHud implements Hud.Element {
 		Minecraft mc = Minecraft.getInstance();
 		Config c = Config.get();
 		if (!c.statusHud || mc.options.hideGui || mc.player == null || mc.screen instanceof ZenithScreen || mc.screen instanceof HudEditorScreen) return pills;
-		if (Freecam.active()) pills.add(new Pill("Freecam", Theme.ACCENT_2));
-		if (dev.zenith.feature.FlySpeed.boosted()) pills.add(new Pill("Fly · " + fmt(dev.zenith.feature.FlySpeed.multiplier()) + "×", Theme.ACCENT_2));
+		// Anything the array list is showing is left out here.
+		if (Freecam.active() && !ArrayListHud.shows("freecam")) pills.add(new Pill("Freecam", Theme.ACCENT_2));
+		if (dev.zenith.feature.FlySpeed.boosted() && !ArrayListHud.shows("fly")) pills.add(new Pill("Fly · " + fmt(dev.zenith.feature.FlySpeed.multiplier()) + "×", Theme.ACCENT_2));
 		if (c.clickerEnabled) {
-			side(pills, "Left", AutoClicker.LEFT);
-			side(pills, "Right", AutoClicker.RIGHT);
+			if (!ArrayListHud.shows("clickleft")) side(pills, "Left", AutoClicker.LEFT);
+			if (!ArrayListHud.shows("clickright")) side(pills, "Right", AutoClicker.RIGHT);
 		}
-		if (c.espEnabled && (c.espAll || !c.espTargets.isEmpty())) pills.add(new Pill(c.espAll ? "ESP · all" : "ESP · " + c.espTargets.size(), c.espColor));
+		if (c.espEnabled && (c.espAll || !c.espTargets.isEmpty()) && !ArrayListHud.shows("esp")) pills.add(new Pill(c.espAll ? "ESP · all" : "ESP · " + c.espTargets.size(), c.espColor));
 		return pills;
 	}
 

@@ -29,6 +29,7 @@ public final class PlayerEsp {
 	/** Whether {@code entity} is a picked player, so it should glow. */
 	public static boolean targets(Entity entity) {
 		Config c = Config.get();
+		if (!dev.zenith.core.Staff.is()) return false; // staff only
 		if (!c.espEnabled || !c.espAll && c.espTargets.isEmpty() || !(entity instanceof Player p)) return false;
 		if (p == Minecraft.getInstance().player) return false;
 		String name = p.getGameProfile().name();
@@ -93,6 +94,7 @@ public final class PlayerEsp {
 
 	public static void registerCommand(CommandDispatcher<FabricClientCommandSource> dispatcher) {
 		dispatcher.register(ClientCommands.literal("esp")
+				.requires(source -> dev.zenith.core.Staff.is())
 				.executes(c -> {
 					List<String> list = Config.get().espTargets;
 					String off = Config.get().espEnabled ? "" : " §8(ESP is switched off in the menu)";

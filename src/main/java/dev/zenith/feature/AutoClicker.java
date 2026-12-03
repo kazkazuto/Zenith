@@ -41,6 +41,8 @@ public final class AutoClicker {
 		private int owed;
 		private boolean clicking;
 		boolean toggledOn;
+		/** Whether the toggle key, when it's a mouse button, was down last tick: a mouse toggle goes on the press. */
+		private boolean mouseWasDown;
 
 		Side(boolean left) {
 			this.left = left;
@@ -70,7 +72,16 @@ public final class AutoClicker {
 		void tick(Minecraft mc) {
 			Config c = Config.get();
 			KeyMapping key = toggleKey();
-			while (key.consumeClick()) {
+			int presses = 0;
+			while (key.consumeClick()) presses++;
+			if (Keys.isMouse(key)) {
+				// A mouse button can share its button with attack or use, which the game gives the click to, so it's
+				// read straight off the mouse: one toggle each time it goes down, and only with no menu open.
+				boolean down = mc.screen == null && Keys.held(key);
+				presses = down && !mouseWasDown ? 1 : 0;
+				mouseWasDown = down;
+			}
+			for (int i = 0; i < presses; i++) {
 				if (!c.clickerEnabled || mode() != ClickMode.TOGGLE) continue;
 				toggledOn = !toggledOn;
 				Toasts.show((left ? "Left" : "Right") + " clicker " + (toggledOn ? "on" : "off"), toggledOn);

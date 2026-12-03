@@ -1,0 +1,22 @@
+package dev.zenith.mixin;
+
+import dev.zenith.feature.PlayerSize;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Big heads: other players' heads (and hats) are drawn bigger, on your screen only. Posing resets them each frame. */
+@Mixin(HumanoidModel.class)
+abstract class BigHeadMixin {
+	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
+	private void zenith$bigHead(HumanoidRenderState state, CallbackInfo ci) {
+		float f = PlayerSize.headScale(state);
+		if (f == 1f) return;
+		HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
+		model.head.xScale = model.head.yScale = model.head.zScale = f;
+		model.hat.xScale = model.hat.yScale = model.hat.zScale = f;
+	}
+}

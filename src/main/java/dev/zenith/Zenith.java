@@ -77,6 +77,9 @@ public final class Zenith implements ClientModInitializer {
 			{"/esp off", "Stop highlighting anyone"},
 			{"/esp", "List who's highlighted"},
 			{"/boop <name>", "Send someone a Boop!"},
+			{"/hug <name>", "Send someone a hug"},
+			{"/poke <name>", "Poke someone"},
+			{"/slap <name>", "Slap someone with a fish"},
 			{"/fake <message>", "A fake chat line only you see (& colour codes)"},
 			{"/fake", "The fake message editor and templates"},
 			{"/fake template <name>", "Show a saved template"},
@@ -126,7 +129,9 @@ public final class Zenith implements ClientModInitializer {
 		Social.init();
 		CommandTools.init();
 		Hud.register(new StatusHud());
+		Hud.register(new dev.zenith.ui.ArrayListHud());
 		InfoHuds.init();
+		dev.zenith.feature.Pets.init();
 		dev.zenith.update.Updater.init();
 
 		ClientTickEvents.START_CLIENT_TICK.register(Freecam::startTick);
@@ -158,11 +163,22 @@ public final class Zenith implements ClientModInitializer {
 								Social.boop(StringArgumentType.getString(c, "player"));
 								return 1;
 							})));
+			for (Social.Action a : Social.Action.values()) {
+				dispatcher.register(ClientCommands.literal(a.command)
+						.then(ClientCommands.argument("player", StringArgumentType.word())
+								.suggests((c, b) -> SharedSuggestionProvider.suggest(online(), b))
+								.executes(c -> {
+									Social.act(a, StringArgumentType.getString(c, "player"));
+									return 1;
+								})));
+			}
 		});
 
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(ID, "status"), (g, delta) -> {
+			dev.zenith.feature.Pets.draw(g);
 			Hud.drawAll(g);
 			Toasts.draw(g);
+			dev.zenith.ui.Celebration.draw(g);
 			Social.drawConfetti(g);
 		});
 	}
@@ -211,9 +227,10 @@ public final class Zenith implements ClientModInitializer {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		mc.player.sendSystemMessage(Component.literal("§5§lZenith §r§8v" + Changelog.VERSION + " §7— commands"));
-		for (String[] h : HELP) mc.player.sendSystemMessage(Component.literal(" §d" + h[0] + " §8· §7" + h[1]));
+		for (String[] h : HELP) if (!h[0].startsWith("/esp") || dev.zenith.core.Staff.is()) mc.player.sendSystemMessage(Component.literal(" §d" + h[0] + " §8· §7" + h[1]));
 		mc.player.sendSystemMessage(Component.literal(" §7Chat commands (typed by anyone, answered by you): §d!" + String.join(" !",
-				ChatCommands.COMMANDS.stream().map(ChatCommands.Command::name).toList())));
+				ChatCommands.COMMANDS.stream().map(ChatCommands.Command::name).toList())
+				+ (ChatCommands.customNames().isEmpty() ? "" : " §7· yours: §d!" + String.join(" !", ChatCommands.customNames()))));
 		mc.player.sendSystemMessage(Component.literal(" §7Menu key: §f" + Keys.name(MENU_KEY) + " §8· §7Freecam: §f" + Keys.name(FREECAM_KEY)));
 	}
 
@@ -248,5 +265,6 @@ public final class Zenith implements ClientModInitializer {
 		while (FREECAM_KEY.consumeClick()) Freecam.toggle();
 		Freecam.endTick(mc);
 		AutoClicker.tick(mc);
+		dev.zenith.feature.Pets.tick(mc);
 	}
 }

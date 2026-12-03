@@ -3,6 +3,7 @@
   "package": "dev.zenith.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "BigHeadMixin",
     "CameraMixin",
     "ChatNameMixin",
     "ChatScreenAccess",
@@ -15,6 +16,7 @@
     "MinecraftAccess",
     "MinecraftMixin",
     "NameTagMixin",
+    "PlayerSizeMixin",
     "TabNameMixin"
   ],
   "injectors": {

@@ -60,6 +60,8 @@ public final class AutoGG {
 
 		Outbox.send("/allchat");
 		for (int i = 0; i < Math.clamp(c.autoGgRepeat, 1, 10); i++) Outbox.send(messageFor(item));
+		// A super rare drop gets fireworks and confetti on your screen.
+		if (c.dropCelebration && superRare(item)) Minecraft.getInstance().execute(dev.zenith.ui.Celebration::start);
 	}
 
 	/** Lower case with runs of spaces made one, so "[Lvl 100]  Phoenix" still matches "[lvl 100] phoenix". */
