@@ -1,0 +1,44 @@
+name: Check
+on:
+  push:
+    branches: [check]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon 2>&1 | grep -E "error:|warning:|BUILD|FAILURE|\.java:[0-9]+" | head -80
+          test -f build/libs/zenith-1.6.1.jar
+      - name: Game test
+        run: |
+          sudo apt-get install -y -qq xvfb > /dev/null
+          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --no-daemon 2>&1 | grep -vE "^\s*at |Download|Mapping" | tail -120
+      - name: Publish screenshots
+        if: always()
+        run: |
+          mkdir -p /tmp/shots
+          cp -r build/run/clientGameTest/screenshots/. /tmp/shots/ 2>/dev/null || true
+          cp build/run/clientGameTest/logs/latest.log /tmp/shots/ 2>/dev/null || true
+          cp -r build/run/clientGameTest/crash-reports /tmp/shots/ 2>/dev/null || true
+          cd /tmp/shots && git init -q && git checkout -q -b shots && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm shots
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            build/run/clientGameTest/screenshots
+            build/run/clientGameTest/logs/latest.log
+            build/run/clientGameTest/crash-reports
+          if-no-files-found: warn
