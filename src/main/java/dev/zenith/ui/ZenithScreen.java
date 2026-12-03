@@ -495,7 +495,7 @@ public final class ZenithScreen extends Screen {
 			case FUN -> c.playerSize != Config.PlayerSize.OFF || c.petEnabled;
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
-			case CAPES, SPECIALCAPES -> Capes.mine() != null;
+			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
 			case FAVORITES, APPEARANCE, MENUTHEME, WHATSNEW -> false;
 		};
 		return live ? Theme.GOOD : Theme.FAINT;
