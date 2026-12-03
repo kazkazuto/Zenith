@@ -1,13 +1,10 @@
-## Zenith 1.5.0
+## Zenith 1.6.0
 
-- **Array List:** a modern, animated list of what's switched on. Features slide in and out, widest at the top. Pick a theme: Galaxy, Ocean, Sunset, Aurora, Sakura, Ember, a flowing Rainbow, the menu's accent, or two colours of your own. Choose exactly which features it shows (anything it shows leaves the Status HUD), and move and resize it with Edit HUD. It has its own page in the menu.
-- **Floating pets:** a baby cat, a wolf puppy or a tiny ender dragon floats beside you and follows you around. Or pick **Custom** for a mini 3D player wearing any skin, or any picture: put the PNG in `.minecraft/zenith/pets`. Give it a name and a size. Only you see it.
-- **Big heads, tiny players and bobbleheads:** make other players silly sizes, only on your screen (new Fun page).
-- **/hug, /poke and /slap** (with a fish). Zenith users get a pop-up and a sound when it happens to them.
-- **!cf** flips a coin, and you can now **make your own chat commands** with `{sender}`, `{me}` and `{arg}` filled in.
-- **Drop celebration:** fireworks and confetti on your screen when Auto GG answers a super rare drop.
-- **Auto clicker:** the toggle keys can be any mouse button: left, right, middle or a side button.
-- **Tidier menu:** pages are grouped into sections (Chat, Social & Fun, SkyBlock, Tools, Visuals) that open and close, and there are **Edit HUD** and **Updates** buttons at the bottom of the sidebar. The Updates button glows when a new version is out.
-- **High fives:** no more fixed 3 second wait; set your own delay (none up to 3s) on the Social page.
+- **Friends list:** your `/f list` as a clean menu. Pick a layout: a **List** grouped by rank with a card for the friend you pick, a **Grid** of cards, or a **Side panel** that slides in over the game. Skin heads, rank colours (dark ones made readable), custom rainbow names, where everyone is, an Ironman ♲ and a Zenith icon, search, sorting by rank, name or place, and hide or fold offline friends. Message, party invite, boop or remove anyone in a click. Nine animated themes: Sakura, Rainbow, Galaxy, Ocean, Aurora, Ember, Snowfall, Midnight or the menu's own. Open it with `/z friends` or a key; settings and previews of each layout are on the Social page. A `/f list` you type yourself still shows in chat as usual.
+- **Auto W:** says W in all chat when someone activates a live booster. A switch for each kind (Whale, Dungeons, Admin, Magic Find, Combat XP and others), Random W, your own messages, and how many times to send.
+- **Fullbright:** see in the dark, with a brightness slider (Appearance). Your video settings aren't touched.
+- **Random GG:** add your own messages for it to pick from, and choose to send just one.
+- **Player size:** big heads and tiny players can now apply to everyone, or only you. Big heads no longer blow up 3D skin layers.
+- The SkyBlock section of the menu is now called **DragSim**.
 
-Update from inside the game: click the Update message in chat, use the Update button on the What's New page, or type `/z update`. It installs when you close Minecraft.
+Update from inside the game: the Updates button at the bottom of the menu's sidebar, the message in chat, or `/z update`. It installs when you close Minecraft.

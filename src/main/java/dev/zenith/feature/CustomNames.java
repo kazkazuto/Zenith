@@ -275,8 +275,13 @@ public final class CustomNames {
 		return out;
 	}
 
+	/** A player's custom name, or null when they don't have one (or custom names are off). */
+	public static Custom lookup(String ign) {
+		return on() && ign != null ? names.get(ign.toLowerCase(Locale.ROOT)) : null;
+	}
+
 	/** The rainbow at a letter, now: it flows along the name. */
-	private static int rainbow(int letter) {
+	public static int rainbow(int letter) {
 		float cyclesPerSecond = Config.get().customNameSpeed * 0.11f;
 		return Theme.hsv(Util.getMillis() / 1000f * cyclesPerSecond - letter * 0.07f, 0.6f, 1f);
 	}

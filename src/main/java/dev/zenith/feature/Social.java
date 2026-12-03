@@ -75,6 +75,9 @@ public final class Social {
 			Matcher m = FROM.matcher(line.text().trim());
 			if (!m.matches()) return;
 			String who = m.group(1), said = m.group(2).trim();
+			// Only Zenith sends these exact lines, so whoever does is a Zenith user (for the friends list's icon).
+			if (said.equals(HIGH_FIVE)) Friends.sawZenithUser(who);
+			for (Action a : Action.values()) if (said.equals(a.message)) Friends.sawZenithUser(who);
 			if (said.equals(BOOP)) boopedBy(who);
 			else if (said.equals(HIGH_FIVE)) highFivedBy(who);
 			else for (Action a : Action.values()) if (said.equals(a.message)) actedOn(a, who);

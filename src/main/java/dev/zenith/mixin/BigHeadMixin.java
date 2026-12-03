@@ -17,6 +17,6 @@ abstract class BigHeadMixin {
 		if (f == 1f) return;
 		HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
 		model.head.xScale = model.head.yScale = model.head.zScale = f;
-		model.hat.xScale = model.hat.yScale = model.hat.zScale = f;
+		if (PlayerSize.scaleHat()) model.hat.xScale = model.hat.yScale = model.hat.zScale = f;
 	}
 }

@@ -59,7 +59,10 @@ public final class AutoGG {
 		lastLine = t;
 
 		Outbox.send("/allchat");
-		for (int i = 0; i < Math.clamp(c.autoGgRepeat, 1, 10); i++) Outbox.send(messageFor(item));
+		int times = Math.clamp(c.autoGgRepeat, 1, 10);
+		// Your own random messages go once if you've asked for that (a super rare drop's "GG!" still repeats).
+		if (!superRare(item) && usesOwnRandom(item) && c.autoGgRandomOnce) times = 1;
+		for (int i = 0; i < times; i++) Outbox.send(messageFor(item));
 		// A super rare drop gets fireworks and confetti on your screen.
 		if (c.dropCelebration && superRare(item)) Minecraft.getInstance().execute(dev.zenith.ui.Celebration::start);
 	}
@@ -79,8 +82,32 @@ public final class AutoGG {
 		return false;
 	}
 
-	/** "gg", "Gg", "gG" or "GG" at random, then 1 to 5 "!". */
+	/** Your own Random GG messages that aren't blank. */
+	private static java.util.List<String> ownRandom() {
+		return Config.get().autoGgRandomMessages.stream().map(String::trim).filter(s -> !s.isEmpty()).toList();
+	}
+
+	/** Whether this drop's message will come from your own random list. */
+	private static boolean usesOwnRandom(String item) {
+		Config c = Config.get();
+		if (!c.autoGgRandom || ownRandom().isEmpty()) return false;
+		String name = item.toLowerCase(Locale.ROOT);
+		for (Config.GgRule r : c.autoGgRules) {
+			if (r.match == null || r.match.isBlank() || r.message == null || r.message.isBlank()) continue;
+			if (name.contains(r.match.trim().toLowerCase(Locale.ROOT))) return false;
+		}
+		return true;
+	}
+
+	/** One of your own random messages, or else "gg" with random capitals and 1 to 5 "!". */
 	static String randomGg() {
+		var own = ownRandom();
+		if (!own.isEmpty()) return own.get(ThreadLocalRandom.current().nextInt(own.size()));
+		return generatedGg();
+	}
+
+	/** "gg", "Gg", "gG" or "GG" at random, then 1 to 5 "!". */
+	static String generatedGg() {
 		var r = ThreadLocalRandom.current();
 		StringBuilder sb = new StringBuilder();
 		for (char ch : new char[]{'g', 'g'}) sb.append(r.nextBoolean() ? Character.toUpperCase(ch) : ch);

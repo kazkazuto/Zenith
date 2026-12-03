@@ -67,6 +67,8 @@ public final class Zenith implements ClientModInitializer {
 	public static final KeyMapping RIGHT_KEY = key("clickerRight", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping OFFHAND_KEY = key("offhand", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping HIGH_FIVE_KEY = key("highFive", GLFW.GLFW_KEY_H);
+	public static final KeyMapping FRIENDS_KEY = key("friends", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping FRIENDS_PANEL_KEY = key("friendsPanel", InputConstants.UNKNOWN.getValue());
 
 	/** Every command, for /z help: how it's typed and what it does. */
 	private static final String[][] HELP = {
@@ -86,13 +88,16 @@ public final class Zenith implements ClientModInitializer {
 			{"/z hud", "Move the HUD elements"},
 			{"/z update", "Install the newest Zenith (when there is one)"},
 			{"/z waypoints clear", "Remove every waypoint"},
+			{"/z friends", "Open your friends list"},
+			{"/z tp add <name>", "Bind a player to the teleport key"},
+			{"/z tp clear", "Forget the teleport key's player"},
 	};
 
 	/** Whether the "updated" note has been shown this game session. */
 	private static boolean announced;
 
 	/** Set by /z and /z hud: the chat screen closes after a command runs, so these open on the next tick. */
-	private static boolean openMenu, openHud;
+	private static boolean openMenu, openHud, openFriends;
 
 	private static KeyMapping key(String name, int glfwKey) {
 		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key." + ID + "." + name, InputConstants.Type.KEYSYM, glfwKey, CATEGORY));
@@ -119,6 +124,8 @@ public final class Zenith implements ClientModInitializer {
 		ChatCommands.init();
 		Waypoints.init();
 		AutoGG.init();
+		dev.zenith.feature.AutoW.init();
+		dev.zenith.feature.Friends.init();
 		Emojis.init();
 		CustomNames.init();
 		OffhandGuard.init();
@@ -135,6 +142,7 @@ public final class Zenith implements ClientModInitializer {
 		dev.zenith.update.Updater.init();
 
 		ClientTickEvents.START_CLIENT_TICK.register(Freecam::startTick);
+		ClientTickEvents.START_CLIENT_TICK.register(dev.zenith.feature.FlySpeed::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(this::endTick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
 			Freecam.disable();
@@ -197,10 +205,26 @@ public final class Zenith implements ClientModInitializer {
 					openHud = true;
 					return 1;
 				}))
+				.then(ClientCommands.literal("friends").executes(c -> {
+					openFriends = true;
+					return 1;
+				}))
 				.then(ClientCommands.literal("update").executes(c -> {
 					dev.zenith.update.Updater.update();
 					return 1;
 				}))
+				.then(ClientCommands.literal("tp").requires(s -> dev.zenith.core.Staff.is())
+						.then(ClientCommands.literal("add").then(ClientCommands.argument("player", StringArgumentType.word())
+								.suggests((c, b) -> SharedSuggestionProvider.suggest(online(), b))
+								.executes(c -> {
+									dev.zenith.feature.StaffTeleport.set(StringArgumentType.getString(c, "player"));
+									return 1;
+								})))
+						.then(ClientCommands.literal("clear").executes(c -> {
+							dev.zenith.feature.StaffTeleport.clear();
+							PlayerEsp.say("§7Teleport key cleared.");
+							return 1;
+						})))
 				.then(ClientCommands.literal("waypoints").then(ClientCommands.literal("clear").executes(c -> {
 					int n = Waypoints.count();
 					Waypoints.clear();
@@ -215,7 +239,9 @@ public final class Zenith implements ClientModInitializer {
 		if (a.isEmpty()) openMenu = true;
 		else if (a.equals("help")) help();
 		else if (a.equals("hud")) openHud = true;
+		else if (a.equals("friends")) openFriends = true;
 		else if (a.equals("update")) dev.zenith.update.Updater.update();
+		else if (a.startsWith("tp add ") && dev.zenith.core.Staff.is()) dev.zenith.feature.StaffTeleport.set(args.trim().substring(7).trim());
 		else if (a.equals("waypoints clear")) {
 			int n = Waypoints.count();
 			Waypoints.clear();
@@ -227,7 +253,7 @@ public final class Zenith implements ClientModInitializer {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		mc.player.sendSystemMessage(Component.literal("§5§lZenith §r§8v" + Changelog.VERSION + " §7— commands"));
-		for (String[] h : HELP) if (!h[0].startsWith("/esp") || dev.zenith.core.Staff.is()) mc.player.sendSystemMessage(Component.literal(" §d" + h[0] + " §8· §7" + h[1]));
+		for (String[] h : HELP) if (!(h[0].startsWith("/esp") || h[0].startsWith("/z tp")) || dev.zenith.core.Staff.is()) mc.player.sendSystemMessage(Component.literal(" §d" + h[0] + " §8· §7" + h[1]));
 		mc.player.sendSystemMessage(Component.literal(" §7Chat commands (typed by anyone, answered by you): §d!" + String.join(" !",
 				ChatCommands.COMMANDS.stream().map(ChatCommands.Command::name).toList())
 				+ (ChatCommands.customNames().isEmpty() ? "" : " §7· yours: §d!" + String.join(" !", ChatCommands.customNames()))));
@@ -256,9 +282,14 @@ public final class Zenith implements ClientModInitializer {
 		}
 		while (OFFHAND_KEY.consumeClick()) OffhandGuard.toggle();
 		while (HIGH_FIVE_KEY.consumeClick()) Social.highFiveKey(mc);
+		while (FRIENDS_KEY.consumeClick()) if (mc.screen == null) dev.zenith.ui.FriendsScreen.open(Config.get().friendsStyle);
+		while (FRIENDS_PANEL_KEY.consumeClick()) if (mc.screen == null) dev.zenith.ui.FriendsScreen.open(Config.FriendsStyle.PANEL);
+		if (openFriends) {
+			openFriends = false;
+			dev.zenith.ui.FriendsScreen.open(Config.get().friendsStyle);
+		}
 		FakeMessages.tick(mc);
 		CommandTools.tick(mc);
-		dev.zenith.feature.FlySpeed.tick(mc);
 		while (MENU_KEY.consumeClick()) {
 			if (mc.screen == null) mc.setScreen(new ZenithScreen());
 		}
@@ -266,5 +297,6 @@ public final class Zenith implements ClientModInitializer {
 		Freecam.endTick(mc);
 		AutoClicker.tick(mc);
 		dev.zenith.feature.Pets.tick(mc);
+		dev.zenith.feature.StaffTeleport.tick(mc);
 	}
 }

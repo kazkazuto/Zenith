@@ -83,6 +83,9 @@ public final class Config {
 
 	public enum PetKind {CAT, DOG, DRAGON, CUSTOM}
 
+	/** Who big heads and tiny players apply to. */
+	public enum SizeTarget {OTHERS, EVERYONE, ME}
+
 	/** A saved /fake message: its name, its text (with &amp; colour codes), and the key that sends it (-1 for none). */
 	public static final class FakeTemplate {
 		public String name = "";
@@ -159,9 +162,24 @@ public final class Config {
 	public boolean autoGgOwn = false;
 	/** Says gg with random capitals and 1 to 5 "!" instead of the set message. */
 	public boolean autoGgRandom = false;
+	/** Your own messages for Random GG to pick from; empty uses random capitals and "!". */
+	public List<String> autoGgRandomMessages = new ArrayList<>();
+	/** With your own random messages: send just one, even when Times to send is more. */
+	public boolean autoGgRandomOnce = true;
 	/** Drops that always get exactly "GG!", whatever else is set: comma separated, matched anywhere in the drop's name. */
 	public String autoGgSuperRare = "Necron's Handle, [Lvl 100] Phoenix";
 	public List<GgRule> autoGgRules = new ArrayList<>();
+
+	// Auto W (boosters)
+	public boolean autoWEnabled = true;
+	public String autoWMessage = "W";
+	public boolean autoWRandom = false;
+	public List<String> autoWRandomMessages = new ArrayList<>();
+	public boolean autoWRandomOnce = true;
+	public int autoWRepeat = 1;
+	public boolean autoWOwn = false;
+	/** The kinds of booster answered, by AutoW.Kind name. */
+	public Set<String> autoWKinds = new java.util.LinkedHashSet<>(List.of("WHALE", "DUNGEONS", "ADMIN", "MAGIC_FIND", "COMBAT", "OTHER"));
 
 	// Fire sale
 	/** Runs /firesale the moment the server announces one. */
@@ -185,6 +203,7 @@ public final class Config {
 
 	// Fun
 	public PlayerSize playerSize = PlayerSize.OFF;
+	public SizeTarget sizeTarget = SizeTarget.OTHERS;
 	/** Head size for big heads, in tenths: 15 to 40. */
 	public int bigHeadSize = 25;
 	/** Body size for tiny players, in percent: 20 to 90. */
@@ -196,6 +215,41 @@ public final class Config {
 	public String petName = "";
 	/** Pet size in percent, 50 to 200. */
 	public int petSize = 100;
+
+	// Fullbright
+	public boolean fullbright = false;
+	/** Brightness while fullbright is on, in percent: 100 to 1500. */
+	public int fullbrightLevel = 1000;
+
+	// Staff teleport key
+	/** The player /z tp add bound to the teleport key. */
+	public String staffTpTarget = "";
+	/** The teleport key, a GLFW key code; -1 for none. */
+	public CommandBind staffTpKey = new CommandBind();
+	/** Forget the bound player when you change lobby. */
+	public boolean staffTpReset = true;
+
+	// Friends list
+	public enum FriendsStyle {LIST, GRID, PANEL}
+
+	public enum FriendsTheme {MENU, SAKURA, RAINBOW, GALAXY, OCEAN, AURORA, EMBER, SNOWFALL, MIDNIGHT}
+
+	public enum FriendsSort {RANK, NAME, LOCATION}
+
+	public FriendsStyle friendsStyle = FriendsStyle.LIST;
+	public FriendsTheme friendsTheme = FriendsTheme.SAKURA;
+	public FriendsSort friendsSort = FriendsSort.RANK;
+	public boolean friendsHideOffline = false;
+	public boolean friendsGroupByRank = true;
+	public boolean friendsShowLocation = true;
+	public boolean friendsShowRank = true;
+	public boolean friendsShowZenith = true;
+	public boolean friendsShowIronman = true;
+	public boolean friendsCustomNames = true;
+	public boolean friendsOfflineFolded = true;
+	public boolean friendsPanelRight = true;
+	/** Players seen using Zenith, by lower-case name, for the friends list's icon. */
+	public Set<String> zenithUsers = new java.util.LinkedHashSet<>();
 
 	// Array list
 	public boolean arrayList = false;
@@ -326,13 +380,26 @@ public final class Config {
 		if (autoGgMessage == null || autoGgMessage.isBlank()) autoGgMessage = "GG!";
 		if (autoGgRules == null) autoGgRules = new ArrayList<>();
 		if (autoGgSuperRare == null) autoGgSuperRare = "";
+		if (autoGgRandomMessages == null) autoGgRandomMessages = new ArrayList<>();
+		if (autoWMessage == null) autoWMessage = "W";
+		if (autoWRandomMessages == null) autoWRandomMessages = new ArrayList<>();
+		autoWRepeat = Math.clamp(autoWRepeat, 1, 10);
+		if (autoWKinds == null) autoWKinds = new java.util.LinkedHashSet<>();
 		if (fakeTemplates == null) fakeTemplates = new ArrayList<>();
 		if (hud == null) hud = new LinkedHashMap<>();
 		if (hudScale == null) hudScale = new LinkedHashMap<>();
 		if (dataUrl == null) dataUrl = "";
 		highFiveDelay = Math.clamp(highFiveDelay, 0, 6);
 		if (customCommands == null) customCommands = new ArrayList<>();
+		fullbrightLevel = Math.clamp(fullbrightLevel, 100, 1500);
+		if (staffTpTarget == null) staffTpTarget = "";
+		if (staffTpKey == null) staffTpKey = new CommandBind();
+		if (friendsStyle == null) friendsStyle = FriendsStyle.LIST;
+		if (friendsTheme == null) friendsTheme = FriendsTheme.SAKURA;
+		if (friendsSort == null) friendsSort = FriendsSort.RANK;
+		if (zenithUsers == null) zenithUsers = new java.util.LinkedHashSet<>();
 		if (playerSize == null) playerSize = PlayerSize.OFF;
+		if (sizeTarget == null) sizeTarget = SizeTarget.OTHERS;
 		bigHeadSize = Math.clamp(bigHeadSize, 15, 40);
 		tinySize = Math.clamp(tinySize, 20, 90);
 		if (pet == null) pet = PetKind.CAT;

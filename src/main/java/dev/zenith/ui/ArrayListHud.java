@@ -41,17 +41,18 @@ public final class ArrayListHud implements Hud.Element {
 	public static List<Module> modules() {
 		Config c = Config.get();
 		List<Module> out = new ArrayList<>();
-		out.add(new Module("freecam", "Freecam", false, Freecam::active, () -> ""));
+		out.add(new Module("freecam", "Freecam", true, Freecam::active, () -> ""));
 		out.add(new Module("clickleft", "Left Clicker", false, () -> c.clickerEnabled && (AutoClicker.LEFT.running() || AutoClicker.LEFT.toggledOn()),
 				() -> AutoClicker.LEFT.cps() + " CPS"));
 		out.add(new Module("clickright", "Right Clicker", false, () -> c.clickerEnabled && (AutoClicker.RIGHT.running() || AutoClicker.RIGHT.toggledOn()),
 				() -> AutoClicker.RIGHT.cps() + " CPS"));
-		out.add(new Module("esp", "ESP", false, () -> c.espEnabled && (c.espAll || !c.espTargets.isEmpty()),
+		out.add(new Module("esp", "ESP", true, () -> c.espEnabled && (c.espAll || !c.espTargets.isEmpty()),
 				() -> c.espAll ? "All" : String.valueOf(c.espTargets.size())));
 		out.add(new Module("vanish", "Vanish", true, StaffTools::vanished, () -> ""));
 		out.add(new Module("fly", "Fly Speed", true, FlySpeed::boosted, () -> trim(FlySpeed.multiplier()) + "x"));
 		out.add(new Module("offhand", "Off-hand Block", false, () -> c.offhandBlock, () -> c.offhandEverything ? "All" : ""));
 		out.add(new Module("autogg", "Auto GG", false, () -> c.autoGgEnabled, () -> c.autoGgRandom ? "Random" : ""));
+		out.add(new Module("autow", "Auto W", false, () -> c.autoWEnabled, () -> c.autoWRandom ? "Random" : ""));
 		out.add(new Module("chatcmds", "Chat Commands", false, () -> c.chatCommandsEnabled, () -> ""));
 		out.add(new Module("autoboop", "Auto Boop", false, () -> c.autoBoopBack, () -> ""));
 		out.add(new Module("highfive", "High Five", false, () -> c.highFive, () -> ""));
@@ -64,6 +65,7 @@ public final class ArrayListHud implements Hud.Element {
 			case BOBBLEHEADS -> "Bobbleheads";
 			case OFF -> "";
 		}));
+		out.add(new Module("fullbright", "Fullbright", false, () -> c.fullbright, () -> c.fullbrightLevel + "%"));
 		out.add(new Module("pet", "Pet", false, () -> c.petEnabled, dev.zenith.feature.Pets::label));
 		for (Feature f : Features.all()) out.add(new Module("f." + f.id, f.name, false, f::enabled, () -> ""));
 		return out;

@@ -145,7 +145,10 @@ public final class StaffTools {
 			int pink = 0xFFE879F9;
 			Draw.round(g, x, y, s[0], s[1], 6, 0xD9140A1A);
 			Draw.roundOutline(g, x, y, s[0], s[1], 6, pink);
-			float pulse = 0.6f + 0.4f * (float) Math.sin(Util.getMillis() / 300.0);
+			// The dot flashes with the timer: bright as each second ticks over, fading through the second.
+			long since = sample ? Util.getMillis() : Util.getMillis() - vanishedAt;
+			float t = (since % 1000) / 1000f;
+			float pulse = 0.3f + 0.7f * (1f - t) * (1f - t);
 			Draw.circle(g, x + 9, y + 10, 3, dev.zenith.ui.Anim.withAlpha(pink, pulse));
 			Draw.textScaled(g, font, "VANISHED", x + 16, y + 5, 1.25f, pink);
 			Draw.text(g, font, line(sample), x + s[0] - 8 - font.width(line(sample)), y + 6, Theme.MUTED);

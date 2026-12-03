@@ -49,7 +49,7 @@ import java.util.function.IntConsumer;
 public final class ZenithScreen extends Screen {
 	/** The sidebar's sections; each holds a few pages and opens to show them. */
 	private enum Group {
-		NONE(""), CHAT("Chat"), SOCIAL("Social & Fun"), SKYBLOCK("SkyBlock"), TOOLS("Tools"), VISUALS("Visuals"), STAFF("Staff");
+		NONE(""), CHAT("Chat"), SOCIAL("Social & Fun"), SKYBLOCK("DragSim"), TOOLS("Tools"), VISUALS("Visuals"), STAFF("Staff");
 
 		final String title;
 
@@ -62,6 +62,7 @@ public final class ZenithScreen extends Screen {
 		FAVORITES("favorites", "Favourites", "Your starred pages, all on one page. Star a page with the ☆ next to its name.", Group.NONE),
 		CHAT("chat", "Chat Commands", "Commands anyone can type in chat with a ! in front, answered by you automatically. Hover a command to see what it does.", Group.CHAT),
 		AUTOGG("autogg", "Auto GG", "Says GG in all chat when the server announces someone's rare drop. Only the server's own announcement counts, and staff drops are skipped.", Group.CHAT),
+		AUTOW("autow", "Auto W", "Says W in all chat when someone activates a live booster. Pick which boosters, and what to say.", Group.CHAT),
 		CHATTOOLS("chattools", "Chat Tools", "Emoji autocomplete, custom names for chosen players, and fake messages only you can see.", Group.CHAT),
 		SOCIAL("social", "Social", "Boop, hug, poke and slap people, boop back automatically, and high five other Zenith users.", Group.SOCIAL),
 		FUN("fun", "Fun", "Big heads, tiny players and a floating pet. Only you see any of it.", Group.SOCIAL),
@@ -473,6 +474,7 @@ public final class ZenithScreen extends Screen {
 			case DUNGEONS -> Features.in(Category.DUNGEONS).stream().anyMatch(Feature::enabled);
 			case CHAT -> c.chatCommandsEnabled;
 			case AUTOGG -> c.autoGgEnabled;
+			case AUTOW -> c.autoWEnabled;
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
 			case UTILITIES -> c.offhandBlock;
 			case STAFF -> StaffTools.vanished();
@@ -543,6 +545,7 @@ public final class ZenithScreen extends Screen {
 			case DUNGEONS -> featurePage(g, x, y, w, Category.DUNGEONS);
 			case CHAT -> chatPage(g, x, y, w);
 			case AUTOGG -> autoGgPage(g, x, y, w);
+			case AUTOW -> autoWPage(g, x, y, w);
 			case CHATTOOLS -> chatToolsPage(g, x, y, w);
 			case SOCIAL -> socialPage(g, x, y, w);
 			case COMMANDS -> commandsPage(g, x, y, w);
@@ -779,6 +782,14 @@ public final class ZenithScreen extends Screen {
 
 	private int appearancePage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
+		y = section(g, x, y, "Fullbright");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "fullbright", "Fullbright", "See clearly in the dark: caves, night and dungeons all look lit. Your video settings aren't changed.",
+				c.fullbright, v -> c.fullbright = v);
+		if (c.fullbright) {
+			y = sliderRow(g, x, y, w, "fullbrightlvl", "Brightness", "How bright. 100% is the game's own brightest setting.", c.fullbrightLevel, 100, 1500, "%",
+					v -> c.fullbrightLevel = Math.round(v / 50f) * 50);
+		}
 		y = section(g, x, y, "Menu theme");
 		nextNew = pageFresh;
 		String how = switch (c.menuTheme) {
@@ -927,8 +938,16 @@ public final class ZenithScreen extends Screen {
 			case TINY -> "Other players are shrunk down.";
 			case BOBBLEHEADS -> "Tiny bodies and big heads: bobbleheads.";
 		};
-		y = segmentRow(g, x, y, w, "psize", "Other players", how + " Only on your screen; you stay as you are.",
+		y = segmentRow(g, x, y, w, "psize", "Player size", how + " Only on your screen.",
 				new String[]{"Off", "Big head", "Tiny", "Bobble"}, c.playerSize.ordinal(), i -> c.playerSize = Config.PlayerSize.values()[i]);
+		if (c.playerSize != Config.PlayerSize.OFF) {
+			nextNew = pageFresh;
+			y = segmentRow(g, x, y, w, "psizewho", "Who", switch (c.sizeTarget) {
+				case OTHERS -> "Everyone but you.";
+				case EVERYONE -> "Everyone, you included (you see yourself in third person and your inventory).";
+				case ME -> "Only you; everyone else looks normal.";
+			}, new String[]{"Others", "Everyone", "Only me"}, c.sizeTarget.ordinal(), i -> c.sizeTarget = Config.SizeTarget.values()[i]);
+		}
 		if (c.playerSize == Config.PlayerSize.BIG_HEADS || c.playerSize == Config.PlayerSize.BOBBLEHEADS) {
 			y = sliderRow(g, x, y, w, "pheadsize", "Head size", "How many times bigger heads are.", c.bigHeadSize, 15, 40, "", v -> c.bigHeadSize = v);
 		}
@@ -961,6 +980,32 @@ public final class ZenithScreen extends Screen {
 		return y;
 	}
 
+	private int autoWPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "aw", "Auto W", "Runs /allchat and says W when the server announces a live booster, like \"Steve just activated a live booster that gives Magic Find Booster\".",
+				c.autoWEnabled, v -> c.autoWEnabled = v);
+		y = stringRow(g, x, y, w, "awmsg", "Message", "What's said, unless Random W is on.", () -> c.autoWMessage, v -> c.autoWMessage = v, 100, "W");
+		y = toggleRow(g, x, y, w, "awrandom", "Random W", "One to three Ws in random capitals with up to three \"!\" (like \"wW!!\"), or one of your own messages below.", c.autoWRandom, v -> c.autoWRandom = v);
+		if (c.autoWRandom) {
+			if (!searching()) for (int i = 0; i < c.autoWRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "awown" + i, c.autoWRandomMessages, i, "W booster!");
+			y = buttonRow(g, x, y, w, "awownadd", "Add a message", "Your own message for Random W to pick from.", "Add", () -> c.autoWRandomMessages.add(""));
+			y = toggleRow(g, x, y, w, "awonce", "Send your message once", "With your own messages, send just one each time, even when Times to send is more than 1.", c.autoWRandomOnce, v -> c.autoWRandomOnce = v);
+		}
+		y = sliderRow(g, x, y, w, "awrep", "Times to send", "How many times the message is sent, a second apart.", c.autoWRepeat, 1, 10, "×", v -> c.autoWRepeat = v);
+		y = toggleRow(g, x, y, w, "awown2", "Your own boosters", "Also say it when you're the one who activated the booster.", c.autoWOwn, v -> c.autoWOwn = v);
+		y = section(g, x, y, "Boosters");
+		for (dev.zenith.feature.AutoW.Kind k : dev.zenith.feature.AutoW.Kind.values()) {
+			String id = k.name();
+			y = toggleRow(g, x, y, w, "awk" + id, k.title, k == dev.zenith.feature.AutoW.Kind.OTHER ? "Any booster that isn't one of the kinds above." : "Say W for " + k.title + " boosters.",
+					c.autoWKinds.contains(id), v -> {
+						if (v) c.autoWKinds.add(id);
+						else c.autoWKinds.remove(id);
+					});
+		}
+		return y;
+	}
+
 	private int autoGgPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		nextNew = pageFresh;
@@ -968,6 +1013,13 @@ public final class ZenithScreen extends Screen {
 				c.autoGgEnabled, v -> c.autoGgEnabled = v);
 		y = stringRow(g, x, y, w, "ggmsg", "Message", "What's said for any drop without its own message below.", () -> c.autoGgMessage, v -> c.autoGgMessage = v, 100, "GG!");
 		y = toggleRow(g, x, y, w, "ggrandom", "Random GG", "Says gg with random capitals and 1 to 5 \"!\" (like \"gG!!!\") instead of the message above. Drops with their own message below keep it.", c.autoGgRandom, v -> c.autoGgRandom = v);
+		if (c.autoGgRandom) {
+			nextNew = pageFresh;
+			y = infoRow(g, x, y, w, "ggownhelp", "Your random messages", "Add your own messages and Random GG picks one of them each time. With none, it says gg with random capitals and \"!\".");
+			if (!searching()) for (int i = 0; i < c.autoGgRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "ggown" + i, c.autoGgRandomMessages, i, "GG, nice drop!");
+			y = buttonRow(g, x, y, w, "ggownadd", "Add a message", "Another message for Random GG to pick from.", "Add", () -> c.autoGgRandomMessages.add(""));
+			y = toggleRow(g, x, y, w, "ggonce", "Send your message once", "With your own messages, send just one each time, even when Times to send is more than 1.", c.autoGgRandomOnce, v -> c.autoGgRandomOnce = v);
+		}
 		y = stringRow(g, x, y, w, "ggsuper", "Super rare drops", "Always just \"GG!\" for these, whatever else is set. Separate them with commas.", () -> c.autoGgSuperRare, v -> c.autoGgSuperRare = v, 300, "Necron's Handle, [Lvl 100] Phoenix");
 		y = sliderRow(g, x, y, w, "ggrep", "Times to send", "How many times the message is sent, a second apart.", c.autoGgRepeat, 1, 10, "×", v -> c.autoGgRepeat = v);
 		nextNew = pageFresh;
@@ -979,6 +1031,19 @@ public final class ZenithScreen extends Screen {
 		y = buttonRow(g, x, y, w, "ggadd", "Add a drop", "A drop whose name holds the text you give gets its own message. Part of a name is enough: \"heart\" matches Warden Heart.",
 				"Add", () -> rules.add(new Config.GgRule("", "GG!")));
 		return y;
+	}
+
+	/** One editable line of a list of messages, with a remove button. */
+	private int listTextRow(GuiGraphicsExtractor g, int x, int y, int w, String id, List<String> list, int index, String hint) {
+		int h = 30, del = 18;
+		Draw.round(g, x, y, w, h, R, Theme.CARD);
+		textBox(g, id, x + 10, y + 7, w - 20 - del - 6, field(() -> index < list.size() ? list.get(index) : "", v -> {
+			if (index < list.size()) list.set(index, v);
+		}, 100), hint, id);
+		removeButton(g, x + w - 10 - del, y + 7, () -> {
+			if (index < list.size()) list.remove(index);
+		});
+		return y + h + GAP;
 	}
 
 	/** One Auto GG rule: the drop's name, its message, and a remove button. */
@@ -1049,11 +1114,108 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = segmentRow(g, x, y, w, "highfivedelay", "High five delay", "The least time between presses of the high five key. None lets you press it as often as you like.",
 				new String[]{"None", "0.5s", "1s", "1.5s", "2s", "2.5s", "3s"}, c.highFiveDelay, i -> c.highFiveDelay = i);
+		y = friendsSettings(g, x, y, w);
 		y = section(g, x, y, "Hugs, pokes and slaps");
 		nextNew = pageFresh;
 		y = infoRow(g, x, y, w, "socialcmds", "/hug, /poke and /slap", "Type /hug <name>, /poke <name> or /slap <name> to send one by /msg. "
 				+ "When someone with Zenith does it to you, you get a pop-up and a sound (a purr, a pling, a fish flop).");
 		return y;
+	}
+
+	/** The friends list's settings: which layout (with a sketch of each), its theme, and what it shows. */
+	private int friendsSettings(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Friends list");
+		nextNew = pageFresh;
+		y = buttonRow(g, x, y, w, "fropen", "Friends list", "Your /f list as a menu: grouped by rank, with skin heads, where everyone is, and buttons to message, invite, boop or remove. /z friends opens it too.",
+				"Open", () -> minecraft.setScreen(new FriendsScreen(this, c.friendsStyle, false)));
+		if (!searching()) {
+			Config.FriendsStyle[] styles = Config.FriendsStyle.values();
+			String[] names = {"List", "Grid", "Side panel"};
+			int gap = 6, cw = (w - gap * 2) / 3, ch = 62;
+			for (int i = 0; i < 3; i++) {
+				Config.FriendsStyle s = styles[i];
+				int cx = x + i * (cw + gap);
+				boolean picked = c.friendsStyle == s;
+				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, y, cw, ch);
+				Draw.round(g, cx, y, cw, ch, 6, over ? Theme.CARD_HOVER : Theme.CARD);
+				if (picked) Draw.roundOutline(g, cx, y, cw, ch, 6, Theme.accent(cx, y));
+				sketch(g, s, cx + 8, y + 7, cw - 16, 30);
+				Draw.text(g, font, names[i], cx + 8, y + 42, picked ? Theme.TEXT : Theme.MUTED);
+				// Preview, at the card's bottom right.
+				String pv = "Preview";
+				int pvx = cx + cw - 8 - font.width(pv);
+				boolean overPv = inView(mouseY) && Draw.inside(mouseX, mouseY, pvx - 2, y + 40, font.width(pv) + 4, 12);
+				Draw.text(g, font, pv, pvx, y + 42, overPv ? Theme.accent(pvx, y) : Theme.FAINT);
+				hits.add(new Hit(cx, y, cw, ch, true, b -> {
+					c.friendsStyle = s;
+					Config.save();
+				}));
+				hits.add(new Hit(pvx - 2, y + 40, font.width(pv) + 4, 12, true, b -> minecraft.setScreen(new FriendsScreen(this, s, true))));
+			}
+			y += ch + GAP;
+		}
+		Config.FriendsTheme[] themes = Config.FriendsTheme.values();
+		y = choiceRow(g, x, y, w, "frtheme", "Theme", "The friends list's colours and its moving background: falling petals, stars, bubbles, embers, snow and more. Click to change; right-click to go back.",
+				friendsThemeName(c.friendsTheme), step -> c.friendsTheme = themes[Math.floorMod(c.friendsTheme.ordinal() + step, themes.length)]);
+		y = keyRow(g, x, y, w, "frkey", "Friends key", "Opens the friends list in the layout picked above.", Zenith.FRIENDS_KEY, false);
+		y = keyRow(g, x, y, w, "frpanelkey", "Quick panel key", "Slides the side panel in over the game, whichever layout is picked above.", Zenith.FRIENDS_PANEL_KEY, false);
+		y = segmentRow(g, x, y, w, "frsort", "Sort", "How friends are ordered (online first either way). Rank goes from OWNER down to no rank.",
+				new String[]{"Rank", "Name", "Place"}, c.friendsSort.ordinal(), i -> c.friendsSort = Config.FriendsSort.values()[i]);
+		y = toggleRow(g, x, y, w, "frgroup", "Group by rank", "Online friends under a heading for each rank.", c.friendsGroupByRank, v -> c.friendsGroupByRank = v);
+		y = toggleRow(g, x, y, w, "frhide", "Hide offline", "Only show who's online. There's a button for this in the list too.", c.friendsHideOffline, v -> c.friendsHideOffline = v);
+		y = toggleRow(g, x, y, w, "frfold", "Fold offline friends", "Offline friends start folded under one heading you can click open.", c.friendsOfflineFolded, v -> c.friendsOfflineFolded = v);
+		y = toggleRow(g, x, y, w, "frloc", "Where they are", "Show where each friend is: the Village, the End, rift-1…", c.friendsShowLocation, v -> c.friendsShowLocation = v);
+		y = toggleRow(g, x, y, w, "frrank", "Ranks", "Show ranks like [DRAGON] in their colours.", c.friendsShowRank, v -> c.friendsShowRank = v);
+		y = toggleRow(g, x, y, w, "frcustom", "Custom names", "Show players' custom (rainbow) names, as in chat.", c.friendsCustomNames, v -> c.friendsCustomNames = v);
+		y = toggleRow(g, x, y, w, "friron", "Ironman icon", "Show ♲ by players on an Ironman profile.", c.friendsShowIronman, v -> c.friendsShowIronman = v);
+		y = toggleRow(g, x, y, w, "frzenith", "Zenith icon", "Show the Zenith icon by friends known to use Zenith: anyone in the custom names list, or who's sent you a Zenith hug, poke, slap or high five.",
+				c.friendsShowZenith, v -> c.friendsShowZenith = v);
+		y = segmentRow(g, x, y, w, "frside", "Panel side", "Which side the side panel slides in from.", new String[]{"Left", "Right"}, c.friendsPanelRight ? 1 : 0, i -> c.friendsPanelRight = i == 1);
+		return y;
+	}
+
+	/** A tiny drawing of a friends list layout, for picking one. */
+	private void sketch(GuiGraphicsExtractor g, Config.FriendsStyle s, int x, int y, int w, int h) {
+		int line = 0x40FFFFFF, acc = Theme.accent(x, y);
+		Draw.round(g, x, y, w, h, 3, 0x30000000);
+		switch (s) {
+			case LIST -> {
+				int lw = w * 6 / 10;
+				for (int i = 0; i < 4; i++) {
+					Draw.rect(g, x + 3, y + 4 + i * 6, 4, 4, i == 0 ? acc : line);
+					Draw.rect(g, x + 9, y + 5 + i * 6, lw - 12, 2, line);
+				}
+				Draw.round(g, x + lw + 2, y + 3, w - lw - 5, h - 6, 2, 0x30FFFFFF);
+				Draw.rect(g, x + lw + (w - lw) / 2 - 3, y + 6, 6, 6, acc);
+			}
+			case GRID -> {
+				for (int i = 0; i < 8; i++) {
+					int cw = (w - 10) / 4, cx = x + 2 + (i % 4) * (cw + 2), cy = y + 2 + (i / 4) * 13;
+					Draw.round(g, cx, cy, cw, 11, 2, 0x30FFFFFF);
+					Draw.rect(g, cx + cw / 2 - 2, cy + 2, 4, 4, i == 0 ? acc : line);
+				}
+			}
+			case PANEL -> {
+				int pw = w / 3;
+				Draw.round(g, x + w - pw - 2, y + 2, pw, h - 4, 2, 0x40FFFFFF);
+				for (int i = 0; i < 4; i++) Draw.rect(g, x + w - pw + 1, y + 5 + i * 6, pw - 6, 2, i == 0 ? acc : line);
+			}
+		}
+	}
+
+	private static String friendsThemeName(Config.FriendsTheme t) {
+		return switch (t) {
+			case MENU -> "Match the menu";
+			case SAKURA -> "Sakura";
+			case RAINBOW -> "Rainbow";
+			case GALAXY -> "Galaxy";
+			case OCEAN -> "Ocean";
+			case AURORA -> "Aurora";
+			case EMBER -> "Ember";
+			case SNOWFALL -> "Snowfall";
+			case MIDNIGHT -> "Midnight";
+		};
 	}
 
 	private int commandsPage(GuiGraphicsExtractor g, int x, int y, int w) {
@@ -1069,6 +1231,27 @@ public final class ZenithScreen extends Screen {
 		y = buttonRow(g, x, y, w, "aliasadd", "Add a short command", "A short command that runs a longer one: /w for /warp, so /w end runs /warp end. Anything after it is passed along.",
 				"Add", () -> c.aliases.add(new Config.Alias()));
 		return y;
+	}
+
+	/** The staff teleport key and the player it goes to. */
+	private int staffTpRow(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		Config.CommandBind bind = c.staffTpKey;
+		int h = 30;
+		Draw.round(g, x, y, w, h, R, Theme.CARD);
+		boolean waiting = bindingCommand == bind;
+		String keyName = waiting ? "Press…" : bind.key < 0 ? "Set key" : InputConstants.Type.KEYSYM.getOrCreate(bind.key).getDisplayName().getString();
+		int kw = Math.max(60, font.width(keyName) + 16), kx = x + 10;
+		boolean overKey = inView(mouseY) && Draw.inside(mouseX, mouseY, kx, y + 7, kw, 16);
+		Draw.round(g, kx, y + 7, kw, 16, 5, waiting ? Theme.accentSoft(kx, y, 0.25f) : overKey ? Theme.FIELD_HOVER : Theme.FIELD);
+		if (waiting) Draw.roundOutline(g, kx, y + 7, kw, 16, 5, Theme.accent(kx, y));
+		Draw.textCentered(g, font, keyName, kx + kw / 2, y + 11, bind.key < 0 && !waiting ? Theme.FAINT : Theme.TEXT);
+		hits.add(new Hit(kx, y + 7, kw, 16, true, b -> bindingCommand = waiting ? null : bind));
+		int tx = kx + kw + 6;
+		Draw.text(g, font, "→ /tp", tx, y + 11, Theme.FAINT);
+		int bx = tx + font.width("→ /tp") + 6;
+		textBox(g, "tptarget", bx, y + 7, x + w - 10 - bx, field(() -> c.staffTpTarget, v -> c.staffTpTarget = v.replaceAll("[^A-Za-z0-9_]", ""), 16), "player name", "tptarget");
+		return y + h + GAP;
 	}
 
 	/** One of your own chat commands: on/off, its name, its answer, and a remove button. */
@@ -1157,6 +1340,11 @@ public final class ZenithScreen extends Screen {
 		};
 		y = segmentRow(g, x, y, w, "flymode", "When", how, new String[]{"Hold", "Toggle", "Always"}, c.flySpeedMode.ordinal(),
 				i -> c.flySpeedMode = dev.zenith.feature.FlySpeed.Mode.values()[i]);
+		y = section(g, x, y, "Teleport key");
+		nextNew = pageFresh;
+		y = infoRow(g, x, y, w, "tphelp", "Teleport key", "/z tp add <name> binds a player; the key below then runs /tp <name>. /z tp clear forgets them.");
+		if (!searching()) y = staffTpRow(g, x, y, w);
+		y = toggleRow(g, x, y, w, "tpreset", "Forget on lobby change", "Clear the bound player whenever you change lobby or world.", c.staffTpReset, v -> c.staffTpReset = v);
 		y = section(g, x, y, "Check timers");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "chkbp", "Breaking power checks", "A timer while a player's breaking power is set, from the check line until \"No checks\".", c.checkBp, v -> c.checkBp = v);

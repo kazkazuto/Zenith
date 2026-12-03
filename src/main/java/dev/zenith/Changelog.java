@@ -5,12 +5,24 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "1.5.0";
+	public static final String VERSION = "1.6.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("1.6.0", "Friends list, Auto W and fullbright", List.of(
+					"Friends list: your /f list as a menu, in three layouts (List, Grid or a Side panel that slides in over the game), with skin heads, rank colours, custom rainbow names, where everyone is, Ironman and Zenith icons, search, sorting and nine animated themes. /z friends, or set a key (Social page)",
+					"Auto W: says W when someone activates a live booster, with a switch for each kind (Whale, Dungeons, Admin, Magic Find, Combat XP), Random W and your own messages",
+					"Fullbright, with a brightness slider (Appearance)",
+					"Random GG can pick from your own messages, and send just one",
+					"Big heads and tiny players can apply to everyone, or only you; big heads no longer blow up 3D skin layers",
+					"The SkyBlock section is now called DragSim",
+					"staff:Fly speed sets your speed directly: the same speed all the way, and you stop the moment you let go of sprint or switch it off",
+					"staff:Teleport key: /z tp add <name> binds a player, the key runs /tp (Staff page); can forget them when you change lobby",
+					"staff:The vanish timer's dot flashes in time with its seconds",
+					"staff:Staff-only features are hidden from everyone else's array list settings"
+			)),
 			new Release("1.5.0", "Array list, pets and more fun", List.of(
 					"Array List: a modern list of what's switched on, sliding in and out, with themes (Galaxy, Ocean, Sunset, Aurora, Sakura, Ember), a flowing rainbow, the menu accent or your own colours. Pick what it shows; movable and resizable with Edit HUD",
 					"Floating pets: a baby cat, a wolf puppy, a tiny ender dragon, or a custom skin (as a mini 3D player) or picture from .minecraft/zenith/pets or the shared pets list",
@@ -98,7 +110,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("arraylist", "fun", "social", "chat", "autogg", "clicker", "whatsnew");
+	public static final Set<String> NEW_PAGES = Set.of("social", "autow", "autogg", "appearance", "fun", "staff", "whatsnew");
 
 	private Changelog() {
 	}

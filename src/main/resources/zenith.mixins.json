@@ -10,6 +10,7 @@
     "ClientPacketListenerMixin",
     "ContainerScreenAccess",
     "EntityMixin",
+    "FullbrightMixin",
     "GameRendererMixin",
     "GuiMixin",
     "KeyMappingMixin",
