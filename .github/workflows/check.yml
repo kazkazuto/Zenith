@@ -17,8 +17,8 @@ jobs:
       - name: Build
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon 2>&1 | grep -E "error:|warning:|BUILD|FAILURE|\.java:[0-9]+" | head -80
-          test -f build/libs/zenith-1.6.1.jar
+          ./gradlew build --no-daemon 2>&1 | grep -vE "^\s*$|Download|^> Task|Daemon" | head -150
+          test -f build/libs/zenith-1.7.0.jar
       - name: Game test
         run: |
           sudo apt-get install -y -qq xvfb > /dev/null
