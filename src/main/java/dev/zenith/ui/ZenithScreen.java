@@ -903,7 +903,7 @@ public final class ZenithScreen extends Screen {
 						final String oid = o.id();
 						hits.add(new Hit(vx, vy, vw, 14, true, b -> {
 							capePreviewId = oid;
-							if (capePicked().equals(shown)) c.capeId = oid;
+							if (capePicked().equals(shownId)) c.capeId = oid;
 						}));
 						vx += vw + 4;
 					}
