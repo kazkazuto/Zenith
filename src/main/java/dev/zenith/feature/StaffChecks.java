@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  * </pre>
  * Each check running on a player (breaking power, mining speed, frozen) gets a timer on screen, movable in the HUD
  * editor, until the server says it's been lifted; then a line in your chat says how long it lasted, and the timer
- * stays up a few seconds more. Turns, nudges and item swaps play a ding.
+ * stays up a few seconds more. Turns, nudges and item swaps play a ding, and so does a timer starting (high) or being lifted (low).
  */
 public final class StaffChecks {
 	public enum Check {
@@ -89,19 +89,22 @@ public final class StaffChecks {
 		Matcher m;
 		if ((m = STATE.matcher(t)).matches()) {
 			String player = m.group(1), by = m.group(5);
-			set(player, Check.BP, !m.group(2).trim().equalsIgnoreCase("normal"), m.group(2).trim(), by);
-			set(player, Check.MS, !m.group(3).trim().equalsIgnoreCase("normal"), m.group(3).trim(), by);
-			set(player, Check.FROZEN, m.group(4).equalsIgnoreCase("yes"), "yes", by);
+			int changed = set(player, Check.BP, !m.group(2).trim().equalsIgnoreCase("normal"), m.group(2).trim(), by)
+					| set(player, Check.MS, !m.group(3).trim().equalsIgnoreCase("normal"), m.group(3).trim(), by)
+					| set(player, Check.FROZEN, m.group(4).equalsIgnoreCase("yes"), "yes", by);
+			timerDing(changed);
 			return;
 		}
 		if ((m = CLEARED.matcher(t)).matches()) {
 			String player = m.group(1);
-			for (Check k : Check.values()) set(player, k, false, "", "");
+			int changed = 0;
+			for (Check k : Check.values()) changed |= set(player, k, false, "", "");
+			timerDing(changed);
 			return;
 		}
 		if (c.dingTurn180 && TURNED_180.matcher(t).matches() || c.dingTurnAround && TURNED.matcher(t).matches()
 				|| c.dingNudge && NUDGED.matcher(t).matches() || c.dingSwap && SWAPPED.matcher(t).matches()) {
-			ding();
+			ding(1.6f);
 		}
 	}
 
@@ -114,24 +117,37 @@ public final class StaffChecks {
 		};
 	}
 
-	/** Starts or ends one check on a player, as the latest line says. */
-	private static void set(String player, Check k, boolean on, String value, String by) {
+	private static final int STARTED = 1, ENDED = 2;
+
+	/** One ding per line, however many timers it starts or ends: higher when one starts, lower when one is lifted. */
+	private static void timerDing(int changed) {
+		Config c = Config.get();
+		if ((changed & STARTED) != 0 && c.dingCheckStart) ding(1.6f);
+		else if ((changed & ENDED) != 0 && c.dingCheckEnd) ding(1.0f);
+	}
+
+	/** Starts or ends one check on a player, as the latest line says; returns STARTED, ENDED or 0. */
+	private static int set(String player, Check k, boolean on, String value, String by) {
 		String key = player.toLowerCase(Locale.ROOT);
 		Map<Check, Running> checks = ACTIVE.computeIfAbsent(key, x -> new EnumMap<>(Check.class));
 		NAMES.put(key, player);
 		Running r = checks.get(k);
 		long now = Util.getMillis();
 		boolean running = r != null && r.endedAt < 0;
+		int result = 0;
 		if (on && !running && tracked(k)) {
 			checks.put(k, new Running(now, value, by));
+			result = STARTED;
 		} else if (!on && running) {
 			r.endedAt = now;
 			if (Config.get().checkEndMessage) say(player + " was " + k.past + " for " + length(now - r.since));
+			result = ENDED;
 		}
 		if (checks.isEmpty()) {
 			ACTIVE.remove(key);
 			NAMES.remove(key);
 		}
+		return result;
 	}
 
 	/** "42 seconds", "1 minute 5 seconds", "1 hour 2 minutes". */
@@ -150,9 +166,9 @@ public final class StaffChecks {
 		if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§5[Zenith] §7" + text));
 	}
 
-	private static void ding() {
+	private static void ding(float pitch) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null) mc.player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 1.6f);
+		if (mc.player != null) mc.player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 1f, pitch);
 	}
 
 	/** Rows to show now: running checks, and lifted ones for a few seconds after. Forgets older ones. */

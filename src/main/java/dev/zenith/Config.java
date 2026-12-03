@@ -169,6 +169,8 @@ public final class Config {
 	/** Seconds a timer stays on screen after its check is lifted, 1 to 10. */
 	public int checkLinger = 5;
 	public boolean dingTurn180 = true, dingTurnAround = true, dingNudge = true, dingSwap = true;
+	/** Dings when a check timer starts and when one is lifted. */
+	public boolean dingCheckStart = true, dingCheckEnd = true;
 	public boolean macroCheck = true;
 
 	// Appearance

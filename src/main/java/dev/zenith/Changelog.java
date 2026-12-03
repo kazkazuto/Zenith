@@ -14,7 +14,8 @@ public final class Changelog {
 			new Release("1.4.1", "Guild reply delay and Auto GG fix", List.of(
 					"Chat commands wait 1 to 3 seconds before answering in guild chat (you pick), so guild chat's spam filter doesn't block the reply",
 					"HUD elements can be resized: scroll over one in the HUD editor (/z hud)",
-					"Auto GG now catches every rare drop announcement, like \"WOW! Steve found a Bal Pet mining a Crying Obsidian!\", not just \"…from the…\" ones"
+					"Auto GG now catches every rare drop announcement, like \"WOW! Steve found a Bal Pet mining a Crying Obsidian!\", not just \"…from the…\" ones",
+					"staff:Check timers ding when a check starts and a lower ding when it's lifted (toggles under Alert dings)"
 			)),
 			new Release("1.4.0", "Updates and new themes", List.of(
 					"Update from inside the game: an Update button here and a chat message you can click; it installs when you close Minecraft",

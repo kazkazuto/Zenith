@@ -901,6 +901,8 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "chkmsg", "How long it lasted", "When a check is lifted, a line in your chat says how long the player had it.", c.checkEndMessage, v -> c.checkEndMessage = v);
 		y = sliderRow(g, x, y, w, "chklinger", "Keep on screen", "How long a timer stays up after its check is lifted. Move the timers with Edit HUD.", c.checkLinger, 1, 10, "s", v -> c.checkLinger = v);
 		y = section(g, x, y, "Alert dings");
+		y = toggleRow(g, x, y, w, "dingchkstart", "Check started", "A ding when a check timer starts (breaking power, mining speed or frozen).", c.dingCheckStart, v -> c.dingCheckStart = v);
+		y = toggleRow(g, x, y, w, "dingchkend", "Check lifted", "A lower ding when a check timer ends with \"No checks\" or the value going back to normal.", c.dingCheckEnd, v -> c.dingCheckEnd = v);
 		y = toggleRow(g, x, y, w, "ding180", "Turned 180°", "A ding for \"Turned <player> by 180.0°. They didn't move.\"", c.dingTurn180, v -> c.dingTurn180 = v);
 		y = toggleRow(g, x, y, w, "dingaround", "Turned around", "A ding for \"Turned <player> around.\"", c.dingTurnAround, v -> c.dingTurnAround = v);
 		y = toggleRow(g, x, y, w, "dingnudge", "Nudged", "A ding for \"Nudged <player>.\"", c.dingNudge, v -> c.dingNudge = v);
