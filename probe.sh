@@ -1,9 +1,14 @@
 set +e
 MC=$(find ~/.gradle/caches -name "minecraft-merged-deobf-26.1.2.jar" | head -1)
 CP="$MC:$(find ~/.gradle/caches -name '*.jar' | grep -E 'joml|blaze3d|lwjgl|brigadier|datafixer|guava|authlib|fastutil' | tr '\n' ':')"
-cd /tmp && mkdir -p x && cd x && unzip -o -q "$MC" net/minecraft/client/gui/screens/inventory/InventoryScreen.class net/minecraft/client/model/HumanoidModel.class net/minecraft/client/renderer/entity/EnderDragonRenderer.class net/minecraft/client/gui/render/pip/GuiEntityRenderer.class 'net/minecraft/client/renderer/state/gui/pip/GuiEntityRenderState.class'
-echo "== INV"; javap -p -c -cp "$CP" net/minecraft/client/gui/screens/inventory/InventoryScreen.class | awk '/public static void extractEntityInInventoryFollowsMouse/{f=1} /private static .*EntityRenderState extractRenderState/{f=1} f{print} /^$/{f=0}' | grep -vE "^\s+[0-9]+: (aload|iload|fload|dup|pop|astore|fstore|istore)" | head -200
-echo "== HUM ctor"; javap -p -c -cp "$CP" net/minecraft/client/model/HumanoidModel.class | awk '/public net.minecraft.client.model.HumanoidModel\(net.minecraft.client.model.geom.ModelPart, java.util.function.Function/{f=1} f{print} /return/{if(f)exit}' | grep -E "getChild|putfield|ldc" 
-echo "== HUM setupAnim"; javap -p -c -cp "$CP" net/minecraft/client/model/HumanoidModel.class | awk '/public void setupAnim\(T\)/{f=1} f{print} /return/{if(f)exit}' | head -20
-echo "== DRAGON"; javap -p -cp "$CP" net/minecraft/client/renderer/entity/EnderDragonRenderer.class
-echo "== GuiEntityRenderState"; javap -p -cp "$CP" 'net/minecraft/client/renderer/state/gui/pip/GuiEntityRenderState.class'
+jp() { echo "== $*"; javap -cp "$CP" "$@" 2>&1 | grep -v 'lambda\$' ; }
+jp -p net.minecraft.world.entity.player.PlayerSkin
+jp -p net.minecraft.world.entity.player.PlayerModelType
+jp -p 'net.minecraft.core.ClientAsset$Texture' 'net.minecraft.core.ClientAsset$ResourceTexture' 'net.minecraft.core.ClientAsset$DownloadedTexture' net.minecraft.core.ClientAsset
+unzip -l "$MC" | awk '{print $4}' | grep -iE "ClientAsset|PlayerSkinWidget|ModelLayers.class|EntityModelSet.class"
+jp -p -c net.minecraft.client.renderer.entity.EntityRenderDispatcher | awk '/EntityRenderer<\?, \? super S> getRenderer\(S\)/{f=1} f{print} /areturn/{if(f){c++; if(c>3)exit}}' | grep -E "invoke|instanceof|getfield|checkcast"
+jp -p -c net.minecraft.client.gui.components.PlayerSkinWidget | grep -E "skin:|bakeLayer|PlayerModel|ModelLayers|invokevirtual.*GuiGraphicsExtractor" | head
+jp -p net.minecraft.client.Minecraft | grep -iE "EntityModels|getEntityModels"
+jp -p net.minecraft.client.model.geom.ModelLayers | grep -E "PLAYER(_SLIM)?;"
+jp -p net.minecraft.client.renderer.entity.state.ArmedEntityRenderState | head -30
+jp -p net.minecraft.client.renderer.entity.EntityRenderer | grep -E "createRenderState|extractRenderState"
