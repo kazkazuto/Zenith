@@ -188,6 +188,8 @@ public final class ZenithScreen extends Screen {
 		soundsOn = true;
 	}
 
+	/** Hides the screen's own font so the whole menu can be written in the typeface picked. */
+	private net.minecraft.client.gui.Font font = net.minecraft.client.Minecraft.getInstance().font;
 	private int blurBefore = 5;
 	private boolean soundsOn;
 
