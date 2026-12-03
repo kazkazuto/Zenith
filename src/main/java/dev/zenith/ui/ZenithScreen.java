@@ -1097,7 +1097,7 @@ public final class ZenithScreen extends Screen {
 		if (hidden("Theme", "seasonal animated preset default firestarter midnight custom")) return y;
 		y = heading(g, x, y);
 		boolean seasonal = java.util.Arrays.asList(SEASONAL).contains(c.menuTheme), preset = java.util.Arrays.asList(PRESETS).contains(c.menuTheme);
-		String[] labels = {"Default", seasonal ? themeName(c.menuTheme) + " ▾" : "Seasonal ▾", preset ? themeName(c.menuTheme) + " ▾" : "Presets ▾"};
+		String[] labels = {"Default", seasonal ? themeName(c.menuTheme) + " ▾" : "Seasonal ▾", preset ? themeName(c.menuTheme).split(" \\(")[0] + " ▾" : "Presets ▾"};
 		boolean[] active = {c.menuTheme == MenuTheme.DEFAULT, seasonal, preset};
 		int gap = 6, cw = (w - gap * 2) / 3, h = 24;
 		for (int i = 0; i < 3; i++) {
