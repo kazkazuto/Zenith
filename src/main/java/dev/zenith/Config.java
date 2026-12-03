@@ -272,6 +272,11 @@ public final class Config {
 	public int flySpeedTenths = 30;
 	/** Tell you in chat when a new Zenith version is out. */
 	public boolean updateNotice = true;
+
+	/** How often the update message comes back until you update. */
+	public enum UpdateRemind {LOBBY, HALF_HOUR, SESSION, NEVER}
+
+	public UpdateRemind updateRemind = UpdateRemind.LOBBY;
 	public boolean vanishHud = true;
 	// Player check timers (breaking power, mining speed, frozen) and alerts
 	public boolean checkBp = true, checkMs = true, checkFrozen = true;
@@ -397,6 +402,7 @@ public final class Config {
 		if (friendsStyle == null) friendsStyle = FriendsStyle.LIST;
 		if (friendsTheme == null) friendsTheme = FriendsTheme.SAKURA;
 		if (friendsSort == null) friendsSort = FriendsSort.RANK;
+		if (updateRemind == null) updateRemind = UpdateRemind.LOBBY;
 		if (zenithUsers == null) zenithUsers = new java.util.LinkedHashSet<>();
 		if (playerSize == null) playerSize = PlayerSize.OFF;
 		if (sizeTarget == null) sizeTarget = SizeTarget.OTHERS;

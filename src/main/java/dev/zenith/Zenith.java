@@ -67,6 +67,8 @@ public final class Zenith implements ClientModInitializer {
 	public static final KeyMapping RIGHT_KEY = key("clickerRight", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping OFFHAND_KEY = key("offhand", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping HIGH_FIVE_KEY = key("highFive", GLFW.GLFW_KEY_H);
+	public static final KeyMapping ATTACK_KEY = key("attack", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping USE_KEY = key("use", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping FRIENDS_KEY = key("friends", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping FRIENDS_PANEL_KEY = key("friendsPanel", InputConstants.UNKNOWN.getValue());
 
@@ -143,6 +145,7 @@ public final class Zenith implements ClientModInitializer {
 
 		ClientTickEvents.START_CLIENT_TICK.register(Freecam::startTick);
 		ClientTickEvents.START_CLIENT_TICK.register(dev.zenith.feature.FlySpeed::tick);
+		ClientTickEvents.START_CLIENT_TICK.register(dev.zenith.feature.ExtraKeys::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(this::endTick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
 			Freecam.disable();
@@ -212,7 +215,10 @@ public final class Zenith implements ClientModInitializer {
 				.then(ClientCommands.literal("update").executes(c -> {
 					dev.zenith.update.Updater.update();
 					return 1;
-				}))
+				}).then(ClientCommands.literal("later").executes(c -> {
+					dev.zenith.update.Updater.later();
+					return 1;
+				})))
 				.then(ClientCommands.literal("tp").requires(s -> dev.zenith.core.Staff.is())
 						.then(ClientCommands.literal("add").then(ClientCommands.argument("player", StringArgumentType.word())
 								.suggests((c, b) -> SharedSuggestionProvider.suggest(online(), b))
@@ -241,6 +247,7 @@ public final class Zenith implements ClientModInitializer {
 		else if (a.equals("hud")) openHud = true;
 		else if (a.equals("friends")) openFriends = true;
 		else if (a.equals("update")) dev.zenith.update.Updater.update();
+		else if (a.equals("update later")) dev.zenith.update.Updater.later();
 		else if (a.startsWith("tp add ") && dev.zenith.core.Staff.is()) dev.zenith.feature.StaffTeleport.set(args.trim().substring(7).trim());
 		else if (a.equals("waypoints clear")) {
 			int n = Waypoints.count();

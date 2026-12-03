@@ -7,5 +7,7 @@
   "key.zenith.offhand": "Toggle off-hand placement blocking",
   "key.zenith.highFive": "High five",
   "key.zenith.friends": "Open friends list",
-  "key.zenith.friendsPanel": "Friends side panel"
+  "key.zenith.friendsPanel": "Friends side panel",
+  "key.zenith.attack": "Attack/destroy (extra key)",
+  "key.zenith.use": "Use item/place block (extra key)"
 }

@@ -15,6 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class KeyMappingMixin {
 	@Inject(method = "isDown", at = @At("HEAD"), cancellable = true)
 	private void zenith$freecam(CallbackInfoReturnable<Boolean> cir) {
-		if (Freecam.blocks((KeyMapping) (Object) this)) cir.setReturnValue(false);
+		KeyMapping self = (KeyMapping) (Object) this;
+		if (Freecam.blocks(self)) cir.setReturnValue(false);
+		else if (dev.zenith.feature.ExtraKeys.holds(self)) cir.setReturnValue(true);
 	}
 }

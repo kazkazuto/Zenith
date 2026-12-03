@@ -685,6 +685,12 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "ac", "Auto clicker", "Master switch for both mouse buttons.", c.clickerEnabled, v -> c.clickerEnabled = v);
 		y = side(g, x, y, w, "Left click", "acl", c.leftMode, m -> c.leftMode = m, c.leftCps, v -> c.leftCps = v, Zenith.LEFT_KEY);
 		y = side(g, x, y, w, "Right click", "acr", c.rightMode, m -> c.rightMode = m, c.rightCps, v -> c.rightCps = v, Zenith.RIGHT_KEY);
+		y = section(g, x, y, "Extra keys");
+		nextNew = pageFresh;
+		y = keyRow(g, x, y, w, "extraattack", "Attack / destroy key", "A second key that attacks and breaks blocks, alongside your mouse button. It works just like the mouse: holding it breaks at the normal pace, not as fast as the key repeats.",
+				Zenith.ATTACK_KEY, false);
+		y = keyRow(g, x, y, w, "extrause", "Use / place key", "A second key that uses items and places blocks, alongside your mouse button, at the game's normal pace when held.",
+				Zenith.USE_KEY, false);
 		y = section(g, x, y, "Other");
 		y = toggleRow(g, x, y, w, "acmenu", "Click in menus", "Keep clicking with a chest or inventory open. Each click goes to the slot under your mouse.", c.clickInMenus, v -> c.clickInMenus = v);
 		return y;
@@ -869,6 +875,14 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Updates");
 		y = toggleRow(g, x, y, w, "updnotice2", "Tell me about updates", "A chat message with an Update button when a new version is out. The Updates button at the bottom of the sidebar checks and installs too.",
 				Config.get().updateNotice, v -> Config.get().updateNotice = v);
+		if (Config.get().updateNotice) {
+			nextNew = pageFresh;
+			y = segmentRow(g, x, y, w, "updremind", "Remind me", switch (Config.get().updateRemind) {
+				case LOBBY -> "Every time you change lobby, until you update. [Later] in the message skips 30 minutes.";
+				case HALF_HOUR -> "Every 30 minutes, until you update.";
+				case SESSION, NEVER -> "Just once each time you play (and the moment a new version comes out).";
+			}, new String[]{"Lobby", "30 min", "Once"}, Math.min(2, Config.get().updateRemind.ordinal()), i -> Config.get().updateRemind = Config.UpdateRemind.values()[i]);
+		}
 		return y;
 	}
 

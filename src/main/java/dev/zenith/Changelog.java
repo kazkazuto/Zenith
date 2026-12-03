@@ -5,12 +5,17 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "1.6.0";
+	public static final String VERSION = "1.6.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("1.6.1", "Faster update notices and extra keys", List.of(
+					"New versions are spotted within a minute, while you play: a pop-up and a message with Update, Changelog and Later buttons",
+					"Update reminders until you update: every lobby change, every 30 minutes, or once a session (Appearance → Updates)",
+					"Extra keys for attack/destroy and use/place, alongside your mouse buttons, working at the game's normal pace when held (Auto Clicker page)"
+			)),
 			new Release("1.6.0", "Friends list, Auto W and fullbright", List.of(
 					"Friends list: your /f list as a menu, in three layouts (List, Grid or a Side panel that slides in over the game), with skin heads, rank colours, custom rainbow names, where everyone is, Ironman and Zenith icons, search, sorting and nine animated themes. /z friends, or set a key (Social page)",
 					"Auto W: says W when someone activates a live booster, with a switch for each kind (Whale, Dungeons, Admin, Magic Find, Combat XP), Random W and your own messages",
@@ -111,7 +116,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("social", "autow", "autogg", "appearance", "fun", "staff", "whatsnew");
+	public static final Set<String> NEW_PAGES = Set.of("clicker", "appearance", "whatsnew");
 
 	private Changelog() {
 	}

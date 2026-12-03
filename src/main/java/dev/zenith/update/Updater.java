@@ -12,6 +12,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.metadata.ModOrigin;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -47,7 +49,14 @@ public final class Updater {
 
 	private static volatile State state = State.CHECKING;
 	private static volatile String latest = "", url = "", sha256 = "", error = "";
-	private static boolean announced;
+	private static final String LATEST_PAGE = "https://github.com/" + REPO + "/releases/latest";
+	/** How often to look for a new release while playing. */
+	private static final long POLL_MS = 60_000;
+	/** The last tag GitHub's latest-release page pointed at, so the full check only runs when it changes. */
+	private static volatile String seenTag = "";
+	private static long lastPoll, lastReminder = -1, snoozedUntil;
+	private static boolean remindedThisSession;
+	private static Object lastLevel;
 
 	private Updater() {
 	}
@@ -71,7 +80,44 @@ public final class Updater {
 	public static void init() {
 		cleanOldDownloads();
 		check();
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(Updater::announce));
+		lastPoll = Util.getMillis();
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(() -> remind(true)));
+		ClientTickEvents.END_CLIENT_TICK.register(Updater::tick);
+	}
+
+	/**
+	 * Every minute, asks github.com which release is newest (one tiny request: the page's redirect, not the API).
+	 * When that changes to a newer version, the full check confirms its jar is up and tells you. Also reminds you,
+	 * as often as you've chosen, until you update.
+	 */
+	private static void tick(Minecraft mc) {
+		long now = Util.getMillis();
+		if (now - lastPoll >= POLL_MS && state != State.DOWNLOADING && state != State.READY && state != State.CHECKING) {
+			lastPoll = now;
+			poll();
+		}
+		if (mc.level != lastLevel) {
+			boolean changed = lastLevel != null && mc.level != null;
+			lastLevel = mc.level;
+			if (changed && Config.get().updateRemind == Config.UpdateRemind.LOBBY) remind(false);
+		}
+		if (Config.get().updateRemind == Config.UpdateRemind.HALF_HOUR && lastReminder >= 0 && now - lastReminder > 30 * 60_000) remind(false);
+	}
+
+	private static void poll() {
+		HttpClient noRedirects = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NEVER).build();
+		HttpRequest request = HttpRequest.newBuilder(URI.create(LATEST_PAGE)).timeout(Duration.ofSeconds(10))
+				.header("User-Agent", "Zenith/" + Changelog.VERSION).method("HEAD", HttpRequest.BodyPublishers.noBody()).build();
+		noRedirects.sendAsync(request, HttpResponse.BodyHandlers.discarding()).whenComplete((response, e) -> {
+			if (e != null || response == null) return;
+			String where = response.headers().firstValue("location").orElse("");
+			int at = where.lastIndexOf("/tag/");
+			if (at < 0) return;
+			String tag = where.substring(at + 5).replaceFirst("^[vV]", "");
+			if (tag.equals(seenTag)) return;
+			if (newer(tag, Changelog.VERSION) > 0 && !(state == State.AVAILABLE && tag.equals(latest))) check();
+			else seenTag = tag;
+		});
 	}
 
 	private static HttpClient client() {
@@ -104,16 +150,31 @@ public final class Updater {
 						sumUrl = a.get("browser_download_url").getAsString();
 					}
 				}
-				if (jarUrl.isEmpty() || newer(tag, Changelog.VERSION) <= 0) {
+				if (newer(tag, Changelog.VERSION) <= 0) {
+					seenTag = tag;
 					state = State.UP_TO_DATE;
 					return;
 				}
+				// A release whose jar isn't attached yet: looked at again next minute.
+				if (jarUrl.isEmpty()) {
+					state = State.UP_TO_DATE;
+					return;
+				}
+				seenTag = tag;
+				boolean fresh = !tag.equals(latest);
 				if (digest.isEmpty() && !sumUrl.isEmpty()) digest = fetchText(sumUrl).trim().split("\\s+")[0];
 				latest = tag;
 				url = jarUrl;
 				sha256 = digest.toLowerCase(Locale.ROOT);
 				state = State.AVAILABLE;
-				Minecraft.getInstance().execute(Updater::announce);
+				Minecraft.getInstance().execute(() -> {
+					if (fresh) {
+						remindedThisSession = false;
+						snoozedUntil = 0;
+						Toasts.show("§dZenith v" + latest + " is out", 0xFF8B6CFF);
+					}
+					remind(true);
+				});
 			} catch (Exception ex) {
 				state = State.UNAVAILABLE;
 				error = "couldn't read the release";
@@ -145,16 +206,42 @@ public final class Updater {
 		}
 	}
 
-	/** The chat message with an Update button, once per game, when there's an update and you're in a world. */
-	private static void announce() {
+	/**
+	 * The chat message: "Zenith v1.6.1 is out [Update] [Changelog] [Later]". {@code first} is the first time for a
+	 * version (or joining a server); after that it comes back as often as you've chosen, unless you clicked Later.
+	 */
+	private static void remind(boolean first) {
 		Minecraft mc = Minecraft.getInstance();
-		if (announced || state != State.AVAILABLE || mc.player == null || !Config.get().updateNotice) return;
-		announced = true;
-		Component button = Component.literal("§a§l[Update]").withStyle(s -> s
+		Config c = Config.get();
+		if (state != State.AVAILABLE || mc.player == null || !c.updateNotice) return;
+		long now = Util.getMillis();
+		if (now < snoozedUntil) return;
+		if (!first) {
+			if (c.updateRemind == Config.UpdateRemind.NEVER || c.updateRemind == Config.UpdateRemind.SESSION) return;
+			if (lastReminder >= 0 && now - lastReminder < 60_000) return;
+		} else if (remindedThisSession && (c.updateRemind == Config.UpdateRemind.SESSION || c.updateRemind == Config.UpdateRemind.NEVER)) {
+			return;
+		}
+		remindedThisSession = true;
+		lastReminder = now;
+		String page = "https://github.com/" + REPO + "/releases/tag/v" + latest;
+		Component update = Component.literal("§a§l[Update]").withStyle(s -> s
 				.withClickEvent(new ClickEvent.RunCommand("/z update"))
 				.withHoverEvent(new HoverEvent.ShowText(Component.literal("§7Downloads v" + latest + " now.\n§7It installs when you close Minecraft."))));
+		Component changelog = Component.literal("§b[Changelog]").withStyle(s -> s
+				.withClickEvent(new ClickEvent.OpenUrl(URI.create(page)))
+				.withHoverEvent(new HoverEvent.ShowText(Component.literal("§7What's new in v" + latest + ", on GitHub"))));
+		Component later = Component.literal("§8[Later]").withStyle(s -> s
+				.withClickEvent(new ClickEvent.RunCommand("/z update later"))
+				.withHoverEvent(new HoverEvent.ShowText(Component.literal("§7No reminders for 30 minutes"))));
 		mc.player.sendSystemMessage(Component.literal("§5§lZenith §r§7v§f" + latest + " §7is out (you have v" + Changelog.VERSION + "). ")
-				.append(button).append(Component.literal(" §8or /z update")));
+				.append(update).append(Component.literal(" ")).append(changelog).append(Component.literal(" ")).append(later));
+	}
+
+	/** "Later": no reminders for half an hour. */
+	public static void later() {
+		snoozedUntil = Util.getMillis() + 30 * 60_000;
+		say("§7Okay, I'll remind you in 30 minutes. §8/z update installs it any time.");
 	}
 
 	/** The Update button: downloads the new jar, checks it, and sets it to install when the game closes. */
