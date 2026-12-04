@@ -136,6 +136,9 @@ public final class ZenithScreen extends Screen {
 	/** Where the page was scrolled to; kept between openings so the menu comes back where you left it. */
 	private static float scroll;
 	private float scrollShown;
+	private boolean barDrag, rightDrag;
+	private int barY0, barH0;
+	private double barGrab;
 	private int contentHeight;
 	/** Whether this page had something new when it was opened, so its NEW badges stay up while you look. */
 	private boolean pageFresh;
@@ -587,7 +590,13 @@ public final class ZenithScreen extends Screen {
 		if (contentHeight > viewH) {
 			int barH = Math.max(18, viewH * viewH / contentHeight);
 			int barY = viewTop + Math.round((viewH - barH) * (scrollShown / (contentHeight - viewH)));
-			Draw.round(g, px + pw - 7, barY, 3, barH, 1, 0x40FFFFFF);
+			barY0 = barY;
+			barH0 = barH;
+			boolean hot = barDrag || (Draw.inside(mouseX, mouseY, px + pw - 11, viewTop, 10, viewH));
+			int bw = hot ? 5 : 3;
+			Draw.round(g, px + pw - 4 - bw, barY, bw, barH, 2, barDrag ? 0xA0FFFFFF : hot ? 0x70FFFFFF : 0x40FFFFFF);
+		} else {
+			barH0 = 0;
 		}
 	}
 
@@ -2125,6 +2134,21 @@ public final class ZenithScreen extends Screen {
 		boolean wasEditing = editing != null;
 		if (wasEditing) Features.save();
 		editing = null;
+		int viewH = viewBottom - viewTop;
+		if (event.button() == 0 && barH0 > 0 && Draw.inside(event.x(), event.y(), px + pw - 12, viewTop, 11, viewH)) {
+			// The scroll bar: grab the thumb where it is, or jump the thumb to the click.
+			barGrab = event.y() >= barY0 && event.y() < barY0 + barH0 ? event.y() - barY0 : barH0 / 2.0;
+			barDrag = true;
+			dragBar(event.y());
+			return true;
+		}
+		if (event.button() == 1 && event.x() > px + SIDEBAR && inView(event.y()) && contentHeight > viewH) {
+			// Hold right and drag, like osu!'s song list: the cursor's height is the scroll position. Right click never toggles anything.
+			rightDrag = true;
+			dragRight(event.y());
+			return true;
+		}
+		if (event.button() == 1 && event.x() > px + SIDEBAR) return true;
 		for (int i = hits.size() - 1; i >= 0; i--) {
 			Hit h = hits.get(i);
 			if (h.scrolls && !inView(event.y())) continue;
@@ -2137,8 +2161,27 @@ public final class ZenithScreen extends Screen {
 		return super.mouseClicked(event, doubleClick);
 	}
 
+	private void dragBar(double my) {
+		int viewH = viewBottom - viewTop, max = Math.max(0, contentHeight - viewH);
+		int travel = Math.max(1, viewH - barH0);
+		scroll = (float) Math.clamp((my - barGrab - viewTop) / travel, 0, 1) * max;
+	}
+
+	private void dragRight(double my) {
+		int viewH = viewBottom - viewTop, max = Math.max(0, contentHeight - viewH), pad = 14;
+		scroll = (float) Math.clamp((my - viewTop - pad) / Math.max(1.0, viewH - 2.0 * pad), 0, 1) * max;
+	}
+
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (barDrag) {
+			dragBar(event.y());
+			return true;
+		}
+		if (rightDrag) {
+			dragRight(event.y());
+			return true;
+		}
 		if (dragging != null) {
 			dragging.at(event.x());
 			return true;
@@ -2153,6 +2196,8 @@ public final class ZenithScreen extends Screen {
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		rotating = false;
+		barDrag = false;
+		rightDrag = false;
 		if (dragging != null) {
 			dragging = null;
 			Config.save();
