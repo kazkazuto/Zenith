@@ -266,14 +266,28 @@ public final class ZenithScreen extends Screen {
 		pose.scale(scale, scale);
 		pose.translate(-(px + pw / 2f), -(py + ph / 2f));
 		Draw.alpha = alpha;
+		int[] saved = {Theme.CARD, Theme.CARD_HOVER, Theme.FIELD, Theme.FIELD_HOVER, Theme.OFF};
 		try {
 			Draw.rect(g, 0, 0, width, height, Theme.SCRIM);
 			for (int i = 3; i >= 1; i--) Draw.round(g, px - i * 2, py - i * 2 + 2, pw + i * 4, ph + i * 4, R + i * 2, 0x14000000);
 			Draw.round(g, px, py, pw, ph, R + 2, Theme.PANEL);
-			Draw.round(g, px, py, SIDEBAR, ph, R + 2, Theme.SIDEBAR);
-			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, Theme.SIDEBAR);
+			boolean akaliVideo = Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt;
+			if (akaliVideo) {
+				// The whole menu is the Akali clip, kept dark enough to read the text over it.
+				akaliVideo = dev.zenith.cape.ThemeVideo.akali().draw(g, px, py, pw, ph, 0xFF777777);
+				if (akaliVideo) {
+					Theme.CARD = Theme.CARD & 0xFFFFFF | 0xA0000000;
+					Theme.CARD_HOVER = Theme.CARD_HOVER & 0xFFFFFF | 0xB8000000;
+					Theme.FIELD = Theme.FIELD & 0xFFFFFF | 0xB0000000;
+					Theme.FIELD_HOVER = Theme.FIELD_HOVER & 0xFFFFFF | 0xC0000000;
+					Draw.rect(g, px, py, pw, ph, 0x66000000);
+					for (int i = 0; i < 16; i++) Draw.rect(g, px, py + ph * i / 16, pw, ph / 16 + 1, (i * 3) << 24);
+				}
+			}
+			Draw.round(g, px, py, SIDEBAR, ph, R + 2, akaliVideo ? 0x99000000 : Theme.SIDEBAR);
+			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, akaliVideo ? 0x99000000 : Theme.SIDEBAR);
 			for (int i = 0; i < 12; i++) Draw.rect(g, px + 1, py + 10 + i * 4, SIDEBAR - 1, 4, Math.max(0, 10 - i) << 24 | 0xFFFFFF);
-			if (Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt) {
+			if (Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt && !akaliVideo) {
 				int aw = SIDEBAR - 6, ah = Math.min(ph - 8, Math.round(aw * 1.6f));
 				dev.zenith.cape.CapeThumb.backdrop(g, "akali_1", px + 3, py + ph - ah - 3, aw, ah, 0x58);
 			}
@@ -289,6 +303,7 @@ public final class ZenithScreen extends Screen {
 		} finally {
 			Draw.alpha = 1f;
 			pose.popMatrix();
+			Theme.CARD = saved[0]; Theme.CARD_HOVER = saved[1]; Theme.FIELD = saved[2]; Theme.FIELD_HOVER = saved[3]; Theme.OFF = saved[4];
 		}
 		DropAlerts.drawOver(g); // the Preview button's flash and pop-up, over the menu
 	}
