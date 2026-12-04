@@ -85,7 +85,7 @@ public final class Zenith implements ClientModInitializer {
 			{"/hug <name>", "Send someone a hug"},
 			{"/poke <name>", "Poke someone"},
 			{"/slap <name>", "Slap someone with a fish"},
-			{"/fake <message>", "A fake chat line only you see (& colour codes)"},
+			{"/fake <message>", "A fake chat line only you see (& color codes)"},
 			{"/fake", "The fake message editor and templates"},
 			{"/fake template <name>", "Show a saved template"},
 			{"/z hud", "Move the HUD elements"},

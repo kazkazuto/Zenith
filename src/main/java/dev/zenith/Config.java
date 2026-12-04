@@ -229,7 +229,9 @@ public final class Config {
 	public int headPetSize = 100;
 	/** Sizes of the other two head pet kinds (headPetSize is the Zenith pets). */
 	public int headPetSizeBobble = 100;
-	public int headPetSizeSkin = 100;
+	public int headPetSizeSkin = 200;
+	/** Set once the skin pet size has been moved to its new default of 200. */
+	public boolean skinPetSize200 = false;
 	public boolean shareHeadPet = true;
 	public boolean seeOtherHeadPets = true;
 
@@ -322,6 +324,7 @@ public final class Config {
 	public MenuFont menuFont = MenuFont.DEFAULT;
 	public MenuSound menuSoundTab = MenuSound.NONE;
 	public MenuSound menuSoundToggle = MenuSound.NONE;
+	public MenuSound menuSoundCategory = MenuSound.NONE;
 	public int menuSoundVolume = 60;
 	public boolean akaliArt = true;
 	/** See-through window: the Minecraft window fades so you can watch something behind it. */
@@ -458,6 +461,10 @@ public final class Config {
 		followStuck = Math.clamp(followStuck, 0, 10);
 		followSmooth = Math.clamp(followSmooth, 0, 100);
 		headPetSizeBobble = Math.clamp(headPetSizeBobble, 30, 200);
+		if (!skinPetSize200) {
+			if (headPetSizeSkin == 100) headPetSizeSkin = 200;
+			skinPetSize200 = true;
+		}
 		headPetSizeSkin = Math.clamp(headPetSizeSkin, 30, 200);
 		seeThroughOpacity = Math.clamp(seeThroughOpacity, 15, 95);
 		pingDelayTenths = Math.clamp(pingDelayTenths, 5, 50);
@@ -501,6 +508,7 @@ public final class Config {
 		if (menuFont == null) menuFont = MenuFont.DEFAULT;
 		if (menuSoundTab == null) menuSoundTab = MenuSound.NONE;
 		if (menuSoundToggle == null) menuSoundToggle = MenuSound.NONE;
+		if (menuSoundCategory == null) menuSoundCategory = MenuSound.NONE;
 		menuBlur = Math.max(0, Math.min(10, menuBlur));
 		menuSoundVolume = Math.max(0, Math.min(100, menuSoundVolume));
 		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));

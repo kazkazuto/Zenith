@@ -55,6 +55,27 @@ public final class HeadPets {
 		return out;
 	}
 
+	/** The color choices (texture names) a built-in pet has, empty for the others. */
+	public static java.util.List<String> variants(String key) {
+		return key == null || key.isEmpty() || !VanillaPets.handles(key) ? java.util.List.of() : VanillaPets.variants(VanillaPets.base(key));
+	}
+
+	public static String baseOf(String key) {
+		return VanillaPets.handles(key) ? VanillaPets.base(key) : key;
+	}
+
+	public static String variantOf(String key) {
+		return VanillaPets.handles(key) ? VanillaPets.variantOf(key) : "";
+	}
+
+	/** A readable name for a texture variant, like "british shorthair" from "cat_british_shorthair". */
+	public static String variantLabel(String variant) {
+		String v = variant;
+		for (String pre : new String[]{"cat_", "fox_", "wolf_", "parrot_", "chicken_"}) if (v.startsWith(pre)) v = v.substring(pre.length());
+		v = v.replace('_', ' ');
+		return v.isEmpty() ? "Default" : Character.toUpperCase(v.charAt(0)) + v.substring(1);
+	}
+
 	public static String label(String key) {
 		if (key == null || key.isEmpty()) return "None";
 		if (key.startsWith("bobble:")) {
@@ -65,6 +86,7 @@ public final class HeadPets {
 			Pets.Choice c = Pets.find(key.substring(5));
 			return c == null ? "(missing skin)" : c.name + " (skin)";
 		}
+		if (!key.contains("local:") && VanillaPets.handles(key) && key.contains(":")) key = key.substring(0, key.indexOf(':'));
 		return switch (key) {
 			case "cat" -> "Cat";
 			case "dragon" -> "Baby ender dragon";
@@ -145,7 +167,7 @@ public final class HeadPets {
 	public static void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state) {
 		if (state.isInvisible) return;
 		String kind = kindFor(state);
-		if (kind == null) return;
+		if (kind == null || kind.isEmpty()) return;
 		float[] head = HEADS.get(state.id);
 		if (head == null) return;
 		RenderType type;
@@ -179,7 +201,7 @@ public final class HeadPets {
 		pose.scale(size, size, size);
 		collector.submitCustomGeometry(pose, type, (p, vc) -> {
 			if (VanillaPets.handles(kind)) {
-				VanillaPets.draw(kind, p, vc, light, time, moving, idle);
+				VanillaPets.draw(kind, state.id, p, vc, light, time, moving, idle);
 				return;
 			}
 			Mesh m = new Mesh(p, vc, light);

@@ -1,11 +1,15 @@
-## Zenith 2.4.1
+## Zenith 2.5.0
 
-- **Real animal head pets:** cat, parrot, chicken, baby chick, fox, wolf and a tiny ender dragon, all using Minecraft's own models. The sleepy cat lies down when you stand still.
-- **Pets page:** a live preview you can drag to turn, tabs for Zenith pets, bobble heads and skin pets, and a size slider for each.
-- **Fun menu:** Social & Fun is now Fun, with Social, Friends List and Pets. Player size and Dopamine mode moved onto Social.
-- **Dopamine mode:** a ding on every click or swing, with your choice of sound, volume and pitch.
-- **Also:** clickable picker arrows, a Borderless fullscreen option, a window title that Discord recognises, Zenith friends follows its theme, and staff /follow teleports you if you get stuck and can be smoothed.
+**Pets**
+- Cats, wolves and foxes sit on your head using Minecraft's real sitting pose; the sleepy cat lies on its side when you stand still and the fox curls up to sleep. They ease between poses instead of snapping.
+- Choose a color: every variant of cat, fox, wolf, chicken and parrot.
+- New Pets menu with the preview on top (zoom, drag to turn, starts face on), dropdown tabs with face icons, and a color picker. Opening a tab never changes your pet.
+- Skin pets default to 200% size, and pets sit closer to the head.
 
-Head pets are shared with other players once the server list is updated (see the release notes in the repo).
+**Menu**
+- Capes: preview first, options under it, no cut-off descriptions, sharper small previews.
+- Preview dragging turns the right way.
+- Controls page removed (hotbar lock is now in Utilities); new Category sound option.
+- American spelling throughout.
 
-Update from inside the game: the Updates button at the bottom of the menu's sidebar, the message in chat, or `/z update`. It installs when you close Minecraft.
+**Note:** sharing a pet color with other players needs the Zenith server (Worker) updated.

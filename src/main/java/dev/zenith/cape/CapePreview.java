@@ -58,7 +58,7 @@ public final class CapePreview {
 	}
 
 	/** A close-up of your head wearing a head pet, turned {@code turn} degrees (0 faces you). */
-	public static void drawPet(GuiGraphicsExtractor g, String kind, int cx, int cy, float tall, float turn) {
+	public static void drawPet(GuiGraphicsExtractor g, String kind, int cx, int cy, float tall, float turn, float zoom) {
 		dev.zenith.feature.HeadPets.preview = kind;
 		float time = Util.getMillis() / 1000f;
 		AvatarRenderState state = new AvatarRenderState();
@@ -70,10 +70,10 @@ public final class CapePreview {
 		state.bodyRot = 180;
 		state.yRot = 0;
 		state.ageInTicks = time * 20;
-		float scale = tall / state.boundingBoxHeight * 1.9f;
+		float scale = tall / state.boundingBoxHeight * 1.9f * zoom;
 		Quaternionf camera = new Quaternionf().rotateX((float) Math.toRadians(-12));
 		Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI).mul(camera).rotateY((float) Math.toRadians(180 - turn));
 		int half = Math.round(tall * 1.3f);
-		g.entity(state, scale, new Vector3f(0, 1.55f, 0), rotation, camera, cx - half, cy - half, cx + half, cy + half);
+		g.entity(state, scale, new Vector3f(0, 1.65f, 0), rotation, camera, cx - half, cy - half, cx + half, cy + half);
 	}
 }

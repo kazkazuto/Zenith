@@ -72,8 +72,8 @@ public final class Capes {
 		l.add(new Entry("sakura", "Sakura", "Falling petals", false, null, null, null, false));
 		l.add(new Entry("ember", "Ember", "Rising sparks", false, null, null, null, false));
 		l.add(new Entry("matrix", "Matrix", "Falling code", false, null, null, null, false));
-		l.add(new Entry("armor", "Armour match", "Your chestplate's colour", false, null, null, null, false));
-		l.add(new Entry("armorfull", "Armour set", "Chestplate to boots, blended", false, null, null, null, false));
+		l.add(new Entry("armor", "Armor match", "Your chestplate's color", false, null, null, null, false));
+		l.add(new Entry("armorfull", "Armor set", "Chestplate to boots, blended", false, null, null, null, false));
 		return l;
 	}
 
