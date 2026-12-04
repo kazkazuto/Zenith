@@ -55,6 +55,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 					Config.get().capeId = "sakura";
 					Config.get().capeLong = true;
 					ZenithScreen.previewYaw = yaw;
+					scrollTo(250f);
 					mc.setScreen(new ZenithScreen());
 				});
 				context.waitTicks(25);
@@ -64,6 +65,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				Config.get().capeLong = false;
 				Config.get().capeId = "lava";
 				ZenithScreen.previewYaw = 90f;
+				scrollTo(250f);
 				mc.setScreen(new ZenithScreen());
 			});
 			context.waitTicks(25);
@@ -132,6 +134,16 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("menu-controls");
 			context.runOnClient(mc -> mc.setScreen(null));
+		}
+	}
+
+	private static void scrollTo(float v) {
+		try {
+			var f = ZenithScreen.class.getDeclaredField("scroll");
+			f.setAccessible(true);
+			f.setFloat(null, v);
+		} catch (Exception e) {
+			throw new RuntimeException(e);
 		}
 	}
 }

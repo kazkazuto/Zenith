@@ -883,9 +883,9 @@ public final class ZenithScreen extends Screen {
 		y = segmentRow(g, x, y, w, "capeshape", "Shape", "Classic is the game's cape. Long flowing is taller and drapes further down your back.",
 				new String[]{"Classic", "Long flowing"}, c.capeLong ? 1 : 0, i -> c.capeLong = i == 1);
 		if (c.capeLong) {
-			y = sliderRow(g, x, y, w, "capelengthlong", "Length (long flowing)", "How long the long cape hangs. 70% is a good everyday length.", c.capeLengthPctLong, 25, 100, "%", v -> c.capeLengthPctLong = v);
+			y = sliderRow(g, x, y, w, "capelengthlong", "Long length", "How long the long cape hangs. 70% is a good everyday length.", c.capeLengthPctLong, 25, 100, "%", v -> c.capeLengthPctLong = v);
 		} else {
-			y = sliderRow(g, x, y, w, "capelength", "Length (classic)", "How long the classic cape hangs. 100% is the game's own length.", c.capeLengthPct, 25, 100, "%", v -> c.capeLengthPct = v);
+			y = sliderRow(g, x, y, w, "capelength", "Classic length", "How long the classic cape hangs. 100% is the game's own length.", c.capeLengthPct, 25, 100, "%", v -> c.capeLengthPct = v);
 		}
 		y = toggleRow(g, x, y, w, "capephys", "Cloth movement", "The cape swings and ripples as you move. Off keeps it hanging still.", c.capePhysics, v -> c.capePhysics = v);
 		y = toggleRow(g, x, y, w, "capeothers", "See other players' capes", "Show the capes other Zenith users picked. They see yours too.", c.seeOtherCapes, v -> c.seeOtherCapes = v);
