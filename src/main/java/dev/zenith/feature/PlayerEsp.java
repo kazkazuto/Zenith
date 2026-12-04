@@ -130,6 +130,24 @@ public final class PlayerEsp {
 						})));
 	}
 
+	private static boolean middleHeld;
+
+	/** Middle click a player in the world to add them to (or take them off) the ESP list. */
+	public static void init() {
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			boolean down = mc.screen == null && mc.player != null
+					&& org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+			if (down && !middleHeld && dev.zenith.core.Staff.is() && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
+					&& hit.getEntity() instanceof Player p && p != mc.player) {
+				String name = p.getGameProfile().name();
+				boolean on = toggle(name);
+				say(on ? "§7Now tracking §b" + name : "§7Stopped tracking §b" + name);
+				if (on && !Config.get().espEnabled) say("§8ESP is switched off in the menu, so nobody glows yet.");
+			}
+			middleHeld = down;
+		});
+	}
+
 	public static void say(String text) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§5[Zenith] §r" + text));
