@@ -14,7 +14,7 @@ import java.util.Map;
 
 /** The small moving picture of a cape on its card in the menu. */
 public final class CapeThumb {
-	private static final int TW = 40, TH = 64;
+	private static final int TW = 80, TH = 128;
 	private static final Map<String, Thumb> THUMBS = new HashMap<>();
 	private static int counter;
 
@@ -51,12 +51,7 @@ public final class CapeThumb {
 			t.frame = f;
 			t.source = src;
 			int[] px = src.frame(false, f);
-			int[] out = new int[TW * TH];
-			int sh = CapeSource.height(false);
-			for (int j = 0; j < TH; j++) {
-				int sy = j * sh / TH;
-				for (int i = 0; i < TW; i++) out[j * TW + i] = px[sy * CapeSource.WIDTH + i * CapeSource.WIDTH / TW];
-			}
+			int[] out = shrink(px, CapeSource.WIDTH, CapeSource.height(false), TW, TH);
 			NativeImage image = t.texture.getPixels();
 			if (image != null) {
 				MemoryUtil.memIntBuffer(image.getPointer(), TW * TH).put(out);
@@ -64,6 +59,38 @@ public final class CapeThumb {
 			}
 		}
 		g.blit(RenderPipelines.GUI_TEXTURED, t.id, x, y, 0, 0, w, h, TW, TH);
+	}
+
+	/** Averages every source pixel under each target pixel, so a shrunk picture stays smooth instead of jagged. */
+	private static int[] shrink(int[] px, int sw, int sh, int tw, int th) {
+		int[] out = new int[tw * th];
+		for (int j = 0; j < th; j++) {
+			int y0 = j * sh / th, y1 = Math.max(y0 + 1, (j + 1) * sh / th);
+			for (int i = 0; i < tw; i++) {
+				int x0 = i * sw / tw, x1 = Math.max(x0 + 1, (i + 1) * sw / tw);
+				long a = 0, b = 0, gg = 0, r = 0;
+				int n = 0;
+				for (int yy = y0; yy < y1; yy++) {
+					for (int xx = x0; xx < x1; xx++) {
+						int p = px[yy * sw + xx];
+						int al = p >>> 24;
+						a += al;
+						// Weight colors by alpha so transparent pixels don't darken the edges.
+						b += (long) ((p >> 16) & 0xFF) * al;
+						gg += (long) ((p >> 8) & 0xFF) * al;
+						r += (long) (p & 0xFF) * al;
+						n++;
+					}
+				}
+				if (a == 0) {
+					out[j * tw + i] = 0;
+					continue;
+				}
+				int alpha = (int) (a / n);
+				out[j * tw + i] = alpha << 24 | (int) (b / a) << 16 | (int) (gg / a) << 8 | (int) (r / a);
+			}
+		}
+		return out;
 	}
 
 	private static final int BW = 100, BH = 160;
@@ -82,12 +109,7 @@ public final class CapeThumb {
 			t.source = src;
 			backdropId = capeId;
 			int[] px = src.frame(false, f);
-			int[] out = new int[BW * BH];
-			int sh = CapeSource.height(false);
-			for (int j = 0; j < BH; j++) {
-				int sy = j * sh / BH;
-				for (int i = 0; i < BW; i++) out[j * BW + i] = px[sy * CapeSource.WIDTH + i * CapeSource.WIDTH / BW];
-			}
+			int[] out = shrink(px, CapeSource.WIDTH, CapeSource.height(false), BW, BH);
 			NativeImage image = t.texture.getPixels();
 			if (image != null) {
 				MemoryUtil.memIntBuffer(image.getPointer(), BW * BH).put(out);

@@ -27,6 +27,10 @@ public final class MenuSounds {
 		play(Config.get().menuSoundTab, 1.0f);
 	}
 
+	public static void category() {
+		play(Config.get().menuSoundCategory, 0.9f);
+	}
+
 	public static void toggle() {
 		play(Config.get().menuSoundToggle, 1.2f);
 	}

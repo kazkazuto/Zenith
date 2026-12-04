@@ -322,6 +322,7 @@ public final class Config {
 	public MenuFont menuFont = MenuFont.DEFAULT;
 	public MenuSound menuSoundTab = MenuSound.NONE;
 	public MenuSound menuSoundToggle = MenuSound.NONE;
+	public MenuSound menuSoundCategory = MenuSound.NONE;
 	public int menuSoundVolume = 60;
 	public boolean akaliArt = true;
 	/** See-through window: the Minecraft window fades so you can watch something behind it. */
@@ -501,6 +502,7 @@ public final class Config {
 		if (menuFont == null) menuFont = MenuFont.DEFAULT;
 		if (menuSoundTab == null) menuSoundTab = MenuSound.NONE;
 		if (menuSoundToggle == null) menuSoundToggle = MenuSound.NONE;
+		if (menuSoundCategory == null) menuSoundCategory = MenuSound.NONE;
 		menuBlur = Math.max(0, Math.min(10, menuBlur));
 		menuSoundVolume = Math.max(0, Math.min(100, menuSoundVolume));
 		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));

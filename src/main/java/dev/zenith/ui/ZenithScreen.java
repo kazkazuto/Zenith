@@ -59,7 +59,7 @@ public final class ZenithScreen extends Screen {
 	}
 
 	private enum Page {
-		FAVORITES("favorites", "Favourites", "Your starred pages, all on one page. Star a page with the ☆ next to its name.", Group.NONE),
+		FAVORITES("favorites", "Favorites", "Your starred pages, all on one page. Star a page with the ☆ next to its name.", Group.NONE),
 		CHAT("chat", "Chat Commands", "Commands anyone can type in chat with a ! in front, answered by you automatically. Hover a command to see what it does.", Group.CHAT),
 		AUTOGG("autogg", "Auto GG", "Says GG in all chat when the server announces someone's rare drop. Only the server's own announcement counts, and staff drops are skipped.", Group.CHAT),
 		AUTOW("autow", "Auto W", "Says W in all chat when someone activates a live booster. Pick which boosters, and what to say.", Group.CHAT),
@@ -69,12 +69,11 @@ public final class ZenithScreen extends Screen {
 		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
-		UTILITIES("utilities", "Utilities", "Fire sales, off-hand placement blocking and the DragSim quick join button.", Group.SKYBLOCK),
+		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking and the DragSim quick join button.", Group.SKYBLOCK),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
-		CONTROLS("controls", "Controls", "Input tweaks: lock hotbar scrolling at the first and last slot.", Group.GENERAL),
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
-		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, coloured by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
-		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colours, the opening animation, search and the menu key.", Group.VISUALS),
+		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, colored by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
+		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colors, the opening animation, search and the menu key.", Group.VISUALS),
 		APPEARANCE("appearance", "Display", "Fullbright and the HUD labels.", Group.VISUALS),
 		UPDATES("updates", "Updates", "Update notices and how often to be reminded.", Group.GENERAL),
 		CAPES("capes", "Zenith Capes", "Animated capes made for Zenith. Pick a shape and a design and see it on the preview. Other Zenith users see yours.", Group.CAPES),
@@ -436,7 +435,10 @@ public final class ZenithScreen extends Screen {
 			rx -= 7;
 		}
 		if (live) Draw.circle(g, rx, y + 8, 2, Theme.GOOD);
-		if (navClickable(y, h)) hits.add(new Hit(x, y, w, h, false, b -> open = isOpen ? Group.NONE : grp));
+		if (navClickable(y, h)) hits.add(new Hit(x, y, w, h, false, b -> {
+			if (soundsOn) MenuSounds.category();
+			open = isOpen ? Group.NONE : grp;
+		}));
 		return y + h + 1;
 	}
 
@@ -543,11 +545,10 @@ public final class ZenithScreen extends Screen {
 			case AUTOGG -> c.autoGgEnabled;
 			case AUTOW -> c.autoWEnabled;
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
-			case UTILITIES -> c.offhandBlock;
+			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock;
 			case STAFF -> StaffTools.vanished();
 			case SOCIAL -> c.autoBoopBack || c.highFive || c.playerSize != Config.PlayerSize.OFF || c.dopamine;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
-			case CONTROLS -> c.hotbarScrollLock;
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
@@ -570,7 +571,7 @@ public final class ZenithScreen extends Screen {
 			boolean fav = Config.get().favorites.contains(page.id);
 			boolean over = Draw.inside(mouseX, mouseY, titleEnd + 5, py + 13, 12, 14);
 			Draw.textScaled(g, font, fav ? "★" : "☆", titleEnd + 6, py + 15, 1.2f, fav ? Theme.accent(titleEnd, py) : over ? Theme.TEXT : Theme.FAINT);
-			if (over) tooltip = fav ? "Remove from favourites" : "Add to favourites";
+			if (over) tooltip = fav ? "Remove from favorites" : "Add to favorites";
 			Page here = page;
 			hits.add(new Hit(titleEnd + 5, py + 13, 12, 14, false, b -> toggleFavorite(here)));
 			titleEnd += 18;
@@ -630,7 +631,6 @@ public final class ZenithScreen extends Screen {
 			case CAPES -> capesPage(g, x, y, w, false);
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
 			case COMMANDS -> commandsPage(g, x, y, w);
-			case CONTROLS -> controlsPage(g, x, y, w);
 			case PETS -> petsPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
@@ -692,7 +692,7 @@ public final class ZenithScreen extends Screen {
 		for (Page p : visiblePages()) if (Config.get().favorites.contains(p.id) && p != Page.FAVORITES) favs.add(p);
 		if (favs.isEmpty()) {
 			Draw.round(g, x, y, w, 48, R, Theme.CARD);
-			Draw.textCentered(g, font, "No favourites yet", x + w / 2, y + 12, Theme.MUTED);
+			Draw.textCentered(g, font, "No favorites yet", x + w / 2, y + 12, Theme.MUTED);
 			Draw.textCentered(g, font, Draw.fit(font, "Hover a page in the sidebar and click its ☆, or the ☆ by a page's title", w - 20), x + w / 2, y + 27, Theme.FAINT);
 			return y + 48 + GAP;
 		}
@@ -751,10 +751,10 @@ public final class ZenithScreen extends Screen {
 
 	private int espPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		y = toggleRow(g, x, y, w, "esp", "Player ESP", "Outline the players below through walls, in the colour you pick.", c.espEnabled, v -> c.espEnabled = v);
+		y = toggleRow(g, x, y, w, "esp", "Player ESP", "Outline the players below through walls, in the color you pick.", c.espEnabled, v -> c.espEnabled = v);
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "espall", "Highlight everyone", "Every real player glows, listed or not. Same as /esp all.", c.espAll, PlayerEsp::setAll);
-		y = colorRow(g, x, y, w, "espcolor", "Outline colour", "The glow your highlighted players get.", Theme.SWATCHES, c.espColor, v -> c.espColor = v);
+		y = colorRow(g, x, y, w, "espcolor", "Outline color", "The glow your highlighted players get.", Theme.SWATCHES, c.espColor, v -> c.espColor = v);
 		y = section(g, x, y, "Players");
 		if (!searching()) {
 			y = addRow(g, x, y, w);
@@ -874,7 +874,7 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Window");
 		y = toggleRow(g, x, y, w, "seethrough", "See-through window", "Fades the Minecraft window so you can watch something behind it. There's also a key for it in Controls.", c.seeThrough, v -> c.seeThrough = v);
 		y = sliderRow(g, x, y, w, "seethroughop", "Opacity", "How solid the window is while it's see-through.", c.seeThroughOpacity, 15, 95, "%", v -> c.seeThroughOpacity = v);
-		y = toggleRow(g, x, y, w, "plaintitle", "Plain window title", "Names the window just Minecraft and the version, without \"Multiplayer (3rd-party Server)\", so Discord recognises the game for screen sharing and its activity.", c.plainWindowTitle, v -> c.plainWindowTitle = v);
+		y = toggleRow(g, x, y, w, "plaintitle", "Plain window title", "Names the window just Minecraft and the version, without \"Multiplayer (3rd-party Server)\", so Discord recognizes the game for screen sharing and its activity.", c.plainWindowTitle, v -> c.plainWindowTitle = v);
 		y = toggleRow(g, x, y, w, "borderless", "Borderless fullscreen", "Covers the screen with a borderless window instead of true fullscreen, so Discord and other apps can capture the game for screen sharing. Leave game fullscreen off (F11) when using it.", c.borderless, v -> c.borderless = v);
 		y = section(g, x, y, "Fullbright");
 		nextNew = pageFresh;
@@ -962,7 +962,13 @@ public final class ZenithScreen extends Screen {
 				Draw.textCentered(g, font, "Drag to turn", cxm, y + ph - 11, Theme.FAINT);
 				dev.zenith.cape.Capes.Entry e = dev.zenith.cape.Capes.find(shown);
 				Draw.text(g, font, e != null ? e.name() : shown, x + 10, y + 8, Theme.TEXT);
-				if (e != null && !e.blurb().isEmpty()) Draw.text(g, font, Draw.fit(font, e.blurb(), w / 3), x + 10, y + 20, Theme.MUTED);
+				if (e != null && !e.blurb().isEmpty()) {
+					int by2 = y + 20;
+					for (String line : wrap(e.blurb(), w / 3, 2)) {
+						Draw.text(g, font, line, x + 10, by2, Theme.MUTED);
+						by2 += 10;
+					}
+				}
 				boolean wearing = shown.equals(mine);
 				String baseId = dev.zenith.cape.Capes.baseOf(shown);
 				java.util.List<dev.zenith.cape.Capes.Entry> vs = dev.zenith.cape.Capes.variantsOf(baseId);
@@ -970,9 +976,9 @@ public final class ZenithScreen extends Screen {
 					java.util.List<dev.zenith.cape.Capes.Entry> opts = new ArrayList<>();
 					opts.add(dev.zenith.cape.Capes.find(baseId));
 					opts.addAll(vs);
-					int vx = x + 10, vy = y + 36;
+					int vx = x + 10, vy = y + 48;
 					for (dev.zenith.cape.Capes.Entry o : opts) {
-						String lbl = o.variantOf() == null ? "Centre" : (o.variantLabel().isEmpty() ? o.name() : o.variantLabel());
+						String lbl = o.variantOf() == null ? "Center" : (o.variantLabel().isEmpty() ? o.name() : o.variantLabel());
 						int vw = font.width(lbl) + 14;
 						boolean sel = o.id().equals(shown), ov = inView(mouseY) && Draw.inside(mouseX, mouseY, vx, vy, vw, 14);
 						Draw.round(g, vx, vy, vw, 14, 5, sel ? Theme.accent(vx, vy) : ov ? Theme.FIELD_HOVER : Theme.FIELD);
@@ -1015,7 +1021,11 @@ public final class ZenithScreen extends Screen {
 			Draw.round(g, tx, ty, cw, ch, 6, over ? Theme.CARD_HOVER : Theme.CARD);
 			dev.zenith.cape.CapeThumb.draw(g, e.id(), tx + 6, ty + 6, 24, ch - 12);
 			Draw.text(g, font, Draw.fit(font, e.name(), cw - 42), tx + 36, ty + 8, Theme.TEXT);
-			Draw.text(g, font, Draw.fit(font, picked ? "Wearing" : e.blurb(), cw - 42), tx + 36, ty + 21, picked ? Theme.accent(tx, ty) : Theme.MUTED);
+			int ly = ty + 20;
+			for (String line : wrap(picked ? "Wearing" : e.blurb(), cw - 42, 2)) {
+				Draw.text(g, font, line, tx + 36, ly, picked ? Theme.accent(tx, ty) : Theme.MUTED);
+				ly += 10;
+			}
 			if (picked) Draw.roundOutline(g, tx, ty, cw, ch, 6, Theme.accent(tx, ty));
 			final String id = e.id();
 			hits.add(new Hit(tx, ty, cw, ch, true, b -> {
@@ -1028,15 +1038,6 @@ public final class ZenithScreen extends Screen {
 			y = infoRow(g, x, y, w, "capestatus", "Couldn't share your cape", dev.zenith.cape.Capes.status() + ". It keeps trying every 15 seconds.");
 			y = buttonRow(g, x, y, w, "caperetry", "Try again now", "Sends your cape to the Zenith server again and shows what happened.", "Retry", dev.zenith.cape.Capes::retryNow);
 		}
-		return y;
-	}
-
-	private int controlsPage(GuiGraphicsExtractor g, int x, int y, int w) {
-		Config c = Config.get();
-		y = section(g, x, y, "Hotbar");
-		nextNew = pageFresh;
-		y = toggleRow(g, x, y, w, "scrolllock", "Lock hotbar scrolling", "Scrolling stops at the first and last slot instead of jumping from slot 9 back to slot 1 (or 1 to 9).",
-				c.hotbarScrollLock, v -> c.hotbarScrollLock = v);
 		return y;
 	}
 
@@ -1058,8 +1059,8 @@ public final class ZenithScreen extends Screen {
 					openedAt = Util.getMillis(); // play it once so you can see it
 				});
 		if (c.menuTheme == MenuTheme.CUSTOM) {
-			y = sliderRow(g, x, y, w, "chue", "Hue", "Which colour: red, through the rainbow, back to red.", c.customHue, 0, 360, "°", v -> c.customHue = v);
-			y = sliderRow(g, x, y, w, "csat", "Saturation", "How strong the colour is. 0 is grey.", c.customSat, 0, 100, "%", v -> c.customSat = v);
+			y = sliderRow(g, x, y, w, "chue", "Hue", "Which color: red, through the rainbow, back to red.", c.customHue, 0, 360, "°", v -> c.customHue = v);
+			y = sliderRow(g, x, y, w, "csat", "Saturation", "How strong the color is. 0 is gray.", c.customSat, 0, 100, "%", v -> c.customSat = v);
 			y = sliderRow(g, x, y, w, "cbright", "Brightness", "How bright the menu's surfaces are.", c.customBright, 0, 100, "%", v -> c.customBright = v);
 			int base = Theme.hsv(c.customHue / 360f, c.customSat / 100f, Math.max(0.15f, c.customBright / 100f));
 			if (!searching()) {
@@ -1070,18 +1071,18 @@ public final class ZenithScreen extends Screen {
 			y += 20 + GAP;
 			}
 		}
-		y = section(g, x, y, "Accent colour");
+		y = section(g, x, y, "Accent color");
 		boolean themed = Theme.themeAccent(now) != null || Theme.isAnimated(now);
-		y = segmentRow(g, x, y, w, "accmode", "Style", themed ? "This theme brings its own colour, unless you pick Rainbow." : "A solid colour, or a rainbow that can move.",
+		y = segmentRow(g, x, y, w, "accmode", "Style", themed ? "This theme brings its own color, unless you pick Rainbow." : "A solid color, or a rainbow that can move.",
 				new String[]{"Solid", "Rainbow"}, c.accentMode.ordinal(), i -> c.accentMode = AccentMode.values()[i]);
 		if (c.accentMode == AccentMode.SOLID) {
 			if (!themed) {
-				y = colorRow(g, x, y, w, "acccolor", "Colour", "Used for switches, sliders, highlights and badges.", Theme.ACCENTS, c.accentColor, v -> c.accentColor = v);
+				y = colorRow(g, x, y, w, "acccolor", "Color", "Used for switches, sliders, highlights and badges.", Theme.ACCENTS, c.accentColor, v -> c.accentColor = v);
 			}
 		} else {
 			String rb = switch (c.rainbowStyle) {
 				case STATIC -> "A still rainbow spread across the menu.";
-				case SHIFTING -> "One colour at a time, cycling through the rainbow.";
+				case SHIFTING -> "One color at a time, cycling through the rainbow.";
 				case WAVE -> "The rainbow rolls across the menu.";
 			};
 			y = segmentRow(g, x, y, w, "rbstyle", "Rainbow", rb, new String[]{"Static", "Shifting", "Wave"},
@@ -1110,6 +1111,11 @@ public final class ZenithScreen extends Screen {
 			c.menuSoundTab = all[Math.floorMod(c.menuSoundTab.ordinal() + d, all.length)];
 			MenuSounds.play(c.menuSoundTab, 1.0f);
 		});
+		y = choiceRow(g, x, y, w, "soundcat", "Category sound", "Plays when you open or close a category in the sidebar.", MenuSounds.label(c.menuSoundCategory), d -> {
+			Config.MenuSound[] all = Config.MenuSound.values();
+			c.menuSoundCategory = all[Math.floorMod(c.menuSoundCategory.ordinal() + d, all.length)];
+			MenuSounds.play(c.menuSoundCategory, 1.0f);
+		});
 		y = choiceRow(g, x, y, w, "soundtoggle", "Switch sound", "Plays when you turn a switch on or off.", MenuSounds.label(c.menuSoundToggle), d -> {
 			Config.MenuSound[] all = Config.MenuSound.values();
 			c.menuSoundToggle = all[Math.floorMod(c.menuSoundToggle.ordinal() + d, all.length)];
@@ -1132,10 +1138,10 @@ public final class ZenithScreen extends Screen {
 
 	private static String themeBlurb(MenuTheme t) {
 		return switch (t) {
-			case DEFAULT -> "The original dark blue-grey.";
+			case DEFAULT -> "The original dark blue-gray.";
 			case CHRISTMAS -> "Pine green and red, with fairy lights, snow and holly.";
 			case MIDNIGHT -> "Pure black, for the darkest look.";
-			case CUSTOM -> "Built from a colour you pick below.";
+			case CUSTOM -> "Built from a color you pick below.";
 			case HALLOWEEN -> "Deep purple and orange, with bats, a cobweb and pumpkins.";
 			case VALENTINES -> "Rose and pink, with hearts floating up.";
 			case SUMMER -> "Ocean blue and sunshine, with a turning sun and waves.";
@@ -1147,8 +1153,8 @@ public final class ZenithScreen extends Screen {
 			case AURORA -> "Green, teal and violet, with ribbons of light.";
 			case SAKURA -> "Cherry blossom pinks, with petals falling.";
 			case EMBER -> "Red, orange and gold, with sparks rising from coals.";
-			case RAINBOW -> "Every colour flowing through the accents.";
-			case FIRESTARTER -> "Black and red with flames licking up from the bottom, drifting sparks, a flickering fire logo and an animated fire-coloured accent. Shows the Akali artwork if you have it.";
+			case RAINBOW -> "Every color flowing through the accents.";
+			case FIRESTARTER -> "Black and red with flames licking up from the bottom, drifting sparks, a flickering fire logo and an animated fire-colored accent. Shows the Akali artwork if you have it.";
 		};
 	}
 
@@ -1235,15 +1241,15 @@ public final class ZenithScreen extends Screen {
 			y += (themes.length + cols - 1) / cols * (ch + gap) + GAP - gap;
 		}
 		if (c.arrayTheme == Config.ArrayTheme.CUSTOM) {
-			y = colorRow(g, x, y, w, "alca", "First colour", "Where the gradient starts.", Theme.ACCENTS, c.arrayColorA, v -> c.arrayColorA = v);
-			y = colorRow(g, x, y, w, "alcb", "Second colour", "Where it ends, before flowing back.", Theme.ACCENTS, c.arrayColorB, v -> c.arrayColorB = v);
+			y = colorRow(g, x, y, w, "alca", "First color", "Where the gradient starts.", Theme.ACCENTS, c.arrayColorA, v -> c.arrayColorA = v);
+			y = colorRow(g, x, y, w, "alcb", "Second color", "Where it ends, before flowing back.", Theme.ACCENTS, c.arrayColorB, v -> c.arrayColorB = v);
 		}
 		if (c.arrayTheme != Config.ArrayTheme.ACCENT) {
-			y = sliderRow(g, x, y, w, "alspeed", "Flow speed", "How fast the colours move through the list.", c.arraySpeed, 1, 10, "", v -> c.arraySpeed = v);
+			y = sliderRow(g, x, y, w, "alspeed", "Flow speed", "How fast the colors move through the list.", c.arraySpeed, 1, 10, "", v -> c.arraySpeed = v);
 		}
 		y = toggleRow(g, x, y, w, "albg", "Background", "A dark strip behind each name, so it reads over anything.", c.arrayBackground, v -> c.arrayBackground = v);
-		y = toggleRow(g, x, y, w, "albar", "Side bar", "A thin bar of colour on the outer edge of each name.", c.arrayBar, v -> c.arrayBar = v);
-		y = toggleRow(g, x, y, w, "alsuffix", "Details", "A short detail in grey after a name, like \"10 CPS\" or \"All\".", c.arraySuffix, v -> c.arraySuffix = v);
+		y = toggleRow(g, x, y, w, "albar", "Side bar", "A thin bar of color on the outer edge of each name.", c.arrayBar, v -> c.arrayBar = v);
+		y = toggleRow(g, x, y, w, "alsuffix", "Details", "A short detail in gray after a name, like \"10 CPS\" or \"All\".", c.arraySuffix, v -> c.arraySuffix = v);
 		y = toggleRow(g, x, y, w, "allower", "Lowercase", "Writes every name in lowercase.", c.arrayLowercase, v -> c.arrayLowercase = v);
 		y = buttonRow(g, x, y, w, "aledit", "Position and size", "Drag it anywhere; scroll over it to make it bigger or smaller. On the right half of the screen it lines up on the right.",
 				"Edit HUD", () -> minecraft.setScreen(new HudEditorScreen(this)));
@@ -1257,6 +1263,30 @@ public final class ZenithScreen extends Screen {
 			});
 		}
 		return y;
+	}
+
+	/** Breaks text into at most {@code max} lines of at most {@code width} pixels, ending the last with "..." if it still doesn't fit. */
+	private java.util.List<String> wrap(String text, int width, int max) {
+		java.util.List<String> out = new ArrayList<>();
+		String[] words = text.split(" ");
+		StringBuilder cur = new StringBuilder();
+		for (int i = 0; i < words.length; i++) {
+			String next = cur.length() == 0 ? words[i] : cur + " " + words[i];
+			if (font.width(next) <= width) {
+				cur = new StringBuilder(next);
+				continue;
+			}
+			if (cur.length() > 0) out.add(cur.toString());
+			cur = new StringBuilder(words[i]);
+			if (out.size() == max - 1) {
+				StringBuilder rest = new StringBuilder(words[i]);
+				for (int j = i + 1; j < words.length; j++) rest.append(' ').append(words[j]);
+				out.add(Draw.fit(font, rest.toString(), width));
+				return out;
+			}
+		}
+		if (cur.length() > 0) out.add(Draw.fit(font, cur.toString(), width));
+		return out;
 	}
 
 	private int funSections(GuiGraphicsExtractor g, int x, int y, int w) {
@@ -1456,20 +1486,23 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Fake messages");
 		nextNew = pageFresh;
 		int n = c.fakeTemplates.size();
-		y = buttonRow(g, x, y, w, "fake", "Fake messages", "Chat lines only you can see, with & colour codes. /fake <message>, or the editor for colours and templates (" + n + " saved).",
+		y = buttonRow(g, x, y, w, "fake", "Fake messages", "Chat lines only you can see, with & color codes. /fake <message>, or the editor for colors and templates (" + n + " saved).",
 				"Open editor", () -> minecraft.setScreen(new FakeScreen(this)));
 		return y;
 	}
 
 	private int utilitiesPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
+		y = section(g, x, y, "Hotbar");
+		y = toggleRow(g, x, y, w, "scrolllock", "Lock hotbar scrolling", "Scrolling stops at the first and last slot instead of jumping from slot 9 back to slot 1 (or 1 to 9).",
+				c.hotbarScrollLock, v -> c.hotbarScrollLock = v);
 		y = section(g, x, y, "Fire sale");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "firesale", "Auto fire sale", "Runs /firesale the instant the server announces \"⚔ FIRE SALE! Limited stock\".", c.firesaleAuto, v -> c.firesaleAuto = v);
 		y = toggleRow(g, x, y, w, "firecursor", "Safe cursor", "When the fire sale menu opens, puts the mouse two slots above the gems emerald instead of on it.", c.firesaleCursor, v -> c.firesaleCursor = v);
 		y = section(g, x, y, "Off-hand placement");
 		nextNew = pageFresh;
-		y = toggleRow(g, x, y, w, "offhand", "Block off-hand placement", "Stops blocks, paintings, item frames and armour stands being placed from your off hand. On stays on until you switch it off.",
+		y = toggleRow(g, x, y, w, "offhand", "Block off-hand placement", "Stops blocks, paintings, item frames and armor stands being placed from your off hand. On stays on until you switch it off.",
 				c.offhandBlock, v -> c.offhandBlock = v);
 		y = toggleRow(g, x, y, w, "offhandall", "Everything in the off hand", "Block every right click on a block with the off hand, not just placing things.", c.offhandEverything, v -> c.offhandEverything = v);
 		y = keyRow(g, x, y, w, "offhandkey", "Toggle key", "Switch off-hand blocking on or off in game.", Zenith.OFFHAND_KEY, false);
@@ -1534,7 +1567,7 @@ public final class ZenithScreen extends Screen {
 			y += ch + GAP;
 		}
 		Config.FriendsTheme[] themes = Config.FriendsTheme.values();
-		y = choiceRow(g, x, y, w, "frtheme", "Theme", "The friends list's colours and its moving background: falling petals, stars, bubbles, embers, snow and more. Click to change; right-click to go back.",
+		y = choiceRow(g, x, y, w, "frtheme", "Theme", "The friends list's colors and its moving background: falling petals, stars, bubbles, embers, snow and more. Click to change; right-click to go back.",
 				friendsThemeName(c.friendsTheme), step -> c.friendsTheme = themes[Math.floorMod(c.friendsTheme.ordinal() + step, themes.length)]);
 		y = keyRow(g, x, y, w, "frkey", "Friends key", "Opens the friends list in the layout picked above.", Zenith.FRIENDS_KEY, false);
 		y = keyRow(g, x, y, w, "frpanelkey", "Quick panel key", "Slides the side panel in over the game, whichever layout is picked above.", Zenith.FRIENDS_PANEL_KEY, false);
@@ -1544,7 +1577,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "frhide", "Hide offline", "Only show who's online. There's a button for this in the list too.", c.friendsHideOffline, v -> c.friendsHideOffline = v);
 		y = toggleRow(g, x, y, w, "frfold", "Fold offline friends", "Offline friends start folded under one heading you can click open.", c.friendsOfflineFolded, v -> c.friendsOfflineFolded = v);
 		y = toggleRow(g, x, y, w, "frloc", "Where they are", "Show where each friend is: the Village, the End, rift-1…", c.friendsShowLocation, v -> c.friendsShowLocation = v);
-		y = toggleRow(g, x, y, w, "frrank", "Ranks", "Show ranks like [DRAGON] in their colours.", c.friendsShowRank, v -> c.friendsShowRank = v);
+		y = toggleRow(g, x, y, w, "frrank", "Ranks", "Show ranks like [DRAGON] in their colors.", c.friendsShowRank, v -> c.friendsShowRank = v);
 		y = toggleRow(g, x, y, w, "frcustom", "Custom names", "Show players' custom (rainbow) names, as in chat.", c.friendsCustomNames, v -> c.friendsCustomNames = v);
 		y = toggleRow(g, x, y, w, "friron", "Ironman icon", "Show ♲ by players on an Ironman profile.", c.friendsShowIronman, v -> c.friendsShowIronman = v);
 		y = toggleRow(g, x, y, w, "frzenith", "Zenith icon", "Show the Zenith icon by friends known to use Zenith: anyone in the custom names list, or who's sent you a Zenith hug, poke, slap or high five.",
@@ -2266,11 +2299,11 @@ public final class ZenithScreen extends Screen {
 			return true;
 		}
 		if (rotating) {
-			previewYaw += (float) dx * 1.3f;
+			previewYaw -= (float) dx * 1.3f;
 			return true;
 		}
 		if (rotatingPet) {
-			petPreviewYaw += (float) dx * 1.3f;
+			petPreviewYaw -= (float) dx * 1.3f;
 			return true;
 		}
 		return super.mouseDragged(event, dx, dy);

@@ -138,9 +138,9 @@ public final class ArrayListHud implements Hud.Element {
 			case AURORA -> "Green, teal, blue and violet, like the northern lights.";
 			case SAKURA -> "Soft cherry blossom pinks.";
 			case EMBER -> "Red, orange and gold, like glowing coals.";
-			case RAINBOW -> "Every colour, flowing through the list.";
-			case ACCENT -> "Matches the menu's accent colour, its rainbow included.";
-			case CUSTOM -> "A gradient between the two colours you pick below.";
+			case RAINBOW -> "Every color, flowing through the list.";
+			case ACCENT -> "Matches the menu's accent color, its rainbow included.";
+			case CUSTOM -> "A gradient between the two colors you pick below.";
 		};
 	}
 

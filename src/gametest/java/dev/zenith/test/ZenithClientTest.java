@@ -46,11 +46,18 @@ public class ZenithClientTest implements FabricClientGameTest {
 					for (var m : Minecraft.class.getDeclaredMethods()) if (m.getReturnType().getSimpleName().equals("EntityModelSet")) System.out.println("[ZDUMP] mcGetter " + m);
 					for (var f : Minecraft.class.getDeclaredFields()) if (f.getType().getSimpleName().equals("EntityModelSet")) System.out.println("[ZDUMP] mcField " + f);
 					var set = net.minecraft.client.model.geom.EntityModelSet.vanilla();
-					for (String n : names) {
-						String sn = n.substring(n.lastIndexOf('.') + 1);
-						if (sn.matches("(Abstract)?(Cat|Fox|Wolf|Feline|Canine|Parrot|Chicken|Baby)[A-Za-z]*(Model|RenderState)")) dumpClass(n);
+					try (var jar2 = new java.util.jar.JarFile(new java.io.File(src.toURI()))) {
+						var en2 = jar2.entries();
+						java.util.List<String> sub = new java.util.ArrayList<>();
+						while (en2.hasMoreElements()) {
+							String n = en2.nextElement().getName();
+							if (n.matches("net/minecraft/client/model/animal/(feline|wolf|chicken|fox|parrot)/[A-Za-z]+\\.class")) sub.add(n.replace('/', '.').replace(".class", ""));
+						}
+						java.util.Collections.sort(sub);
+						System.out.println("[ZDUMP] subs " + sub);
 					}
-					dumpClass("net.minecraft.client.model.Model");
+					for (String cn : new String[]{"net.minecraft.client.model.animal.feline.AdultCatModel", "net.minecraft.client.model.animal.wolf.AdultWolfModel", "net.minecraft.client.model.animal.chicken.AdultChickenModel", "net.minecraft.client.model.animal.feline.CatModel", "net.minecraft.client.model.animal.wolf.AdultWolfModel", "net.minecraft.client.model.EntityModel", "net.minecraft.client.model.Model", "net.minecraft.client.renderer.entity.state.LivingEntityRenderState", "net.minecraft.client.renderer.entity.state.EntityRenderState", "net.minecraft.client.renderer.entity.CatRenderer", "net.minecraft.client.renderer.entity.state.ParrotRenderState"}) dumpClass(cn);
+					System.out.println("[ZDUMP] pose " + java.util.Arrays.toString(net.minecraft.client.model.animal.parrot.ParrotModel.Pose.values()));
 					
 					
 					dumpClass("net.minecraft.client.model.Model");
@@ -193,7 +200,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				try {
 					var f = ZenithScreen.class.getDeclaredField("page");
 					f.setAccessible(true);
-					f.set(null, Enum.valueOf((Class) f.getType(), "CONTROLS"));
+					f.set(null, Enum.valueOf((Class) f.getType(), "UTILITIES"));
 				} catch (Exception e) {
 					throw new RuntimeException(e);
 				}

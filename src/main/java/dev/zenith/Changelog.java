@@ -29,11 +29,11 @@ public final class Changelog {
 					"The shared pets list has room for more skins"
 			)),
 			new Release("2.3.0", "See-through window and Discord fix", List.of(
-					"Menu: the Zenith name takes the theme's main colour. Firestarter drops the coloured bar at the top for fire around the edges",
+					"Menu: the Zenith name takes the theme's main color. Firestarter drops the colored bar at the top for fire around the edges",
 					"Firestarter: the animated Akali file now refreshes itself, so the corrected loop is picked up",
 					"staff: /follow keeps clear of the ground so flight doesn't drop out, with a Follow height setting to stay above the player",
 					"See-through window: fades the Minecraft window so you can watch a video or browser behind it while you play. Turn it on in Display or with a key (Controls), and set how solid it is",
-					"Plain window title: the window is named just Minecraft and the version, without \"Multiplayer (3rd-party Server)\", which helps Discord recognise the game for screen sharing and its activity"
+					"Plain window title: the window is named just Minecraft and the version, without \"Multiplayer (3rd-party Server)\", which helps Discord recognize the game for screen sharing and its activity"
 			)),
 			new Release("2.2.2", "Small fixes", List.of(
 					"staff: /follow <player> follows a player while you fly, a little behind at their speed, with a Follow distance setting",
@@ -74,7 +74,7 @@ public final class Changelog {
 					"Zenith also does a full update check every 5 minutes while you play, so a new version is never missed"
 			)),
 			new Release("2.0.0", "Zenith 2.0: capes, themes and a new look", List.of(
-					"Capes: a new Capes section with Zenith Capes (Ocean Waves, Aurora, Lava, Prism, Galaxy, Sakura, Ember, Matrix and Armour match) and Special Capes. Each comes in Classic and Long flowing shapes, with length, cloth movement and a spinning live preview. Other Zenith users see your cape",
+					"Capes: a new Capes section with Zenith Capes (Ocean Waves, Aurora, Lava, Prism, Galaxy, Sakura, Ember, Matrix and Armor match) and Special Capes. Each comes in Classic and Long flowing shapes, with length, cloth movement and a spinning live preview. Other Zenith users see your cape",
 					"Menu themes: a Seasonal dropdown (Christmas, Halloween, Valentine's, Summer, Easter, New Year) and animated themes (Galaxy, Ocean, Sunset, Aurora, Sakura, Ember, Rainbow, Firestarter with flames) in a new Menu Theme page under Visuals",
 					"New Friends page under Social & Fun for everything about /f list",
 					"Tools is now General, at the top of the menu, with the auto clicker and chat command keys",
@@ -96,7 +96,7 @@ public final class Changelog {
 					"Extra keys for attack/destroy and use/place, alongside your mouse buttons, working at the game's normal pace when held (Auto Clicker page)"
 			)),
 			new Release("1.6.0", "Friends list, Auto W and fullbright", List.of(
-					"Friends list: your /f list as a menu, in three layouts (List, Grid or a Side panel that slides in over the game), with skin heads, rank colours, custom rainbow names, where everyone is, Ironman and Zenith icons, search, sorting and nine animated themes. /z friends, or set a key (Social page)",
+					"Friends list: your /f list as a menu, in three layouts (List, Grid or a Side panel that slides in over the game), with skin heads, rank colors, custom rainbow names, where everyone is, Ironman and Zenith icons, search, sorting and nine animated themes. /z friends, or set a key (Social page)",
 					"Auto W: says W when someone activates a live booster, with a switch for each kind (Whale, Dungeons, Admin, Magic Find, Combat XP), Random W and your own messages",
 					"Fullbright, with a brightness slider (Appearance)",
 					"Random GG can pick from your own messages, and send just one",
@@ -109,7 +109,7 @@ public final class Changelog {
 					"staff:Macro check on join only runs /macrocheck classic when the server hasn't already switched patrol menus to chests, and turns it back on if a run switched it off"
 			)),
 			new Release("1.5.0", "Array list, pets and more fun", List.of(
-					"Array List: a modern list of what's switched on, sliding in and out, with themes (Galaxy, Ocean, Sunset, Aurora, Sakura, Ember), a flowing rainbow, the menu accent or your own colours. Pick what it shows; movable and resizable with Edit HUD",
+					"Array List: a modern list of what's switched on, sliding in and out, with themes (Galaxy, Ocean, Sunset, Aurora, Sakura, Ember), a flowing rainbow, the menu accent or your own colors. Pick what it shows; movable and resizable with Edit HUD",
 					"Floating pets: a baby cat, a wolf puppy, a tiny ender dragon, or a custom skin (as a mini 3D player) or picture from .minecraft/zenith/pets or the shared pets list",
 					"Big heads, tiny players and bobbleheads for other players, on your screen only (new Fun page)",
 					"/hug, /poke and /slap (with a fish)",
@@ -140,9 +140,9 @@ public final class Changelog {
 					"NEW badges no longer cover page names",
 					"The DragSim button is wider, so the player count fits"
 			)),
-			new Release("1.3.0", "Search, favourites and fire sales", List.of(
+			new Release("1.3.0", "Search, favorites and fire sales", List.of(
 					"Search box at the top right of the menu (or just start typing), and Ctrl+F",
-					"Favourites: star any page and find it on the Favourites page",
+					"Favorites: star any page and find it on the Favorites page",
 					"Auto fire sale: runs /firesale the instant one is announced, with a safe cursor spot",
 					"Command keybinds and short commands (/w for /warp)",
 					"Auto boop back, and high fives with confetti",
@@ -155,11 +155,11 @@ public final class Changelog {
 					"/z and /zenith work in any capitals"
 			)),
 			new Release("1.2.0", "Themes, Auto GG and more", List.of(
-					"Menu themes: Christmas (with lights, snow and holly), Midnight, and Custom with a colour picker",
+					"Menu themes: Christmas (with lights, snow and holly), Midnight, and Custom with a color picker",
 					"Auto GG: says GG in all chat for the server's rare drop announcements, with a message for each drop",
 					"Emoji autocomplete in chat, with previews",
 					"Custom names: chosen players get a custom rainbow name for everyone with Zenith",
-					"/fake: fake chat lines only you see, with an editor, colours and templates",
+					"/fake: fake chat lines only you see, with an editor, colors and templates",
 					"Block off-hand placement, with a toggle key",
 					"A DragSim quick join button on the title screen",
 					"HUD editor: move the status labels anywhere (/z hud)",
@@ -176,7 +176,7 @@ public final class Changelog {
 					"/boop <name> sends them a Boop!",
 					"/esp all highlights every player",
 					"staff:Freecam: Show Main Hand option",
-					"Appearance: accent colours and animated rainbow (static, shifting or wave)",
+					"Appearance: accent colors and animated rainbow (static, shifting or wave)",
 					"A bigger menu, with descriptions that wrap instead of cutting off",
 					"This What's New page"
 			)),

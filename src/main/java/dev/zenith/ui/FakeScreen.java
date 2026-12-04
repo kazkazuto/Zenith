@@ -27,8 +27,8 @@ public final class FakeScreen extends Screen {
 	/** The colour and format buttons: code, label colour, and what each is. */
 	private static final String[][] CODES = {
 			{"0", "000000", "Black"}, {"1", "0000AA", "Dark blue"}, {"2", "00AA00", "Dark green"}, {"3", "00AAAA", "Dark aqua"},
-			{"4", "AA0000", "Dark red"}, {"5", "AA00AA", "Purple"}, {"6", "FFAA00", "Gold"}, {"7", "AAAAAA", "Grey"},
-			{"8", "555555", "Dark grey"}, {"9", "5555FF", "Blue"}, {"a", "55FF55", "Green"}, {"b", "55FFFF", "Aqua"},
+			{"4", "AA0000", "Dark red"}, {"5", "AA00AA", "Purple"}, {"6", "FFAA00", "Gold"}, {"7", "AAAAAA", "Gray"},
+			{"8", "555555", "Dark gray"}, {"9", "5555FF", "Blue"}, {"a", "55FF55", "Green"}, {"b", "55FFFF", "Aqua"},
 			{"c", "FF5555", "Red"}, {"d", "FF55FF", "Pink"}, {"e", "FFFF55", "Yellow"}, {"f", "FFFFFF", "White"}
 	};
 	private static final String[][] FORMATS = {{"l", "§lB", "Bold"}, {"o", "§oI", "Italic"}, {"n", "§nU", "Underline"}, {"m", "§mS", "Strikethrough"}, {"r", "R", "Reset"}};
@@ -83,7 +83,7 @@ public final class FakeScreen extends Screen {
 		y += 20;
 
 		// The message box.
-		y = box(g, x, y, w, draft, "Type a message… &c works for colours", focus == 0, () -> focus = 0);
+		y = box(g, x, y, w, draft, "Type a message… &c works for colors", focus == 0, () -> focus = 0);
 
 		// Colour and format buttons.
 		int bx = x;
