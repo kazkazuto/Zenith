@@ -44,9 +44,10 @@ public class ZenithClientTest implements FabricClientGameTest {
 				context.runOnClient(mc -> {
 					Config.get().headPet = kind;
 					Config.get().headPetSize = 100;
+					dev.zenith.feature.HeadPets.wake();
 					mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 				});
-				context.waitTicks(12);
+				context.waitTicks(8);
 				context.takeScreenshot("headpet-" + kind.replace(':', '_'));
 				if (kind.equals("sleepy") || kind.equals("chick")) {
 					context.waitTicks(110);

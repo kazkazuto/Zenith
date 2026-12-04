@@ -99,6 +99,11 @@ public final class HeadPets {
 		return PetSync.of(p.getUUID());
 	}
 
+	/** Treats everyone as having just moved (used by the screenshot test). */
+	public static void wake() {
+		LAST_MOVE.clear();
+	}
+
 	/** When each player last moved, so pets can nap when you stand still. */
 	private static final Map<Integer, Long> LAST_MOVE = new HashMap<>();
 
