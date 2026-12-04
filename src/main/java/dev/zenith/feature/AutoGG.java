@@ -58,11 +58,10 @@ public final class AutoGG {
 		lastAt = now;
 		lastLine = t;
 
-		Outbox.send("/allchat");
 		int times = Math.clamp(c.autoGgRepeat, 1, 10);
 		// Your own random messages go once if you've asked for that (a super rare drop's "GG!" still repeats).
 		if (!superRare(item) && usesOwnRandom(item) && c.autoGgRandomOnce) times = 1;
-		for (int i = 0; i < times; i++) Outbox.send(messageFor(item));
+		for (int i = 0; i < times; i++) Outbox.send("/allchat " + messageFor(item));
 		// A super rare drop gets fireworks and confetti on your screen.
 		if (c.dropCelebration && superRare(item)) Minecraft.getInstance().execute(dev.zenith.ui.Celebration::start);
 	}

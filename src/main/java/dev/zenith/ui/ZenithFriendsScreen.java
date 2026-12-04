@@ -46,6 +46,12 @@ public final class ZenithFriendsScreen extends Screen {
 		net.minecraft.client.Minecraft.getInstance().setScreen(new ZenithFriendsScreen());
 	}
 
+	/** Opens the friends screen on one friend's chat (from a message toast). */
+	public static void openChat(String uuid) {
+		selected = uuid;
+		open();
+	}
+
 	@Override
 	public boolean isPauseScreen() {
 		return false;
@@ -86,6 +92,12 @@ public final class ZenithFriendsScreen extends Screen {
 		py = (height - ph) / 2 + 8;
 		Draw.rect(g, 0, 0, width, height, 0x66000000);
 		Draw.round(g, px, py, pw, ph, 8, 0xF0161620);
+		if (Config.get().themeDecorations) {
+			var scene = FriendsScreen.sceneFor(Config.get().friendsTheme);
+			ThemeFx.videoActive = false;
+			ThemeFx.backdrop(g, px, py, pw, ph, scene);
+			ThemeFx.foreground(g, px, py, pw, ph, scene);
+		}
 		Draw.roundOutline(g, px, py, pw, ph, 8, Anim.withAlpha(accent(px, py), 0.45f));
 		tabs(g, font, px, py - 17, mx, my, hits, true);
 		if (!ZenithFriends.enabled()) {

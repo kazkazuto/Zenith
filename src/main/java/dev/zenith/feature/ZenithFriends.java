@@ -247,7 +247,7 @@ public final class ZenithFriends {
 					list.add(msg);
 					if (primed && !msg.from().equals(myUuid) && !(viewing && other.equals(openChat))) {
 						String who = fr.stream().filter(p -> p.uuid().equals(other)).map(Person::name).findFirst().orElse("A friend");
-						Toasts.show("§d" + who + "§f: " + (msg.text().length() > 40 ? msg.text().substring(0, 40) + "…" : msg.text()), 0xFFE879F9);
+						if (Config.get().friendMessageToasts) dev.zenith.ui.MessageToasts.push(other, who, msg.text());
 					}
 				}
 				lastId = Math.max(lastId, msg.id());

@@ -189,6 +189,17 @@ public final class ChatCommands {
 		Outbox.sendAfter(line, channel == Channel.GUILD ? c.guildReplyDelay * 500L : 0);
 	}
 
+	/** The chat a line of your own showed up in (party, guild or public), or null if it isn't a line from you. */
+	static Channel channelOfOwn(String text) {
+		String me = me();
+		Matcher m;
+		if ((m = PARTY.matcher(text)).matches()) return m.group(1).equalsIgnoreCase(me) ? Channel.PARTY : null;
+		if ((m = GUILD.matcher(text)).matches()) return m.group(1).equalsIgnoreCase(me) ? Channel.GUILD : null;
+		if (PRIVATE.matcher(text).matches()) return null;
+		Chat.Speaker s = Chat.speaker(text);
+		return s != null && !s.staffChat() && s.name().equalsIgnoreCase(me) ? Channel.PUBLIC : null;
+	}
+
 	/** Whether a line you typed is one of the chat commands Zenith answers (including "how do you dig"). */
 	public static boolean isCommandText(String message) {
 		String said = message.trim();

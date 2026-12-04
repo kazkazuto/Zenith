@@ -64,10 +64,9 @@ public final class AutoW {
 		long now = Util.getMillis();
 		if (now - lastAt < COOLDOWN_MS) return;
 		lastAt = now;
-		Outbox.send("/allchat");
 		int times = Math.clamp(c.autoWRepeat, 1, 10);
 		if (c.autoWRandom && !own().isEmpty() && c.autoWRandomOnce) times = 1;
-		for (int i = 0; i < times; i++) Outbox.send(message());
+		for (int i = 0; i < times; i++) Outbox.send("/allchat " + message());
 	}
 
 	private static List<String> own() {

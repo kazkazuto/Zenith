@@ -31,6 +31,8 @@ public final class PublicChatGuard {
 			Config c = Config.get();
 			if (sending || !c.warnPublicCommands || !c.chatCommandsEnabled) return true;
 			if (!ChatCommands.isCommandText(message)) return true;
+			// Only public chat needs the question: in party, guild or private chat everyone who sees it is chosen.
+			if (!ChatChannel.isPublic()) return true;
 			String note = c.replyPublic ? "Zenith will answer it in public chat too, where everyone sees both."
 					: "Everyone in public chat will see it.";
 			Minecraft mc = Minecraft.getInstance();
