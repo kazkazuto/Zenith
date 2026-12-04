@@ -129,6 +129,8 @@ final class VanillaPets {
 		// Model space has the feet at y = 24 pixels; put them on the origin.
 		root.setPos(0f, 0f, 0f);
 		pose.pose().translate(0f, -24f / 16f, 0f);
-		root.compile(pose, vc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+		PoseStack ps = new PoseStack();
+		ps.last().set(pose);
+		root.render(ps, vc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
 	}
 }
