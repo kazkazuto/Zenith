@@ -34,3 +34,14 @@ java {
 		languageVersion = JavaLanguageVersion.of(25)
 	}
 }
+
+// Check branch only: a client game test that starts the game, turns on the new features and takes screenshots.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "zenith-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}

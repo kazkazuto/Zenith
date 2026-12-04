@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "zenith-test",
+  "version": "1",
+  "environment": "client",
+  "entrypoints": { "fabric-client-gametest": ["dev.zenith.test.ZenithClientTest"] },
+  "depends": { "zenith": "*" }
+}
