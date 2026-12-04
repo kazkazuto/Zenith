@@ -227,6 +227,8 @@ public final class Config {
 	/** A pet that sits on your head: "", cat, dragon, bobble or skin:<key of a custom pet>. */
 	public String headPet = "";
 	public int headPetSize = 100;
+	public boolean shareHeadPet = true;
+	public boolean seeOtherHeadPets = true;
 
 	// Fullbright
 	public boolean fullbright = false;

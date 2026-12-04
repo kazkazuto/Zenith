@@ -1309,6 +1309,8 @@ public final class ZenithScreen extends Screen {
 		y = choiceRow(g, x, y, w, "headpet", "Pet on your head", "A pet that sits on your head, seen in third person. Click to go through them; right-click to go back. Custom skins from the pets list show up here too.",
 				dev.zenith.feature.HeadPets.label(c.headPet), step -> dev.zenith.feature.HeadPets.cycle(step));
 		if (!c.headPet.isEmpty()) y = sliderRow(g, x, y, w, "headpetsize", "Head pet size", "How big the pet on your head is.", c.headPetSize, 30, 200, "%", v -> c.headPetSize = v);
+		y = toggleRow(g, x, y, w, "headpetshare", "Share my head pet", "Other Zenith users see your head pet (only pets from the shared list or built in, not skins from your own folder).", c.shareHeadPet, v -> c.shareHeadPet = v);
+		y = toggleRow(g, x, y, w, "headpetothers", "See other players' head pets", "Show the head pets other Zenith users picked.", c.seeOtherHeadPets, v -> c.seeOtherHeadPets = v);
 		return y;
 	}
 
