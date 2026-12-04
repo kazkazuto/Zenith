@@ -42,8 +42,13 @@ public class ZenithClientTest implements FabricClientGameTest {
 					}
 					java.util.Collections.sort(names);
 					System.out.println("[ZDUMP] classes " + names);
-					for (String cn : new String[]{"net.minecraft.client.renderer.OrderedSubmitNodeCollector", "net.minecraft.client.model.geom.EntityModelSet", "net.minecraft.client.model.geom.ModelPart", "net.minecraft.client.model.EntityModel", "net.minecraft.client.model.animal.feline.AbstractFelineModel", "net.minecraft.client.model.animal.feline.CatModel", "net.minecraft.client.renderer.entity.state.FelineRenderState", "net.minecraft.client.renderer.entity.state.LivingEntityRenderState", "net.minecraft.client.renderer.entity.state.EntityRenderState", "net.minecraft.client.renderer.entity.state.AvatarRenderState"}) {
-						dumpClass(cn);
+					for (var m : Minecraft.class.getDeclaredMethods()) if (m.getReturnType().getSimpleName().equals("EntityModelSet")) System.out.println("[ZDUMP] mcGetter " + m);
+					for (var f : Minecraft.class.getDeclaredFields()) if (f.getType().getSimpleName().equals("EntityModelSet")) System.out.println("[ZDUMP] mcField " + f);
+					var set = net.minecraft.client.model.geom.EntityModelSet.vanilla();
+					for (var layer : new net.minecraft.client.model.geom.ModelLayerLocation[]{net.minecraft.client.model.geom.ModelLayers.CAT, net.minecraft.client.model.geom.ModelLayers.PARROT, net.minecraft.client.model.geom.ModelLayers.CHICKEN, net.minecraft.client.model.geom.ModelLayers.FOX, net.minecraft.client.model.geom.ModelLayers.WOLF, net.minecraft.client.model.geom.ModelLayers.CAT_BABY, net.minecraft.client.model.geom.ModelLayers.CHICKEN_BABY}) {
+						StringBuilder sb = new StringBuilder("[ZDUMP] layer " + layer + "\n");
+						dumpPart(set.bakeLayer(layer), "root", 1, sb);
+						System.out.println(sb);
 					}
 					
 					
@@ -265,6 +270,17 @@ public class ZenithClientTest implements FabricClientGameTest {
 			System.out.println(b);
 		} catch (Throwable e) {
 			System.out.println("[ZDUMP] missing " + name + " " + e);
+		}
+	}
+
+	private static void dumpPart(net.minecraft.client.model.geom.ModelPart p, String name, int depth, StringBuilder sb) {
+		sb.append("   ".repeat(depth)).append(name).append(" pos=").append(p.x).append(',').append(p.y).append(',').append(p.z).append(" rot=").append(p.xRot).append(',').append(p.yRot).append(',').append(p.zRot).append('\n');
+		try {
+			var f = net.minecraft.client.model.geom.ModelPart.class.getDeclaredField("children");
+			f.setAccessible(true);
+			for (var e : ((java.util.Map<String, net.minecraft.client.model.geom.ModelPart>) f.get(p)).entrySet()) dumpPart(e.getValue(), e.getKey(), depth + 1, sb);
+		} catch (Throwable e) {
+			sb.append("   ".repeat(depth)).append("? ").append(e).append('\n');
 		}
 	}
 }
