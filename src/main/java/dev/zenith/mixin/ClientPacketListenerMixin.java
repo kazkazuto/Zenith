@@ -22,6 +22,17 @@ abstract class ClientPacketListenerMixin {
 		mc.execute(() -> dev.zenith.ui.FriendsScreen.open(dev.zenith.Config.get().friendsStyle));
 	}
 
+	/** Staff: a teleport (or the server moving you) doesn't turn your head. */
+	@Inject(method = "handleMovePlayer", at = @At("HEAD"))
+	private void zenith$lookBefore(net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
+		dev.zenith.feature.StaffTeleport.rememberLook(net.minecraft.client.Minecraft.getInstance());
+	}
+
+	@Inject(method = "handleMovePlayer", at = @At("TAIL"))
+	private void zenith$lookAfter(net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
+		dev.zenith.feature.StaffTeleport.restoreLook(net.minecraft.client.Minecraft.getInstance());
+	}
+
 	@Inject(method = "handleSetTime", at = @At("TAIL"))
 	private void zenith$onSetTime(ClientboundSetTimePacket packet, CallbackInfo ci) {
 		ServerStats.onTimePacket();

@@ -237,6 +237,10 @@ public final class Config {
 	public CommandBind staffTpKey = new CommandBind();
 	/** Forget the bound player when you change lobby. */
 	public boolean staffTpReset = true;
+	/** Keep your head where it is when a teleport moves you. */
+	public boolean staffTpNoRotate = true;
+	/** How many blocks behind the player /follow stays. */
+	public int followDistance = 3;
 
 	// Friends list
 	public enum FriendsStyle {LIST, GRID, PANEL}
@@ -422,6 +426,7 @@ public final class Config {
 		customNameSpeed = Math.clamp(customNameSpeed, 1, 10);
 		flySpeedTenths = Math.clamp(flySpeedTenths, 10, 200);
 		checkLinger = Math.clamp(checkLinger, 1, 10);
+		followDistance = Math.clamp(followDistance, 1, 10);
 		pingDelayTenths = Math.clamp(pingDelayTenths, 5, 50);
 		guildReplyDelay = Math.clamp(guildReplyDelay, 2, 6);
 		if (flySpeedMode == null) flySpeedMode = dev.zenith.feature.FlySpeed.Mode.HOLD;

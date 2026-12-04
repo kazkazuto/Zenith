@@ -53,6 +53,10 @@ public final class StaffChecks {
 			"^(\\w{1,16}): Breaking Power: ([^,]+), Mining Speed: ([^,]+), Frozen: (yes|no), By: (\\w{1,16})$", Pattern.CASE_INSENSITIVE);
 	/** "Steve: No checks" */
 	static final Pattern CLEARED = Pattern.compile("^(\\w{1,16}): No checks\\.?$", Pattern.CASE_INSENSITIVE);
+	/** The staff tool's button: "Cleared all checks on Steve." */
+	static final Pattern TOOL_CLEARED = Pattern.compile("^Cleared all checks on (\\w{1,16})\\.?$", Pattern.CASE_INSENSITIVE);
+	/** The staff tool's repeated nudge: "Nudging Steve 3 times over 3 seconds." */
+	static final Pattern NUDGING = Pattern.compile("^Nudging (\\w{1,16}) \\d+ times? over \\d+ seconds?\\.?$", Pattern.CASE_INSENSITIVE);
 	static final Pattern TURNED_180 = Pattern.compile("^Turned (\\w{1,16}) by [\\d.]+°\\. They didn't move\\.?$");
 	static final Pattern TURNED = Pattern.compile("^Turned (\\w{1,16}) around\\.?$");
 	static final Pattern NUDGED = Pattern.compile("^Nudged (\\w{1,16})\\.?$");
@@ -93,6 +97,18 @@ public final class StaffChecks {
 					| set(player, Check.MS, !m.group(3).trim().equalsIgnoreCase("normal"), m.group(3).trim(), by)
 					| set(player, Check.FROZEN, m.group(4).equalsIgnoreCase("yes"), "yes", by);
 			timerDing(changed);
+			return;
+		}
+		if ((m = TOOL_CLEARED.matcher(t)).matches()) {
+			// Clearing with the tool lifts every timer on the player and always dings, even when none was being timed.
+			int changed = 0;
+			for (Check k : Check.values()) changed |= set(m.group(1), k, false, "", "");
+			if (changed == 0 && c.dingCheckEnd) ding(1.0f);
+			else timerDing(changed);
+			return;
+		}
+		if (c.dingNudge && NUDGING.matcher(t).matches()) {
+			ding(1.6f);
 			return;
 		}
 		if ((m = CLEARED.matcher(t)).matches()) {
