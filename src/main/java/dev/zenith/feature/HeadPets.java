@@ -76,6 +76,33 @@ public final class HeadPets {
 		};
 	}
 
+	/** Which tab a pet belongs to: 0 the built-in ones, 1 bobble heads, 2 skin pets. */
+	public static int tabOf(String key) {
+		if (key != null && key.startsWith("bobble:")) return 1;
+		if (key != null && key.startsWith("skin:")) return 2;
+		return 0;
+	}
+
+	public static java.util.List<String> options(int tab) {
+		java.util.List<String> out = new java.util.ArrayList<>();
+		if (tab == 0) {
+			out.add("");
+			for (String k : BUILT_IN) out.add(k);
+		} else {
+			for (Pets.Choice c : Pets.choices()) if (c.skin) out.add((tab == 1 ? "bobble:" : "skin:") + c.key);
+		}
+		return out;
+	}
+
+	/** Steps through one tab's pets only. */
+	public static void cycleIn(int tab, int step) {
+		java.util.List<String> all = options(tab);
+		if (all.isEmpty()) return;
+		int at = all.indexOf(Config.get().headPet);
+		Config.get().headPet = at < 0 ? all.get(step >= 0 ? 0 : all.size() - 1) : all.get(Math.floorMod(at + step, all.size()));
+		Config.save();
+	}
+
 	public static void cycle(int step) {
 		java.util.List<String> all = options();
 		int at = Math.max(0, all.indexOf(Config.get().headPet));

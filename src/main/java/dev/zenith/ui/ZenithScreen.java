@@ -158,7 +158,9 @@ public final class ZenithScreen extends Screen {
 	private Slider dragging;
 	/** The cape preview stays still until you drag it round; this is its turn in degrees, kept between openings. */
 	public static float previewYaw = 0f;
-	private boolean rotating;
+	private boolean rotating, rotatingPet;
+	private int headPetTab = -1;
+	private float petPreviewYaw = 0f;
 	private KeyMapping listening;
 	private Field editing;
 	private String espField = "";
@@ -1319,8 +1321,26 @@ public final class ZenithScreen extends Screen {
 		y = stringRow(g, x, y, w, "petname", "Name", "A name shown over your pet. Leave it empty for none.", () -> c.petName, v -> c.petName = v, 24, "Name your pet…");
 		y = sliderRow(g, x, y, w, "petsize", "Size", "How big your pet is.", c.petSize, 50, 200, "%", v -> c.petSize = v);
 		y = section(g, x, y, "Head pet");
-		y = choiceRow(g, x, y, w, "headpet", "Pet on your head", "A pet that sits on your head, seen in third person. Click to go through them; right-click to go back. Custom skins from the pets list show up here too.",
-				dev.zenith.feature.HeadPets.label(c.headPet), step -> dev.zenith.feature.HeadPets.cycle(step));
+		if (headPetTab < 0) headPetTab = dev.zenith.feature.HeadPets.tabOf(c.headPet);
+		y = segmentRow(g, x, y, w, "headpettab", "Kind", "Zenith pets are the built-in ones, bobble heads are an oversized head of one of your skins, and skin pets are a tiny sitting copy of the skin.",
+				new String[]{"Zenith pets", "Bobble heads", "Skin pets"}, headPetTab, i -> headPetTab = i);
+		java.util.List<String> inTab = dev.zenith.feature.HeadPets.options(headPetTab);
+		y = choiceRow(g, x, y, w, "headpet", "Pet on your head", inTab.isEmpty()
+						? "No skins yet. Add skins in the floating pet's pets folder or the shared list and they show up here."
+						: "A pet that sits on your head, seen in third person. Use the arrows to go through them.",
+				inTab.isEmpty() ? "None" : dev.zenith.feature.HeadPets.label(inTab.contains(c.headPet) ? c.headPet : ""), step -> dev.zenith.feature.HeadPets.cycleIn(headPetTab, step));
+		if (!c.headPet.isEmpty()) {
+			int ph = 150;
+			Draw.round(g, x, y, w, ph, R, Theme.CARD);
+			int cxm = x + w / 2, cym = y + ph / 2 + 10;
+			g.enableScissor(x, Math.max(y, 0), x + w, y + ph);
+			dev.zenith.cape.CapePreview.drawPet(g, c.headPet, cxm, cym, ph - 40, petPreviewYaw);
+			g.disableScissor();
+			hits.add(new Hit(x + w / 4, y, w / 2, ph, true, b -> rotatingPet = true));
+			Draw.textCentered(g, font, "Drag to turn", cxm, y + ph - 11, Theme.FAINT);
+			Draw.text(g, font, dev.zenith.feature.HeadPets.label(c.headPet), x + 10, y + 8, Theme.TEXT);
+			y += ph + 6;
+		}
 		if (!c.headPet.isEmpty()) y = sliderRow(g, x, y, w, "headpetsize", "Head pet size", "How big the pet on your head is.", c.headPetSize, 30, 200, "%", v -> c.headPetSize = v);
 		y = toggleRow(g, x, y, w, "headpetshare", "Share my head pet", "Other Zenith users see your head pet (only pets from the shared list or built in, not skins from your own folder).", c.shareHeadPet, v -> c.shareHeadPet = v);
 		y = toggleRow(g, x, y, w, "headpetothers", "See other players' head pets", "Show the head pets other Zenith users picked.", c.seeOtherHeadPets, v -> c.seeOtherHeadPets = v);
@@ -2237,12 +2257,17 @@ public final class ZenithScreen extends Screen {
 			previewYaw += (float) dx * 1.3f;
 			return true;
 		}
+		if (rotatingPet) {
+			petPreviewYaw += (float) dx * 1.3f;
+			return true;
+		}
 		return super.mouseDragged(event, dx, dy);
 	}
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		rotating = false;
+		rotatingPet = false;
 		barDrag = false;
 		rightDrag = false;
 		if (dragging != null) {
