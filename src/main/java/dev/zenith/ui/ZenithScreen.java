@@ -1341,7 +1341,13 @@ public final class ZenithScreen extends Screen {
 			Draw.text(g, font, dev.zenith.feature.HeadPets.label(c.headPet), x + 10, y + 8, Theme.TEXT);
 			y += ph + 6;
 		}
-		if (!c.headPet.isEmpty()) y = sliderRow(g, x, y, w, "headpetsize", "Head pet size", "How big the pet on your head is.", c.headPetSize, 30, 200, "%", v -> c.headPetSize = v);
+		if (!c.headPet.isEmpty()) {
+			switch (dev.zenith.feature.HeadPets.tabOf(c.headPet)) {
+				case 1 -> y = sliderRow(g, x, y, w, "headpetsizeb", "Bobble head size", "How big bobble heads are.", c.headPetSizeBobble, 30, 200, "%", v -> c.headPetSizeBobble = v);
+				case 2 -> y = sliderRow(g, x, y, w, "headpetsizes", "Skin pet size", "How big skin pets are.", c.headPetSizeSkin, 30, 200, "%", v -> c.headPetSizeSkin = v);
+				default -> y = sliderRow(g, x, y, w, "headpetsize", "Zenith pet size", "How big the built-in pets are.", c.headPetSize, 30, 200, "%", v -> c.headPetSize = v);
+			}
+		}
 		y = toggleRow(g, x, y, w, "headpetshare", "Share my head pet", "Other Zenith users see your head pet (only pets from the shared list or built in, not skins from your own folder).", c.shareHeadPet, v -> c.shareHeadPet = v);
 		y = toggleRow(g, x, y, w, "headpetothers", "See other players' head pets", "Show the head pets other Zenith users picked.", c.seeOtherHeadPets, v -> c.seeOtherHeadPets = v);
 		return y;
@@ -1723,6 +1729,7 @@ public final class ZenithScreen extends Screen {
 		y = noteRow(g, x, y, w, "/follow <player> follows them while you fly, matching their speed. /follow off stops.");
 		y = sliderRow(g, x, y, w, "followheight", "Follow height", "How many blocks above the player you stay. You're also lifted automatically when the ground gets close, so flying never drops out.", c.followHeight, 0, 10, " blocks", v -> c.followHeight = v);
 		y = sliderRow(g, x, y, w, "followstuck", "Teleport when stuck", "If you can't get closer to the player for this many seconds (stuck on terrain), you run /tp to them and carry on. 0 turns it off.", c.followStuck, 0, 10, " s", v -> c.followStuck = v);
+		y = sliderRow(g, x, y, w, "followsmooth", "Smoothing", "Evens out the followed player's small movements so you glide instead of stuttering. Higher is smoother but trails them a little more. 0 is off.", c.followSmooth, 0, 100, "%", v -> c.followSmooth = v);
 		y = sliderRow(g, x, y, w, "followdist", "Follow distance", "How many blocks behind the player you stay.", c.followDistance, 1, 10, " blocks", v -> c.followDistance = v);
 		y = section(g, x, y, "Check timers");
 		nextNew = pageFresh;

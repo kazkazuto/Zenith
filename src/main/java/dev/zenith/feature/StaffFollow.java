@@ -25,6 +25,7 @@ public final class StaffFollow {
 	private static Vec3 last = Vec3.ZERO, velocity = Vec3.ZERO, heading = new Vec3(0, 0, 1);
 	private static int lostTicks, stuckTicks, tpCooldown;
 	private static double lastGap;
+	private static Vec3 smPos = Vec3.ZERO, lastMove = Vec3.ZERO;
 	private static boolean pausedNoted;
 
 	private StaffFollow() {
@@ -74,6 +75,8 @@ public final class StaffFollow {
 		}
 		target = p.getGameProfile().name();
 		last = p.position();
+		smPos = p.position();
+		lastMove = Vec3.ZERO;
 		velocity = Vec3.ZERO;
 		Vec3 look = p.getLookAngle();
 		heading = new Vec3(look.x, 0, look.z).lengthSqr() > 1e-4 ? new Vec3(look.x, 0, look.z).normalize() : new Vec3(0, 0, 1);
@@ -108,12 +111,21 @@ public final class StaffFollow {
 		}
 		lostTicks = 0;
 		// Their speed from how far they moved this tick, smoothed so a jittery update doesn't jerk you.
-		Vec3 pos = p.position();
-		Vec3 step = pos.subtract(last);
-		last = pos;
-		velocity = velocity.scale(0.6).add(step.scale(0.4));
+		double smooth = Config.get().followSmooth / 100.0;
+		double alpha = 1.0 - 0.94 * smooth;
+		Vec3 raw = p.position();
+		Vec3 step = raw.subtract(last);
+		last = raw;
+		// The spot they're at, eased so a tiny shuffle doesn't move the target.
+		smPos = smPos.add(raw.subtract(smPos).scale(alpha));
+		Vec3 pos = smPos;
+		double keep = 0.6 + 0.35 * smooth;
+		velocity = velocity.scale(keep).add(step.scale(1 - keep));
 		Vec3 flat = new Vec3(velocity.x, 0, velocity.z);
-		if (flat.length() > 0.04) heading = flat.normalize();
+		if (flat.length() > 0.04 + 0.06 * smooth) {
+			Vec3 h = heading.add(flat.normalize().subtract(heading).scale(Math.max(0.08, alpha)));
+			if (h.lengthSqr() > 1e-4) heading = h.normalize();
+		}
 		if (!mc.player.getAbilities().flying) {
 			if (!pausedNoted) {
 				pausedNoted = true;
@@ -139,6 +151,9 @@ public final class StaffFollow {
 		// And the same for where you are right now, in case the path dips toward the ground on the way.
 		double below = floorBelow(mc, mc.player.getX(), mc.player.getY(), mc.player.getZ());
 		if (mc.player.getY() - below < CLEARANCE - 0.5 && move.y < 0.25) move = new Vec3(move.x, 0.25, move.z);
+		// Ease from last tick's movement so the speed never jumps.
+		move = lastMove.add(move.subtract(lastMove).scale(Math.max(0.15, alpha)));
+		lastMove = move;
 		mc.player.setDeltaMovement(move);
 		// Stuck: far from the spot, trying to move, and not getting any closer for a while, so teleport to them.
 		if (tpCooldown > 0) tpCooldown--;

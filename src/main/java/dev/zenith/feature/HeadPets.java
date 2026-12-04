@@ -159,7 +159,8 @@ public final class HeadPets {
 		final Pets.Choice skinFinal = skin;
 		Minecraft mcNow = Minecraft.getInstance();
 		boolean own = state.id == PREVIEW_ID || (mcNow.player != null && state.id == mcNow.player.getId());
-		float size = (own ? Config.get().headPetSize : 100) / 100f * 0.55f;
+		int pct = tabOf(kind) == 1 ? Config.get().headPetSizeBobble : tabOf(kind) == 2 ? Config.get().headPetSizeSkin : Config.get().headPetSize;
+		float size = (own ? pct : 100) / 100f * 0.55f;
 		float time = (Util.getMillis() % 1_000_000L) / 1000f + state.id * 0.31f;
 		float moving = Math.min(1f, Math.max(Math.abs(state.capeFlap) / 25f, state.walkAnimationSpeed));
 		long nowMs = Util.getMillis();
