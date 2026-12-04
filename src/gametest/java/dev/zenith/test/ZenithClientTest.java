@@ -27,6 +27,35 @@ public class ZenithClientTest implements FabricClientGameTest {
 				mc.options.guiScale().set(2);
 			});
 			context.waitTicks(30);
+			// Pets that sit on the head: each kind from the front and the back, plus a custom skin.
+			context.runOnClient(mc -> {
+				try (var in = ZenithClientTest.class.getResourceAsStream("/Miku1.png")) {
+					Path dir = dev.zenith.feature.Pets.folder();
+					Files.createDirectories(dir);
+					if (in != null) Files.write(dir.resolve("Miku1.png"), in.readAllBytes());
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				dev.zenith.feature.Pets.reload();
+				Config.get().capeId = "";
+			});
+			context.waitTicks(20);
+			for (String kind : new String[]{"cat", "dragon", "bobble", "skin:local:Miku1.png"}) {
+				for (int pass = 0; pass < 2; pass++) {
+					final int p = pass;
+					context.runOnClient(mc -> {
+						Config.get().headPet = kind;
+						Config.get().headPetSize = p == 0 ? 100 : 200;
+						mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+					});
+					context.waitTicks(12);
+					context.takeScreenshot("headpet-" + kind.replace(':', '_') + (p == 0 ? "" : "-big"));
+				}
+			}
+			context.runOnClient(mc -> {
+				Config.get().headPet = "";
+				Config.get().headPetSize = 100;
+			});
 			context.runOnClient(mc -> {
 				Config.get().capeId = "aurora";
 				Config.get().capeLong = true;

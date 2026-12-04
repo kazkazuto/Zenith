@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class BigHeadMixin {
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
 	private void zenith$bigHead(HumanoidRenderState state, CallbackInfo ci) {
+		dev.zenith.feature.HeadPets.noteHead(state, (HumanoidModel<?>) (Object) this);
 		float f = PlayerSize.headScale(state);
 		if (f == 1f) return;
 		HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;

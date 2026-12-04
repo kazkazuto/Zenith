@@ -224,6 +224,9 @@ public final class Config {
 	public String petName = "";
 	/** Pet size in percent, 50 to 200. */
 	public int petSize = 100;
+	/** A pet that sits on your head: "", cat, dragon, bobble or skin:<key of a custom pet>. */
+	public String headPet = "";
+	public int headPetSize = 100;
 
 	// Fullbright
 	public boolean fullbright = false;
@@ -467,6 +470,8 @@ public final class Config {
 		tinySize = Math.clamp(tinySize, 20, 90);
 		if (pet == null) pet = PetKind.CAT;
 		if (petImage == null) petImage = "";
+		if (headPet == null) headPet = "";
+		headPetSize = Math.clamp(headPetSize, 50, 200);
 		if (petName == null) petName = "";
 		if (capeId == null) capeId = "";
 		if (menuFont == null) menuFont = MenuFont.DEFAULT;

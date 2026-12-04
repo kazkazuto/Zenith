@@ -96,6 +96,12 @@ public final class Pets {
 		return Minecraft.getInstance().gameDirectory.toPath().resolve("zenith").resolve("pets");
 	}
 
+	/** A custom pet by its key, or null. */
+	public static Choice find(String key) {
+		for (Choice c : CHOICES) if (c.key.equals(key)) return c;
+		return null;
+	}
+
 	public static List<Choice> choices() {
 		return CHOICES;
 	}
