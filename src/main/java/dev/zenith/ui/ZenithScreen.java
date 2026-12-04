@@ -132,7 +132,9 @@ public final class ZenithScreen extends Screen {
 	private long openedAt;
 	private int px, py, pw, ph, viewTop, viewBottom;
 	private int mouseX, mouseY;
-	private float scroll, scrollShown;
+	/** Where the page was scrolled to; kept between openings so the menu comes back where you left it. */
+	private static float scroll;
+	private float scrollShown;
 	private int contentHeight;
 	/** Whether this page had something new when it was opened, so its NEW badges stay up while you look. */
 	private boolean pageFresh;
@@ -150,6 +152,9 @@ public final class ZenithScreen extends Screen {
 	}
 
 	private Slider dragging;
+	/** The cape preview stays still until you drag it round; this is its turn in degrees, kept between openings. */
+	public static float previewYaw = 0f;
+	private boolean rotating;
 	private KeyMapping listening;
 	private Field editing;
 	private String espField = "";
@@ -198,12 +203,14 @@ public final class ZenithScreen extends Screen {
 		// Freecam lives on the Staff page now; staff pages are only for staff.
 		if (p == Page.FREECAM) p = Page.STAFF;
 		if (p.group == Group.STAFF && !Staff.is()) p = Page.CLICKER;
+		boolean samePage = p == page;
 		page = p;
 		if (p.group != Group.NONE) open = p.group;
 		pageFresh = Changelog.isNew(p.id);
 		Changelog.seen(p.id);
-		scroll = scrollShown = 0;
-		anim.set("scroll", 0);
+		if (!samePage) scroll = 0;
+		scrollShown = scroll;
+		anim.set("scroll", scroll);
 		editing = null;
 		listening = null;
 	}
@@ -259,14 +266,28 @@ public final class ZenithScreen extends Screen {
 		pose.scale(scale, scale);
 		pose.translate(-(px + pw / 2f), -(py + ph / 2f));
 		Draw.alpha = alpha;
+		int[] saved = {Theme.CARD, Theme.CARD_HOVER, Theme.FIELD, Theme.FIELD_HOVER, Theme.OFF};
 		try {
 			Draw.rect(g, 0, 0, width, height, Theme.SCRIM);
 			for (int i = 3; i >= 1; i--) Draw.round(g, px - i * 2, py - i * 2 + 2, pw + i * 4, ph + i * 4, R + i * 2, 0x14000000);
 			Draw.round(g, px, py, pw, ph, R + 2, Theme.PANEL);
-			Draw.round(g, px, py, SIDEBAR, ph, R + 2, Theme.SIDEBAR);
-			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, Theme.SIDEBAR);
+			boolean akaliVideo = Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt;
+			if (akaliVideo) {
+				// The whole menu is the Akali clip, kept dark enough to read the text over it.
+				akaliVideo = dev.zenith.cape.ThemeVideo.akali().draw(g, px, py, pw, ph, 0xFF777777);
+				if (akaliVideo) {
+					Theme.CARD = Theme.CARD & 0xFFFFFF | 0xA0000000;
+					Theme.CARD_HOVER = Theme.CARD_HOVER & 0xFFFFFF | 0xB8000000;
+					Theme.FIELD = Theme.FIELD & 0xFFFFFF | 0xB0000000;
+					Theme.FIELD_HOVER = Theme.FIELD_HOVER & 0xFFFFFF | 0xC0000000;
+					Draw.rect(g, px, py, pw, ph, 0x66000000);
+					for (int i = 0; i < 16; i++) Draw.rect(g, px, py + ph * i / 16, pw, ph / 16 + 1, (i * 3) << 24);
+				}
+			}
+			Draw.round(g, px, py, SIDEBAR, ph, R + 2, akaliVideo ? 0x99000000 : Theme.SIDEBAR);
+			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, akaliVideo ? 0x99000000 : Theme.SIDEBAR);
 			for (int i = 0; i < 12; i++) Draw.rect(g, px + 1, py + 10 + i * 4, SIDEBAR - 1, 4, Math.max(0, 10 - i) << 24 | 0xFFFFFF);
-			if (Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt) {
+			if (Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt && !akaliVideo) {
 				int aw = SIDEBAR - 6, ah = Math.min(ph - 8, Math.round(aw * 1.6f));
 				dev.zenith.cape.CapeThumb.backdrop(g, "akali_1", px + 3, py + ph - ah - 3, aw, ah, 0x58);
 			}
@@ -282,6 +303,7 @@ public final class ZenithScreen extends Screen {
 		} finally {
 			Draw.alpha = 1f;
 			pose.popMatrix();
+			Theme.CARD = saved[0]; Theme.CARD_HOVER = saved[1]; Theme.FIELD = saved[2]; Theme.FIELD_HOVER = saved[3]; Theme.OFF = saved[4];
 		}
 		DropAlerts.drawOver(g); // the Preview button's flash and pop-up, over the menu
 	}
@@ -548,7 +570,8 @@ public final class ZenithScreen extends Screen {
 		viewTop = dy + 10;
 		viewBottom = py + ph - 8;
 		int viewH = viewBottom - viewTop;
-		scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - viewH));
+		// contentHeight is 0 until the first frame has been laid out; clamping then would throw the remembered position away.
+		if (contentHeight > 0) scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - viewH));
 		scrollShown = anim.to("scroll", scroll, 22f);
 
 		g.enableScissor(px + SIDEBAR + 1, viewTop, px + pw - 1, viewBottom);
@@ -875,7 +898,11 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Look");
 		y = segmentRow(g, x, y, w, "capeshape", "Shape", "Classic is the game's cape. Long flowing is taller and drapes further down your back.",
 				new String[]{"Classic", "Long flowing"}, c.capeLong ? 1 : 0, i -> c.capeLong = i == 1);
-		y = sliderRow(g, x, y, w, "capelength", "Length", "How much of the cape hangs down. Shorter shows the top of the design.", c.capeLengthPct, 25, 100, "%", v -> c.capeLengthPct = v);
+		if (c.capeLong) {
+			y = sliderRow(g, x, y, w, "capelengthlong", "Long length", "How long the long cape hangs. 70% is a good everyday length.", c.capeLengthPctLong, 25, 100, "%", v -> c.capeLengthPctLong = v);
+		} else {
+			y = sliderRow(g, x, y, w, "capelength", "Classic length", "How long the classic cape hangs. 100% is the game's own length.", c.capeLengthPct, 25, 100, "%", v -> c.capeLengthPct = v);
+		}
 		y = toggleRow(g, x, y, w, "capephys", "Cloth movement", "The cape swings and ripples as you move. Off keeps it hanging still.", c.capePhysics, v -> c.capePhysics = v);
 		y = toggleRow(g, x, y, w, "capeothers", "See other players' capes", "Show the capes other Zenith users picked. They see yours too.", c.seeOtherCapes, v -> c.seeOtherCapes = v);
 
@@ -896,11 +923,13 @@ public final class ZenithScreen extends Screen {
 			if (shown == null) {
 				Draw.textCentered(g, font, "Special capes appear here once they've downloaded", x + w / 2, y + ph / 2 - 4, Theme.MUTED);
 			} else {
-				float turn = (Util.getMillis() % 14000L) / 14000f * 360f;
 				int cxm = x + w / 2, cym = y + ph / 2 + 4;
 				g.enableScissor(x, Math.max(y, 0), x + w, y + ph);
-				dev.zenith.cape.CapePreview.draw(g, shown, c.capeLong, c.capePhysics, cxm, cym, ph - 22, turn + 180);
+				dev.zenith.cape.CapePreview.draw(g, shown, c.capeLong, c.capePhysics, cxm, cym, ph - 22, previewYaw);
 				g.disableScissor();
+				// Drag anywhere on the preview to turn it.
+				hits.add(new Hit(x + w / 4, y, w / 2, ph, true, b -> rotating = true));
+				Draw.textCentered(g, font, "Drag to turn", cxm, y + ph - 11, Theme.FAINT);
 				dev.zenith.cape.Capes.Entry e = dev.zenith.cape.Capes.find(shown);
 				Draw.text(g, font, e != null ? e.name() : shown, x + 10, y + 8, Theme.TEXT);
 				if (e != null && !e.blurb().isEmpty()) Draw.text(g, font, Draw.fit(font, e.blurb(), w / 3), x + 10, y + 20, Theme.MUTED);
@@ -966,7 +995,8 @@ public final class ZenithScreen extends Screen {
 		y += (shownCount + cols - 1) / cols * (ch + gap) + GAP - gap;
 		y = infoRow(g, x, y, w, "capehelp", "How it works", "Click a cape to preview it, then press Wear this. Your pick is saved and shared with other Zenith users.");
 		if (!dev.zenith.cape.Capes.status().isEmpty()) {
-			y = infoRow(g, x, y, w, "capestatus", "Couldn't share your cape", dev.zenith.cape.Capes.status() + ". It will keep trying.");
+			y = infoRow(g, x, y, w, "capestatus", "Couldn't share your cape", dev.zenith.cape.Capes.status() + ". It keeps trying every 15 seconds.");
+			y = buttonRow(g, x, y, w, "caperetry", "Try again now", "Sends your cape to the Zenith server again and shows what happened.", "Retry", dev.zenith.cape.Capes::retryNow);
 		}
 		return y;
 	}
@@ -1396,6 +1426,8 @@ public final class ZenithScreen extends Screen {
 		Config c = Config.get();
 		y = section(g, x, y, "Friends list");
 		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "frcmd", "/f list opens this menu", "Typing /f list opens the friends menu instead of printing the list in chat.",
+				c.friendListOpensMenu, v -> c.friendListOpensMenu = v);
 		y = buttonRow(g, x, y, w, "fropen", "Friends list", "Your /f list as a menu: grouped by rank, with skin heads, where everyone is, and buttons to message, invite, boop or remove. /z friends opens it too.",
 				"Open", () -> minecraft.setScreen(new FriendsScreen(this, c.friendsStyle, false)));
 		if (!searching()) {
@@ -1600,8 +1632,8 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "fly", "Fly speed boost", "Faster normal flying (creative, or /fly), separate from freecam's speed. Not used while freecam is on.",
 				c.flySpeedEnabled, v -> c.flySpeedEnabled = v);
-		y = sliderRow(g, x, y, w, "flymult", "Fly speed", "How many times faster than normal flying.", c.flySpeedTenths / 10, 1, 20, "×",
-				v -> c.flySpeedTenths = v * 10);
+		y = sliderRow(g, x, y, w, "flymult", "Fly speed", "How many times faster than normal flying, in steps of 0.1.", c.flySpeedTenths, 10, 200,
+				v -> (v / 10) + "." + (v % 10) + "×", v -> c.flySpeedTenths = v);
 		String how = switch (c.flySpeedMode) {
 			case HOLD -> "Faster while you hold your sprint key.";
 			case TOGGLE -> "Your sprint key switches the boost on and off while flying.";
@@ -1609,6 +1641,13 @@ public final class ZenithScreen extends Screen {
 		};
 		y = segmentRow(g, x, y, w, "flymode", "When", how, new String[]{"Hold", "Toggle", "Always"}, c.flySpeedMode.ordinal(),
 				i -> c.flySpeedMode = dev.zenith.feature.FlySpeed.Mode.values()[i]);
+		y = section(g, x, y, "While vanished");
+		nextNew = pageFresh;
+		y = infoRow(g, x, y, w, "vanishhelp", "While vanished", "Nothing below acts on its own while you're vanished unless you allow it here.");
+		y = toggleRow(g, x, y, w, "vanclick", "Autoclicker", "Let the autoclicker click while you're vanished.", c.vanishClicker, v -> c.vanishClicker = v);
+		y = toggleRow(g, x, y, w, "vangg", "Auto GG", "Let Auto GG reply while you're vanished.", c.vanishAutoGg, v -> c.vanishAutoGg = v);
+		y = toggleRow(g, x, y, w, "vanw", "Auto W", "Let Auto W reply while you're vanished.", c.vanishAutoW, v -> c.vanishAutoW = v);
+		y = toggleRow(g, x, y, w, "vancmd", "Chat commands", "Let chat commands answer while you're vanished.", c.vanishChatCommands, v -> c.vanishChatCommands = v);
 		y = section(g, x, y, "Teleport key");
 		nextNew = pageFresh;
 		y = infoRow(g, x, y, w, "tphelp", "Teleport key", "/z tp add <name> binds a player; the key below then runs /tp <name>. /z tp clear forgets them.");
@@ -2094,11 +2133,16 @@ public final class ZenithScreen extends Screen {
 			dragging.at(event.x());
 			return true;
 		}
+		if (rotating) {
+			previewYaw += (float) dx * 1.3f;
+			return true;
+		}
 		return super.mouseDragged(event, dx, dy);
 	}
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
+		rotating = false;
 		if (dragging != null) {
 			dragging = null;
 			Config.save();

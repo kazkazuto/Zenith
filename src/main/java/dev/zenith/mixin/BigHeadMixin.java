@@ -17,6 +17,6 @@ abstract class BigHeadMixin {
 		if (f == 1f) return;
 		HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
 		model.head.xScale = model.head.yScale = model.head.zScale = f;
-		if (PlayerSize.scaleHat()) model.hat.xScale = model.hat.yScale = model.hat.zScale = f;
+		// The hat layer is a child of the head, so it grows with it; scaling it again made it poke through helmets.
 	}
 }

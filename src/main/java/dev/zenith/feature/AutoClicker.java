@@ -89,7 +89,7 @@ public final class AutoClicker {
 			if (mode() != ClickMode.TOGGLE) toggledOn = false;
 
 			boolean menuOk = mc.screen == null || c.clickInMenus && !(mc.screen instanceof dev.zenith.ui.ZenithScreen);
-			boolean live = c.clickerEnabled && mc.player != null && mc.getConnection() != null && !Freecam.active() && menuOk;
+			boolean live = c.clickerEnabled && (!StaffTools.vanished() || c.vanishClicker) && mc.player != null && mc.getConnection() != null && !Freecam.active() && menuOk;
 			boolean wanted = live && switch (mode()) {
 				case OFF -> false;
 				case HOLD -> Keys.held(left ? mc.options.keyAttack : mc.options.keyUse);

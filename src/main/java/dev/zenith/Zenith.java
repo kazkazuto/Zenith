@@ -143,6 +143,7 @@ public final class Zenith implements ClientModInitializer {
 		InfoHuds.init();
 		dev.zenith.feature.Pets.init();
 		dev.zenith.cape.Capes.init();
+		dev.zenith.feature.ZenithFriends.init();
 		dev.zenith.update.Updater.init();
 
 		ClientTickEvents.START_CLIENT_TICK.register(Freecam::startTick);

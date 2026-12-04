@@ -1,0 +1,153 @@
+package dev.zenith.cape;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
+import org.lwjgl.system.MemoryUtil;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * An animated menu background that is downloaded (not bundled): a zip of numbered JPEG frames. It is fetched once into
+ * the config folder, decoded on its own thread and uploaded to one texture, so the menu never waits on it.
+ */
+public final class ThemeVideo {
+	private static final String BASE = "https://raw.githubusercontent.com/kazkazuto/zenith-data/main/themes/";
+	private static final int W = 1280, H = 692, FPS = 12;
+	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
+
+	private static final ThemeVideo AKALI = new ThemeVideo("akali.zip");
+
+	public static ThemeVideo akali() {
+		return AKALI;
+	}
+
+	private final String file;
+	private volatile List<byte[]> frames;
+	private volatile boolean loading, failed;
+	private volatile long lastUsed;
+	private volatile int[] pending;
+	private volatile int pendingFrame = -1;
+	private Thread worker;
+	private DynamicTexture texture;
+	private Identifier id;
+	private int shown = -1;
+
+	private ThemeVideo(String file) {
+		this.file = file;
+	}
+
+	/** Draws the current frame to cover the box. Returns false while there is nothing to show (not downloaded, still loading). */
+	public boolean draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+		lastUsed = Util.getMillis();
+		List<byte[]> f = frames;
+		if (f == null) {
+			if (!loading && !failed) load();
+			return false;
+		}
+		ensureWorker();
+		if (texture == null) {
+			id = Identifier.fromNamespaceAndPath("zenith", "themevideo/" + file.replace('.', '_'));
+			texture = new DynamicTexture(() -> "Zenith theme video", W, H, true);
+			Minecraft.getInstance().getTextureManager().register(id, texture);
+		}
+		int[] px = pending;
+		int pf = pendingFrame;
+		if (px != null && pf != shown) {
+			NativeImage image = texture.getPixels();
+			if (image != null) {
+				MemoryUtil.memIntBuffer(image.getPointer(), W * H).put(px, 0, W * H);
+				texture.upload();
+				shown = pf;
+			}
+		}
+		if (shown < 0) return false;
+		// Cover-fit: the biggest centred part of the picture with the box's shape.
+		float boxAspect = w / (float) h, picAspect = W / (float) H;
+		int rw = W, rh = H;
+		if (boxAspect > picAspect) rh = Math.round(W / boxAspect); else rw = Math.round(H * boxAspect);
+		int u = (W - rw) / 2, v = (H - rh) / 2;
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, (float) u, (float) v, w, h, rw, rh, W, H, color);
+		return true;
+	}
+
+	private void ensureWorker() {
+		if (worker != null && worker.isAlive()) return;
+		worker = new Thread(this::run, "Zenith theme video");
+		worker.setDaemon(true);
+		worker.start();
+	}
+
+	private void run() {
+		int last = -1;
+		while (Util.getMillis() - lastUsed < 1500) {
+			List<byte[]> f = frames;
+			if (f == null || f.isEmpty()) return;
+			int n = (int) ((Util.getMillis() / (1000L / FPS)) % f.size());
+			if (n != last) {
+				try {
+					int[] px = ZipSource.decode(f.get(n), W, H);
+					pending = px;
+					pendingFrame = n;
+				} catch (Throwable ignored) {
+				}
+				last = n;
+			}
+			try {
+				Thread.sleep(15);
+			} catch (InterruptedException e) {
+				return;
+			}
+		}
+	}
+
+	private void load() {
+		loading = true;
+		Thread t = new Thread(() -> {
+			try {
+				Path dir = FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("themes");
+				Files.createDirectories(dir);
+				Path local = dir.resolve(file);
+				if (!Files.isRegularFile(local)) {
+					HttpResponse<byte[]> r = HTTP.send(HttpRequest.newBuilder(URI.create(BASE + file)).timeout(Duration.ofSeconds(120)).header("User-Agent", "Zenith").GET().build(),
+							HttpResponse.BodyHandlers.ofByteArray());
+					if (r.statusCode() != 200) throw new IllegalStateException("HTTP " + r.statusCode());
+					Path tmp = dir.resolve(file + ".part");
+					Files.write(tmp, r.body());
+					Files.move(tmp, local, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+				}
+				List<String> names = new ArrayList<>();
+				try (ZipFile z = new ZipFile(local.toFile())) {
+					z.stream().filter(e -> !e.isDirectory() && e.getName().toLowerCase().endsWith(".jpg")).map(ZipEntry::getName).sorted().forEach(names::add);
+					List<byte[]> out = new ArrayList<>();
+					for (String n : names) try (var in = z.getInputStream(z.getEntry(n))) {
+						out.add(in.readAllBytes());
+					}
+					if (out.isEmpty()) throw new IllegalStateException("no frames");
+					frames = out;
+				}
+			} catch (Throwable e) {
+				failed = true;
+			} finally {
+				loading = false;
+			}
+		}, "Zenith theme download");
+		t.setDaemon(true);
+		t.start();
+	}
+}

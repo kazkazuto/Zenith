@@ -122,7 +122,7 @@ public final class ChatCommands {
 
 	static void read(String text) {
 		Config c = Config.get();
-		if (!c.chatCommandsEnabled) return;
+		if (!c.chatCommandsEnabled || StaffTools.vanished() && !c.vanishChatCommands) return;
 		String from, said, privateWith = null;
 		Channel channel;
 		Matcher m;

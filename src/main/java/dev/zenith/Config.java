@@ -287,6 +287,15 @@ public final class Config {
 
 	public UpdateRemind updateRemind = UpdateRemind.LOBBY;
 	public boolean vanishHud = true;
+	/** Staff: whether each automatic feature may still act while you are vanished. Off by default, so vanish stays quiet. */
+	public boolean vanishClicker = false;
+	public boolean vanishAutoGg = false;
+	public boolean vanishAutoW = false;
+	public boolean vanishChatCommands = false;
+	/** /f list opens the Zenith friends menu instead of printing the list in chat. */
+	public boolean friendListOpensMenu = false;
+	/** Zenith friends (private chat with other Zenith users) is on; nothing is sent to the Zenith server until it is. */
+	public boolean zenithFriends = false;
 	/** Whether the menu's search box needs a click before it takes typing (otherwise typing anywhere searches). */
 	public boolean searchNeedsClick = true;
 	/** Menu look: background blur (0 to 10), font, sounds, and whether the Firestarter theme shows its artwork. */
@@ -304,6 +313,8 @@ public final class Config {
 	public boolean capePhysics = true;
 	public boolean seeOtherCapes = true;
 	public int capeLengthPct = 100;
+	/** Length of the Long flowing cape, in percent of its full length. */
+	public int capeLengthPctLong = 70;
 	// Player check timers (breaking power, mining speed, frozen) and alerts
 	public boolean checkBp = true, checkMs = true, checkFrozen = true;
 	public boolean checkEndMessage = true;
@@ -447,6 +458,7 @@ public final class Config {
 		menuBlur = Math.max(0, Math.min(10, menuBlur));
 		menuSoundVolume = Math.max(0, Math.min(100, menuSoundVolume));
 		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));
+		capeLengthPctLong = Math.max(25, Math.min(100, capeLengthPctLong));
 		petSize = Math.clamp(petSize, 50, 200);
 		if (arrayModules == null) arrayModules = new java.util.LinkedHashSet<>();
 		if (arrayTheme == null) arrayTheme = ArrayTheme.GALAXY;

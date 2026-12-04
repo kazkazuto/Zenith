@@ -40,6 +40,8 @@ public final class Capes {
 	public static final String WORKER = "https://zenith.limmyxo1.workers.dev";
 	private static final String DATA = "https://raw.githubusercontent.com/kazkazuto/zenith-data/main/capes/";
 	public static final int PREVIEW_ID = -4242;
+	/** The capes that come inside the mod. */
+	private static final java.util.Set<String> BUNDLED = java.util.Set.of("ocean", "aurora", "lava", "prism", "galaxy", "sakura", "ember", "matrix");
 
 	/** One cape in the list. {@code variantOf} is set on variants (Centre/Upright), which show as chips under their cape. */
 	public record Entry(String id, String name, String blurb, boolean special, String file, String variantOf, String variantLabel, boolean exclusive) {
@@ -51,7 +53,6 @@ public final class Capes {
 	private static final Map<String, CapeTexture> TEXTURES = new HashMap<>();
 	private static final Map<String, String> OTHERS = new ConcurrentHashMap<>();
 	private static volatile List<Entry> catalog = builtIn();
-	private static ZenithCapeModel classicModel, longModel;
 	private static long lastPoll, lastPublishTry;
 	private static String publishedId = null;
 	private static volatile String status = "";
@@ -163,7 +164,6 @@ public final class Capes {
 			if (a == null) return null;
 			return SOURCES.computeIfAbsent("armor:" + a.key, k -> a);
 		}
-		for (String p : Procedural.IDS) if (p.equals(id)) return SOURCES.computeIfAbsent(id, Procedural::new);
 		CapeSource s = SOURCES.get(id);
 		if (s != null) return s;
 		if (LOADING.putIfAbsent(id, true) == null) {
@@ -178,8 +178,8 @@ public final class Capes {
 		try {
 			byte[] bytes;
 			Entry e = find(id);
-			if (id.equals("ocean")) {
-				try (InputStream in = Capes.class.getResourceAsStream("/assets/zenith/capes/ocean.zcape")) {
+			if (BUNDLED.contains(id)) {
+				try (InputStream in = Capes.class.getResourceAsStream("/assets/zenith/capes/" + id + ".zcape")) {
 					if (in == null) throw new java.io.IOException("missing");
 					bytes = in.readAllBytes();
 				}
@@ -244,23 +244,28 @@ public final class Capes {
 		if (source == null) return false;
 		Config c = Config.get();
 		boolean longShape = state.id == PREVIEW_ID ? previewLong : (isMe(state) ? c.capeLong : sharedLong);
-		ZenithCapeModel model = model(longShape);
-		int visible = state.id == PREVIEW_ID || isMe(state) ? Math.max(1, (int) Math.ceil(model.segments * c.capeLengthPct / 100.0)) : model.segments;
-		String key = id + (source instanceof ArmorSource a ? ":" + a.key : "") + (longShape ? ":L" : ":C") + ":" + visible;
+		float length = state.id == PREVIEW_ID || isMe(state) ? lengthFor(longShape) / 100f : 1f;
+		boolean physics = state.id == PREVIEW_ID ? previewPhysics : (isMe(state) ? c.capePhysics : true);
+		String key = id + (source instanceof ArmorSource a ? ":" + a.key : "") + (longShape ? ":L" : ":C");
 		CapeTexture tex = TEXTURES.get(key);
 		if (tex == null) {
-			tex = new CapeTexture(longShape, model.segments, model.segHeight);
+			tex = new CapeTexture(longShape);
 			TEXTURES.put(key, tex);
 		}
-		tex.update(source, longShape, visible);
-		ZenithCapeModel.look(state.id, new ZenithCapeModel.Look(state.id == PREVIEW_ID ? previewPhysics : (isMe(state) ? c.capePhysics : true), visible));
+		tex.update(source, longShape);
 
 		pose.pushPose();
 		boolean armoured = state.chestEquipment != null && !state.chestEquipment.isEmpty();
 		if (armoured) pose.translate(0f, -0.053125f, 0.06875f);
-		collector.submitModel(model, state, pose, RenderTypes.entitySolid(tex.id), light, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+		ZenithCapeModel.get().submit(pose, collector, state, RenderTypes.entityCutout(tex.id), light, longShape, length, physics);
 		pose.popPose();
 		return true;
+	}
+
+	/** The length setting, in percent, for a shape: Classic and Long flowing each have their own. */
+	public static int lengthFor(boolean longShape) {
+		Config c = Config.get();
+		return longShape ? c.capeLengthPctLong : c.capeLengthPct;
 	}
 
 	public static boolean previewLong, previewPhysics = true;
@@ -269,11 +274,6 @@ public final class Capes {
 	private static boolean isMe(AvatarRenderState state) {
 		Minecraft mc = Minecraft.getInstance();
 		return mc.player != null && state.id == mc.player.getId();
-	}
-
-	private static ZenithCapeModel model(boolean longShape) {
-		if (longShape) return longModel != null ? longModel : (longModel = ZenithCapeModel.create(true));
-		return classicModel != null ? classicModel : (classicModel = ZenithCapeModel.create(false));
 	}
 
 	// ------------------------------------------------------------------ talking to the Zenith server
@@ -327,14 +327,22 @@ public final class Capes {
 
 	/** Tells the server which cape {@code username} (you, or for staff another player) wears. Proves it's you through Mojang. */
 	public static String publish(String cape, String target) {
+		String stage = "asking the Zenith server for a code";
 		try {
 			Minecraft mc = Minecraft.getInstance();
 			var user = mc.getUser();
 			HttpResponse<String> n = HTTP.send(HttpRequest.newBuilder(URI.create(WORKER + "/nonce")).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith").GET().build(),
 					HttpResponse.BodyHandlers.ofString());
-			if (n.statusCode() != 200) return "couldn't reach the Zenith server";
-			String serverId = JsonParser.parseString(n.body()).getAsJsonObject().get("serverId").getAsString();
+			if (n.statusCode() != 200) return fail(stage, "the server answered " + n.statusCode() + brief(n.body()));
+			String serverId;
+			try {
+				serverId = JsonParser.parseString(n.body()).getAsJsonObject().get("serverId").getAsString();
+			} catch (Exception e) {
+				return fail(stage, "the server's reply wasn't a code" + brief(n.body()));
+			}
+			stage = "proving your account to Mojang's session server";
 			mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+			stage = "sending your cape to the Zenith server";
 			JsonObject body = new JsonObject();
 			body.addProperty("username", user.getName());
 			body.addProperty("serverId", serverId);
@@ -348,17 +356,43 @@ public final class Capes {
 				status = "";
 				return "ok";
 			}
-			String msg = "couldn't save";
+			String msg = "";
 			try {
 				msg = JsonParser.parseString(r.body()).getAsJsonObject().get("error").getAsString();
 			} catch (Exception ignored) {
 			}
-			status = msg;
-			return msg;
+			return fail(stage, "the server answered " + r.statusCode() + (msg.isEmpty() ? brief(r.body()) : " (" + msg + ")"));
+		} catch (java.net.http.HttpTimeoutException e) {
+			return fail(stage, "it timed out, so the Zenith server or your connection is slow right now");
+		} catch (java.net.ConnectException | java.nio.channels.UnresolvedAddressException e) {
+			return fail(stage, "couldn't connect (" + e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()) + "), so your internet or a firewall is blocking it");
+		} catch (javax.net.ssl.SSLException e) {
+			return fail(stage, "a secure connection couldn't be made (" + e.getMessage() + "), often an antivirus or VPN");
 		} catch (Exception e) {
-			status = "couldn't reach the Zenith server";
-			return status;
+			Zenith.LOG.warn("Cape sharing failed while {}", stage, e);
+			return fail(stage, e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
 		}
+	}
+
+	private static String brief(String body) {
+		if (body == null) return "";
+		String s = body.replaceAll("\\s+", " ").trim();
+		if (s.isEmpty()) return "";
+		return ": " + (s.length() > 80 ? s.substring(0, 80) + "…" : s);
+	}
+
+	private static String fail(String stage, String why) {
+		status = "it failed while " + stage + " — " + why;
+		Zenith.LOG.warn("Cape sharing: {}", status);
+		return status;
+	}
+
+	/** Tries to share your cape again right away, instead of waiting for the next automatic try. */
+	public static void retryNow() {
+		String now = mine() == null ? "" : mine();
+		lastPublishTry = System.currentTimeMillis();
+		status = "trying…";
+		async("Zenith cape publish", () -> publish(now, null));
 	}
 
 	/** Staff: give another player a cape (runs in the background). */

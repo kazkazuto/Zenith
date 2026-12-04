@@ -53,7 +53,7 @@ public final class AutoW {
 
 	static void read(String text) {
 		Config c = Config.get();
-		if (!c.autoWEnabled) return;
+		if (!c.autoWEnabled || StaffTools.vanished() && !c.vanishAutoW) return;
 		Matcher m = BOOSTER.matcher(text.trim());
 		if (!m.matches()) return;
 		Kind kind = kind(m.group(2));

@@ -43,7 +43,7 @@ public final class AutoGG {
 
 	static void read(String text) {
 		Config c = Config.get();
-		if (!c.autoGgEnabled) return;
+		if (!c.autoGgEnabled || StaffTools.vanished() && !c.vanishAutoGg) return;
 		String t = text.trim();
 		Matcher m = ANNOUNCEMENT.matcher(t);
 		if (!m.matches()) return;
