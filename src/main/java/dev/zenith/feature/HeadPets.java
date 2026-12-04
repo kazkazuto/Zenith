@@ -27,7 +27,7 @@ import java.util.Map;
  * Kinds are named by a key: "cat", "dragon", "bobble" or "skin:<pets.json key>".
  */
 public final class HeadPets {
-	public static final String[] BUILT_IN = {"cat", "dragon", "sleepy", "parrot", "chick"};
+	public static final String[] BUILT_IN = {"cat", "dragon", "sleepy", "parrot", "chick", "chicken", "fox", "wolf"};
 
 	private HeadPets() {
 	}
@@ -67,10 +67,13 @@ public final class HeadPets {
 		}
 		return switch (key) {
 			case "cat" -> "Cat";
-			case "dragon" -> "Baby dragon";
+			case "dragon" -> "Baby ender dragon";
 			case "sleepy" -> "Sleepy cat (naps when you stand still)";
 			case "parrot" -> "Parrot (perched)";
-			case "chick" -> "Hatching chick";
+			case "chick" -> "Baby chick";
+			case "chicken" -> "Chicken";
+			case "fox" -> "Fox";
+			case "wolf" -> "Wolf";
 			case "bobble" -> "Bobble head";
 			default -> key;
 		};

@@ -73,7 +73,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				Config.get().capeId = "";
 			});
 			context.waitTicks(20);
-			for (String kind : new String[]{"cat", "dragon", "sleepy", "parrot", "chick", "bobble:local:Miku1.png", "skin:local:Miku1.png"}) {
+			for (String kind : new String[]{"cat", "dragon", "sleepy", "parrot", "chick", "chicken", "fox", "wolf", "bobble:local:Miku1.png", "skin:local:Miku1.png"}) {
 				context.runOnClient(mc -> {
 					Config.get().headPet = kind;
 					Config.get().headPetSize = 350;
@@ -82,7 +82,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				});
 				context.waitTicks(8);
 				context.takeScreenshot("headpet-" + kind.replace(':', '_'));
-				if (kind.equals("cat") || kind.equals("parrot") || kind.equals("chick")) {
+				if (kind.equals("cat") || kind.equals("dragon") || kind.equals("fox") || kind.equals("wolf")) {
 					context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 					context.waitTicks(6);
 					context.takeScreenshot("headpet-" + kind + "-back");
