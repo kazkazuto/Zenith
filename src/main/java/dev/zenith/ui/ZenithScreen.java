@@ -873,6 +873,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "seethrough", "See-through window", "Fades the Minecraft window so you can watch something behind it. There's also a key for it in Controls.", c.seeThrough, v -> c.seeThrough = v);
 		y = sliderRow(g, x, y, w, "seethroughop", "Opacity", "How solid the window is while it's see-through.", c.seeThroughOpacity, 15, 95, "%", v -> c.seeThroughOpacity = v);
 		y = toggleRow(g, x, y, w, "plaintitle", "Plain window title", "Names the window just Minecraft and the version, without \"Multiplayer (3rd-party Server)\", so Discord recognises the game for screen sharing and its activity.", c.plainWindowTitle, v -> c.plainWindowTitle = v);
+		y = toggleRow(g, x, y, w, "borderless", "Borderless fullscreen", "Covers the screen with a borderless window instead of true fullscreen, so Discord and other apps can capture the game for screen sharing. Leave game fullscreen off (F11) when using it.", c.borderless, v -> c.borderless = v);
 		y = section(g, x, y, "Fullbright");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "fullbright", "Fullbright", "See clearly in the dark: caves, night and dungeons all look lit. Your video settings aren't changed.",

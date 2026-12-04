@@ -322,6 +322,7 @@ public final class Config {
 	public int seeThroughOpacity = 40;
 	/** Window title kept as plain "Minecraft*" plus the version, so Discord recognises the game. */
 	public boolean plainWindowTitle = true;
+	public boolean borderless = false;
 	/** Firestarter's fire also climbs the sides and top of the menu. */
 	public boolean fireWrap = true;
 	/** Scrolling the hotbar stops at the first and last slot instead of wrapping round. */

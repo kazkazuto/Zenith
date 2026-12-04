@@ -22,6 +22,8 @@ abstract class MinecraftMixin {
 		if (!dev.zenith.Config.get().plainWindowTitle) return;
 		String title = cir.getReturnValue();
 		int cut = title.indexOf(" - ");
-		if (cut > 0) cir.setReturnValue(title.substring(0, cut));
+		if (cut > 0) title = title.substring(0, cut);
+		// Modded games are named "Minecraft*"; Discord only recognises the plain "Minecraft <version>".
+		cir.setReturnValue(title.replace("Minecraft*", "Minecraft"));
 	}
 }
