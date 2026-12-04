@@ -1674,7 +1674,11 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Teleport key");
 		y = noteRow(g, x, y, w, "/z tp add <name> binds a player; the key below then runs /tp <name>. /z tp clear forgets them.");
 		if (!searching()) y = staffTpRow(g, x, y, w);
+		y = toggleRow(g, x, y, w, "tpnorot", "Keep my head still", "A teleport moves you without turning your head.", c.staffTpNoRotate, v -> c.staffTpNoRotate = v);
 		y = toggleRow(g, x, y, w, "tpreset", "Forget on lobby change", "Clear the bound player whenever you change lobby or world.", c.staffTpReset, v -> c.staffTpReset = v);
+		y = section(g, x, y, "Follow");
+		y = noteRow(g, x, y, w, "/follow <player> follows them while you fly, matching their speed. /follow off stops.");
+		y = sliderRow(g, x, y, w, "followdist", "Follow distance", "How many blocks behind the player you stay.", c.followDistance, 1, 10, " blocks", v -> c.followDistance = v);
 		y = section(g, x, y, "Check timers");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "chkbp", "Breaking power checks", "A timer while a player's breaking power is set, from the check line until \"No checks\".", c.checkBp, v -> c.checkBp = v);

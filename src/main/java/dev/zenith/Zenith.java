@@ -171,6 +171,7 @@ public final class Zenith implements ClientModInitializer {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> {
 			PlayerEsp.registerCommand(dispatcher);
 			FakeMessages.registerCommand(dispatcher);
+			dev.zenith.feature.StaffFollow.registerCommand(dispatcher);
 			registerMenu(dispatcher, "z");
 			registerMenu(dispatcher, "zenith");
 			dispatcher.register(ClientCommands.literal("boop")
@@ -327,5 +328,6 @@ public final class Zenith implements ClientModInitializer {
 		AutoClicker.tick(mc);
 		dev.zenith.feature.Pets.tick(mc);
 		dev.zenith.feature.StaffTeleport.tick(mc);
+		dev.zenith.feature.StaffFollow.tick(mc);
 	}
 }

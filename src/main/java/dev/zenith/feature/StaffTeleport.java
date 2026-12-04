@@ -33,6 +33,26 @@ public final class StaffTeleport {
 		return key < 0 ? "the teleport key (set it on the Staff page)" : InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
 	}
 
+	private static float keptYaw, keptPitch;
+
+	/** Called as a position packet arrives: remembers where your head points. */
+	public static void rememberLook(Minecraft mc) {
+		if (mc.player == null) return;
+		keptYaw = mc.player.getYRot();
+		keptPitch = mc.player.getXRot();
+	}
+
+	/** Called once the packet is applied: puts your head back, so a teleport only moves you. */
+	public static void restoreLook(Minecraft mc) {
+		if (mc.player == null || !Staff.is() || !Config.get().staffTpNoRotate) return;
+		mc.player.setYRot(keptYaw);
+		mc.player.setXRot(keptPitch);
+		mc.player.yRotO = keptYaw;
+		mc.player.xRotO = keptPitch;
+		mc.player.yHeadRot = keptYaw;
+		mc.player.yHeadRotO = keptYaw;
+	}
+
 	public static void tick(Minecraft mc) {
 		Config c = Config.get();
 		// A different world means a lobby change: forget the player, if that's wanted.

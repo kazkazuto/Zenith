@@ -5,12 +5,18 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.2.1";
+	public static final String VERSION = "2.2.2";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.2.2", "Small fixes", List.of(
+					"staff: /follow <player> follows a player while you fly, a little behind at their speed, with a Follow distance setting",
+					"staff: teleports no longer turn your head (Keep my head still, on the Staff page)",
+					"staff: Cleared all checks on <player> now ends their check timers and dings, and Nudging <player> over a few seconds dings too",
+					"Small fixes and improvements"
+			)),
 			new Release("2.2.1", "Update checker fix", List.of(
 					"staff: middle click a player to add or remove them from ESP",
 					"The update check now falls back to GitHub's release page when the GitHub API is blocked or rate limited, so new versions are found on more networks"
