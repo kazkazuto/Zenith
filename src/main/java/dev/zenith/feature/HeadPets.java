@@ -27,7 +27,7 @@ import java.util.Map;
  * Kinds are named by a key: "cat", "dragon", "bobble" or "skin:<pets.json key>".
  */
 public final class HeadPets {
-	public static final String[] BUILT_IN = {"cat", "dragon", "bobble"};
+	public static final String[] BUILT_IN = {"cat", "dragon"};
 
 	private HeadPets() {
 	}
@@ -50,12 +50,17 @@ public final class HeadPets {
 		java.util.List<String> out = new java.util.ArrayList<>();
 		out.add("");
 		for (String k : BUILT_IN) out.add(k);
+		for (Pets.Choice c : Pets.choices()) if (c.skin) out.add("bobble:" + c.key);
 		for (Pets.Choice c : Pets.choices()) if (c.skin) out.add("skin:" + c.key);
 		return out;
 	}
 
 	public static String label(String key) {
 		if (key == null || key.isEmpty()) return "None";
+		if (key.startsWith("bobble:")) {
+			Pets.Choice c = Pets.find(key.substring(7));
+			return c == null ? "(missing skin)" : "Bobble head: " + c.name;
+		}
 		if (key.startsWith("skin:")) {
 			Pets.Choice c = Pets.find(key.substring(5));
 			return c == null ? "(missing skin)" : c.name + " (skin)";
@@ -99,8 +104,8 @@ public final class HeadPets {
 		if (head == null) return;
 		RenderType type;
 		Pets.Choice skin = null;
-		if (kind.startsWith("skin:")) {
-			skin = Pets.find(kind.substring(5));
+		if (kind.startsWith("skin:") || kind.startsWith("bobble:")) {
+			skin = Pets.find(kind.substring(kind.indexOf(':') + 1));
 			if (skin == null || !skin.skin || skin.texture == null) return;
 			type = RenderTypes.entityCutout(skin.texture);
 		} else {
@@ -122,9 +127,9 @@ public final class HeadPets {
 			switch (kind) {
 				case "cat" -> cat(m, time, moving);
 				case "dragon" -> dragon(m, time, moving);
-				case "bobble" -> bobble(m, time, moving);
 				default -> {
-					if (skinFinal != null) mini(m, skinFinal, time, moving);
+					if (skinFinal != null && kind.startsWith("bobble:")) bobbleSkin(m, skinFinal, time, moving);
+					else if (skinFinal != null) mini(m, skinFinal, time, moving);
 				}
 			}
 		});
@@ -370,37 +375,33 @@ public final class HeadPets {
 		m.still();
 	}
 
-	private static void bobble(Mesh m, float time, float moving) {
-		int SK = 12, R = 13, B = 14, GM = 15, GD = 16, BR = 17, D = 2, W = 5, P = 3;
-		// A little body in a jumper, sitting on the head.
-		m.box(-2.4f, -4.4f, -1.4f, 2.4f, -0.2f, 2.2f, R, R, R, R, R, B);
-		m.box(-3.4f, -3.8f, -1f, -2.4f, -1f, 1.6f, R);
-		m.box(2.4f, -3.8f, -1f, 3.4f, -1f, 1.6f, R);
-		m.box(-3.4f, -1.4f, -1f, -2.4f, -0.4f, 1.6f, SK);
-		m.box(2.4f, -1.4f, -1f, 3.4f, -0.4f, 1.6f, SK);
-		m.box(-2.2f, -1.6f, -2.6f, -0.2f, -0.2f, -1.4f, B);
-		m.box(0.2f, -1.6f, -2.6f, 2.2f, -0.2f, -1.4f, B);
-		// The spring: a few thin rings that lean with the bobbing.
+	/** A bobble head: a small body and a big head, both taken from the skin, on a springy neck. */
+	private static void bobbleSkin(Mesh m, Pets.Choice skin, float time, float moving) {
+		int texH = skin.height;
+		boolean modern = texH == 64;
+		// Little body sitting on the head, legs out in front.
+		m.skinBox(-3f, -6f, -1.5f, 3f, 0f, 1.5f, 16, 16, 8, 12, 4, false, 0f, texH);
+		if (modern) m.skinBox(-3f, -6f, -1.5f, 3f, 0f, 1.5f, 16, 32, 8, 12, 4, false, 0.2f, texH);
+		for (int side = 0; side < 2; side++) {
+			float x0 = side == 0 ? -3f : 0f;
+			m.turn(x0 + 1.5f, 0f, 0f, -1.45f, 0f, 0f);
+			m.skinBox(x0, 0f, -1.5f, x0 + 3f, 4.5f, 1.5f, 0, 16, 4, 12, 4, false, 0f, texH);
+			m.still();
+		}
+		m.skinBox(-5f, -5.6f, -1.2f, -3f, -1.2f, 1.2f, 40, 16, 4, 12, 4, false, 0f, texH);
+		m.skinBox(3f, -5.6f, -1.2f, 5f, -1.2f, 1.2f, modern ? 32 : 40, modern ? 48 : 16, 4, 12, 4, !modern, 0f, texH);
+		// The springy neck: thin rings that lean with the bobbing.
 		float nod = wave(time, 3.1f, 0f) * (0.16f + 0.18f * moving), roll = wave(time, 2.3f, 1.4f) * (0.12f + 0.1f * moving);
 		for (int i = 0; i < 4; i++) {
-			float y = -4.4f - i * 0.9f;
-			m.turn(0, -4.4f, 0, nod * (i + 1) / 4f, 0, roll * (i + 1) / 4f);
-			m.box(-1.2f, y - 0.5f, -1.2f, 1.2f, y, 1.2f, GM);
+			float y = -6f - i * 0.9f;
+			m.turn(0f, -6f, 0f, nod * (i + 1) / 4f, 0f, roll * (i + 1) / 4f);
+			m.skinBox(-1.3f, y - 0.5f, -1.3f, 1.3f, y, 1.3f, 20, 20, 2, 1, 2, false, 0f, texH);
 		}
 		// The big head swinging on top.
-		m.turn(0, -4.4f, 0, nod, 0, roll);
-		float hy = -8.2f;
-		m.box(-3.6f, hy - 7f, -3.6f, 3.6f, hy, 3.6f, SK, SK, SK, SK, SK, SK);
-		m.box(-3.7f, hy - 7.2f, -3.7f, 3.7f, hy - 5.4f, 3.7f, BR);              // hair
-		m.box(-3.7f, hy - 7.2f, 2.2f, 3.7f, hy - 1.6f, 3.7f, BR);
-		m.box(-3.75f, hy - 5.6f, -3.7f, -2.8f, hy - 3.4f, -3.6f, BR);
-		m.box(2.8f, hy - 5.6f, -3.7f, 3.75f, hy - 3.4f, -3.6f, BR);
-		m.box(-2.4f, hy - 3.8f, -3.7f, -0.9f, hy - 2.2f, -3.6f, W);             // eyes
-		m.box(0.9f, hy - 3.8f, -3.7f, 2.4f, hy - 2.2f, -3.6f, W);
-		m.box(-1.9f, hy - 3.6f, -3.75f, -1.1f, hy - 2.4f, -3.65f, D);
-		m.box(1.1f, hy - 3.6f, -3.75f, 1.9f, hy - 2.4f, -3.65f, D);
-		m.box(-0.7f, hy - 1.7f, -3.75f, 0.7f, hy - 1.2f, -3.65f, P);            // smile
-		m.box(-3.9f, hy - 3.6f, -3.8f, -3.2f, hy - 2.6f, -3.2f, P);              // blush
+		m.turn(0f, -6f, 0f, nod, 0f, roll);
+		float hy = -9.8f;
+		m.skinBox(-4.5f, hy - 9f, -4.5f, 4.5f, hy, 4.5f, 0, 0, 8, 8, 8, false, 0f, texH);
+		m.skinBox(-4.5f, hy - 9f, -4.5f, 4.5f, hy, 4.5f, 32, 0, 8, 8, 8, false, 0.6f, texH);
 		m.still();
 	}
 

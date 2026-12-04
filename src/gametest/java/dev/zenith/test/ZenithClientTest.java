@@ -40,7 +40,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				Config.get().capeId = "";
 			});
 			context.waitTicks(20);
-			for (String kind : new String[]{"cat", "dragon", "bobble", "skin:local:Miku1.png"}) {
+			for (String kind : new String[]{"cat", "dragon", "bobble:local:Miku1.png", "skin:local:Miku1.png"}) {
 				for (int pass = 0; pass < 1; pass++) {
 					final int p = pass;
 					context.runOnClient(mc -> {
