@@ -12,6 +12,7 @@ public final class Changelog {
 
 	public static final List<Release> RELEASES = List.of(
 			new Release("2.2.1", "Update checker fix", List.of(
+					"staff: middle click a player to add or remove them from ESP",
 					"The update check now falls back to GitHub's release page when the GitHub API is blocked or rate limited, so new versions are found on more networks"
 			)),
 			new Release("2.2.0", "Animated themes, scrolling and polish", List.of(
