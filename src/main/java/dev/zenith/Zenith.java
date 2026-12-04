@@ -62,6 +62,7 @@ public final class Zenith implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "zenith"));
 
 	public static final KeyMapping MENU_KEY = key("menu", GLFW.GLFW_KEY_RIGHT_CONTROL);
+	public static final KeyMapping SEETHROUGH_KEY = key("seethrough", GLFW.GLFW_KEY_UNKNOWN);
 	public static final KeyMapping FREECAM_KEY = key("freecam", GLFW.GLFW_KEY_F4);
 	public static final KeyMapping LEFT_KEY = key("clickerLeft", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping RIGHT_KEY = key("clickerRight", InputConstants.UNKNOWN.getValue());
@@ -324,6 +325,8 @@ public final class Zenith implements ClientModInitializer {
 			if (mc.screen == null) mc.setScreen(new ZenithScreen());
 		}
 		while (FREECAM_KEY.consumeClick()) Freecam.toggle();
+		while (SEETHROUGH_KEY.consumeClick()) dev.zenith.feature.SeeThrough.toggle();
+		dev.zenith.feature.SeeThrough.tick(mc);
 		Freecam.endTick(mc);
 		AutoClicker.tick(mc);
 		dev.zenith.feature.Pets.tick(mc);

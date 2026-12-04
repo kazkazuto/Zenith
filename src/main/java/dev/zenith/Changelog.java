@@ -5,12 +5,16 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.2.2";
+	public static final String VERSION = "2.3.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.3.0", "See-through window and Discord fix", List.of(
+					"See-through window: fades the Minecraft window so you can watch a video or browser behind it while you play. Turn it on in Display or with a key (Controls), and set how solid it is",
+					"Plain window title: the window is named just Minecraft and the version, without \"Multiplayer (3rd-party Server)\", which helps Discord recognise the game for screen sharing and its activity"
+			)),
 			new Release("2.2.2", "Small fixes", List.of(
 					"staff: /follow <player> follows a player while you fly, a little behind at their speed, with a Follow distance setting",
 					"staff: teleports no longer turn your head (Keep my head still, on the Staff page)",

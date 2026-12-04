@@ -15,4 +15,13 @@ abstract class MinecraftMixin {
 	private void zenith$esp(Entity entity, CallbackInfoReturnable<Boolean> cir) {
 		if (PlayerEsp.targets(entity)) cir.setReturnValue(true);
 	}
+
+	/** The window title without " - Multiplayer (3rd-party Server)" and the like, which Discord reads as the game's name. */
+	@Inject(method = "createTitle", at = @At("RETURN"), cancellable = true)
+	private void zenith$title(CallbackInfoReturnable<String> cir) {
+		if (!dev.zenith.Config.get().plainWindowTitle) return;
+		String title = cir.getReturnValue();
+		int cut = title.indexOf(" - ");
+		if (cut > 0) cir.setReturnValue(title.substring(0, cut));
+	}
 }
