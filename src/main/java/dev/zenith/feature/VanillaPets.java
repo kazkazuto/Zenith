@@ -45,7 +45,7 @@ final class VanillaPets {
 		DEFS.put("chick", new Def(ModelLayers.CHICKEN_BABY, "chicken/chicken_temperate_baby", "chicken", 1.3f, 24f, 0f));
 		DEFS.put("fox", new Def(ModelLayers.FOX, "fox/fox", "fox", 1f, 24f, 0f));
 		DEFS.put("wolf", new Def(ModelLayers.WOLF, "wolf/wolf", "wolf", 1f, 24f, 0f));
-		DEFS.put("dragon", new Def(ModelLayers.ENDER_DRAGON, "enderdragon/dragon", "enderdragon", 0.12f, 84f, 54f));
+		DEFS.put("dragon", new Def(ModelLayers.ENDER_DRAGON, "enderdragon/dragon", "enderdragon", 0.12f, 16f, 54f));
 	}
 
 	private VanillaPets() {
@@ -300,9 +300,11 @@ final class VanillaPets {
 	/** Where the pet's lowest point sits for each pose, in model pixels. */
 	private static float feet(String base, int pose) {
 		return switch (base) {
-			case "cat", "sleepy" -> pose == 2 ? 24f : 23.5f;
-			case "fox" -> 23.5f;
-			case "wolf" -> 23.5f;
+			case "cat", "sleepy" -> pose == 2 ? 23.6f : 24.3f;
+			case "fox" -> pose == 2 ? 23.5f : 24.1f;
+			case "wolf" -> 20.6f;
+			case "chick" -> 20f;
+			case "parrot" -> 24f;
 			default -> 23.5f;
 		};
 	}

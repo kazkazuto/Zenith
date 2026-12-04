@@ -1343,7 +1343,7 @@ public final class ZenithScreen extends Screen {
 	private int petBoxX, petBoxY, petBoxW, petBoxH;
 
 	private static String petTabName(int tab) {
-		return tab == 0 ? "Zenith pets" : tab == 1 ? "Bobble heads" : "Skin pets";
+		return tab == 0 ? "Zenith" : tab == 1 ? "Bobble" : "Skins";
 	}
 
 	/** One button with a pet's face and name. */
@@ -1412,7 +1412,7 @@ public final class ZenithScreen extends Screen {
 					String key = list.get(i);
 					int ix = x + 4 + (i % cols) * lw, iy = y + 2 + (i / cols) * (rh + 4), iw = lw - 8;
 					boolean picked = dev.zenith.feature.HeadPets.baseOf(c.headPet).equals(dev.zenith.feature.HeadPets.baseOf(key));
-					petButton(g, ix, iy, iw, rh, key, key.isEmpty() ? "None" : dev.zenith.feature.HeadPets.label(key).replaceAll(" \\(.*\\)", "").replace("Bobble head: ", ""), picked, () -> {
+					petButton(g, ix, iy, iw, rh, key, key.isEmpty() ? "None" : dev.zenith.feature.HeadPets.label(key).replaceAll(" \\(.*\\)", "").replace("Bobble head: ", "").replace("Baby ender dragon", "Ender dragon"), picked, () -> {
 						c.headPet = key;
 						petDrop = -1;
 					});
