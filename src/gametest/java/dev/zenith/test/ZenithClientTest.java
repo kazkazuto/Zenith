@@ -40,16 +40,17 @@ public class ZenithClientTest implements FabricClientGameTest {
 				Config.get().capeId = "";
 			});
 			context.waitTicks(20);
-			for (String kind : new String[]{"cat", "dragon", "bobble:local:Miku1.png", "skin:local:Miku1.png"}) {
-				for (int pass = 0; pass < 1; pass++) {
-					final int p = pass;
-					context.runOnClient(mc -> {
-						Config.get().headPet = kind;
-						Config.get().headPetSize = 100;
-						mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-					});
-					context.waitTicks(12);
-					context.takeScreenshot("headpet-" + kind.replace(':', '_') + (p == 0 ? "" : "-big"));
+			for (String kind : new String[]{"cat", "dragon", "sleepy", "parrot", "chick", "bobble:local:Miku1.png", "skin:local:Miku1.png"}) {
+				context.runOnClient(mc -> {
+					Config.get().headPet = kind;
+					Config.get().headPetSize = 100;
+					mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+				});
+				context.waitTicks(12);
+				context.takeScreenshot("headpet-" + kind.replace(':', '_'));
+				if (kind.equals("sleepy") || kind.equals("chick")) {
+					context.waitTicks(110);
+					context.takeScreenshot("headpet-" + kind + "-idle");
 				}
 			}
 			context.runOnClient(mc -> {

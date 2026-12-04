@@ -129,7 +129,7 @@ public final class HeadPets {
 		float time = (Util.getMillis() % 1_000_000L) / 1000f + state.id * 0.31f;
 		float moving = Math.min(1f, Math.max(Math.abs(state.capeFlap) / 25f, state.walkAnimationSpeed));
 		long nowMs = Util.getMillis();
-		if (moving > 0.05f || state.id == PREVIEW_ID && false) LAST_MOVE.put(state.id, nowMs);
+		if (moving > 0.05f) LAST_MOVE.put(state.id, nowMs);
 		else LAST_MOVE.putIfAbsent(state.id, nowMs);
 		final float idle = (nowMs - LAST_MOVE.get(state.id)) / 1000f;
 		pose.pushPose();
