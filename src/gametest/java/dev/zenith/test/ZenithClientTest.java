@@ -38,7 +38,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 						var en = jar.entries();
 						while (en.hasMoreElements()) {
 							String n = en.nextElement().getName();
-							if (n.startsWith("net/minecraft/client/") && n.endsWith(".class") && n.matches(".*/(Cat|Parrot|Chicken|Fox|Wolf|Bee|Axolotl|Frog|Allay|Ocelot|Panda|Rabbit|Pig|Sheep|Cow)[A-Za-z]*(Model|Renderer|RenderState)\\.class")) names.add(n.replace('/', '.').replace(".class", ""));
+							if (n.startsWith("net/minecraft/client/") && n.endsWith(".class") && n.matches(".*/(Abstract)?(Cat|Fox|Wolf|Feline|Canine|Parrot|Chicken|Baby)[A-Za-z]*(Model|RenderState)\\.class")) names.add(n.replace('/', '.').replace(".class", ""));
 						}
 					}
 					java.util.Collections.sort(names);
@@ -46,12 +46,11 @@ public class ZenithClientTest implements FabricClientGameTest {
 					for (var m : Minecraft.class.getDeclaredMethods()) if (m.getReturnType().getSimpleName().equals("EntityModelSet")) System.out.println("[ZDUMP] mcGetter " + m);
 					for (var f : Minecraft.class.getDeclaredFields()) if (f.getType().getSimpleName().equals("EntityModelSet")) System.out.println("[ZDUMP] mcField " + f);
 					var set = net.minecraft.client.model.geom.EntityModelSet.vanilla();
-					for (var layer : new net.minecraft.client.model.geom.ModelLayerLocation[]{net.minecraft.client.model.geom.ModelLayers.ENDER_DRAGON}) {
-						StringBuilder sb = new StringBuilder("[ZDUMP] layer " + layer + "\n");
-						dumpPart(set.bakeLayer(layer), "root", 1, sb);
-						System.out.println(sb);
+					for (String n : names) {
+						String sn = n.substring(n.lastIndexOf('.') + 1);
+						if (sn.matches("(Abstract)?(Cat|Fox|Wolf|Feline|Canine|Parrot|Chicken|Baby)[A-Za-z]*(Model|RenderState)")) dumpClass(n);
 					}
-					for (String d : new String[]{"fox", "wolf", "enderdragon", "cat"}) System.out.println("[ZDUMP] tex " + d + " " + mc.getResourceManager().listResources("textures/entity/" + d, i -> i.getPath().endsWith(".png")).keySet());
+					dumpClass("net.minecraft.client.model.Model");
 					
 					
 					dumpClass("net.minecraft.client.model.Model");
