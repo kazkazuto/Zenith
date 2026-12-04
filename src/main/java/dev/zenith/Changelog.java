@@ -151,7 +151,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("clicker", "appearance", "whatsnew");
+	public static final Set<String> NEW_PAGES = Set.of("clicker", "appearance", "whatsnew", "updates");
 
 	private Changelog() {
 	}

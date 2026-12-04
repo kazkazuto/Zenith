@@ -295,6 +295,7 @@ public final class Config {
 	/** /f list opens the Zenith friends menu instead of printing the list in chat. */
 	public boolean friendListOpensMenu = false;
 	/** Zenith friends (private chat with other Zenith users) is on; nothing is sent to the Zenith server until it is. */
+	public boolean friendMessageToasts = true;
 	public boolean zenithFriends = false;
 	/** Whether the menu's search box needs a click before it takes typing (otherwise typing anywhere searches). */
 	public boolean searchNeedsClick = true;
@@ -305,6 +306,8 @@ public final class Config {
 	public MenuSound menuSoundToggle = MenuSound.NONE;
 	public int menuSoundVolume = 60;
 	public boolean akaliArt = true;
+	/** Firestarter's fire also climbs the sides and top of the menu. */
+	public boolean fireWrap = true;
 	/** Scrolling the hotbar stops at the first and last slot instead of wrapping round. */
 	public boolean hotbarScrollLock = false;
 	/** The cape you wear (a Capes id; empty for none), its shape and length, cloth movement, and whether you see other Zenith users' capes. */

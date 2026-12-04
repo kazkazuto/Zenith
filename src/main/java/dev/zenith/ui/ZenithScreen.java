@@ -75,7 +75,8 @@ public final class ZenithScreen extends Screen {
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
 		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, coloured by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
 		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colours, the opening animation, search and the menu key.", Group.VISUALS),
-		APPEARANCE("appearance", "Appearance", "Fullbright, the HUD labels, and updates.", Group.VISUALS),
+		APPEARANCE("appearance", "Display", "Fullbright and the HUD labels.", Group.VISUALS),
+		UPDATES("updates", "Updates", "Update notices and how often to be reminded.", Group.GENERAL),
 		CAPES("capes", "Zenith Capes", "Animated capes made for Zenith. Pick a shape and a design and see it on the preview. Other Zenith users see yours.", Group.CAPES),
 		SPECIALCAPES("specialcapes", "Special Capes", "Capes from clips and art, each fitting Classic and Long flowing.", Group.CAPES),
 		STAFF("staff", "Staff", "Tools for DragSim staff: freecam, fly speed, check timers, vanish status and automatic macro checks.", Group.STAFF),
@@ -274,7 +275,7 @@ public final class ZenithScreen extends Screen {
 			boolean akaliVideo = Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt;
 			if (akaliVideo) {
 				// The whole menu is the Akali clip, kept dark enough to read the text over it.
-				akaliVideo = dev.zenith.cape.ThemeVideo.akali().draw(g, px, py, pw, ph, 0xFF777777);
+				akaliVideo = dev.zenith.cape.ThemeVideo.akali().draw(g, px, py, pw, ph, R + 2, 0xFF777777);
 				if (akaliVideo) {
 					Theme.CARD = Theme.CARD & 0xFFFFFF | 0xA0000000;
 					Theme.CARD_HOVER = Theme.CARD_HOVER & 0xFFFFFF | 0xB8000000;
@@ -535,7 +536,7 @@ public final class ZenithScreen extends Screen {
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
 			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
-			case FAVORITES, APPEARANCE, MENUTHEME, WHATSNEW -> false;
+			case FAVORITES, APPEARANCE, MENUTHEME, WHATSNEW, UPDATES -> false;
 		};
 		return live ? Theme.GOOD : Theme.FAINT;
 	}
@@ -613,6 +614,7 @@ public final class ZenithScreen extends Screen {
 			case UTILITIES -> utilitiesPage(g, x, y, w);
 			case STAFF -> staffPage(g, x, y, w);
 			case APPEARANCE -> appearancePage(g, x, y, w);
+			case UPDATES -> updatesPage(g, x, y, w);
 			case WHATSNEW -> whatsNewPage(g, x, y, w);
 			case FAVORITES -> favoritesPage(g, x, y, w);
 		};
@@ -808,16 +810,14 @@ public final class ZenithScreen extends Screen {
 				new String[]{"1s", "1.5s", "2s", "2.5s", "3s"}, c.guildReplyDelay - 2, i -> c.guildReplyDelay = i + 2);
 		y = toggleRow(g, x, y, w, "ccmsg", "Private messages", "Commands sent to you in a /msg, answered with a /msg back.", c.replyPrivate, v -> c.replyPrivate = v);
 		y = toggleRow(g, x, y, w, "ccall", "Public chat", "Commands anyone types in public chat, answered in public chat.", c.replyPublic, v -> c.replyPublic = v);
-		y = toggleRow(g, x, y, w, "ccaskpub", "Ask before answering in public", "When someone types a command in public chat, chat shows [Send] and [Skip] instead of answering on its own. Safer: public answers like !dig can get you muted.", c.askBeforePublicReply, v -> c.askBeforePublicReply = v);
+		y = toggleRow(g, x, y, w, "ccaskpub", "Ask before answering in public", "When someone types a command in public chat, chat shows [Send] and [Skip] instead of answering on its own.", c.askBeforePublicReply, v -> c.askBeforePublicReply = v);
 		y = toggleRow(g, x, y, w, "ccwarnpub", "Warn before sending a command", "Asks first when a command you type (like !dig) is about to go to public chat.", c.warnPublicCommands, v -> c.warnPublicCommands = v);
 		y = section(g, x, y, "Commands");
 		for (ChatCommands.Command cmd : ChatCommands.COMMANDS) y = commandRow(g, x, y, w, cmd);
 		y = section(g, x, y, "Your own commands");
-		nextNew = pageFresh;
-		y = infoRow(g, x, y, w, "ccownhelp", "Make your own", "Type the command's name (without the !) and what you answer. {sender} is whoever typed it, "
-				+ "{me} is you, and {arg} is anything typed after the command. They answer in the same chats as the commands above.");
+		y = noteRow(g, x, y, w, "{sender} is whoever typed it, {me} is you and {arg} is anything typed after the command. They answer in the same chats as above.");
 		if (!searching()) for (int i = 0; i < c.customCommands.size(); i++) y = customCommandRow(g, x, y, w, i, c.customCommands.get(i));
-		y = buttonRow(g, x, y, w, "ccownadd", "Add a command", "Like !discord answering \"Join us at discord.gg/...\". A name the built-in commands already use won't work.",
+		y = buttonRow(g, x, y, w, "ccownadd", "Add a command", "Use a name the built-in commands don't.",
 				"Add", () -> c.customCommands.add(new Config.CustomCommand()));
 		y = section(g, x, y, "Waypoints");
 		y = sliderRow(g, x, y, w, "wpsecs", "Waypoint time", "How long a waypoint from !coords stays up. /z waypoints clear removes them all.",
@@ -869,7 +869,10 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "hudsession", "Session time", "How long you've been on the server this time.", c.hudSession, v -> c.hudSession = v);
 		y = buttonRow(g, x, y, w, "hudedit", "HUD layout", "Drag the status labels (and the vanish status, for staff) wherever you like. /z hud works too.",
 				"Edit HUD", () -> minecraft.setScreen(new HudEditorScreen(this)));
-		y = section(g, x, y, "Updates");
+		return y;
+	}
+
+	private int updatesPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		y = toggleRow(g, x, y, w, "updnotice2", "Tell me about updates", "A chat message with an Update button when a new version is out. The Updates button at the bottom of the sidebar checks and installs too.",
 				Config.get().updateNotice, v -> Config.get().updateNotice = v);
 		if (Config.get().updateNotice) {
@@ -993,7 +996,7 @@ public final class ZenithScreen extends Screen {
 			}));
 		}
 		y += (shownCount + cols - 1) / cols * (ch + gap) + GAP - gap;
-		y = infoRow(g, x, y, w, "capehelp", "How it works", "Click a cape to preview it, then press Wear this. Your pick is saved and shared with other Zenith users.");
+		y = noteRow(g, x, y, w, "Click a cape to preview it, then press Wear this. Other Zenith users see it too.");
 		if (!dev.zenith.cape.Capes.status().isEmpty()) {
 			y = infoRow(g, x, y, w, "capestatus", "Couldn't share your cape", dev.zenith.cape.Capes.status() + ". It keeps trying every 15 seconds.");
 			y = buttonRow(g, x, y, w, "caperetry", "Try again now", "Sends your cape to the Zenith server again and shows what happened.", "Retry", dev.zenith.cape.Capes::retryNow);
@@ -1071,7 +1074,8 @@ public final class ZenithScreen extends Screen {
 			c.menuFont = all[Math.floorMod(c.menuFont.ordinal() + d, all.length)];
 		});
 		if (c.menuTheme == MenuTheme.FIRESTARTER) {
-			y = toggleRow(g, x, y, w, "akaliart", "Akali artwork", "The animated Akali artwork behind the sidebar (needs the Akali cape file from the Zenith data).", c.akaliArt, v -> c.akaliArt = v);
+			y = toggleRow(g, x, y, w, "akaliart", "Akali artwork", "The animated Akali artwork behind the menu (needs the Akali file from the Zenith data).", c.akaliArt, v -> c.akaliArt = v);
+			y = toggleRow(g, x, y, w, "firewrap", "Fire around the edges", "Let the fire climb the sides and top as well as the bottom.", c.fireWrap, v -> c.fireWrap = v);
 		}
 		y = section(g, x, y, "Sounds");
 		y = choiceRow(g, x, y, w, "soundtab", "Page change sound", "Plays when you click a page.", MenuSounds.label(c.menuSoundTab), d -> {
@@ -1169,7 +1173,7 @@ public final class ZenithScreen extends Screen {
 			}
 			y += rows * (rh + 4) + 6;
 		}
-		return infoRow(g, x, y, w, "themeblurb", themeName(c.menuTheme), themeBlurb(c.menuTheme));
+		return noteRow(g, x, y, w, themeBlurb(c.menuTheme));
 	}
 
 	private int arrayListPage(GuiGraphicsExtractor g, int x, int y, int w) {
@@ -1314,8 +1318,7 @@ public final class ZenithScreen extends Screen {
 		y = stringRow(g, x, y, w, "ggmsg", "Message", "What's said for any drop without its own message below.", () -> c.autoGgMessage, v -> c.autoGgMessage = v, 100, "GG!");
 		y = toggleRow(g, x, y, w, "ggrandom", "Random GG", "Says gg with random capitals and 1 to 5 \"!\" (like \"gG!!!\") instead of the message above. Drops with their own message below keep it.", c.autoGgRandom, v -> c.autoGgRandom = v);
 		if (c.autoGgRandom) {
-			nextNew = pageFresh;
-			y = infoRow(g, x, y, w, "ggownhelp", "Your random messages", "Add your own messages and Random GG picks one of them each time. With none, it says gg with random capitals and \"!\".");
+			y = noteRow(g, x, y, w, "Random GG picks one of these each time. With none, it says gg with random capitals.");
 			if (!searching()) for (int i = 0; i < c.autoGgRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "ggown" + i, c.autoGgRandomMessages, i, "GG, nice drop!");
 			y = buttonRow(g, x, y, w, "ggownadd", "Add a message", "Another message for Random GG to pick from.", "Add", () -> c.autoGgRandomMessages.add(""));
 			y = toggleRow(g, x, y, w, "ggonce", "Send your message once", "With your own messages, send just one each time, even when Times to send is more than 1.", c.autoGgRandomOnce, v -> c.autoGgRandomOnce = v);
@@ -1415,9 +1418,7 @@ public final class ZenithScreen extends Screen {
 		y = segmentRow(g, x, y, w, "highfivedelay", "High five delay", "The least time between presses of the high five key. None lets you press it as often as you like.",
 				new String[]{"None", "0.5s", "1s", "1.5s", "2s", "2.5s", "3s"}, c.highFiveDelay, i -> c.highFiveDelay = i);
 		y = section(g, x, y, "Hugs, pokes and slaps");
-		nextNew = pageFresh;
-		y = infoRow(g, x, y, w, "socialcmds", "/hug, /poke and /slap", "Type /hug <name>, /poke <name> or /slap <name> to send one by /msg. "
-				+ "When someone with Zenith does it to you, you get a pop-up and a sound (a purr, a pling, a fish flop).");
+		y = noteRow(g, x, y, w, "Type /hug <name>, /poke <name> or /slap <name>. Zenith users who get one see a pop-up and hear a sound.");
 		return y;
 	}
 
@@ -1428,6 +1429,8 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "frcmd", "/f list opens this menu", "Typing /f list opens the friends menu instead of printing the list in chat.",
 				c.friendListOpensMenu, v -> c.friendListOpensMenu = v);
+		y = toggleRow(g, x, y, w, "zfon", "Zenith friends", "Private chat with other Zenith users, sent through Zenith and never the Minecraft server.", c.zenithFriends, v -> c.zenithFriends = v);
+		y = toggleRow(g, x, y, w, "zftoast", "Message pop-ups", "A card in the bottom right when a Zenith friend messages you. Click it to reply when your mouse is free.", c.friendMessageToasts, v -> c.friendMessageToasts = v);
 		y = buttonRow(g, x, y, w, "fropen", "Friends list", "Your /f list as a menu: grouped by rank, with skin heads, where everyone is, and buttons to message, invite, boop or remove. /z friends opens it too.",
 				"Open", () -> minecraft.setScreen(new FriendsScreen(this, c.friendsStyle, false)));
 		if (!searching()) {
@@ -1643,14 +1646,13 @@ public final class ZenithScreen extends Screen {
 				i -> c.flySpeedMode = dev.zenith.feature.FlySpeed.Mode.values()[i]);
 		y = section(g, x, y, "While vanished");
 		nextNew = pageFresh;
-		y = infoRow(g, x, y, w, "vanishhelp", "While vanished", "Nothing below acts on its own while you're vanished unless you allow it here.");
+		y = noteRow(g, x, y, w, "These stay quiet while you're vanished unless you allow them here.");
 		y = toggleRow(g, x, y, w, "vanclick", "Autoclicker", "Let the autoclicker click while you're vanished.", c.vanishClicker, v -> c.vanishClicker = v);
 		y = toggleRow(g, x, y, w, "vangg", "Auto GG", "Let Auto GG reply while you're vanished.", c.vanishAutoGg, v -> c.vanishAutoGg = v);
 		y = toggleRow(g, x, y, w, "vanw", "Auto W", "Let Auto W reply while you're vanished.", c.vanishAutoW, v -> c.vanishAutoW = v);
 		y = toggleRow(g, x, y, w, "vancmd", "Chat commands", "Let chat commands answer while you're vanished.", c.vanishChatCommands, v -> c.vanishChatCommands = v);
 		y = section(g, x, y, "Teleport key");
-		nextNew = pageFresh;
-		y = infoRow(g, x, y, w, "tphelp", "Teleport key", "/z tp add <name> binds a player; the key below then runs /tp <name>. /z tp clear forgets them.");
+		y = noteRow(g, x, y, w, "/z tp add <name> binds a player; the key below then runs /tp <name>. /z tp clear forgets them.");
 		if (!searching()) y = staffTpRow(g, x, y, w);
 		y = toggleRow(g, x, y, w, "tpreset", "Forget on lobby change", "Clear the bound player whenever you change lobby or world.", c.staffTpReset, v -> c.staffTpReset = v);
 		y = section(g, x, y, "Check timers");
@@ -1802,6 +1804,14 @@ public final class ZenithScreen extends Screen {
 		nextNew = false;
 		for (int i = 0; i < lines.size(); i++) Draw.text(g, font, lines.get(i), x + 12, y + 21 + i * 10, dim ? Theme.FAINT : Theme.MUTED);
 		return new Card(h, hov);
+	}
+
+	/** A line of plain muted text under a section heading: no card, nothing to click. */
+	private int noteRow(GuiGraphicsExtractor g, int x, int y, int w, String text) {
+		if (searching()) return y;
+		List<String> lines = Draw.wrap(font, text, w - 14);
+		for (int i = 0; i < lines.size(); i++) Draw.text(g, font, lines.get(i), x + 9, y + i * 10, Theme.FAINT);
+		return y + lines.size() * 10 + 6;
 	}
 
 	/** A card that only explains something: no control. */

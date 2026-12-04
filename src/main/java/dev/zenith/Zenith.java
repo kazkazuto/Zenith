@@ -124,6 +124,8 @@ public final class Zenith implements ClientModInitializer {
 		Outbox.init();
 		ServerStats.init();
 		ChatCommands.init();
+		dev.zenith.feature.ChatChannel.init();
+		dev.zenith.ui.MessageToasts.init();
 		dev.zenith.feature.PublicChatGuard.init();
 		Waypoints.init();
 		AutoGG.init();
@@ -192,6 +194,7 @@ public final class Zenith implements ClientModInitializer {
 			dev.zenith.feature.Pets.draw(g);
 			Hud.drawAll(g);
 			Toasts.draw(g);
+			dev.zenith.ui.MessageToasts.drawHud(g);
 			dev.zenith.ui.Celebration.draw(g);
 			Social.drawConfetti(g);
 		});

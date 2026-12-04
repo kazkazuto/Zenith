@@ -91,6 +91,21 @@ public final class FriendsScreen extends Screen {
 
 	// ------------------------------------------------------------------ theme
 
+	/** The menu theme whose scenery a friends-list theme uses. */
+	static Config.MenuTheme sceneFor(FriendsTheme t) {
+		return switch (t) {
+			case MENU -> Theme.current();
+			case SAKURA -> Config.MenuTheme.SAKURA;
+			case RAINBOW -> Config.MenuTheme.RAINBOW;
+			case GALAXY -> Config.MenuTheme.GALAXY;
+			case OCEAN -> Config.MenuTheme.OCEAN;
+			case AURORA -> Config.MenuTheme.AURORA;
+			case EMBER -> Config.MenuTheme.EMBER;
+			case SNOWFALL -> Config.MenuTheme.CHRISTMAS;
+			case MIDNIGHT -> Config.MenuTheme.MIDNIGHT;
+		};
+	}
+
 	private FriendsTheme theme() {
 		return Config.get().friendsTheme;
 	}
@@ -146,6 +161,13 @@ public final class FriendsScreen extends Screen {
 
 	/** The theme's moving background touches, inside the panel. */
 	private void decorate(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		Config.MenuTheme scene = sceneFor(theme());
+		if (Config.get().themeDecorations) {
+			ThemeFx.videoActive = false;
+			ThemeFx.backdrop(g, x, y, w, h, scene);
+			ThemeFx.foreground(g, x, y, w, h, scene);
+			return;
+		}
 		float t = (Util.getMillis() - openedAt) / 1000f + 30;
 		g.enableScissor(x, y, x + w, y + h);
 		switch (theme()) {
@@ -710,7 +732,7 @@ public final class FriendsScreen extends Screen {
 	public boolean charTyped(CharacterEvent event) {
 		String typed = event.codepointAsString();
 		if (typed.codePointAt(0) < 32 || typed.indexOf('§') >= 0) return true;
-		if (!searchFocused && typed.isBlank()) return true;
+		if (!searchFocused && (typed.isBlank() || dev.zenith.Config.get().searchNeedsClick)) return true;
 		if (search.length() < 24) search += typed;
 		searchFocused = true;
 		scroll = 0;

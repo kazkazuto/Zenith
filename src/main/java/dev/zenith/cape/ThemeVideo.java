@@ -54,6 +54,11 @@ public final class ThemeVideo {
 
 	/** Draws the current frame to cover the box. Returns false while there is nothing to show (not downloaded, still loading). */
 	public boolean draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+		return draw(g, x, y, w, h, 0, color);
+	}
+
+	/** As {@link #draw(GuiGraphicsExtractor, int, int, int, int, int)}, with the corners rounded to radius {@code r}. */
+	public boolean draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
 		lastUsed = Util.getMillis();
 		List<byte[]> f = frames;
 		if (f == null) {
@@ -82,7 +87,23 @@ public final class ThemeVideo {
 		int rw = W, rh = H;
 		if (boxAspect > picAspect) rh = Math.round(W / boxAspect); else rw = Math.round(H * boxAspect);
 		int u = (W - rw) / 2, v = (H - rh) / 2;
-		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, (float) u, (float) v, w, h, rw, rh, W, H, color);
+		if (r <= 0) {
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, (float) u, (float) v, w, h, rw, rh, W, H, color);
+			return true;
+		}
+		// Rounded corners: the middle in one piece, the rows near the top and bottom narrowed one by one.
+		float sx = rw / (float) w, sy = rh / (float) h;
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y + r, (float) u, v + r * sy, w, h - 2 * r, rw, Math.max(1, Math.round((h - 2 * r) * sy)), W, H, color);
+		for (int dy = 0; dy < r; dy++) {
+			double dyc = r - dy - 0.5;
+			int inset = (int) Math.round(r - Math.sqrt(Math.max(0, (double) r * r - dyc * dyc)));
+			int rowW = w - 2 * inset;
+			if (rowW <= 0) continue;
+			int uw = Math.max(1, Math.round(rowW * sx));
+			int vh = Math.max(1, Math.round(sy));
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x + inset, y + dy, u + inset * sx, v + dy * sy, rowW, 1, uw, vh, W, H, color);
+			g.blit(RenderPipelines.GUI_TEXTURED, id, x + inset, y + h - 1 - dy, u + inset * sx, v + (h - 1 - dy) * sy, rowW, 1, uw, vh, W, H, color);
+		}
 		return true;
 	}
 
