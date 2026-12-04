@@ -1377,11 +1377,11 @@ public final class ZenithScreen extends Screen {
 			};
 			float fit = 1f / (1f + Math.max(0, pct - 100) / 150f);
 			g.enableScissor(x, Math.max(y, 0), x + w, y + ph);
-			dev.zenith.cape.CapePreview.drawPet(g, c.headPet, cxm, cym, ph - 50, petPreviewYaw, 0.8f * fit * petZoom / 100f);
+			dev.zenith.cape.CapePreview.drawPet(g, c.headPet, cxm, cym, ph - 50, petPreviewYaw, 0.95f * fit * petZoom / 100f);
 			g.disableScissor();
 			hits.add(new Hit(x + w / 4, y, w / 2, ph, true, b -> rotatingPet = true));
 			Draw.textCentered(g, font, "Drag to turn · scroll to zoom", cxm, y + ph - 11, Theme.FAINT);
-			Draw.text(g, font, dev.zenith.feature.HeadPets.label(c.headPet), x + 10, y + 8, Theme.TEXT);
+			Draw.text(g, font, dev.zenith.feature.HeadPets.label(c.headPet).replaceAll(" \\(.*\\)", ""), x + 10, y + 8, Theme.TEXT);
 			y += ph + GAP;
 			y = sliderRow(g, x, y, w, "petzoom", "Preview zoom", "How close the preview is. You can also scroll over it.", petZoom, 40, 160, "%", v -> petZoom = v);
 		}
