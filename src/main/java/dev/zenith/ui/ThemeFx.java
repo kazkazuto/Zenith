@@ -505,7 +505,7 @@ public final class ThemeFx {
 		}
 		for (int s = 0; s < pw; s += 2) {
 			float len = tongue(s + 3000, now + 200, 0.4f);
-			flameBar(g, px + s, py, 2, len * 0.5f, layer, 3);
+			flameBar(g, px + s, py, 2, len * 0.75f, layer, 3);
 		}
 	}
 

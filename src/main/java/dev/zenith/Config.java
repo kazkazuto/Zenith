@@ -241,6 +241,8 @@ public final class Config {
 	public boolean staffTpNoRotate = true;
 	/** How many blocks behind the player /follow stays. */
 	public int followDistance = 3;
+	/** How many blocks above the followed player you stay. */
+	public int followHeight = 1;
 
 	// Friends list
 	public enum FriendsStyle {LIST, GRID, PANEL}
@@ -310,6 +312,11 @@ public final class Config {
 	public MenuSound menuSoundToggle = MenuSound.NONE;
 	public int menuSoundVolume = 60;
 	public boolean akaliArt = true;
+	/** See-through window: the Minecraft window fades so you can watch something behind it. */
+	public boolean seeThrough = false;
+	public int seeThroughOpacity = 40;
+	/** Window title kept as plain "Minecraft*" plus the version, so Discord recognises the game. */
+	public boolean plainWindowTitle = true;
 	/** Firestarter's fire also climbs the sides and top of the menu. */
 	public boolean fireWrap = true;
 	/** Scrolling the hotbar stops at the first and last slot instead of wrapping round. */
@@ -427,6 +434,8 @@ public final class Config {
 		flySpeedTenths = Math.clamp(flySpeedTenths, 10, 200);
 		checkLinger = Math.clamp(checkLinger, 1, 10);
 		followDistance = Math.clamp(followDistance, 1, 10);
+		followHeight = Math.clamp(followHeight, 0, 10);
+		seeThroughOpacity = Math.clamp(seeThroughOpacity, 15, 95);
 		pingDelayTenths = Math.clamp(pingDelayTenths, 5, 50);
 		guildReplyDelay = Math.clamp(guildReplyDelay, 2, 6);
 		if (flySpeedMode == null) flySpeedMode = dev.zenith.feature.FlySpeed.Mode.HOLD;
