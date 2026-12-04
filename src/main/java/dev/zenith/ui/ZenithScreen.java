@@ -132,7 +132,9 @@ public final class ZenithScreen extends Screen {
 	private long openedAt;
 	private int px, py, pw, ph, viewTop, viewBottom;
 	private int mouseX, mouseY;
-	private float scroll, scrollShown;
+	/** Where the page was scrolled to; kept between openings so the menu comes back where you left it. */
+	private static float scroll;
+	private float scrollShown;
 	private int contentHeight;
 	/** Whether this page had something new when it was opened, so its NEW badges stay up while you look. */
 	private boolean pageFresh;
@@ -198,12 +200,14 @@ public final class ZenithScreen extends Screen {
 		// Freecam lives on the Staff page now; staff pages are only for staff.
 		if (p == Page.FREECAM) p = Page.STAFF;
 		if (p.group == Group.STAFF && !Staff.is()) p = Page.CLICKER;
+		boolean samePage = p == page;
 		page = p;
 		if (p.group != Group.NONE) open = p.group;
 		pageFresh = Changelog.isNew(p.id);
 		Changelog.seen(p.id);
-		scroll = scrollShown = 0;
-		anim.set("scroll", 0);
+		if (!samePage) scroll = 0;
+		scrollShown = scroll;
+		anim.set("scroll", scroll);
 		editing = null;
 		listening = null;
 	}
@@ -1396,6 +1400,8 @@ public final class ZenithScreen extends Screen {
 		Config c = Config.get();
 		y = section(g, x, y, "Friends list");
 		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "frcmd", "/f list opens this menu", "Typing /f list opens the friends menu instead of printing the list in chat.",
+				c.friendListOpensMenu, v -> c.friendListOpensMenu = v);
 		y = buttonRow(g, x, y, w, "fropen", "Friends list", "Your /f list as a menu: grouped by rank, with skin heads, where everyone is, and buttons to message, invite, boop or remove. /z friends opens it too.",
 				"Open", () -> minecraft.setScreen(new FriendsScreen(this, c.friendsStyle, false)));
 		if (!searching()) {
@@ -1600,8 +1606,8 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "fly", "Fly speed boost", "Faster normal flying (creative, or /fly), separate from freecam's speed. Not used while freecam is on.",
 				c.flySpeedEnabled, v -> c.flySpeedEnabled = v);
-		y = sliderRow(g, x, y, w, "flymult", "Fly speed", "How many times faster than normal flying.", c.flySpeedTenths / 10, 1, 20, "×",
-				v -> c.flySpeedTenths = v * 10);
+		y = sliderRow(g, x, y, w, "flymult", "Fly speed", "How many times faster than normal flying, in steps of 0.1.", c.flySpeedTenths, 10, 200,
+				v -> (v / 10) + "." + (v % 10) + "×", v -> c.flySpeedTenths = v);
 		String how = switch (c.flySpeedMode) {
 			case HOLD -> "Faster while you hold your sprint key.";
 			case TOGGLE -> "Your sprint key switches the boost on and off while flying.";
@@ -1609,6 +1615,13 @@ public final class ZenithScreen extends Screen {
 		};
 		y = segmentRow(g, x, y, w, "flymode", "When", how, new String[]{"Hold", "Toggle", "Always"}, c.flySpeedMode.ordinal(),
 				i -> c.flySpeedMode = dev.zenith.feature.FlySpeed.Mode.values()[i]);
+		y = section(g, x, y, "While vanished");
+		nextNew = pageFresh;
+		y = infoRow(g, x, y, w, "vanishhelp", "While vanished", "Nothing below acts on its own while you're vanished unless you allow it here.");
+		y = toggleRow(g, x, y, w, "vanclick", "Autoclicker", "Let the autoclicker click while you're vanished.", c.vanishClicker, v -> c.vanishClicker = v);
+		y = toggleRow(g, x, y, w, "vangg", "Auto GG", "Let Auto GG reply while you're vanished.", c.vanishAutoGg, v -> c.vanishAutoGg = v);
+		y = toggleRow(g, x, y, w, "vanw", "Auto W", "Let Auto W reply while you're vanished.", c.vanishAutoW, v -> c.vanishAutoW = v);
+		y = toggleRow(g, x, y, w, "vancmd", "Chat commands", "Let chat commands answer while you're vanished.", c.vanishChatCommands, v -> c.vanishChatCommands = v);
 		y = section(g, x, y, "Teleport key");
 		nextNew = pageFresh;
 		y = infoRow(g, x, y, w, "tphelp", "Teleport key", "/z tp add <name> binds a player; the key below then runs /tp <name>. /z tp clear forgets them.");

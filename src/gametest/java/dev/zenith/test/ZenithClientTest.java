@@ -35,6 +35,30 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(30);
 			context.takeScreenshot("cape-aurora");
+			// Hotbar lock through the real scroll handler: at slot 0 scrolling up must stay put, at slot 8 scrolling down too.
+			int[] got = new int[4];
+			context.runOnClient(mc -> {
+				try {
+					var m = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onScroll", long.class, double.class, double.class);
+					m.setAccessible(true);
+					long w = mc.getWindow().handle();
+					Config.get().hotbarScrollLock = true;
+					mc.player.getInventory().setSelectedSlot(0);
+					m.invoke(mc.mouseHandler, w, 0.0, 1.0);
+					got[0] = mc.player.getInventory().getSelectedSlot();
+					m.invoke(mc.mouseHandler, w, 0.0, -1.0);
+					got[1] = mc.player.getInventory().getSelectedSlot();
+					mc.player.getInventory().setSelectedSlot(8);
+					m.invoke(mc.mouseHandler, w, 0.0, -1.0);
+					got[2] = mc.player.getInventory().getSelectedSlot();
+					Config.get().hotbarScrollLock = false;
+					m.invoke(mc.mouseHandler, w, 0.0, -1.0);
+					got[3] = mc.player.getInventory().getSelectedSlot();
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			System.out.println("SCROLLTEST up@0=" + got[0] + " down=" + got[1] + " down@8=" + got[2] + " unlockedWrap=" + got[3] + " (want 0 1 8 0)");
 			for (String theme : new String[]{"DEFAULT", "SUMMER", "FIRESTARTER", "OCEAN"}) {
 				context.runOnClient(mc -> {
 					try {

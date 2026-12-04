@@ -85,7 +85,19 @@ public final class Friends {
 		askedAt = Util.getMillis();
 		quiet = true;
 		waiting = true;
-		mc.getConnection().sendCommand("f list");
+		asking = true;
+		try {
+			mc.getConnection().sendCommand("f list");
+		} finally {
+			asking = false;
+		}
+	}
+
+	private static boolean asking;
+
+	/** True while the menu itself is sending /f list, so the command isn't turned into opening the menu. */
+	public static boolean asking() {
+		return asking;
 	}
 
 	private static void read(Component component, String t) {

@@ -287,6 +287,13 @@ public final class Config {
 
 	public UpdateRemind updateRemind = UpdateRemind.LOBBY;
 	public boolean vanishHud = true;
+	/** Staff: whether each automatic feature may still act while you are vanished. Off by default, so vanish stays quiet. */
+	public boolean vanishClicker = false;
+	public boolean vanishAutoGg = false;
+	public boolean vanishAutoW = false;
+	public boolean vanishChatCommands = false;
+	/** /f list opens the Zenith friends menu instead of printing the list in chat. */
+	public boolean friendListOpensMenu = false;
 	/** Whether the menu's search box needs a click before it takes typing (otherwise typing anywhere searches). */
 	public boolean searchNeedsClick = true;
 	/** Menu look: background blur (0 to 10), font, sounds, and whether the Firestarter theme shows its artwork. */
