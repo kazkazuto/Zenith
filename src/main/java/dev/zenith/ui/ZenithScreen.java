@@ -1412,7 +1412,7 @@ public final class ZenithScreen extends Screen {
 					String key = list.get(i);
 					int ix = x + 4 + (i % cols) * lw, iy = y + 2 + (i / cols) * (rh + 4), iw = lw - 8;
 					boolean picked = dev.zenith.feature.HeadPets.baseOf(c.headPet).equals(dev.zenith.feature.HeadPets.baseOf(key));
-					petButton(g, ix, iy, iw, rh, key, key.isEmpty() ? "None" : dev.zenith.feature.HeadPets.label(key).replaceAll(" \\(.*\\)", "").replace("Bobble head: ", "").replace("Baby ender dragon", "Ender dragon"), picked, () -> {
+					petButton(g, ix, iy, iw, rh, key, key.isEmpty() ? "None" : dev.zenith.feature.HeadPets.label(key).replaceAll(" \\(.*\\)", "").replace("Bobble head: ", "").replace("Baby ender dragon", "Dragon"), picked, () -> {
 						c.headPet = key;
 						petDrop = -1;
 					});

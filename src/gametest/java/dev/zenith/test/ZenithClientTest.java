@@ -225,15 +225,25 @@ public class ZenithClientTest implements FabricClientGameTest {
 				try {
 					var d = ZenithScreen.class.getDeclaredField("petDrop");
 					d.setAccessible(true);
-					d.setInt(scr, 0);
+					d.setInt(scr, -1);
 				} catch (Exception e) {
 					throw new RuntimeException(e);
 				}
+				scrollTo(0f);
 				mc.setScreen(scr);
 			});
 			context.waitTicks(25);
 			context.takeScreenshot("menu-pets");
-			context.runOnClient(mc -> scrollTo(330f));
+			context.runOnClient(mc -> {
+				try {
+					var d = ZenithScreen.class.getDeclaredField("petDrop");
+					d.setAccessible(true);
+					d.setInt(mc.screen, 0);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				scrollTo(290f);
+			});
 			context.waitTicks(5);
 			context.takeScreenshot("menu-pets-lower");
 			context.runOnClient(mc -> scrollTo(0f));

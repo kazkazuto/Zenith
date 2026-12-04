@@ -5,12 +5,22 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.4.1";
+	public static final String VERSION = "2.5.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.5.0", "Pet colors, sitting and napping pets, new Pets menu", List.of(
+					"Pets now use Minecraft's real model poses: cats, wolves and foxes sit on your head, the sleepy cat lies on its side when you stand still, and the fox curls up to sleep. They ease into and out of each pose, and get up to sit when you move",
+					"Pick a color: every cat, fox, wolf, chicken and parrot variant the game has",
+					"New Pets menu: the preview is always at the top (zoom with the slider or scroll over it, drag to turn, now starting face on), then tabs that drop down to pets with little face icons. Opening a tab no longer changes your pet",
+					"Skin pets now default to 200% size. Head pets sit closer to your head",
+					"Capes: preview at the top, options under the choosing, descriptions no longer cut off, and sharper small previews",
+					"Dragging a preview to the right now turns it the usual way",
+					"Fun group: the Controls page is gone; hotbar scrolling lock moved to Utilities. New Category sound option for clicking a menu category",
+					"Text everywhere now uses American spelling (armor, color and so on)"
+			)),
 			new Release("2.4.1", "Real animal pets and a Pets page", List.of(
 					"Head pets now use Minecraft's own models: cat, parrot, chicken, baby chick, fox, wolf and a tiny ender dragon. The sleepy cat lies down when you stand still",
 					"New Pets page with a live preview you can drag to turn, and separate tabs and size sliders for Zenith pets, bobble heads and skin pets",

@@ -45,7 +45,7 @@ final class VanillaPets {
 		DEFS.put("chick", new Def(ModelLayers.CHICKEN_BABY, "chicken/chicken_temperate_baby", "chicken", 1.3f, 24f, 0f));
 		DEFS.put("fox", new Def(ModelLayers.FOX, "fox/fox", "fox", 1f, 24f, 0f));
 		DEFS.put("wolf", new Def(ModelLayers.WOLF, "wolf/wolf", "wolf", 1f, 24f, 0f));
-		DEFS.put("dragon", new Def(ModelLayers.ENDER_DRAGON, "enderdragon/dragon", "enderdragon", 0.12f, 16f, 54f));
+		DEFS.put("dragon", new Def(ModelLayers.ENDER_DRAGON, "enderdragon/dragon", "enderdragon", 0.12f, 22f, 54f));
 	}
 
 	private VanillaPets() {
