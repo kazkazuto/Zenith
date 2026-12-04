@@ -102,9 +102,9 @@ public final class HeadPets {
 		if (kind.startsWith("skin:")) {
 			skin = Pets.find(kind.substring(5));
 			if (skin == null || !skin.skin || skin.texture == null) return;
-			type = RenderTypes.entityCutoutNoCull(skin.texture);
+			type = RenderTypes.entityCutout(skin.texture);
 		} else {
-			type = RenderTypes.entityCutoutNoCull(palette());
+			type = RenderTypes.entityCutout(palette());
 		}
 		final Pets.Choice skinFinal = skin;
 		float size = Config.get().headPetSize / 100f;
@@ -438,7 +438,7 @@ public final class HeadPets {
 		m.still();
 		// Legs stuck out in front, swinging a little.
 		for (int side = 0; side < 2; side++) {
-			float x0 = side == 0 ? -4f : 0f, swing = wave(time, 3f, side * Math.PI) * 0.12f;
+			float x0 = side == 0 ? -4f : 0f, swing = wave(time, 3f, (float) (side * Math.PI)) * 0.12f;
 			m.turn(x0 + 2f, hip, 0, -1.45f + swing, 0, 0);
 			if (side == 0) {
 				m.skinBox(x0, hip, -2f, x0 + 4f, hip + 12f, 2f, 0, 16, 4, 12, 4, false, 0f, texH);
