@@ -308,7 +308,7 @@ public final class ZenithScreen extends Screen {
 			Draw.rect(g, px + SIDEBAR, py, 1, ph, Theme.LINE);
 			Draw.roundOutline(g, px, py, pw, ph, R + 2, 0x30FFFFFF);
 			// A thin accent line along the top, which shows off a rainbow nicely.
-			for (int i = 0; i < pw - 16; i += 4) Draw.rect(g, px + 8 + i, py, Math.min(4, pw - 16 - i), 1, Theme.accent(px + 8 + i, py));
+			if (Theme.current() != MenuTheme.FIRESTARTER) for (int i = 0; i < pw - 16; i += 4) Draw.rect(g, px + 8 + i, py, Math.min(4, pw - 16 - i), 1, Theme.accent(px + 8 + i, py));
 			Theme.snow(g, px + SIDEBAR, py, pw - SIDEBAR, ph);
 			sidebar(g);
 			content(g);
@@ -358,7 +358,7 @@ public final class ZenithScreen extends Screen {
 		int x = px + 12, y = py + 14, w = SIDEBAR - 24;
 		// Wordmark: a star-like mark and the name.
 		MenuLogo.draw(g, Theme.current(), x - 1, y - 1);
-		Draw.textScaled(g, font, "Zenith", x + 15, y, 1.45f, Theme.TEXT);
+		Draw.textScaled(g, font, "Zenith", x + 15, y, 1.45f, Theme.accent(x + 15, y));
 		Draw.text(g, font, "v" + Changelog.VERSION, x + 15, y + 15, Theme.FAINT);
 
 		// The page list scrolls between the wordmark and the buttons at the bottom when it doesn't fit.
@@ -1682,6 +1682,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "tpreset", "Forget on lobby change", "Clear the bound player whenever you change lobby or world.", c.staffTpReset, v -> c.staffTpReset = v);
 		y = section(g, x, y, "Follow");
 		y = noteRow(g, x, y, w, "/follow <player> follows them while you fly, matching their speed. /follow off stops.");
+		y = sliderRow(g, x, y, w, "followheight", "Follow height", "How many blocks above the player you stay. You're also lifted automatically when the ground gets close, so flying never drops out.", c.followHeight, 0, 10, " blocks", v -> c.followHeight = v);
 		y = sliderRow(g, x, y, w, "followdist", "Follow distance", "How many blocks behind the player you stay.", c.followDistance, 1, 10, " blocks", v -> c.followDistance = v);
 		y = section(g, x, y, "Check timers");
 		nextNew = pageFresh;

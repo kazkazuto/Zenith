@@ -12,6 +12,9 @@ public final class Changelog {
 
 	public static final List<Release> RELEASES = List.of(
 			new Release("2.3.0", "See-through window and Discord fix", List.of(
+					"Menu: the Zenith name takes the theme's main colour. Firestarter drops the coloured bar at the top for fire around the edges",
+					"Firestarter: the animated Akali file now refreshes itself, so the corrected loop is picked up",
+					"staff: /follow keeps clear of the ground so flight doesn't drop out, with a Follow height setting to stay above the player",
 					"See-through window: fades the Minecraft window so you can watch a video or browser behind it while you play. Turn it on in Display or with a key (Controls), and set how solid it is",
 					"Plain window title: the window is named just Minecraft and the version, without \"Multiplayer (3rd-party Server)\", which helps Discord recognise the game for screen sharing and its activity"
 			)),

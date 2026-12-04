@@ -241,6 +241,8 @@ public final class Config {
 	public boolean staffTpNoRotate = true;
 	/** How many blocks behind the player /follow stays. */
 	public int followDistance = 3;
+	/** How many blocks above the followed player you stay. */
+	public int followHeight = 1;
 
 	// Friends list
 	public enum FriendsStyle {LIST, GRID, PANEL}
@@ -432,6 +434,7 @@ public final class Config {
 		flySpeedTenths = Math.clamp(flySpeedTenths, 10, 200);
 		checkLinger = Math.clamp(checkLinger, 1, 10);
 		followDistance = Math.clamp(followDistance, 1, 10);
+		followHeight = Math.clamp(followHeight, 0, 10);
 		seeThroughOpacity = Math.clamp(seeThroughOpacity, 15, 95);
 		pingDelayTenths = Math.clamp(pingDelayTenths, 5, 50);
 		guildReplyDelay = Math.clamp(guildReplyDelay, 2, 6);

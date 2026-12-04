@@ -143,7 +143,9 @@ public final class ThemeVideo {
 			try {
 				Path dir = FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("themes");
 				Files.createDirectories(dir);
-				Path local = dir.resolve(file);
+				// A revision in the cached name, so a corrected file on the server replaces an older copy already downloaded.
+				Path local = dir.resolve(file.replace(".zip", "-r2.zip"));
+				Files.deleteIfExists(dir.resolve(file));
 				if (!Files.isRegularFile(local)) {
 					HttpResponse<byte[]> r = HTTP.send(HttpRequest.newBuilder(URI.create(BASE + file)).timeout(Duration.ofSeconds(120)).header("User-Agent", "Zenith").GET().build(),
 							HttpResponse.BodyHandlers.ofByteArray());

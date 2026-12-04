@@ -119,7 +119,12 @@ public final class StaffFollow {
 		}
 		pausedNoted = false;
 		double dist = Config.get().followDistance;
-		Vec3 want = new Vec3(pos.x - heading.x * dist, pos.y, pos.z - heading.z * dist);
+		double wantX = pos.x - heading.x * dist, wantZ = pos.z - heading.z * dist;
+		double wantY = pos.y + Config.get().followHeight;
+		// Stay clear of the floor: touching it drops you out of flight, so lift the spot above whatever is below it.
+		double floor = floorBelow(mc, wantX, wantY, wantZ);
+		wantY = Math.max(wantY, floor + CLEARANCE);
+		Vec3 want = new Vec3(wantX, wantY, wantZ);
 		Vec3 error = want.subtract(mc.player.position());
 		double speed = velocity.length();
 		// Their pace plus a pull toward the spot behind them, never faster than a little over their speed.
@@ -127,6 +132,21 @@ public final class StaffFollow {
 		double cap = Math.min(3.0, Math.max(0.25, speed * 1.35 + 0.12));
 		if (move.length() > cap) move = move.normalize().scale(cap);
 		if (error.length() < 0.2 && speed < 0.03) move = Vec3.ZERO;
+		// And the same for where you are right now, in case the path dips toward the ground on the way.
+		double below = floorBelow(mc, mc.player.getX(), mc.player.getY(), mc.player.getZ());
+		if (mc.player.getY() - below < CLEARANCE - 0.5 && move.y < 0.25) move = new Vec3(move.x, 0.25, move.z);
 		mc.player.setDeltaMovement(move);
+	}
+
+	/** Blocks of space to keep between you and the ground. */
+	private static final double CLEARANCE = 2.5;
+
+	/** The top of the highest solid block at or below a spot, looking down up to 8 blocks; far below if there is none. */
+	private static double floorBelow(Minecraft mc, double x, double y, double z) {
+		int bx = (int) Math.floor(x), bz = (int) Math.floor(z), top = (int) Math.floor(y);
+		for (int by = top; by > top - 8; by--) {
+			if (mc.level.getBlockState(new net.minecraft.core.BlockPos(bx, by, bz)).blocksMotion()) return by + 1;
+		}
+		return y - 100;
 	}
 }
