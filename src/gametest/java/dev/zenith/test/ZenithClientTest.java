@@ -42,11 +42,11 @@ public class ZenithClientTest implements FabricClientGameTest {
 					}
 					java.util.Collections.sort(names);
 					System.out.println("[ZDUMP] classes " + names);
-					for (String cn : new String[]{"net.minecraft.client.renderer.SubmitNodeCollector", "net.minecraft.client.renderer.entity.state.CatRenderState", "net.minecraft.client.renderer.entity.state.ParrotRenderState", "net.minecraft.client.renderer.entity.state.ChickenRenderState"}) {
+					for (String cn : new String[]{"net.minecraft.client.renderer.OrderedSubmitNodeCollector", "net.minecraft.client.model.geom.EntityModelSet", "net.minecraft.client.model.geom.ModelPart", "net.minecraft.client.model.EntityModel", "net.minecraft.client.model.animal.feline.AbstractFelineModel", "net.minecraft.client.model.animal.feline.CatModel", "net.minecraft.client.renderer.entity.state.FelineRenderState", "net.minecraft.client.renderer.entity.state.LivingEntityRenderState", "net.minecraft.client.renderer.entity.state.EntityRenderState", "net.minecraft.client.renderer.entity.state.AvatarRenderState"}) {
 						dumpClass(cn);
 					}
-					for (String n : names) if (n.endsWith("CatModel") || n.endsWith("ParrotModel") || n.endsWith("ChickenModel") || n.endsWith("CatRenderer")) dumpClass(n);
-					dumpClass("net.minecraft.client.model.geom.ModelLayers");
+					
+					
 					dumpClass("net.minecraft.client.model.Model");
 					dumpClass("net.minecraft.client.renderer.texture.OverlayTexture");
 				} catch (Throwable e) {
