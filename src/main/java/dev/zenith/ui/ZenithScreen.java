@@ -49,7 +49,7 @@ import java.util.function.IntConsumer;
 public final class ZenithScreen extends Screen {
 	/** The sidebar's sections; each holds a few pages and opens to show them. */
 	private enum Group {
-		NONE(""), GENERAL("General"), CHAT("Chat"), SOCIAL("Social & Fun"), SKYBLOCK("DragSim"), VISUALS("Visuals"), STAFF("Staff"), CAPES("Capes");
+		NONE(""), GENERAL("General"), CHAT("Chat"), SOCIAL("Fun"), SKYBLOCK("DragSim"), VISUALS("Visuals"), STAFF("Staff"), CAPES("Capes");
 
 		final String title;
 
@@ -64,9 +64,9 @@ public final class ZenithScreen extends Screen {
 		AUTOGG("autogg", "Auto GG", "Says GG in all chat when the server announces someone's rare drop. Only the server's own announcement counts, and staff drops are skipped.", Group.CHAT),
 		AUTOW("autow", "Auto W", "Says W in all chat when someone activates a live booster. Pick which boosters, and what to say.", Group.CHAT),
 		CHATTOOLS("chattools", "Chat Tools", "Emoji autocomplete, custom names for chosen players, and fake messages only you can see.", Group.CHAT),
-		SOCIAL("social", "Social", "Boop, hug, poke and slap people, boop back automatically, and high five other Zenith users.", Group.SOCIAL),
+		SOCIAL("social", "Social", "Boop, hug, poke and slap people, high five other Zenith users, big heads and tiny players, and a ding on every click.", Group.SOCIAL),
 		FRIENDS("friends", "Friends List", "Your /f list as a menu: layouts, themes, sorting, keys, and what each friend shows.", Group.SOCIAL),
-		FUN("fun", "Fun", "Big heads, tiny players and a floating pet. Only you see any of it.", Group.SOCIAL),
+		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		UTILITIES("utilities", "Utilities", "Fire sales, off-hand placement blocking and the DragSim quick join button.", Group.SKYBLOCK),
@@ -545,10 +545,10 @@ public final class ZenithScreen extends Screen {
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
 			case UTILITIES -> c.offhandBlock;
 			case STAFF -> StaffTools.vanished();
-			case SOCIAL -> c.autoBoopBack || c.highFive;
+			case SOCIAL -> c.autoBoopBack || c.highFive || c.playerSize != Config.PlayerSize.OFF || c.dopamine;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case CONTROLS -> c.hotbarScrollLock;
-			case FUN -> c.playerSize != Config.PlayerSize.OFF || c.petEnabled || c.dopamine;
+			case PETS -> c.petEnabled || !c.headPet.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
 			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
@@ -631,7 +631,7 @@ public final class ZenithScreen extends Screen {
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
 			case COMMANDS -> commandsPage(g, x, y, w);
 			case CONTROLS -> controlsPage(g, x, y, w);
-			case FUN -> funPage(g, x, y, w);
+			case PETS -> petsPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
 			case STAFF -> staffPage(g, x, y, w);
@@ -1259,7 +1259,7 @@ public final class ZenithScreen extends Screen {
 		return y;
 	}
 
-	private int funPage(GuiGraphicsExtractor g, int x, int y, int w) {
+	private int funSections(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Dopamine mode");
 		y = toggleRow(g, x, y, w, "dopamine", "Dopamine mode", "A satisfying ding every time you click or swing, like the joke feature from the old 1.8.9 clients. Only you hear it.", c.dopamine, v -> c.dopamine = v);
@@ -1297,6 +1297,11 @@ public final class ZenithScreen extends Screen {
 		if (c.playerSize == Config.PlayerSize.TINY || c.playerSize == Config.PlayerSize.BOBBLEHEADS) {
 			y = sliderRow(g, x, y, w, "ptinysize", "Body size", "How big players are, as a share of normal.", c.tinySize, 20, 90, "%", v -> c.tinySize = v);
 		}
+		return y;
+	}
+
+	private int petsPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
 		y = section(g, x, y, "Pet");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "pet", "Floating pet", "A little pet that floats beside you and follows you around. Only you see it.", c.petEnabled, v -> c.petEnabled = v);
@@ -1488,7 +1493,7 @@ public final class ZenithScreen extends Screen {
 				new String[]{"None", "0.5s", "1s", "1.5s", "2s", "2.5s", "3s"}, c.highFiveDelay, i -> c.highFiveDelay = i);
 		y = section(g, x, y, "Hugs, pokes and slaps");
 		y = noteRow(g, x, y, w, "Type /hug <name>, /poke <name> or /slap <name>. Zenith users who get one see a pop-up and hear a sound.");
-		return y;
+		return funSections(g, x, y, w);
 	}
 
 	/** The friends list's settings: which layout (with a sketch of each), its theme, and what it shows. */

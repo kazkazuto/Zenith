@@ -24,7 +24,7 @@ final class SideIcons {
 				Draw.rect(g, x + 2, y + 3, 5, 1, 0x80000000);
 				Draw.rect(g, x + 2, y + 5, 3, 1, 0x80000000);
 			}
-			case "Social & Fun" -> {
+			case "Fun" -> {
 				Draw.circle(g, x + 2, y + 3, 2, c);
 				Draw.circle(g, x + 6, y + 3, 2, c);
 				Draw.rect(g, x, y + 6, 5, 3, c);
