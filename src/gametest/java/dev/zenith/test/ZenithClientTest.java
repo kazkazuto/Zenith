@@ -46,11 +46,12 @@ public class ZenithClientTest implements FabricClientGameTest {
 					for (var m : Minecraft.class.getDeclaredMethods()) if (m.getReturnType().getSimpleName().equals("EntityModelSet")) System.out.println("[ZDUMP] mcGetter " + m);
 					for (var f : Minecraft.class.getDeclaredFields()) if (f.getType().getSimpleName().equals("EntityModelSet")) System.out.println("[ZDUMP] mcField " + f);
 					var set = net.minecraft.client.model.geom.EntityModelSet.vanilla();
-					for (var layer : new net.minecraft.client.model.geom.ModelLayerLocation[]{net.minecraft.client.model.geom.ModelLayers.CAT, net.minecraft.client.model.geom.ModelLayers.PARROT, net.minecraft.client.model.geom.ModelLayers.CHICKEN, net.minecraft.client.model.geom.ModelLayers.FOX, net.minecraft.client.model.geom.ModelLayers.WOLF, net.minecraft.client.model.geom.ModelLayers.CAT_BABY, net.minecraft.client.model.geom.ModelLayers.CHICKEN_BABY}) {
+					for (var layer : new net.minecraft.client.model.geom.ModelLayerLocation[]{net.minecraft.client.model.geom.ModelLayers.ENDER_DRAGON}) {
 						StringBuilder sb = new StringBuilder("[ZDUMP] layer " + layer + "\n");
 						dumpPart(set.bakeLayer(layer), "root", 1, sb);
 						System.out.println(sb);
 					}
+					for (String d : new String[]{"fox", "wolf", "enderdragon", "cat"}) System.out.println("[ZDUMP] tex " + d + " " + mc.getResourceManager().listResources("textures/entity/" + d, i -> i.getPath().endsWith(".png")).keySet());
 					
 					
 					dumpClass("net.minecraft.client.model.Model");
