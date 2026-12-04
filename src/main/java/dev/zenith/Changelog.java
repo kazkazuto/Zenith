@@ -5,12 +5,22 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.1.0";
+	public static final String VERSION = "2.2.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.2.0", "Animated themes, scrolling and polish", List.of(
+					"Every menu theme now has a detailed animated scene (stars, waves, aurora, blossoms, fireworks and more) that stays inside the menu, and the same scenes work on the custom friends list",
+					"Firestarter: the Akali clip loops without the pause, has rounded corners, and a new pink fire that can wrap around the edges (toggle in Menu Theme)",
+					"Hold right click and drag in the menu to scroll like osu!lazer's song list, and the scroll bar can now be clicked and dragged. Right click no longer toggles features",
+					"Zenith friends: a clean pop-up at the bottom right when a friend messages you, clickable when the mouse is free; can be turned off in Friends",
+					"Friend search needs a click before typing, like the menu search",
+					"Auto GG and Auto W send /allchat with the message in one go, so they are no longer delayed",
+					"The public chat warning no longer shows while you are in party or guild chat",
+					"Menu cleanup: removed repeated titles and cards, Updates has its own page, Appearance is now Display"
+			)),
 			new Release("2.1.0", "Zenith friends, smoother capes and fixes", List.of(
 					"Zenith friends: a new tab in the friends menu with private chat between Zenith users, sent through Zenith and never through the Minecraft server. It is opt-in; open the tab and turn it on",
 					"Capes: Long capes are now wider at the bottom like NEU's and move smoothly, with no seam lines. Classic and Long each have their own length (Long defaults to 70%, Classic to 100%)",

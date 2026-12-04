@@ -1,10 +1,9 @@
-## Zenith 2.1.0
+## Zenith 2.2.0
 
-- **Zenith friends:** a new tab in the friends menu with private chat between Zenith users. Messages go through Zenith, never the Minecraft server. It is opt-in: open the tab and turn it on. Your friend needs to have opened it once before you can add them.
-- **Smoother capes:** Long capes are wider at the bottom and move smoothly with no seam lines, and Classic and Long have separate lengths. All Zenith capes except Ocean Waves have new detailed designs.
-- **Cape preview and sharing:** the preview is still and you drag it to turn it. If sharing your cape fails, Zenith now says which step failed and offers a Retry.
-- **Menu:** remembers your scroll position; fly speed takes decimals; new option to open the Zenith friends menu with `/f list`.
-- **Firestarter (Akali):** a high quality animated background across the whole menu, downloaded once.
-- **Fixes:** Big head no longer shows hair through a helmet; Lock hotbar scrolling now works.
+- **Themes:** every menu theme has a detailed animated scene that stays inside the menu, and the same scenes work on the custom friends list. Firestarter's Akali clip loops cleanly with rounded corners, plus new pink fire that can wrap around the edges.
+- **Scrolling:** hold right click and drag to scroll quickly, like osu!lazer's song list. The scroll bar can be dragged. Right click no longer toggles features.
+- **Zenith friends:** a pop-up at the bottom right when a friend messages you, clickable when the mouse is free.
+- **Fixes:** Auto GG and Auto W send `/allchat` directly and are no longer delayed; the public chat warning no longer appears in party or guild chat; friend search needs a click before typing.
+- **Menu:** repeated titles removed and pages tidied; Updates now has its own page.
 
 Update from inside the game: the Updates button at the bottom of the menu's sidebar, the message in chat, or `/z update`. It installs when you close Minecraft.

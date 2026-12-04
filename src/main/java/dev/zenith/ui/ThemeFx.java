@@ -495,17 +495,17 @@ public final class ThemeFx {
 		int[] layer = {0x70701030, 0x88C0204F, 0x99FF4F86, 0xA8FF8A3A, 0xB8FFD27A, 0xC8FFF1D0};
 		for (int s = 0; s < pw; s += 2) {
 			float len = tongue(s, now, 1f);
-			flameBar(g, px + s, py + ph, 2, len * 0.28f * ph / 6f, layer, 0);
+			flameBar(g, px + s, py + ph, 2, len, layer, 0);
 		}
 		if (!wrap) return;
 		for (int s = 0; s < ph; s += 2) {
 			float lenL = tongue(s + 900, now, 0.55f), lenR = tongue(s + 1700, now + 400, 0.55f);
-			flameBar(g, px, py + s, 2, lenL * 0.55f, layer, 1);
-			flameBar(g, px + pw, py + s, 2, lenR * 0.55f, layer, 2);
+			flameBar(g, px, py + s, 2, lenL * 0.8f, layer, 1);
+			flameBar(g, px + pw, py + s, 2, lenR * 0.8f, layer, 2);
 		}
 		for (int s = 0; s < pw; s += 2) {
 			float len = tongue(s + 3000, now + 200, 0.4f);
-			flameBar(g, px + s, py, 2, len * 0.32f, layer, 3);
+			flameBar(g, px + s, py, 2, len * 0.5f, layer, 3);
 		}
 	}
 
@@ -518,7 +518,7 @@ public final class ThemeFx {
 
 	/** One bar of fire from an edge, drawn in colour layers from the outside in. dir: 0 up from the bottom, 1 right from the left, 2 left from the right, 3 down from the top. */
 	private static void flameBar(GuiGraphicsExtractor g, int x, int y, int thick, float len, int[] layers, int dir) {
-		int total = Math.max(2, Math.round(len * 2.2f));
+		int total = Math.max(2, Math.round(len * 1.5f));
 		for (int i = 0; i < layers.length; i++) {
 			int l = Math.round(total * (1f - i / (float) layers.length * 0.82f));
 			if (l < 1) continue;
