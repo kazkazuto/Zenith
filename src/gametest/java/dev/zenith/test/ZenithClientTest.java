@@ -43,7 +43,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			for (String kind : new String[]{"cat", "dragon", "sleepy", "parrot", "chick", "bobble:local:Miku1.png", "skin:local:Miku1.png"}) {
 				context.runOnClient(mc -> {
 					Config.get().headPet = kind;
-					Config.get().headPetSize = 100;
+					Config.get().headPetSize = 350;
 					dev.zenith.feature.HeadPets.wake();
 					mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 				});

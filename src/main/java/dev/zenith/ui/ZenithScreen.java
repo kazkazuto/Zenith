@@ -1936,8 +1936,15 @@ public final class ZenithScreen extends Screen {
 		int bx = x + w - 12 - bw, by = y + (c.h - bh) / 2;
 		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, by, bw, bh);
 		Draw.round(g, bx, by, bw, bh, 5, Anim.lerpColor(Theme.FIELD, Theme.FIELD_HOVER, anim.to(id + "btn", hover)));
-		Draw.textCentered(g, font, shown, bx + bw / 2, by + 4, Theme.TEXT);
+		int arrowW = 18;
+		boolean overLeft = hover && mouseX < bx + arrowW, overRight = hover && mouseX >= bx + bw - arrowW;
+		Draw.textCentered(g, font, value, bx + bw / 2, by + 4, Theme.TEXT);
+		Draw.textCentered(g, font, "‹", bx + arrowW / 2, by + 4, overLeft ? Theme.accent(bx, by) : Theme.MUTED);
+		Draw.textCentered(g, font, "›", bx + bw - arrowW / 2, by + 4, overRight ? Theme.accent(bx, by) : Theme.MUTED);
+		// Later hits win, so the arrows (left = back, right = forward) sit on top of the whole button (forward).
 		hits.add(new Hit(bx, by, bw, bh, true, b -> cycle.accept(b == 1 ? -1 : 1)));
+		hits.add(new Hit(bx, by, arrowW, bh, true, b -> cycle.accept(-1)));
+		hits.add(new Hit(bx + bw - arrowW, by, arrowW, bh, true, b -> cycle.accept(1)));
 		return y + c.h + GAP;
 	}
 
