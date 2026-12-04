@@ -124,6 +124,8 @@ public final class HeadPets {
 			skin = Pets.find(kind.substring(kind.indexOf(':') + 1));
 			if (skin == null || !skin.skin || skin.texture == null) return;
 			type = RenderTypes.entityCutout(skin.texture);
+		} else if (VanillaPets.handles(kind)) {
+			type = RenderTypes.entityCutout(VanillaPets.texture(kind));
 		} else {
 			type = RenderTypes.entityCutout(palette());
 		}
@@ -145,6 +147,10 @@ public final class HeadPets {
 		pose.translate(0f, -8f / 16f, 0f);
 		pose.scale(size, size, size);
 		collector.submitCustomGeometry(pose, type, (p, vc) -> {
+			if (VanillaPets.handles(kind)) {
+				VanillaPets.draw(kind, p, vc, light, time, moving, idle);
+				return;
+			}
 			Mesh m = new Mesh(p, vc, light);
 			switch (kind) {
 				case "cat" -> cat(m, time, moving);
