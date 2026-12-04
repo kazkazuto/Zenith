@@ -28,7 +28,7 @@ public final class MessageToasts {
 
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-			ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> draw(g, mx, my, true));
+			ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> draw(g, mx, my, true));
 			ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !click(s.width, s.height, event.x(), event.y()));
 		});
 	}
