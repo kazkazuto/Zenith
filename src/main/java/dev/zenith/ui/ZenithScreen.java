@@ -159,7 +159,7 @@ public final class ZenithScreen extends Screen {
 	public static float previewYaw = 0f;
 	private boolean rotating, rotatingPet;
 	private int headPetTab = -1;
-	private float petPreviewYaw = 0f;
+	private float petPreviewYaw = 180f;
 	private KeyMapping listening;
 	private Field editing;
 	private String espField = "";
@@ -922,9 +922,9 @@ public final class ZenithScreen extends Screen {
 
 	private String capePreviewId = null;
 
-	private int capesPage(GuiGraphicsExtractor g, int x, int y, int w, boolean special) {
+	/** The cape's shape, length and movement, shown under the choosing. */
+	private int capeLook(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		nextNew = pageFresh;
 		y = section(g, x, y, "Look");
 		y = segmentRow(g, x, y, w, "capeshape", "Shape", "Classic is the game's cape. Long flowing is taller and drapes further down your back.",
 				new String[]{"Classic", "Long flowing"}, c.capeLong ? 1 : 0, i -> c.capeLong = i == 1);
@@ -936,6 +936,12 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "capephys", "Cloth movement", "The cape swings and ripples as you move. Off keeps it hanging still.", c.capePhysics, v -> c.capePhysics = v);
 		y = toggleRow(g, x, y, w, "capeothers", "See other players' capes", "Show the capes other Zenith users picked. They see yours too.", c.seeOtherCapes, v -> c.seeOtherCapes = v);
 
+		return y;
+	}
+
+	private int capesPage(GuiGraphicsExtractor g, int x, int y, int w, boolean special) {
+		Config c = Config.get();
+		nextNew = pageFresh;
 		java.util.List<dev.zenith.cape.Capes.Entry> list = special ? dev.zenith.cape.Capes.specialCapes() : dev.zenith.cape.Capes.zenithCapes();
 		String mine = capePicked();
 		String base = mine.isEmpty() ? "" : dev.zenith.cape.Capes.baseOf(mine);
@@ -1008,7 +1014,7 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, special ? "Special capes" : "Zenith capes");
 		if (list.isEmpty()) {
 			y = infoRow(g, x, y, w, "capesnone", "Nothing here yet", special ? "Special capes download from the Zenith server when you're online." : "Capes will appear here.");
-			return y;
+			return capeLook(g, x, y, w);
 		}
 		int cols = 3, gap = 5, cw = (w - gap * (cols - 1)) / cols, ch = 46;
 		int shownCount = 0;
@@ -1034,6 +1040,7 @@ public final class ZenithScreen extends Screen {
 		}
 		y += (shownCount + cols - 1) / cols * (ch + gap) + GAP - gap;
 		y = noteRow(g, x, y, w, "Click a cape to preview it, then press Wear this. Other Zenith users see it too.");
+		y = capeLook(g, x, y, w);
 		if (!dev.zenith.cape.Capes.status().isEmpty()) {
 			y = infoRow(g, x, y, w, "capestatus", "Couldn't share your cape", dev.zenith.cape.Capes.status() + ". It keeps trying every 15 seconds.");
 			y = buttonRow(g, x, y, w, "caperetry", "Try again now", "Sends your cape to the Zenith server again and shows what happened.", "Retry", dev.zenith.cape.Capes::retryNow);
@@ -1330,10 +1337,117 @@ public final class ZenithScreen extends Screen {
 		return y;
 	}
 
+	/** Which pet list is open: -1 none, 0 Zenith pets, 1 bobble heads, 2 skin pets. */
+	private int petDrop = -1;
+	private int petZoom = 100;
+	private int petBoxX, petBoxY, petBoxW, petBoxH;
+
+	private static String petTabName(int tab) {
+		return tab == 0 ? "Zenith pets" : tab == 1 ? "Bobble heads" : "Skin pets";
+	}
+
+	/** One button with a pet's face and name. */
+	private void petButton(GuiGraphicsExtractor g, int ix, int iy, int iw, int rh, String key, String name, boolean picked, Runnable pick) {
+		boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, ix, iy, iw, rh);
+		Draw.round(g, ix, iy, iw, rh, 5, over ? Theme.FIELD_HOVER : Theme.FIELD);
+		if (key.isEmpty()) Draw.text(g, font, "–", ix + 8, iy + 8, Theme.MUTED);
+		else dev.zenith.feature.PetIcons.draw(g, key, ix + 5, iy + (rh - 16) / 2, 16);
+		Draw.text(g, font, Draw.fit(font, name, iw - 30), ix + 26, iy + (rh - 8) / 2, picked ? Theme.TEXT : Theme.MUTED);
+		if (picked) Draw.roundOutline(g, ix, iy, iw, rh, 5, Theme.accent(ix, iy));
+		hits.add(new Hit(ix, iy, iw, rh, true, b -> pick.run()));
+	}
+
 	private int petsPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		y = section(g, x, y, "Pet");
+		y = section(g, x, y, "Head pet");
 		nextNew = pageFresh;
+		// The preview comes first and is always there, with or without a pet.
+		if (!searching()) {
+			int ph = 190;
+			Draw.round(g, x, y, w, ph, R, Theme.CARD);
+			int cxm = x + w / 2, cym = y + ph / 2 + 18;
+			petBoxX = x;
+			petBoxY = y;
+			petBoxW = w;
+			petBoxH = ph;
+			int pct = switch (dev.zenith.feature.HeadPets.tabOf(c.headPet)) {
+				case 1 -> c.headPetSizeBobble;
+				case 2 -> c.headPetSizeSkin;
+				default -> c.headPetSize;
+			};
+			float fit = 1f / (1f + Math.max(0, pct - 100) / 150f);
+			g.enableScissor(x, Math.max(y, 0), x + w, y + ph);
+			dev.zenith.cape.CapePreview.drawPet(g, c.headPet, cxm, cym, ph - 50, petPreviewYaw, 0.8f * fit * petZoom / 100f);
+			g.disableScissor();
+			hits.add(new Hit(x + w / 4, y, w / 2, ph, true, b -> rotatingPet = true));
+			Draw.textCentered(g, font, "Drag to turn · scroll to zoom", cxm, y + ph - 11, Theme.FAINT);
+			Draw.text(g, font, dev.zenith.feature.HeadPets.label(c.headPet), x + 10, y + 8, Theme.TEXT);
+			y += ph + GAP;
+			y = sliderRow(g, x, y, w, "petzoom", "Preview zoom", "How close the preview is. You can also scroll over it.", petZoom, 40, 160, "%", v -> petZoom = v);
+		}
+		// Three tabs that drop down to a list of pets. Opening a tab never changes which pet you have.
+		int mineTab = c.headPet.isEmpty() ? 0 : dev.zenith.feature.HeadPets.tabOf(c.headPet);
+		int gap = 6, cw = (w - gap * 2) / 3, h = 24;
+		for (int i = 0; i < 3; i++) {
+			int cx = x + i * (cw + gap);
+			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, y, cw, h);
+			boolean open = petDrop == i;
+			boolean active = !c.headPet.isEmpty() && mineTab == i;
+			Draw.round(g, cx, y, cw, h, 6, over || open ? Theme.CARD_HOVER : Theme.CARD);
+			if (active) Draw.roundOutline(g, cx, y, cw, h, 6, Theme.accent(cx, y));
+			Draw.textCentered(g, font, Draw.fit(font, petTabName(i) + (open ? " ▴" : " ▾"), cw - 10), cx + cw / 2, y + 8, active ? Theme.TEXT : Theme.MUTED);
+			int idx = i;
+			hits.add(new Hit(cx, y, cw, h, true, b -> petDrop = petDrop == idx ? -1 : idx));
+		}
+		y += h + GAP;
+		if (petDrop >= 0) {
+			java.util.List<String> list = dev.zenith.feature.HeadPets.options(petDrop);
+			if (list.isEmpty()) {
+				y = noteRow(g, x, y, w, "No skins yet. Add skins in the floating pet's pets folder or the shared list and they show up here.");
+			} else {
+				int cols = 2, rh = 24, lw = (w - gap) / cols;
+				int rows = (list.size() + cols - 1) / cols;
+				Draw.round(g, x, y - 2, w, rows * (rh + 4) + 6, 6, Theme.CARD);
+				for (int i = 0; i < list.size(); i++) {
+					String key = list.get(i);
+					int ix = x + 4 + (i % cols) * lw, iy = y + 2 + (i / cols) * (rh + 4), iw = lw - 8;
+					boolean picked = dev.zenith.feature.HeadPets.baseOf(c.headPet).equals(dev.zenith.feature.HeadPets.baseOf(key));
+					petButton(g, ix, iy, iw, rh, key, key.isEmpty() ? "None" : dev.zenith.feature.HeadPets.label(key).replaceAll(" \\(.*\\)", "").replace("Bobble head: ", ""), picked, () -> {
+						c.headPet = key;
+						petDrop = -1;
+					});
+				}
+				y += rows * (rh + 4) + 6;
+			}
+		}
+		// Options for the pet you have, under the choosing.
+		if (!c.headPet.isEmpty()) {
+			java.util.List<String> vs = dev.zenith.feature.HeadPets.variants(c.headPet);
+			if (!vs.isEmpty()) {
+				y = section(g, x, y, "Color");
+				String base = dev.zenith.feature.HeadPets.baseOf(c.headPet), cur = dev.zenith.feature.HeadPets.variantOf(c.headPet);
+				int cols = 3, rh = 24, lw = (w - gap * (cols - 1)) / cols;
+				int rows = (vs.size() + cols - 1) / cols;
+				for (int i = 0; i < vs.size(); i++) {
+					String v = vs.get(i);
+					int ix = x + (i % cols) * (lw + gap), iy = y + (i / cols) * (rh + 4);
+					String key = base + ":" + v;
+					petButton(g, ix, iy, lw, rh, key, dev.zenith.feature.HeadPets.variantLabel(v), v.equals(cur), () -> c.headPet = key);
+				}
+				y += rows * (rh + 4) + GAP;
+			}
+			y = section(g, x, y, "Size");
+			switch (dev.zenith.feature.HeadPets.tabOf(c.headPet)) {
+				case 1 -> y = sliderRow(g, x, y, w, "headpetsizeb", "Bobble head size", "How big bobble heads are.", c.headPetSizeBobble, 30, 200, "%", v -> c.headPetSizeBobble = v);
+				case 2 -> y = sliderRow(g, x, y, w, "headpetsizes", "Skin pet size", "How big skin pets are.", c.headPetSizeSkin, 30, 200, "%", v -> c.headPetSizeSkin = v);
+				default -> y = sliderRow(g, x, y, w, "headpetsize", "Zenith pet size", "How big the built-in pets are.", c.headPetSize, 30, 200, "%", v -> c.headPetSize = v);
+			}
+		}
+		y = section(g, x, y, "Sharing");
+		y = toggleRow(g, x, y, w, "headpetshare", "Share my head pet", "Other Zenith users see your head pet (only pets from the shared list or built in, not skins from your own folder).", c.shareHeadPet, v -> c.shareHeadPet = v);
+		y = toggleRow(g, x, y, w, "headpetothers", "See other players' head pets", "Show the head pets other Zenith users picked.", c.seeOtherHeadPets, v -> c.seeOtherHeadPets = v);
+
+		y = section(g, x, y, "Floating pet");
 		y = toggleRow(g, x, y, w, "pet", "Floating pet", "A little pet that floats beside you and follows you around. Only you see it.", c.petEnabled, v -> c.petEnabled = v);
 		Config.PetKind[] kinds = Config.PetKind.values();
 		y = segmentRow(g, x, y, w, "petkind", "Pet", switch (c.pet) {
@@ -1355,36 +1469,6 @@ public final class ZenithScreen extends Screen {
 		}
 		y = stringRow(g, x, y, w, "petname", "Name", "A name shown over your pet. Leave it empty for none.", () -> c.petName, v -> c.petName = v, 24, "Name your pet…");
 		y = sliderRow(g, x, y, w, "petsize", "Size", "How big your pet is.", c.petSize, 50, 200, "%", v -> c.petSize = v);
-		y = section(g, x, y, "Head pet");
-		if (headPetTab < 0) headPetTab = dev.zenith.feature.HeadPets.tabOf(c.headPet);
-		y = segmentRow(g, x, y, w, "headpettab", "Kind", "Zenith pets are the built-in ones, bobble heads are an oversized head of one of your skins, and skin pets are a tiny sitting copy of the skin.",
-				new String[]{"Zenith pets", "Bobble heads", "Skin pets"}, headPetTab, i -> headPetTab = i);
-		java.util.List<String> inTab = dev.zenith.feature.HeadPets.options(headPetTab);
-		y = choiceRow(g, x, y, w, "headpet", "Pet on your head", inTab.isEmpty()
-						? "No skins yet. Add skins in the floating pet's pets folder or the shared list and they show up here."
-						: "A pet that sits on your head, seen in third person. Use the arrows to go through them.",
-				inTab.isEmpty() ? "None" : dev.zenith.feature.HeadPets.label(inTab.contains(c.headPet) ? c.headPet : ""), step -> dev.zenith.feature.HeadPets.cycleIn(headPetTab, step));
-		if (!c.headPet.isEmpty()) {
-			int ph = 150;
-			Draw.round(g, x, y, w, ph, R, Theme.CARD);
-			int cxm = x + w / 2, cym = y + ph / 2 + 10;
-			g.enableScissor(x, Math.max(y, 0), x + w, y + ph);
-			dev.zenith.cape.CapePreview.drawPet(g, c.headPet, cxm, cym, ph - 40, petPreviewYaw);
-			g.disableScissor();
-			hits.add(new Hit(x + w / 4, y, w / 2, ph, true, b -> rotatingPet = true));
-			Draw.textCentered(g, font, "Drag to turn", cxm, y + ph - 11, Theme.FAINT);
-			Draw.text(g, font, dev.zenith.feature.HeadPets.label(c.headPet), x + 10, y + 8, Theme.TEXT);
-			y += ph + 6;
-		}
-		if (!c.headPet.isEmpty()) {
-			switch (dev.zenith.feature.HeadPets.tabOf(c.headPet)) {
-				case 1 -> y = sliderRow(g, x, y, w, "headpetsizeb", "Bobble head size", "How big bobble heads are.", c.headPetSizeBobble, 30, 200, "%", v -> c.headPetSizeBobble = v);
-				case 2 -> y = sliderRow(g, x, y, w, "headpetsizes", "Skin pet size", "How big skin pets are.", c.headPetSizeSkin, 30, 200, "%", v -> c.headPetSizeSkin = v);
-				default -> y = sliderRow(g, x, y, w, "headpetsize", "Zenith pet size", "How big the built-in pets are.", c.headPetSize, 30, 200, "%", v -> c.headPetSize = v);
-			}
-		}
-		y = toggleRow(g, x, y, w, "headpetshare", "Share my head pet", "Other Zenith users see your head pet (only pets from the shared list or built in, not skins from your own folder).", c.shareHeadPet, v -> c.shareHeadPet = v);
-		y = toggleRow(g, x, y, w, "headpetothers", "See other players' head pets", "Show the head pets other Zenith users picked.", c.seeOtherHeadPets, v -> c.seeOtherHeadPets = v);
 		return y;
 	}
 
@@ -2327,6 +2411,10 @@ public final class ZenithScreen extends Screen {
 	public boolean mouseScrolled(double mx, double my, double dx, double dy) {
 		if (mx < px + SIDEBAR) {
 			sideScroll -= (float) dy * 20;
+			return true;
+		}
+		if (page == Page.PETS && mx >= petBoxX && mx < petBoxX + petBoxW && my >= petBoxY && my < petBoxY + petBoxH) {
+			petZoom = Math.clamp(petZoom + Math.round((float) dy * 8), 40, 160);
 			return true;
 		}
 		scroll -= (float) dy * 24;

@@ -79,7 +79,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				Config.get().capeId = "";
 			});
 			context.waitTicks(20);
-			for (String kind : new String[]{"cat", "dragon", "sleepy", "parrot", "chick", "chicken", "fox", "wolf", "bobble:local:Miku1.png", "skin:local:Miku1.png"}) {
+			for (String kind : new String[]{"cat", "dragon", "sleepy", "parrot", "chick", "chicken", "fox", "wolf", "cat:cat_calico", "fox:fox_snow", "bobble:local:Miku1.png", "skin:local:Miku1.png"}) {
 				context.runOnClient(mc -> {
 					Config.get().headPet = kind;
 					Config.get().headPetSize = 350;
@@ -93,8 +93,8 @@ public class ZenithClientTest implements FabricClientGameTest {
 					context.waitTicks(6);
 					context.takeScreenshot("headpet-" + kind + "-back");
 				}
-				if (kind.equals("sleepy") || kind.equals("chick")) {
-					context.waitTicks(110);
+				if (kind.equals("sleepy") || kind.equals("fox") || kind.equals("parrot")) {
+					context.waitTicks(130);
 					context.takeScreenshot("headpet-" + kind + "-idle");
 				}
 			}
@@ -209,7 +209,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("menu-controls");
 			context.runOnClient(mc -> {
-				Config.get().headPet = "cat";
+				Config.get().headPet = "sleepy:cat_calico";
 				Config.get().headPetSize = 100;
 				try {
 					var f = ZenithScreen.class.getDeclaredField("page");
@@ -221,10 +221,22 @@ public class ZenithClientTest implements FabricClientGameTest {
 				} catch (Exception e) {
 					throw new RuntimeException(e);
 				}
-				mc.setScreen(new ZenithScreen());
+				var scr = new ZenithScreen();
+				try {
+					var d = ZenithScreen.class.getDeclaredField("petDrop");
+					d.setAccessible(true);
+					d.setInt(scr, 0);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				mc.setScreen(scr);
 			});
 			context.waitTicks(25);
 			context.takeScreenshot("menu-pets");
+			context.runOnClient(mc -> scrollTo(330f));
+			context.waitTicks(5);
+			context.takeScreenshot("menu-pets-lower");
+			context.runOnClient(mc -> scrollTo(0f));
 			context.runOnClient(mc -> Config.get().headPet = "");
 			context.runOnClient(mc -> {
 				Config.get().zenithFriends = false;

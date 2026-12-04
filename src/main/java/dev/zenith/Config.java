@@ -229,7 +229,9 @@ public final class Config {
 	public int headPetSize = 100;
 	/** Sizes of the other two head pet kinds (headPetSize is the Zenith pets). */
 	public int headPetSizeBobble = 100;
-	public int headPetSizeSkin = 100;
+	public int headPetSizeSkin = 200;
+	/** Set once the skin pet size has been moved to its new default of 200. */
+	public boolean skinPetSize200 = false;
 	public boolean shareHeadPet = true;
 	public boolean seeOtherHeadPets = true;
 
@@ -459,6 +461,10 @@ public final class Config {
 		followStuck = Math.clamp(followStuck, 0, 10);
 		followSmooth = Math.clamp(followSmooth, 0, 100);
 		headPetSizeBobble = Math.clamp(headPetSizeBobble, 30, 200);
+		if (!skinPetSize200) {
+			if (headPetSizeSkin == 100) headPetSizeSkin = 200;
+			skinPetSize200 = true;
+		}
 		headPetSizeSkin = Math.clamp(headPetSizeSkin, 30, 200);
 		seeThroughOpacity = Math.clamp(seeThroughOpacity, 15, 95);
 		pingDelayTenths = Math.clamp(pingDelayTenths, 5, 50);
