@@ -81,6 +81,11 @@ public class ZenithClientTest implements FabricClientGameTest {
 				});
 				context.waitTicks(8);
 				context.takeScreenshot("headpet-" + kind.replace(':', '_'));
+				if (kind.equals("cat") || kind.equals("parrot") || kind.equals("chick")) {
+					context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+					context.waitTicks(6);
+					context.takeScreenshot("headpet-" + kind + "-back");
+				}
 				if (kind.equals("sleepy") || kind.equals("chick")) {
 					context.waitTicks(110);
 					context.takeScreenshot("headpet-" + kind + "-idle");

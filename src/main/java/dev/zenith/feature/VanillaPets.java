@@ -60,7 +60,7 @@ final class VanillaPets {
 					tries.add("textures/entity/parrot/red_blue.png");
 				}
 				default -> {
-					tries.add("textures/entity/chicken/temperate_chicken.png");
+					tries.add("textures/entity/chicken/chicken_temperate.png");
 					tries.add("textures/entity/chicken/chicken.png");
 					tries.add("textures/entity/chicken.png");
 				}
