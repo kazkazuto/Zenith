@@ -27,6 +27,32 @@ public class ZenithClientTest implements FabricClientGameTest {
 				mc.options.guiScale().set(2);
 			});
 			context.waitTicks(30);
+			// One-off look at the game's own model and render classes (printed to the log).
+			context.runOnClient(mc -> {
+				try {
+					var src = net.minecraft.client.renderer.entity.layers.CapeLayer.class.getProtectionDomain().getCodeSource().getLocation();
+					System.out.println("[ZDUMP] jar " + src);
+					java.util.List<String> names = new java.util.ArrayList<>();
+					try (var jar = new java.util.jar.JarFile(new java.io.File(src.toURI()))) {
+						var en = jar.entries();
+						while (en.hasMoreElements()) {
+							String n = en.nextElement().getName();
+							if (n.startsWith("net/minecraft/client/") && n.endsWith(".class") && n.matches(".*/(Cat|Parrot|Chicken|Fox|Wolf|Bee|Axolotl|Frog|Allay|Ocelot|Panda|Rabbit|Pig|Sheep|Cow)[A-Za-z]*(Model|Renderer|RenderState)\\.class")) names.add(n.replace('/', '.').replace(".class", ""));
+						}
+					}
+					java.util.Collections.sort(names);
+					System.out.println("[ZDUMP] classes " + names);
+					for (String cn : new String[]{"net.minecraft.client.renderer.SubmitNodeCollector", "net.minecraft.client.renderer.entity.state.CatRenderState", "net.minecraft.client.renderer.entity.state.ParrotRenderState", "net.minecraft.client.renderer.entity.state.ChickenRenderState"}) {
+						dumpClass(cn);
+					}
+					for (String n : names) if (n.endsWith("CatModel") || n.endsWith("ParrotModel") || n.endsWith("ChickenModel") || n.endsWith("CatRenderer")) dumpClass(n);
+					dumpClass("net.minecraft.client.model.geom.ModelLayers");
+					dumpClass("net.minecraft.client.model.Model");
+					dumpClass("net.minecraft.client.renderer.texture.OverlayTexture");
+				} catch (Throwable e) {
+					System.out.println("[ZDUMP] failed " + e);
+				}
+			});
 			// Pets that sit on the head: each kind from the front and the back, plus a custom skin.
 			context.runOnClient(mc -> {
 				try (var in = ZenithClientTest.class.getResourceAsStream("/Miku1.png")) {
@@ -226,6 +252,19 @@ public class ZenithClientTest implements FabricClientGameTest {
 			f.setFloat(null, v);
 		} catch (Exception e) {
 			throw new RuntimeException(e);
+		}
+	}
+
+	private static void dumpClass(String name) {
+		try {
+			Class<?> k = Class.forName(name);
+			StringBuilder b = new StringBuilder("[ZDUMP] ").append(k.toGenericString()).append(" extends ").append(k.getGenericSuperclass());
+			for (var f : k.getDeclaredFields()) if (name.endsWith("ModelLayers") ? f.getName().matches(".*(CAT|PARROT|CHICKEN|FOX|WOLF|BEE|AXOLOTL|FROG|ALLAY|BABY).*") : true) b.append("\n   F ").append(f.toGenericString());
+			for (var c : k.getDeclaredConstructors()) b.append("\n   C ").append(c.toGenericString());
+			for (var m : k.getDeclaredMethods()) b.append("\n   M ").append(m.toGenericString());
+			System.out.println(b);
+		} catch (Throwable e) {
+			System.out.println("[ZDUMP] missing " + name + " " + e);
 		}
 	}
 }

@@ -323,6 +323,13 @@ public final class Config {
 	/** Window title kept as plain "Minecraft*" plus the version, so Discord recognises the game. */
 	public boolean plainWindowTitle = true;
 	public boolean borderless = false;
+	/** Dopamine mode: a ding on every click or swing. */
+	public boolean dopamine = false;
+	public int dopamineSound = 0;
+	public int dopamineVolume = 100;
+	public int dopaminePitch = 140;
+	public boolean dopamineLeft = true;
+	public boolean dopamineRight = true;
 	/** Firestarter's fire also climbs the sides and top of the menu. */
 	public boolean fireWrap = true;
 	/** Scrolling the hotbar stops at the first and last slot instead of wrapping round. */
@@ -475,6 +482,9 @@ public final class Config {
 		if (petImage == null) petImage = "";
 		if (headPet == null) headPet = "";
 		headPetSize = Math.clamp(headPetSize, 30, 200);
+		dopamineSound = Math.clamp(dopamineSound, 0, 4);
+		dopamineVolume = Math.clamp(dopamineVolume, 10, 100);
+		dopaminePitch = Math.clamp(dopaminePitch, 50, 200);
 		if (petName == null) petName = "";
 		if (capeId == null) capeId = "";
 		if (menuFont == null) menuFont = MenuFont.DEFAULT;

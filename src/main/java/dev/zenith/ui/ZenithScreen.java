@@ -546,7 +546,7 @@ public final class ZenithScreen extends Screen {
 			case SOCIAL -> c.autoBoopBack || c.highFive;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case CONTROLS -> c.hotbarScrollLock;
-			case FUN -> c.playerSize != Config.PlayerSize.OFF || c.petEnabled;
+			case FUN -> c.playerSize != Config.PlayerSize.OFF || c.petEnabled || c.dopamine;
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
 			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
@@ -1259,6 +1259,18 @@ public final class ZenithScreen extends Screen {
 
 	private int funPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
+		y = section(g, x, y, "Dopamine mode");
+		y = toggleRow(g, x, y, w, "dopamine", "Dopamine mode", "A satisfying ding every time you click or swing, like the joke feature from the old 1.8.9 clients. Only you hear it.", c.dopamine, v -> c.dopamine = v);
+		if (c.dopamine) {
+			y = choiceRow(g, x, y, w, "dopsound", "Sound", "Which sound plays.", dev.zenith.feature.Dopamine.name(c.dopamineSound), step -> {
+				c.dopamineSound = Math.floorMod(c.dopamineSound + step, dev.zenith.feature.Dopamine.SOUNDS);
+				dev.zenith.feature.Dopamine.ding();
+			});
+			y = sliderRow(g, x, y, w, "dopvol", "Volume", "How loud the ding is.", c.dopamineVolume, 10, 100, "%", v -> c.dopamineVolume = v);
+			y = sliderRow(g, x, y, w, "doppitch", "Pitch", "Higher is more shrill.", c.dopaminePitch, 50, 200, "%", v -> c.dopaminePitch = v);
+			y = toggleRow(g, x, y, w, "dopleft", "On left click", "Ding when you attack or break.", c.dopamineLeft, v -> c.dopamineLeft = v);
+			y = toggleRow(g, x, y, w, "dopright", "On right click", "Ding when you use or place.", c.dopamineRight, v -> c.dopamineRight = v);
+		}
 		y = section(g, x, y, "Player size");
 		nextNew = pageFresh;
 		String how = switch (c.playerSize) {
