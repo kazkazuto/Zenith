@@ -555,7 +555,8 @@ public final class ZenithScreen extends Screen {
 		viewTop = dy + 10;
 		viewBottom = py + ph - 8;
 		int viewH = viewBottom - viewTop;
-		scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - viewH));
+		// contentHeight is 0 until the first frame has been laid out; clamping then would throw the remembered position away.
+		if (contentHeight > 0) scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - viewH));
 		scrollShown = anim.to("scroll", scroll, 22f);
 
 		g.enableScissor(px + SIDEBAR + 1, viewTop, px + pw - 1, viewBottom);
