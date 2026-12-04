@@ -294,6 +294,8 @@ public final class Config {
 	public boolean vanishChatCommands = false;
 	/** /f list opens the Zenith friends menu instead of printing the list in chat. */
 	public boolean friendListOpensMenu = false;
+	/** Zenith friends (private chat with other Zenith users) is on; nothing is sent to the Zenith server until it is. */
+	public boolean zenithFriends = false;
 	/** Whether the menu's search box needs a click before it takes typing (otherwise typing anywhere searches). */
 	public boolean searchNeedsClick = true;
 	/** Menu look: background blur (0 to 10), font, sounds, and whether the Firestarter theme shows its artwork. */

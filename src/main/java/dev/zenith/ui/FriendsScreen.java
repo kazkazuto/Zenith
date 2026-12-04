@@ -434,9 +434,24 @@ public final class FriendsScreen extends Screen {
 
 	private void frame(GuiGraphicsExtractor g) {
 		Draw.rect(g, 0, 0, width, height, 0x66000000);
+		if (!preview && py >= 18) zenithTab(g);
 		Draw.round(g, px, py, pw, ph, 8, panelColor());
 		decorate(g, px, py, pw, ph);
 		Draw.roundOutline(g, px, py, pw, ph, 8, Anim.withAlpha(accent(px, py), 0.45f));
+	}
+
+	/** The two tabs above the panel: this server friend list, and Zenith friends (other Zenith users, with private chat). */
+	private void zenithTab(GuiGraphicsExtractor g) {
+		int unread = dev.zenith.feature.ZenithFriends.unreadTotal() + dev.zenith.feature.ZenithFriends.incoming().size();
+		String a = "Server friends", b = "Zenith friends" + (unread > 0 ? " (" + unread + ")" : "");
+		int y = py - 17, aw = font.width(a) + 16, bw = font.width(b) + 16;
+		Draw.round(g, px, y, aw, 15, 7, accent(px, y));
+		Draw.text(g, font, a, px + 8, y + 4, 0xFF111111);
+		int bx = px + aw + 4;
+		boolean over = Draw.inside(mouseX, mouseY, bx, y, bw, 15);
+		Draw.round(g, bx, y, bw, 15, 7, over ? hoverColor() : cardColor());
+		Draw.text(g, font, b, bx + 8, y + 4, Theme.MUTED);
+		hits.add(new Hit(bx, y, bw, 15, false, k -> ZenithFriendsScreen.open()));
 	}
 
 	private void emptyNote(GuiGraphicsExtractor g, int cx, int y, List<Friend> list) {

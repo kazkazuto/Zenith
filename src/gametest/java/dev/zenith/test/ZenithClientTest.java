@@ -133,8 +133,59 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("menu-controls");
-			context.runOnClient(mc -> mc.setScreen(null));
+			context.runOnClient(mc -> {
+				Config.get().zenithFriends = false;
+				dev.zenith.ui.FriendsScreen.open(Config.get().friendsStyle);
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("friends-server-tab");
+			context.runOnClient(mc -> dev.zenith.ui.ZenithFriendsScreen.open());
+			context.waitTicks(15);
+			context.takeScreenshot("zfriends-intro");
+			context.runOnClient(mc -> {
+				try {
+					Config.get().zenithFriends = true;
+					Class<?> z = dev.zenith.feature.ZenithFriends.class;
+					set(z, "connected", true);
+					set(z, "myUuid", "me");
+					set(z, "myName", "dragsim");
+					set(z, "friends", java.util.List.of(new dev.zenith.feature.ZenithFriends.Person("u1", "Notch", true), new dev.zenith.feature.ZenithFriends.Person("u2", "jeb_", false), new dev.zenith.feature.ZenithFriends.Person("u3", "Dinnerbone", true)));
+					set(z, "incoming", java.util.List.of(new dev.zenith.feature.ZenithFriends.Person("u4", "Grumm", true)));
+					set(z, "outgoing", java.util.List.of(new dev.zenith.feature.ZenithFriends.Person("u5", "Steve", false)));
+					set(z, "unread", java.util.Map.of("u3", 2));
+					var chats = (java.util.Map<String, java.util.List<dev.zenith.feature.ZenithFriends.Msg>>) get(z, "CHATS");
+					long now = System.currentTimeMillis();
+					chats.put("u1", new java.util.ArrayList<>(java.util.List.of(
+							new dev.zenith.feature.ZenithFriends.Msg(1, "u1", "me", "hey, are you on dragsim?", now - 600000),
+							new dev.zenith.feature.ZenithFriends.Msg(2, "me", "u1", "yeah, grinding the mining guide stuff", now - 500000),
+							new dev.zenith.feature.ZenithFriends.Msg(3, "u1", "me", "nice, want to party up in a bit? I found a really long lobby that lets us wrap text onto two lines", now - 100000))));
+					var sel = dev.zenith.ui.ZenithFriendsScreen.class.getDeclaredField("selected");
+					sel.setAccessible(true);
+					sel.set(null, "u1");
+					mc.setScreen(new dev.zenith.ui.ZenithFriendsScreen());
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(15);
+			context.takeScreenshot("zfriends-chat");
+			context.runOnClient(mc -> {
+				Config.get().zenithFriends = false;
+				mc.setScreen(null);
+			});
 		}
+	}
+
+	private static void set(Class<?> c, String name, Object v) throws Exception {
+		var f = c.getDeclaredField(name);
+		f.setAccessible(true);
+		f.set(null, v);
+	}
+
+	private static Object get(Class<?> c, String name) throws Exception {
+		var f = c.getDeclaredField(name);
+		f.setAccessible(true);
+		return f.get(null);
 	}
 
 	private static void scrollTo(float v) {
