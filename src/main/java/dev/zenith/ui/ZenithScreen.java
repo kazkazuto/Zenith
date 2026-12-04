@@ -1308,7 +1308,7 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Head pet");
 		y = choiceRow(g, x, y, w, "headpet", "Pet on your head", "A pet that sits on your head, seen in third person. Click to go through them; right-click to go back. Custom skins from the pets list show up here too.",
 				dev.zenith.feature.HeadPets.label(c.headPet), step -> dev.zenith.feature.HeadPets.cycle(step));
-		if (!c.headPet.isEmpty()) y = sliderRow(g, x, y, w, "headpetsize", "Head pet size", "How big the pet on your head is.", c.headPetSize, 50, 200, "%", v -> c.headPetSize = v);
+		if (!c.headPet.isEmpty()) y = sliderRow(g, x, y, w, "headpetsize", "Head pet size", "How big the pet on your head is.", c.headPetSize, 30, 200, "%", v -> c.headPetSize = v);
 		return y;
 	}
 

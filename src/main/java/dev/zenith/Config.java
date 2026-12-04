@@ -471,7 +471,7 @@ public final class Config {
 		if (pet == null) pet = PetKind.CAT;
 		if (petImage == null) petImage = "";
 		if (headPet == null) headPet = "";
-		headPetSize = Math.clamp(headPetSize, 50, 200);
+		headPetSize = Math.clamp(headPetSize, 30, 200);
 		if (petName == null) petName = "";
 		if (capeId == null) capeId = "";
 		if (menuFont == null) menuFont = MenuFont.DEFAULT;

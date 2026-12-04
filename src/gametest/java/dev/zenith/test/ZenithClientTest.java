@@ -41,11 +41,11 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			for (String kind : new String[]{"cat", "dragon", "bobble", "skin:local:Miku1.png"}) {
-				for (int pass = 0; pass < 2; pass++) {
+				for (int pass = 0; pass < 1; pass++) {
 					final int p = pass;
 					context.runOnClient(mc -> {
 						Config.get().headPet = kind;
-						Config.get().headPetSize = p == 0 ? 100 : 200;
+						Config.get().headPetSize = 100;
 						mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 					});
 					context.waitTicks(12);

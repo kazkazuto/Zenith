@@ -107,7 +107,7 @@ public final class HeadPets {
 			type = RenderTypes.entityCutout(palette());
 		}
 		final Pets.Choice skinFinal = skin;
-		float size = Config.get().headPetSize / 100f;
+		float size = Config.get().headPetSize / 100f * 0.55f;
 		float time = (Util.getMillis() % 1_000_000L) / 1000f + state.id * 0.31f;
 		float moving = Math.min(1f, Math.abs(state.capeFlap) / 25f);
 		pose.pushPose();
