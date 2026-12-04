@@ -31,7 +31,7 @@ final class VanillaPets {
 		DEFS.put("chick", new Def(ModelLayers.CHICKEN_BABY, "textures/entity/chicken/chicken_temperate_baby.png", 1.3f, 24f, 0f));
 		DEFS.put("fox", new Def(ModelLayers.FOX, "textures/entity/fox/fox.png", 1f, 24f, 0f));
 		DEFS.put("wolf", new Def(ModelLayers.WOLF, "textures/entity/wolf/wolf.png", 1f, 24f, 0f));
-		DEFS.put("dragon", new Def(ModelLayers.ENDER_DRAGON, "textures/entity/enderdragon/dragon.png", 0.12f, 76f, 54f));
+		DEFS.put("dragon", new Def(ModelLayers.ENDER_DRAGON, "textures/entity/enderdragon/dragon.png", 0.12f, 84f, 54f));
 	}
 
 	private static final Map<String, ModelPart> ROOTS = new HashMap<>();
@@ -113,7 +113,7 @@ final class VanillaPets {
 				if (lie > 0f) {
 					head.y += 2f * lie;
 					head.z += 1f * lie;
-					sink = 3.2f * lie;
+					sink = 5f * lie;
 					lfl.xRot = -1.35f * lie;
 					rfl.xRot = -1.35f * lie;
 					lhl.xRot = 1.35f * lie;
