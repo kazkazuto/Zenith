@@ -284,12 +284,22 @@ public final class ZenithScreen extends Screen {
 					Theme.CARD_HOVER = Theme.CARD_HOVER & 0xFFFFFF | 0xB8000000;
 					Theme.FIELD = Theme.FIELD & 0xFFFFFF | 0xB0000000;
 					Theme.FIELD_HOVER = Theme.FIELD_HOVER & 0xFFFFFF | 0xC0000000;
-					Draw.rect(g, px, py, pw, ph, 0x66000000);
-					for (int i = 0; i < 16; i++) Draw.rect(g, px, py + ph * i / 16, pw, ph / 16 + 1, (i * 3) << 24);
+					Draw.round(g, px, py, pw, ph, R + 2, 0x66000000);
+					for (int i = 0; i < 16; i++) Draw.rect(g, px + 4, py + ph * i / 16, pw - 8, ph / 16 + 1, (i * 3) << 24);
 				}
 			}
-			Draw.round(g, px, py, SIDEBAR, ph, R + 2, akaliVideo ? 0x99000000 : Theme.SIDEBAR);
-			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, akaliVideo ? 0x99000000 : Theme.SIDEBAR);
+			ThemeFx.videoActive = akaliVideo;
+			boolean scenic = !akaliVideo && ThemeFx.hasBackdrop(Theme.current());
+			if (!akaliVideo) ThemeFx.backdrop(g, px, py, pw, ph);
+			if (scenic) {
+				Theme.CARD = Theme.CARD & 0xFFFFFF | 0xA0000000;
+				Theme.CARD_HOVER = Theme.CARD_HOVER & 0xFFFFFF | 0xB8000000;
+				Theme.FIELD = Theme.FIELD & 0xFFFFFF | 0xB0000000;
+				Theme.FIELD_HOVER = Theme.FIELD_HOVER & 0xFFFFFF | 0xC0000000;
+			}
+			int sideCol = akaliVideo ? 0x99000000 : scenic ? 0x88000000 : Theme.SIDEBAR;
+			Draw.round(g, px, py, SIDEBAR, ph, R + 2, sideCol);
+			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, sideCol);
 			for (int i = 0; i < 12; i++) Draw.rect(g, px + 1, py + 10 + i * 4, SIDEBAR - 1, 4, Math.max(0, 10 - i) << 24 | 0xFFFFFF);
 			if (Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt && !akaliVideo) {
 				int aw = SIDEBAR - 6, ah = Math.min(ph - 8, Math.round(aw * 1.6f));
@@ -302,7 +312,8 @@ public final class ZenithScreen extends Screen {
 			Theme.snow(g, px + SIDEBAR, py, pw - SIDEBAR, ph);
 			sidebar(g);
 			content(g);
-			Theme.decorations(g, px, py, pw, ph);
+			ThemeFx.foreground(g, px, py, pw, ph, akaliVideo);
+			if (!Config.get().themeDecorations) Theme.decorations(g, px, py, pw, ph);
 			if (tooltip != null) Draw.tooltip(g, font, tooltip, mouseX, mouseY, width, height);
 		} finally {
 			Draw.alpha = 1f;
