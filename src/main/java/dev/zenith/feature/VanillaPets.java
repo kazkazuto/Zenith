@@ -69,26 +69,50 @@ final class VanillaPets {
 				Identifier id = Identifier.withDefaultNamespace(t);
 				if (exists(id)) return id;
 			}
+			if (k.equals("chick")) {
+				var found = Minecraft.getInstance().getResourceManager().listResources("textures/entity/chicken", i -> i.getPath().endsWith(".png"));
+				org.slf4j.LoggerFactory.getLogger("Zenith").info("Chicken textures: {}", found.keySet());
+				Identifier best = null;
+				for (Identifier id : found.keySet()) {
+					String path = id.getPath();
+					if (path.contains("baby") || path.contains("cold") || path.contains("warm")) continue;
+					if (best == null || path.contains("temperate")) best = id;
+				}
+				if (best != null) return best;
+			}
 			org.slf4j.LoggerFactory.getLogger("Zenith").warn("No texture found for head pet {}", k);
 			return Identifier.withDefaultNamespace(tries.get(0));
 		});
 	}
 
-	private static void reset(ModelPart p) {
-		p.loadPose(p.getInitialPose());
-		for (String n : new String[]{"head", "body", "tail", "tail1", "tail2", "left_wing", "right_wing", "left_leg", "right_leg",
-				"left_front_leg", "right_front_leg", "left_hind_leg", "right_hind_leg"}) {
-			if (p.hasChild(n)) {
-				ModelPart c = p.getChild(n);
-				c.loadPose(c.getInitialPose());
+	private static final String[] NAMES = {"head", "body", "tail", "tail1", "tail2", "left_wing", "right_wing", "left_leg", "right_leg",
+			"left_front_leg", "right_front_leg", "left_hind_leg", "right_hind_leg"};
+	private static final Map<String, Map<String, float[]>> BASE = new HashMap<>();
+
+	/** Puts every part back to how the game baked it (remembered the first time), ready to be posed. */
+	private static void reset(String kind, ModelPart root) {
+		Map<String, float[]> base = BASE.get(kind);
+		if (base == null) {
+			base = new HashMap<>();
+			for (String n : NAMES) {
+				if (!root.hasChild(n)) continue;
+				ModelPart c = root.getChild(n);
+				base.put(n, new float[]{c.x, c.y, c.z, c.xRot, c.yRot, c.zRot});
 			}
+			BASE.put(kind, base);
+		}
+		for (var e : base.entrySet()) {
+			ModelPart c = root.getChild(e.getKey());
+			float[] v = e.getValue();
+			c.setPos(v[0], v[1], v[2]);
+			c.setRotation(v[3], v[4], v[5]);
 		}
 	}
 
 	/** Poses the model for this moment and draws it standing on the origin (the top of the head). */
 	static void draw(String kind, PoseStack.Pose pose, VertexConsumer vc, int light, float time, float moving, float idle) {
 		ModelPart root = root(kind);
-		reset(root);
+		reset(kind, root);
 		float walk = (float) Math.sin(time * 11f) * moving;
 		switch (kind) {
 			case "cat" -> {
