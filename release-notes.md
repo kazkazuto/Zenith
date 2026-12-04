@@ -1,8 +1,8 @@
-## Zenith 2.3.0
+## Zenith 2.4.0
 
-- **See-through window:** fades the Minecraft window so you can watch a video or browser behind it while you play. Turn it on in Display or with a key in Controls, and set how solid it is.
-- **Discord:** the window is now named just Minecraft and the version, without "Multiplayer (3rd-party Server)", to help Discord recognise the game for screen sharing and its activity. Can be turned off in Display.
-- **Menu:** the Zenith name takes the theme's main colour. Firestarter swaps the coloured top bar for fire around the edges.
-- **Firestarter:** the animated Akali file refreshes itself, so a corrected loop is picked up.
+- **Head pets:** a pet that sits on your head in third person. Pick a cat, baby dragon, sleepy cat, perched parrot or hatching chick on the Pets page, and set its size.
+- **Reacts to you:** the sleepy cat naps with floating Zs when you stand still, the chick sinks into its shell and pops back up when you move, and the parrot flaps when you run.
+- **Skins as pets:** any skin in the shared pets list can be a bobble head on a spring, or a tiny copy that sits on your head and waves.
+- **Sharing:** other Zenith users can see your head pet, and you can see theirs (both can be turned off). This switches on once the server is updated.
 
 Update from inside the game: the Updates button at the bottom of the menu's sidebar, the message in chat, or `/z update`. It installs when you close Minecraft.

@@ -5,12 +5,19 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.3.0";
+	public static final String VERSION = "2.4.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.4.0", "Pets on your head", List.of(
+					"Head pets: a pet that sits on your head in third person. Pick a cat, baby dragon, sleepy cat, perched parrot or hatching chick on the Pets page, and set how big it is",
+					"The sleepy cat naps with floating Zs when you stand still, the chick sinks into its egg shell and pops back up when you move, and the parrot flaps when you run",
+					"Any skin in the shared pets list can be a bobble head on a spring or a tiny sitting copy of the skin that waves now and then",
+					"Head pets can be shared with other Zenith users (Share my head pet, See other players' head pets), once the server side is updated",
+					"The shared pets list has room for more skins"
+			)),
 			new Release("2.3.0", "See-through window and Discord fix", List.of(
 					"Menu: the Zenith name takes the theme's main colour. Firestarter drops the coloured bar at the top for fire around the edges",
 					"Firestarter: the animated Akali file now refreshes itself, so the corrected loop is picked up",

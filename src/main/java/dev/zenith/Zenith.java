@@ -126,6 +126,7 @@ public final class Zenith implements ClientModInitializer {
 		ServerStats.init();
 		ChatCommands.init();
 		dev.zenith.feature.PlayerEsp.init();
+		dev.zenith.feature.PetSync.init();
 		dev.zenith.feature.ChatChannel.init();
 		dev.zenith.ui.MessageToasts.init();
 		dev.zenith.feature.PublicChatGuard.init();
