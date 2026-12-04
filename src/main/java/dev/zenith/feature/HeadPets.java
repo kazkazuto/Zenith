@@ -143,16 +143,16 @@ public final class HeadPets {
 
 	private static Identifier palette() {
 		if (paletteId != null) return paletteId;
-		DynamicTexture tex = new DynamicTexture(() -> "Zenith head pets", 16, 16, true);
+		DynamicTexture tex = new DynamicTexture(() -> "Zenith head pets", 32, 32, true);
 		NativeImage image = tex.getPixels();
 		if (image != null) {
-			var buf = MemoryUtil.memIntBuffer(image.getPointer(), 256);
-			for (int i = 0; i < 256; i++) buf.put(i, 0);
+			var buf = MemoryUtil.memIntBuffer(image.getPointer(), 1024);
+			for (int i = 0; i < 1024; i++) buf.put(i, 0);
 			for (int c = 0; c < COLORS.length; c++) {
 				int argb = COLORS[c];
 				int abgr = (argb & 0xFF00FF00) | ((argb & 0xFF) << 16) | ((argb >> 16) & 0xFF);
-				int cx = c % 4 * 4, cy = c / 4 * 4;
-				for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) buf.put((cy + y) * 16 + cx + x, abgr);
+				int cx = c % 8 * 4, cy = c / 8 * 4;
+				for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) buf.put((cy + y) * 32 + cx + x, abgr);
 			}
 			tex.upload();
 		}
@@ -242,7 +242,7 @@ public final class HeadPets {
 		}
 
 		private static float[] cell(int c) {
-			float u = (c % 4 * 4 + 2) / 16f, v = (c / 4 * 4 + 2) / 16f;
+			float u = (c % 8 * 4 + 2) / 32f, v = (c / 8 * 4 + 2) / 32f;
 			return new float[]{u, v, u, v};
 		}
 
