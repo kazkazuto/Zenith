@@ -5,12 +5,15 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.2.0";
+	public static final String VERSION = "2.2.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.2.1", "Update checker fix", List.of(
+					"The update check now falls back to GitHub's release page when the GitHub API is blocked or rate limited, so new versions are found on more networks"
+			)),
 			new Release("2.2.0", "Animated themes, scrolling and polish", List.of(
 					"Every menu theme now has a detailed animated scene (stars, waves, aurora, blossoms, fireworks and more) that stays inside the menu, and the same scenes work on the custom friends list",
 					"Firestarter: the Akali clip loops without the pause, has rounded corners, and a new pink fire that can wrap around the edges (toggle in Menu Theme)",

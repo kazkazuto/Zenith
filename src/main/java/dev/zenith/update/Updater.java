@@ -137,8 +137,11 @@ public final class Updater {
 				.header("Accept", "application/vnd.github+json").header("User-Agent", "Zenith/" + Changelog.VERSION).GET().build();
 		client().sendAsync(request, HttpResponse.BodyHandlers.ofString()).whenComplete((response, e) -> {
 			if (e != null || response.statusCode() != 200) {
+				String why = e != null ? e.getClass().getSimpleName() : "HTTP " + response.statusCode();
+				// The API can be rate limited or blocked on some networks; the plain release page and download links usually still work.
+				if (viaReleasePage()) return;
 				state = State.UNAVAILABLE;
-				error = e != null ? e.getClass().getSimpleName() : "HTTP " + response.statusCode();
+				error = why;
 				if (announce) {
 					announce = false;
 					Minecraft.getInstance().execute(() -> say("§cCouldn't reach GitHub (" + error + ")."));
@@ -186,11 +189,61 @@ public final class Updater {
 					remind(true);
 				});
 			} catch (Exception ex) {
+				if (viaReleasePage()) return;
 				state = State.UNAVAILABLE;
 				error = "couldn't read the release";
 				Zenith.LOG.warn("Update check failed", ex);
 			}
 		});
+	}
+
+	/** The fallback check: reads the newest tag from the release page's redirect and builds the download links from it. */
+	private static boolean viaReleasePage() {
+		try {
+			HttpClient noRedirects = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NEVER).build();
+			HttpRequest request = HttpRequest.newBuilder(URI.create(LATEST_PAGE)).timeout(Duration.ofSeconds(10))
+					.header("User-Agent", "Zenith/" + Changelog.VERSION).GET().build();
+			HttpResponse<Void> r = noRedirects.send(request, HttpResponse.BodyHandlers.discarding());
+			String where = r.headers().firstValue("location").orElse("");
+			int at = where.lastIndexOf("/tag/");
+			if (at < 0) return false;
+			String tag = where.substring(at + 5).replaceFirst("^[vV]", "");
+			if (newer(tag, Changelog.VERSION) <= 0) {
+				seenTag = tag;
+				state = State.UP_TO_DATE;
+				if (announce) {
+					announce = false;
+					Minecraft.getInstance().execute(() -> say("§7You're on the newest version (v" + Changelog.VERSION + ")."));
+				}
+				return true;
+			}
+			String base = "https://github.com/" + REPO + "/releases/download/v" + tag + "/zenith-" + tag + ".jar";
+			String digest = "";
+			try {
+				digest = fetchText(base + ".sha256").trim().split("\\s+")[0];
+				if (digest.length() != 64) return false; // not a checksum, so the release isn't ready
+			} catch (Exception ex) {
+				return false;
+			}
+			announce = false;
+			boolean fresh = !tag.equals(latest);
+			seenTag = tag;
+			latest = tag;
+			url = base;
+			sha256 = digest.toLowerCase(Locale.ROOT);
+			state = State.AVAILABLE;
+			Minecraft.getInstance().execute(() -> {
+				if (fresh) {
+					remindedThisSession = false;
+					snoozedUntil = 0;
+					Toasts.show("§dZenith v" + latest + " is out", 0xFF8B6CFF);
+				}
+				remind(true);
+			});
+			return true;
+		} catch (Exception ex) {
+			return false;
+		}
 	}
 
 	private static String fetchText(String address) throws Exception {
