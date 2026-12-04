@@ -248,6 +248,8 @@ public final class Config {
 	public int followDistance = 3;
 	/** How many blocks above the followed player you stay. */
 	public int followHeight = 1;
+	/** Seconds stuck on terrain before /follow teleports you to the player (0 = never). */
+	public int followStuck = 3;
 
 	// Friends list
 	public enum FriendsStyle {LIST, GRID, PANEL}
@@ -448,6 +450,7 @@ public final class Config {
 		checkLinger = Math.clamp(checkLinger, 1, 10);
 		followDistance = Math.clamp(followDistance, 1, 10);
 		followHeight = Math.clamp(followHeight, 0, 10);
+		followStuck = Math.clamp(followStuck, 0, 10);
 		seeThroughOpacity = Math.clamp(seeThroughOpacity, 15, 95);
 		pingDelayTenths = Math.clamp(pingDelayTenths, 5, 50);
 		guildReplyDelay = Math.clamp(guildReplyDelay, 2, 6);

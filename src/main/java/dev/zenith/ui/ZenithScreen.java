@@ -1702,6 +1702,7 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Follow");
 		y = noteRow(g, x, y, w, "/follow <player> follows them while you fly, matching their speed. /follow off stops.");
 		y = sliderRow(g, x, y, w, "followheight", "Follow height", "How many blocks above the player you stay. You're also lifted automatically when the ground gets close, so flying never drops out.", c.followHeight, 0, 10, " blocks", v -> c.followHeight = v);
+		y = sliderRow(g, x, y, w, "followstuck", "Teleport when stuck", "If you can't get closer to the player for this many seconds (stuck on terrain), you run /tp to them and carry on. 0 turns it off.", c.followStuck, 0, 10, " s", v -> c.followStuck = v);
 		y = sliderRow(g, x, y, w, "followdist", "Follow distance", "How many blocks behind the player you stay.", c.followDistance, 1, 10, " blocks", v -> c.followDistance = v);
 		y = section(g, x, y, "Check timers");
 		nextNew = pageFresh;

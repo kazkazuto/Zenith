@@ -23,7 +23,8 @@ import java.util.List;
 public final class StaffFollow {
 	private static String target = "";
 	private static Vec3 last = Vec3.ZERO, velocity = Vec3.ZERO, heading = new Vec3(0, 0, 1);
-	private static int lostTicks;
+	private static int lostTicks, stuckTicks, tpCooldown;
+	private static double lastGap;
 	private static boolean pausedNoted;
 
 	private StaffFollow() {
@@ -77,6 +78,9 @@ public final class StaffFollow {
 		Vec3 look = p.getLookAngle();
 		heading = new Vec3(look.x, 0, look.z).lengthSqr() > 1e-4 ? new Vec3(look.x, 0, look.z).normalize() : new Vec3(0, 0, 1);
 		lostTicks = 0;
+		stuckTicks = 0;
+		tpCooldown = 0;
+		lastGap = 0;
 		pausedNoted = false;
 		PlayerEsp.say("§7Following §b" + target + "§7, §f" + Config.get().followDistance + "§7 blocks behind. §f/follow off§7 to stop."
 				+ (mc.player != null && !mc.player.getAbilities().flying ? " §8Fly (double tap space) to start moving." : ""));
@@ -136,6 +140,20 @@ public final class StaffFollow {
 		double below = floorBelow(mc, mc.player.getX(), mc.player.getY(), mc.player.getZ());
 		if (mc.player.getY() - below < CLEARANCE - 0.5 && move.y < 0.25) move = new Vec3(move.x, 0.25, move.z);
 		mc.player.setDeltaMovement(move);
+		// Stuck: far from the spot, trying to move, and not getting any closer for a while, so teleport to them.
+		if (tpCooldown > 0) tpCooldown--;
+		double gap = error.length();
+		boolean trying = gap > 2.5 && move.length() > 0.1;
+		if (trying && gap > lastGap - 0.03) stuckTicks++;
+		else stuckTicks = 0;
+		lastGap = gap;
+		int limit = Config.get().followStuck * 20;
+		if (limit > 0 && stuckTicks >= limit && tpCooldown == 0 && mc.player.connection != null) {
+			mc.player.connection.sendCommand("tp " + target);
+			stuckTicks = 0;
+			tpCooldown = 60;
+			PlayerEsp.say("§7Stuck, so I teleported you to §b" + target + "§7.");
+		}
 	}
 
 	/** Blocks of space to keep between you and the ground. */
