@@ -84,7 +84,7 @@ final class ArmorSource implements CapeSource {
 				double shade = weave * (1 - 0.30 * Math.pow(v, 4));
 				boolean edge = x < 5 || x >= w - 5 || y >= h - 6;
 				double k = edge ? 0.62 : shade;
-				o[y * w + x] = Procedural.abgr(r * k, g * k, bl * k);
+				o[y * w + x] = abgr(r * k, g * k, bl * k);
 			}
 		}
 		return o;
@@ -92,5 +92,10 @@ final class ArmorSource implements CapeSource {
 
 	private static double lerp(double a, double b, double t) {
 		return a + (b - a) * t;
+	}
+
+	static int abgr(double r, double g, double b) {
+		int ri = (int) Math.max(0, Math.min(255, r)), gi = (int) Math.max(0, Math.min(255, g)), bi = (int) Math.max(0, Math.min(255, b));
+		return 0xFF000000 | bi << 16 | gi << 8 | ri;
 	}
 }

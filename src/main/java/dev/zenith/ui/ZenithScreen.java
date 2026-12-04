@@ -152,6 +152,9 @@ public final class ZenithScreen extends Screen {
 	}
 
 	private Slider dragging;
+	/** The cape preview stays still until you drag it round; this is its turn in degrees, kept between openings. */
+	public static float previewYaw = 0f;
+	private boolean rotating;
 	private KeyMapping listening;
 	private Field editing;
 	private String espField = "";
@@ -879,7 +882,11 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Look");
 		y = segmentRow(g, x, y, w, "capeshape", "Shape", "Classic is the game's cape. Long flowing is taller and drapes further down your back.",
 				new String[]{"Classic", "Long flowing"}, c.capeLong ? 1 : 0, i -> c.capeLong = i == 1);
-		y = sliderRow(g, x, y, w, "capelength", "Length", "How much of the cape hangs down. Shorter shows the top of the design.", c.capeLengthPct, 25, 100, "%", v -> c.capeLengthPct = v);
+		if (c.capeLong) {
+			y = sliderRow(g, x, y, w, "capelengthlong", "Length (long flowing)", "How long the long cape hangs. 70% is a good everyday length.", c.capeLengthPctLong, 25, 100, "%", v -> c.capeLengthPctLong = v);
+		} else {
+			y = sliderRow(g, x, y, w, "capelength", "Length (classic)", "How long the classic cape hangs. 100% is the game's own length.", c.capeLengthPct, 25, 100, "%", v -> c.capeLengthPct = v);
+		}
 		y = toggleRow(g, x, y, w, "capephys", "Cloth movement", "The cape swings and ripples as you move. Off keeps it hanging still.", c.capePhysics, v -> c.capePhysics = v);
 		y = toggleRow(g, x, y, w, "capeothers", "See other players' capes", "Show the capes other Zenith users picked. They see yours too.", c.seeOtherCapes, v -> c.seeOtherCapes = v);
 
@@ -900,11 +907,13 @@ public final class ZenithScreen extends Screen {
 			if (shown == null) {
 				Draw.textCentered(g, font, "Special capes appear here once they've downloaded", x + w / 2, y + ph / 2 - 4, Theme.MUTED);
 			} else {
-				float turn = (Util.getMillis() % 14000L) / 14000f * 360f;
 				int cxm = x + w / 2, cym = y + ph / 2 + 4;
 				g.enableScissor(x, Math.max(y, 0), x + w, y + ph);
-				dev.zenith.cape.CapePreview.draw(g, shown, c.capeLong, c.capePhysics, cxm, cym, ph - 22, turn + 180);
+				dev.zenith.cape.CapePreview.draw(g, shown, c.capeLong, c.capePhysics, cxm, cym, ph - 22, previewYaw);
 				g.disableScissor();
+				// Drag anywhere on the preview to turn it.
+				hits.add(new Hit(x + w / 4, y, w / 2, ph, true, b -> rotating = true));
+				Draw.textCentered(g, font, "Drag to turn", cxm, y + ph - 11, Theme.FAINT);
 				dev.zenith.cape.Capes.Entry e = dev.zenith.cape.Capes.find(shown);
 				Draw.text(g, font, e != null ? e.name() : shown, x + 10, y + 8, Theme.TEXT);
 				if (e != null && !e.blurb().isEmpty()) Draw.text(g, font, Draw.fit(font, e.blurb(), w / 3), x + 10, y + 20, Theme.MUTED);
@@ -970,7 +979,8 @@ public final class ZenithScreen extends Screen {
 		y += (shownCount + cols - 1) / cols * (ch + gap) + GAP - gap;
 		y = infoRow(g, x, y, w, "capehelp", "How it works", "Click a cape to preview it, then press Wear this. Your pick is saved and shared with other Zenith users.");
 		if (!dev.zenith.cape.Capes.status().isEmpty()) {
-			y = infoRow(g, x, y, w, "capestatus", "Couldn't share your cape", dev.zenith.cape.Capes.status() + ". It will keep trying.");
+			y = infoRow(g, x, y, w, "capestatus", "Couldn't share your cape", dev.zenith.cape.Capes.status() + ". It keeps trying every 15 seconds.");
+			y = buttonRow(g, x, y, w, "caperetry", "Try again now", "Sends your cape to the Zenith server again and shows what happened.", "Retry", dev.zenith.cape.Capes::retryNow);
 		}
 		return y;
 	}
@@ -2107,11 +2117,16 @@ public final class ZenithScreen extends Screen {
 			dragging.at(event.x());
 			return true;
 		}
+		if (rotating) {
+			previewYaw += (float) dx * 1.3f;
+			return true;
+		}
 		return super.mouseDragged(event, dx, dy);
 	}
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
+		rotating = false;
 		if (dragging != null) {
 			dragging = null;
 			Config.save();

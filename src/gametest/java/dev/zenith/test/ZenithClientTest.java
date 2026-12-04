@@ -35,6 +35,40 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(30);
 			context.takeScreenshot("cape-aurora");
+			for (String[] cfg : new String[][]{{"sakura", "true"}, {"lava", "false"}, {"galaxy", "true"}}) {
+				context.runOnClient(mc -> {
+					Config.get().capeId = cfg[0];
+					Config.get().capeLong = Boolean.parseBoolean(cfg[1]);
+				});
+				context.waitTicks(20);
+				context.takeScreenshot("cape-" + cfg[0] + (cfg[1].equals("true") ? "-long" : "-classic"));
+			}
+			for (float yaw : new float[]{0f, 90f, 180f}) {
+				context.runOnClient(mc -> {
+					try {
+						var f = ZenithScreen.class.getDeclaredField("page");
+						f.setAccessible(true);
+						f.set(null, Enum.valueOf((Class) f.getType(), "CAPES"));
+					} catch (Exception e) {
+						throw new RuntimeException(e);
+					}
+					Config.get().capeId = "sakura";
+					Config.get().capeLong = true;
+					ZenithScreen.previewYaw = yaw;
+					mc.setScreen(new ZenithScreen());
+				});
+				context.waitTicks(25);
+				context.takeScreenshot("preview-long-" + (int) yaw);
+			}
+			context.runOnClient(mc -> {
+				Config.get().capeLong = false;
+				Config.get().capeId = "lava";
+				ZenithScreen.previewYaw = 90f;
+				mc.setScreen(new ZenithScreen());
+			});
+			context.waitTicks(25);
+			context.takeScreenshot("preview-classic-90");
+			context.runOnClient(mc -> mc.setScreen(null));
 			// Hotbar lock through the real scroll handler: at slot 0 scrolling up must stay put, at slot 8 scrolling down too.
 			int[] got = new int[4];
 			context.runOnClient(mc -> {

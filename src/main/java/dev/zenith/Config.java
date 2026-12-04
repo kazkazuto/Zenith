@@ -311,6 +311,8 @@ public final class Config {
 	public boolean capePhysics = true;
 	public boolean seeOtherCapes = true;
 	public int capeLengthPct = 100;
+	/** Length of the Long flowing cape, in percent of its full length. */
+	public int capeLengthPctLong = 70;
 	// Player check timers (breaking power, mining speed, frozen) and alerts
 	public boolean checkBp = true, checkMs = true, checkFrozen = true;
 	public boolean checkEndMessage = true;
@@ -454,6 +456,7 @@ public final class Config {
 		menuBlur = Math.max(0, Math.min(10, menuBlur));
 		menuSoundVolume = Math.max(0, Math.min(100, menuSoundVolume));
 		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));
+		capeLengthPctLong = Math.max(25, Math.min(100, capeLengthPctLong));
 		petSize = Math.clamp(petSize, 50, 200);
 		if (arrayModules == null) arrayModules = new java.util.LinkedHashSet<>();
 		if (arrayTheme == null) arrayTheme = ArrayTheme.GALAXY;
