@@ -227,6 +227,9 @@ public final class Config {
 	/** A pet that sits on your head: "", cat, dragon, bobble or skin:<key of a custom pet>. */
 	public String headPet = "";
 	public int headPetSize = 100;
+	/** Sizes of the other two head pet kinds (headPetSize is the Zenith pets). */
+	public int headPetSizeBobble = 100;
+	public int headPetSizeSkin = 100;
 	public boolean shareHeadPet = true;
 	public boolean seeOtherHeadPets = true;
 
@@ -248,6 +251,10 @@ public final class Config {
 	public int followDistance = 3;
 	/** How many blocks above the followed player you stay. */
 	public int followHeight = 1;
+	/** Seconds stuck on terrain before /follow teleports you to the player (0 = never). */
+	public int followStuck = 3;
+	/** How much /follow smooths out the followed player's small movements (0 = none, 100 = very smooth). */
+	public int followSmooth = 50;
 
 	// Friends list
 	public enum FriendsStyle {LIST, GRID, PANEL}
@@ -322,6 +329,14 @@ public final class Config {
 	public int seeThroughOpacity = 40;
 	/** Window title kept as plain "Minecraft*" plus the version, so Discord recognises the game. */
 	public boolean plainWindowTitle = true;
+	public boolean borderless = false;
+	/** Dopamine mode: a ding on every click or swing. */
+	public boolean dopamine = false;
+	public int dopamineSound = 0;
+	public int dopamineVolume = 100;
+	public int dopaminePitch = 140;
+	public boolean dopamineLeft = true;
+	public boolean dopamineRight = true;
 	/** Firestarter's fire also climbs the sides and top of the menu. */
 	public boolean fireWrap = true;
 	/** Scrolling the hotbar stops at the first and last slot instead of wrapping round. */
@@ -440,6 +455,10 @@ public final class Config {
 		checkLinger = Math.clamp(checkLinger, 1, 10);
 		followDistance = Math.clamp(followDistance, 1, 10);
 		followHeight = Math.clamp(followHeight, 0, 10);
+		followStuck = Math.clamp(followStuck, 0, 10);
+		followSmooth = Math.clamp(followSmooth, 0, 100);
+		headPetSizeBobble = Math.clamp(headPetSizeBobble, 30, 200);
+		headPetSizeSkin = Math.clamp(headPetSizeSkin, 30, 200);
 		seeThroughOpacity = Math.clamp(seeThroughOpacity, 15, 95);
 		pingDelayTenths = Math.clamp(pingDelayTenths, 5, 50);
 		guildReplyDelay = Math.clamp(guildReplyDelay, 2, 6);
@@ -474,6 +493,9 @@ public final class Config {
 		if (petImage == null) petImage = "";
 		if (headPet == null) headPet = "";
 		headPetSize = Math.clamp(headPetSize, 30, 200);
+		dopamineSound = Math.clamp(dopamineSound, 0, 4);
+		dopamineVolume = Math.clamp(dopamineVolume, 10, 100);
+		dopaminePitch = Math.clamp(dopaminePitch, 50, 200);
 		if (petName == null) petName = "";
 		if (capeId == null) capeId = "";
 		if (menuFont == null) menuFont = MenuFont.DEFAULT;

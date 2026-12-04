@@ -5,12 +5,22 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.4.0";
+	public static final String VERSION = "2.4.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.4.1", "Real animal pets and a Pets page", List.of(
+					"Head pets now use Minecraft's own models: cat, parrot, chicken, baby chick, fox, wolf and a tiny ender dragon. The sleepy cat lies down when you stand still",
+					"New Pets page with a live preview you can drag to turn, and separate tabs and size sliders for Zenith pets, bobble heads and skin pets",
+					"Menu: Social & Fun is now Fun, with Social, Friends List and Pets. Player size and Dopamine mode moved onto Social",
+					"Dopamine mode: a ding on every click or swing, with a choice of sound, volume and pitch",
+					"Picker arrows in the menu can be clicked to go forward or back",
+					"Borderless fullscreen option, and the window title no longer shows an asterisk, which helps Discord find the game",
+					"Zenith friends now follows the friends theme you picked",
+					"staff: /follow teleports you to the player if you get stuck on terrain (Teleport when stuck), and has a Smoothing setting to stop the stutter"
+			)),
 			new Release("2.4.0", "Pets on your head", List.of(
 					"Head pets: a pet that sits on your head in third person. Pick a cat, baby dragon, sleepy cat, perched parrot or hatching chick on the Pets page, and set how big it is",
 					"The sleepy cat naps with floating Zs when you stand still, the chick sinks into its egg shell and pops back up when you move, and the parrot flaps when you run",

@@ -106,11 +106,11 @@ public final class FriendsScreen extends Screen {
 		};
 	}
 
-	private FriendsTheme theme() {
+	private static FriendsTheme theme() {
 		return Config.get().friendsTheme;
 	}
 
-	private int panelColor() {
+	static int panelColor() {
 		return switch (theme()) {
 			case MENU -> Theme.PANEL | 0xF0000000;
 			case SAKURA -> 0xF01E1419;
@@ -124,7 +124,7 @@ public final class FriendsScreen extends Screen {
 		};
 	}
 
-	private int cardColor() {
+	static int cardColor() {
 		return switch (theme()) {
 			case MENU -> Theme.CARD;
 			case SAKURA -> 0xFF2C1D25;
@@ -143,7 +143,7 @@ public final class FriendsScreen extends Screen {
 	}
 
 	/** The theme's colour at a spot, moving with time. */
-	int accent(int x, int y) {
+	static int accent(int x, int y) {
 		float t = Util.getMillis() / 1000f;
 		float place = (x + y * 0.5f) / 300f;
 		return switch (theme()) {

@@ -27,7 +27,7 @@ import java.util.Map;
  * Kinds are named by a key: "cat", "dragon", "bobble" or "skin:<pets.json key>".
  */
 public final class HeadPets {
-	public static final String[] BUILT_IN = {"cat", "dragon", "sleepy", "parrot", "chick"};
+	public static final String[] BUILT_IN = {"cat", "dragon", "sleepy", "parrot", "chick", "chicken", "fox", "wolf"};
 
 	private HeadPets() {
 	}
@@ -67,13 +67,43 @@ public final class HeadPets {
 		}
 		return switch (key) {
 			case "cat" -> "Cat";
-			case "dragon" -> "Baby dragon";
+			case "dragon" -> "Baby ender dragon";
 			case "sleepy" -> "Sleepy cat (naps when you stand still)";
 			case "parrot" -> "Parrot (perched)";
-			case "chick" -> "Hatching chick";
+			case "chick" -> "Baby chick";
+			case "chicken" -> "Chicken";
+			case "fox" -> "Fox";
+			case "wolf" -> "Wolf";
 			case "bobble" -> "Bobble head";
 			default -> key;
 		};
+	}
+
+	/** Which tab a pet belongs to: 0 the built-in ones, 1 bobble heads, 2 skin pets. */
+	public static int tabOf(String key) {
+		if (key != null && key.startsWith("bobble:")) return 1;
+		if (key != null && key.startsWith("skin:")) return 2;
+		return 0;
+	}
+
+	public static java.util.List<String> options(int tab) {
+		java.util.List<String> out = new java.util.ArrayList<>();
+		if (tab == 0) {
+			out.add("");
+			for (String k : BUILT_IN) out.add(k);
+		} else {
+			for (Pets.Choice c : Pets.choices()) if (c.skin) out.add((tab == 1 ? "bobble:" : "skin:") + c.key);
+		}
+		return out;
+	}
+
+	/** Steps through one tab's pets only. */
+	public static void cycleIn(int tab, int step) {
+		java.util.List<String> all = options(tab);
+		if (all.isEmpty()) return;
+		int at = all.indexOf(Config.get().headPet);
+		Config.get().headPet = at < 0 ? all.get(step >= 0 ? 0 : all.size() - 1) : all.get(Math.floorMod(at + step, all.size()));
+		Config.save();
 	}
 
 	public static void cycle(int step) {
@@ -124,13 +154,16 @@ public final class HeadPets {
 			skin = Pets.find(kind.substring(kind.indexOf(':') + 1));
 			if (skin == null || !skin.skin || skin.texture == null) return;
 			type = RenderTypes.entityCutout(skin.texture);
+		} else if (VanillaPets.handles(kind)) {
+			type = RenderTypes.entityCutout(VanillaPets.texture(kind));
 		} else {
 			type = RenderTypes.entityCutout(palette());
 		}
 		final Pets.Choice skinFinal = skin;
 		Minecraft mcNow = Minecraft.getInstance();
 		boolean own = state.id == PREVIEW_ID || (mcNow.player != null && state.id == mcNow.player.getId());
-		float size = (own ? Config.get().headPetSize : 100) / 100f * 0.55f;
+		int pct = tabOf(kind) == 1 ? Config.get().headPetSizeBobble : tabOf(kind) == 2 ? Config.get().headPetSizeSkin : Config.get().headPetSize;
+		float size = (own ? pct : 100) / 100f * 0.55f;
 		float time = (Util.getMillis() % 1_000_000L) / 1000f + state.id * 0.31f;
 		float moving = Math.min(1f, Math.max(Math.abs(state.capeFlap) / 25f, state.walkAnimationSpeed));
 		long nowMs = Util.getMillis();
@@ -145,6 +178,10 @@ public final class HeadPets {
 		pose.translate(0f, -8f / 16f, 0f);
 		pose.scale(size, size, size);
 		collector.submitCustomGeometry(pose, type, (p, vc) -> {
+			if (VanillaPets.handles(kind)) {
+				VanillaPets.draw(kind, p, vc, light, time, moving, idle);
+				return;
+			}
 			Mesh m = new Mesh(p, vc, light);
 			switch (kind) {
 				case "cat" -> cat(m, time, moving);
@@ -166,11 +203,13 @@ public final class HeadPets {
 	private static Identifier paletteId;
 	/** Colours the built-in pets use, by number. */
 	private static final int[] COLORS = {
-			0xFFE8913A, 0xFFF6C27A, 0xFF241A16, 0xFFF28CA8, 0xFFB86A22, 0xFFFFFFFF, // 0-5 cat: orange, cream, dark, pink, stripe, white
-			0xFF2B2233, 0xFF7B3FBF, 0xFFE070FF, 0xFF4A3560, 0xFFB894E8, 0xFF161018, // 6-11 dragon: black, purple, glow, dark purple, light, near-black
-			0xFFF2C79B, 0xFFE05A5A, 0xFF5B8DEF, 0xFFA8A8B0, 0xFFE8D07A, 0xFF6B4A33, // 12-17 skin, red, blue, grey metal, gold, brown
-			0xFFD8322B, 0xFF3FA34D, 0xFFF2C230, 0xFFE88A2E, 0xFFFFE066, 0xFFF4EEDC, // 18-23 parrot red, green, yellow, beak orange; chick yellow, eggshell
-			0xFFD9CFB4, 0xFF7FD0F0                                                  // 24-25 shell shade, sleepy "Z" blue
+			0xFFC98F52, 0xFF8A5528, 0xFFEBCB97, 0xFFE89AA2, 0xFFD4707C, 0xFF7CC850, 0xFF1A1410, 0xFFFFFFFF, // 0-7 tabby: fur, stripe, light, pink, nose, green eyes, dark, white
+			0xFFAE733A,                                                                                         // 8 tabby shade
+			0xFF8E56D6, 0xFF5B3394, 0xFFC9A4F2, 0xFFF0D0F8, 0xFFF3E6C8, 0xFFFFD43B, 0xFFB27AEC, 0xFFFF8A1F,    // 9-16 dragon: purple, dark, light, belly, horn, eye, wing, fire
+			0xFFFFD84A, 0xFFEFE8D8,                                                                             // 17-18 fire yellow, claw
+			0xFFD8322B, 0xFFF2C230, 0xFF2F6FD6, 0xFF3FA34D, 0xFF2B2622, 0xFFEDE6D6, 0xFF7A6F66,                 // 19-25 parrot: red, yellow, blue, green, beak, face, foot
+			0xFFFFE066, 0xFFF2C233, 0xFFE88A2E, 0xFFF4EEDC, 0xFFD9CFB4, 0xFF8A7F68,                             // 26-31 chick: yellow, shade, beak, shell, shell shade, crack
+			0xFF7FD0F0, 0xFFFFC857                                                                              // 32-33 snore blue, note
 	};
 
 	private static Identifier palette() {
@@ -325,187 +364,363 @@ public final class HeadPets {
 	// ------------------------------------------------------------------ the pets
 	// Palette numbers: see COLORS. Origin is the middle of the top of the head; -y is up, -z is forward.
 
+	// Colour numbers, in the same order as COLORS.
+	private static final int TAB = 0, TAB_D = 1, TAB_L = 2, PINK = 3, NOSE = 4, EYE_G = 5, DARK = 6, WHITE = 7, TAB_M = 8;
+	private static final int DR = 9, DR_D = 10, DR_L = 11, DR_BELLY = 12, DR_HORN = 13, DR_EYE = 14, DR_WING = 15, FIRE_O = 16, FIRE_Y = 17, DR_CLAW = 18;
+	private static final int PR_RED = 19, PR_YEL = 20, PR_BLUE = 21, PR_GREEN = 22, PR_BEAK = 23, PR_FACE = 24, PR_FOOT = 25;
+	private static final int CK = 26, CK_D = 27, CK_BEAK = 28, SHELL = 29, SHELL_D = 30, SHELL_CRACK = 31, ZBLUE = 32, NOTE = 33;
+
+	/** Draws a box and its mirror image on the other side (x written for the negative side). */
+	private static void mirror(Mesh m, float x0, float y0, float z0, float x1, float y1, float z1, int c) {
+		m.box(x0, y0, z0, x1, y1, z1, c);
+		m.box(-x1, y0, z0, -x0, y1, z1, c);
+	}
+
+	/** 0 to 1: how shut the eyes are. A quick blink every few seconds. */
+	private static float blink(float time, float period, float phase) {
+		float t = (time / period + phase) % 1f;
+		return t < 0.05f ? (float) Math.sin(Math.PI * t / 0.05f) : 0f;
+	}
+
+	/** Slow, occasional looking around: swings one way, pauses, swings back. */
+	private static float lookAround(float time, float phase) {
+		return wave(time, 0.5f, phase) * Math.max(0f, wave(time, 0.17f, phase * 3f) + 0.15f) * 0.45f;
+	}
+
+	/** A Minecraft-style tabby cat sitting up: long tail, striped fur, green eyes, ears that twitch, whiskers. */
 	private static void cat(Mesh m, float time, float moving) {
-		int O = 0, C = 1, D = 2, P = 3, S = 4;
-		float breathe = wave(time, 2f, 0f) * 0.25f;
-		// Sitting body, haunches and front paws.
-		m.box(-2.6f, -4.2f + breathe * 0.4f, -0.5f, 2.6f, 0f, 4.6f, O);
-		m.box(-2.9f, -2.6f, 1.8f, -0.6f, 0f, 4.8f, S);
-		m.box(0.6f, -2.6f, 1.8f, 2.9f, 0f, 4.8f, S);
-		m.box(-2.4f, -2f, -1.8f, -0.8f, 0f, -0.4f, C);
-		m.box(0.8f, -2f, -1.8f, 2.4f, 0f, -0.4f, C);
-		m.box(-1.2f, -3.4f, -0.7f, 1.2f, -0.6f, -0.35f, C);
-		// Head.
-		float tilt = wave(time, 1.3f, 1f) * 0.06f;
-		m.turn(0, -4f, 0, 0, 0, tilt);
-		m.box(-2.7f, -8.4f, -3.4f, 2.7f, -3.8f, 1.2f, O, O, O, O, O, C);
-		m.box(-2.7f, -3.8f, -3.45f, 2.7f, -3.2f, -3.2f, C); // chin
-		m.box(-2.7f, -8.4f, -3.45f, 2.7f, -8.1f, -3.2f, S);   // forehead stripe
-		m.box(-1.9f, -6.4f, -3.55f, -0.9f, -5.4f, -3.4f, D);  // eyes
-		m.box(0.9f, -6.4f, -3.55f, 1.9f, -5.4f, -3.4f, D);
-		m.box(-1.7f, -6.3f, -3.6f, -1.3f, -5.9f, -3.5f, 5);
-		m.box(1.3f, -6.3f, -3.6f, 1.7f, -5.9f, -3.5f, 5);
-		m.box(-0.6f, -5.1f, -3.6f, 0.6f, -4.5f, -3.4f, P);    // nose
-		m.box(-1.3f, -4.4f, -3.55f, 1.3f, -3.9f, -3.4f, C);   // muzzle
-		// Ears (one twitches now and then).
-		float twitch = Math.max(0f, wave(time, 0.7f, 2f) - 0.85f) * 3f;
-		m.box(-2.7f, -10.4f, -1.8f, -1.1f, -8.2f, -0.2f, O, O, O, O, O, O);
-		m.box(-2.2f, -9.8f, -1.9f, -1.5f, -8.6f, -1.7f, P);
-		m.turn(1.9f, -8.2f, -1f, 0, 0, twitch * 0.5f);
-		m.box(1.1f, -10.4f, -1.8f, 2.7f, -8.2f, -0.2f, O, O, O, O, O, O);
-		m.box(1.5f, -9.8f, -1.9f, 2.2f, -8.6f, -1.7f, P);
+		float br = wave(time, 1.8f, 0f) * 0.14f;
+		float yaw = lookAround(time, 0f), tilt = wave(time, 0.9f, 1f) * 0.05f + yaw * 0.15f;
+		float nod = wave(time, 1.8f, 0.6f) * 0.03f;
+		float bl = blink(time, 3.7f, 0.1f);
+		// Body: a tall loaf with stripes across the back and a light chest.
+		m.box(-2.2f, -5.2f + br, 0.3f, 2.2f, -0.5f, 4.6f, TAB, TAB_M, TAB, TAB, TAB, TAB_L);
+		for (int i = 0; i < 3; i++) m.box(-2.3f, -5.3f + br, 0.9f + i * 1.2f, 2.3f, -4.1f + br, 1.4f + i * 1.2f, TAB_D);
+		m.box(-1.4f, -4.7f + br, 0.15f, 1.4f, -1.0f, 0.35f, TAB_L);
+		m.box(-0.5f, -4.7f + br, 0.1f, 0.5f, -3.9f, 0.2f, TAB_L); // chest tuft
+		// Haunches with stripes, and the back paws sticking out front.
+		mirror(m, -3.4f, -3.6f, 1.2f, -2.0f, 0f, 4.8f, TAB_M);
+		mirror(m, -3.5f, -3.1f, 1.6f, -3.35f, -2.6f, 4.4f, TAB_D);
+		mirror(m, -3.5f, -1.9f, 1.6f, -3.35f, -1.4f, 4.4f, TAB_D);
+		mirror(m, -3.2f, -0.7f, 0.1f, -1.9f, 0f, 1.6f, TAB_L);
+		// Front legs and paws.
+		mirror(m, -1.9f, -4.0f, -0.9f, -0.6f, -0.7f, 0.5f, TAB);
+		mirror(m, -1.95f, -0.8f, -1.2f, -0.55f, 0f, 0.55f, TAB_L);
+		mirror(m, -1.4f, -0.45f, -1.25f, -1.3f, 0f, -1.15f, TAB_D); // toe lines
+		mirror(m, -1.05f, -0.45f, -1.25f, -0.95f, 0f, -1.15f, TAB_D);
+		// Tail: curls up behind and swishes, stripes on every other piece.
+		float sway = wave(time, 2.2f, 0f) * (0.3f + 0.25f * moving) + wave(time, 0.8f, 1f) * 0.12f;
+		float[] tz = {5.3f, 6.7f, 7.8f, 8.4f, 8.5f}, ty = {-1.2f, -1.4f, -2.3f, -3.6f, -4.9f}, tw = {0.7f, 0.65f, 0.6f, 0.55f, 0.5f};
+		for (int i = 0; i < 5; i++) {
+			m.turn(0f, -1.2f, 4.6f, 0f, sway * (i + 1) / 5f, 0f);
+			float h = i < 2 ? 0.7f : 0.75f;
+			int col = i == 4 ? TAB_D : (i % 2 == 1 ? TAB_D : TAB);
+			m.box(-tw[i], ty[i] - h, tz[i] - 0.8f, tw[i], ty[i] + h, tz[i] + 0.8f, col);
+		}
 		m.still();
-		// Tail, swishing.
-		float sw = wave(time, 2.4f, 0f) * 0.5f + wave(time, 1.1f, 1f) * 0.2f;
-		m.turn(0, -0.8f, 4.4f, 0, sw, 0);
-		m.box(-0.7f, -1.6f, 4.4f, 0.7f, -0.2f, 8.6f, S);
-		m.box(-0.7f, -1.6f, 7.2f, 0.7f, -0.2f, 8.8f, O);
+		// Head: pivots at the neck so it can look around.
+		m.turn(0f, -5.0f, -1.0f, nod, yaw, tilt);
+		m.box(-2.7f, -9.6f, -3.5f, 2.7f, -5.0f, 1.0f, TAB, TAB_M, TAB, TAB, TAB, TAB_L);
+		m.box(-0.35f, -9.75f, -3.55f, 0.35f, -8.4f, -3.4f, TAB_D);          // forehead stripes
+		m.box(-0.35f, -9.7f, -3.5f, 0.35f, -9.55f, 0.6f, TAB_D);
+		mirror(m, -1.7f, -9.7f, -3.55f, -1.2f, -8.7f, -3.4f, TAB_D);
+		mirror(m, -1.7f, -9.7f, -3.5f, -1.2f, -9.55f, 0.6f, TAB_D);
+		mirror(m, -2.85f, -8.4f, -3.2f, -2.7f, -7.9f, -1.6f, TAB_D);        // cheek stripes
+		mirror(m, -2.85f, -7.5f, -3.2f, -2.7f, -7.0f, -1.6f, TAB_D);
+		mirror(m, -2.85f, -6.4f, -3.3f, -2.7f, -5.1f, -1.6f, TAB_L);        // cheek tufts
+		m.box(-1.6f, -7.0f, -4.3f, 1.6f, -5.2f, -3.45f, TAB_L);             // muzzle
+		m.box(-1.0f, -5.3f, -4.1f, 1.0f, -4.9f, -3.5f, TAB_L);              // chin
+		m.box(-0.6f, -6.9f, -4.45f, 0.6f, -6.3f, -4.3f, NOSE);              // nose
+		m.box(-0.1f, -6.3f, -4.42f, 0.1f, -5.75f, -4.34f, DARK);            // mouth
+		mirror(m, -0.95f, -5.85f, -4.4f, -0.1f, -5.7f, -4.33f, DARK);
+		// Eyes: green with a slit pupil and a shine; the lid comes down on a blink.
+		float slit = 0.4f + 0.12f * wave(time, 0.6f, 0f);
+		mirror(m, -2.2f, -8.1f, -3.62f, -0.8f, -6.7f, -3.52f, EYE_G);
+		mirror(m, -1.5f - slit / 2f, -7.95f, -3.67f, -1.5f + slit / 2f, -6.85f, -3.6f, DARK);
+		mirror(m, -2.0f, -8.0f, -3.7f, -1.75f, -7.7f, -3.66f, WHITE);
+		if (bl > 0f) mirror(m, -2.25f, -8.15f, -3.72f, -0.75f, -8.15f + 1.5f * bl, -3.68f, TAB);
+		// Ears: each twitches now and then, with pink inside.
+		for (int side = 0; side < 2; side++) {
+			float tw2 = Math.max(0f, wave(time, 0.7f + side * 0.23f, 2f + side * 1.7f) - 0.82f) * 3f * (side == 0 ? -1f : 1f);
+			float x0 = side == 0 ? -2.6f : 1.2f, x1 = side == 0 ? -1.2f : 2.6f;
+			m.turn((x0 + x1) / 2f, -9.4f, -1.5f, 0f, 0f, tw2 * 0.45f);
+			m.box(x0, -10.5f, -2.3f, x1, -9.4f, -0.9f, TAB);
+			m.box(x0 + 0.3f, -11.4f, -2.1f, x1 - 0.3f, -10.5f, -1.2f, TAB_D);
+			m.box(x0 + 0.3f, -10.4f, -2.35f, x1 - 0.3f, -9.55f, -2.3f, PINK);
+			m.still();
+			m.turn(0f, -5.0f, -1.0f, nod, yaw, tilt);
+		}
+		// Whiskers: three each side with a little twitch.
+		float wt = wave(time, 3f, 0f) * 0.04f;
+		for (int side = 0; side < 2; side++) {
+			float s = side == 0 ? -1f : 1f;
+			for (int k = 0; k < 3; k++) {
+				float y = -6.5f + k * 0.5f;
+				m.turn(s * 1.6f, y, -3.5f, 0f, 0f, s * (wt + (k - 1) * 0.12f));
+				m.box(Math.min(s * 1.6f, s * 4.4f), y - 0.06f, -3.55f, Math.max(s * 1.6f, s * 4.4f), y + 0.06f, -3.4f, WHITE);
+				m.still();
+				m.turn(0f, -5.0f, -1.0f, nod, yaw, tilt);
+			}
+		}
 		m.still();
 	}
 
+	/** An Essentials-style baby dragon: big head with horns and big eyes, folded wings that flutter, a spade tail, and a little puff of fire. */
 	private static void dragon(Mesh m, float time, float moving) {
-		int K = 6, PU = 7, G = 8, DP = 9, L = 10;
-		float bob = wave(time, 2f, 0f) * 0.3f;
-		// Body and little feet.
-		m.box(-2.4f, -4.6f + bob * 0.3f, -0.8f, 2.4f, -0.2f, 3.6f, K, K, K, K, PU, DP);
-		m.box(-2f, -3.8f, -0.85f, 2f, -0.8f, -0.7f, L); // belly plates
-		m.box(-2.4f, -1.2f, -0.2f, -0.8f, 0f, 1.4f, DP);
-		m.box(0.8f, -1.2f, -0.2f, 2.4f, 0f, 1.4f, DP);
-		// Head with snout, horns and glowing eyes.
-		m.box(-2.5f, -8.8f, -3.6f, 2.5f, -4.4f, 0.6f, K, K, K, K, PU, DP);
-		m.box(-1.6f, -6.2f, -5.2f, 1.6f, -4.4f, -3.5f, K, K, K, K, PU, DP);
-		m.box(-1.1f, -5.8f, -5.25f, -0.5f, -5.3f, -5.1f, 11);
-		m.box(0.5f, -5.8f, -5.25f, 1.1f, -5.3f, -5.1f, 11);
-		m.box(-2.1f, -7.6f, -3.65f, -0.8f, -6.4f, -3.45f, G);
-		m.box(0.8f, -7.6f, -3.65f, 2.1f, -6.4f, -3.45f, G);
-		m.box(-2.2f, -11.4f, -1.4f, -1.2f, -8.6f, -0.4f, L, L, L, L, L, L);
-		m.box(1.2f, -11.4f, -1.4f, 2.2f, -8.6f, -0.4f, L, L, L, L, L, L);
-		m.box(-0.5f, -10.4f, -2.2f, 0.5f, -8.6f, -1.6f, PU);
-		// Wings flapping.
-		float flap = wave(time, 5.5f + moving * 4f, 0f) * (0.45f + 0.3f * moving) - 0.2f;
-		m.turn(-2.2f, -3.8f, 1.6f, 0, 0, flap);
-		m.box(-8.4f, -4.1f, 1.2f, -2.2f, -3.5f, 2.2f, DP);
-		m.box(-8f, -3.7f, 1.3f, -2.4f, -3.4f, 2.1f, PU);
-		m.box(-8.4f, -3.5f, 1.4f, -3.2f, -1.4f, 1.9f, PU);
-		m.turn(2.2f, -3.8f, 1.6f, 0, 0, -flap);
-		m.box(2.2f, -4.1f, 1.2f, 8.4f, -3.5f, 2.2f, DP);
-		m.box(2.4f, -3.7f, 1.3f, 8f, -3.4f, 2.1f, PU);
-		m.box(3.2f, -3.5f, 1.4f, 8.4f, -1.4f, 1.9f, PU);
+		float br = wave(time, 1.7f, 0f) * 0.14f;
+		float yaw = lookAround(time, 1.3f), tilt = wave(time, 0.8f, 0.4f) * 0.06f;
+		float bl = blink(time, 4.3f, 0.35f);
+		// Body, belly plates and back spikes.
+		m.box(-2.6f, -5.0f + br, -0.6f, 2.6f, -0.3f, 3.8f, DR, DR_D, DR, DR, DR, DR_L);
+		m.box(-1.9f, -4.5f + br, -0.68f, 1.9f, -0.8f, -0.58f, DR_BELLY);
+		for (int i = 0; i < 4; i++) m.box(-1.9f, -4.2f + i * 0.9f + br * 0.5f, -0.72f, 1.9f, -3.95f + i * 0.9f + br * 0.5f, -0.62f, DR_L);
+		for (int i = 0; i < 4; i++) {
+			float z = 0.2f + i * 1.0f, h = 1.0f - i * 0.12f;
+			m.box(-0.4f, -5.0f - h + br, z, 0.4f, -4.9f + br, z + 0.7f, DR_D);
+			m.box(-0.25f, -5.0f - h - 0.3f + br, z + 0.1f, 0.25f, -5.0f - h + br, z + 0.6f, DR_HORN);
+		}
+		// Legs: arms with claws in front, chunky back legs.
+		mirror(m, -2.5f, -2.6f, -0.5f, -1.0f, 0f, 1.1f, DR_D);
+		mirror(m, -2.5f, -0.7f, -1.1f, -1.0f, 0f, -0.45f, DR_BELLY);
+		for (int k = 0; k < 3; k++) mirror(m, -2.4f + k * 0.5f, -0.5f, -1.3f, -2.1f + k * 0.5f, 0f, -1.1f, DR_CLAW);
+		mirror(m, -3.4f, -3.6f, 1.5f, -1.9f, 0f, 4.0f, DR);
+		mirror(m, -3.3f, -0.8f, 0.4f, -1.9f, 0f, 1.6f, DR_D);
+		// Neck.
+		m.box(-1.5f, -6.2f, -1.7f, 1.5f, -4.2f, 0.6f, DR);
+		// Wings: folded back, fluttering gently, flapping hard when you move.
+		float flap = moving > 0.1f ? wave(time, 7f, 0f) * 0.6f + 0.15f : wave(time, 1.4f, 0f) * 0.1f + Math.max(0f, wave(time, 0.35f, 0f) - 0.7f) * 1.6f;
+		for (int side = 0; side < 2; side++) {
+			float s = side == 0 ? 1f : -1f;
+			m.turn(s * 2.4f, -4.5f, 1.0f, 0f, s * 0.35f, s * (flap - 0.1f));
+			wingBox(m, s, -5.6f, -4.8f, 0.6f, -2.4f, -4.2f, 1.4f, DR_D);
+			wingBox(m, s, -8.6f, -5.4f, 0.7f, -5.6f, -4.7f, 1.3f, DR_D);
+			wingBox(m, s, -9.0f, -5.5f, 0.6f, -8.5f, -5.0f, 1.4f, DR_HORN);   // wing claw
+			wingBox(m, s, -8.6f, -5.0f, 0.9f, -8.1f, -1.8f, 1.2f, DR_D);       // finger bones
+			wingBox(m, s, -6.9f, -4.8f, 0.9f, -6.4f, -1.4f, 1.2f, DR_D);
+			wingBox(m, s, -5.2f, -4.6f, 0.9f, -4.7f, -1.9f, 1.2f, DR_D);
+			wingBox(m, s, -8.1f, -4.9f, 0.95f, -6.9f, -1.9f, 1.05f, DR_WING);  // membrane
+			wingBox(m, s, -6.4f, -4.7f, 0.95f, -5.2f, -1.6f, 1.05f, DR_WING);
+			wingBox(m, s, -4.7f, -4.5f, 0.95f, -2.6f, -2.0f, 1.05f, DR_WING);
+			m.still();
+		}
+		// Tail: six pieces tapering to a spade, swaying.
+		float sway = wave(time, 1.9f, 0.5f) * (0.35f + 0.2f * moving) + wave(time, 0.7f, 2f) * 0.1f;
+		for (int i = 0; i < 6; i++) {
+			m.turn(0f, -1.4f, 3.6f, 0f, sway * (i + 1) / 6f, 0f);
+			float half = 1.2f - i * 0.15f, z0 = 3.6f + i * 1.45f;
+			m.box(-half, -1.4f - half * 0.8f - i * 0.05f, z0, half, -1.4f + half * 0.6f, z0 + 1.45f, i % 2 == 0 ? DR : DR_D, DR_D, DR, DR, DR, DR_L);
+			if (i < 5) m.box(-0.2f, -1.4f - half * 0.8f - 0.55f - i * 0.05f, z0 + 0.3f, 0.2f, -1.4f - half * 0.8f - i * 0.05f, z0 + 1.1f, DR_HORN);
+		}
+		m.box(-1.5f, -1.9f, 12.0f, 1.5f, -1.5f, 13.4f, DR_L);   // spade tip
+		m.box(-0.5f, -1.9f, 13.4f, 0.5f, -1.5f, 14.2f, DR_L);
 		m.still();
-		// Tail with spikes.
-		float sw = wave(time, 2f, 0.5f) * 0.4f;
-		m.turn(0, -1.4f, 3.4f, 0, sw, 0);
-		m.box(-1.1f, -2.4f, 3.4f, 1.1f, -0.2f, 6.4f, K, K, K, K, PU, DP);
-		m.box(-0.7f, -2f, 6.4f, 0.7f, -0.4f, 8.6f, K, K, K, K, PU, DP);
-		m.box(-0.35f, -3.4f, 4.4f, 0.35f, -2.4f, 5f, L);
-		m.box(-0.35f, -3f, 6.6f, 0.35f, -2f, 7.2f, L);
+		// Head on a pivot: big, with a snout, brow ridges, horns, fins and large eyes.
+		m.turn(0f, -5.4f, -1.2f, wave(time, 1.7f, 0.6f) * 0.03f, yaw, tilt);
+		m.box(-3.0f, -10.4f, -4.0f, 3.0f, -5.2f, 1.0f, DR, DR_D, DR, DR, DR, DR_L);
+		m.box(-1.8f, -7.6f, -6.2f, 1.8f, -5.4f, -3.9f, DR, DR, DR, DR, DR_L, DR_L);
+		m.box(-1.4f, -5.6f, -6.0f, 1.4f, -5.2f, -3.9f, DR_BELLY);           // lower jaw
+		mirror(m, -1.1f, -7.1f, -6.3f, -0.55f, -6.6f, -6.2f, DR_D);         // nostrils
+		m.box(-1.6f, -6.0f, -6.25f, 1.6f, -5.85f, -6.15f, DR_D);            // smile
+		mirror(m, -1.3f, -5.9f, -6.3f, -1.0f, -5.5f, -6.2f, WHITE);         // little teeth
+		mirror(m, -0.4f, -5.9f, -6.3f, -0.1f, -5.55f, -6.2f, WHITE);
+		mirror(m, -2.9f, -9.5f, -4.2f, -0.8f, -9.0f, -3.98f, DR_D);         // brow ridges
+		mirror(m, -2.6f, -9.0f, -4.12f, -1.0f, -7.4f, -4.02f, DR_EYE);      // eyes
+		mirror(m, -1.95f, -8.9f, -4.18f, -1.55f, -7.5f, -4.12f, DARK);      // slit pupils
+		mirror(m, -2.4f, -8.8f, -4.22f, -2.05f, -8.4f, -4.18f, WHITE);      // shine
+		if (bl > 0f) mirror(m, -2.65f, -9.05f, -4.25f, -0.95f, -9.05f + 1.7f * bl, -4.2f, DR);
+		// Horns curve back, with a crest between them and fins at the cheeks.
+		mirror(m, -2.7f, -12.0f, -1.4f, -1.6f, -10.3f, -0.2f, DR_HORN);
+		mirror(m, -2.5f, -13.0f, -0.4f, -1.7f, -12.0f, 0.7f, DR_HORN);
+		mirror(m, -2.35f, -13.4f, 0.5f, -1.85f, -12.8f, 1.5f, DR_CLAW);
+		m.box(-0.4f, -11.2f, -2.4f, 0.4f, -10.4f, -0.4f, DR_D);
+		m.box(-0.3f, -11.9f, -1.9f, 0.3f, -11.2f, -0.8f, DR_HORN);
+		float fin = wave(time, 2.6f, 0f) * 0.1f;
+		for (int side = 0; side < 2; side++) {
+			float s = side == 0 ? 1f : -1f;
+			m.turn(s * 3.0f, -7f, 0f, 0f, 0f, s * fin);
+			m.box(Math.min(s * 3.0f, s * 4.7f), -8.6f, -1.8f, Math.max(s * 3.0f, s * 4.7f), -6.0f, 0.6f, DR_WING);
+			m.box(Math.min(s * 3.0f, s * 4.9f), -7.8f, -1.2f, Math.max(s * 3.0f, s * 4.9f), -7.2f, 0.0f, DR_D);
+			m.still();
+			m.turn(0f, -5.4f, -1.2f, wave(time, 1.7f, 0.6f) * 0.03f, yaw, tilt);
+		}
+		// Now and then it huffs a little puff of fire.
+		float ph = (time % 9f) / 9f;
+		if (ph < 0.14f) {
+			float t = ph / 0.14f;
+			for (int k = 0; k < 6; k++) {
+				float d = 0.5f + k * 0.22f, sz = (0.9f + k * 0.15f) * (1f - t * 0.6f) * Math.min(1f, t * 6f + 0.2f) * (1f - Math.max(0f, t - 0.7f) / 0.3f);
+				if (sz <= 0.05f) continue;
+				float z = -6.5f - t * 5.5f * d, y = -6.4f - t * 1.2f * d + wave(time, 12f, k) * 0.15f, x = wave(time, 9f, k * 2f) * 0.35f * t;
+				m.box(x - sz / 2f, y - sz / 2f, z - sz / 2f, x + sz / 2f, y + sz / 2f, z + sz / 2f, k % 2 == 0 ? FIRE_O : FIRE_Y);
+			}
+		}
 		m.still();
 	}
 
-	/** A cat that curls up and snores when you stand still, and sits up again when you move. */
+	/** A box for the left wing (written with negative x); the right wing is its mirror image. */
+	private static void wingBox(Mesh m, float s, float x0, float y0, float z0, float x1, float y1, float z1, int c) {
+		if (s > 0f) m.box(-x1, y0, z0, -x0, y1, z1, c);
+		else m.box(x0, y0, z0, x1, y1, z1, c);
+	}
+
+	/** The tabby from above, curled up asleep when you stand still: head on its paws, tail wrapped round, breathing and snoring. */
 	private static void sleepy(Mesh m, float time, float moving, float idle) {
 		if (idle < 4f) {
 			cat(m, time, moving);
 			return;
 		}
-		int O = 0, C = 1, D = 2, P = 3, S = 4, Z = 25;
-		float breathe = wave(time, 1.4f, 0f) * 0.2f;
-		// A curled loaf with the head resting on the paws.
-		m.box(-3.2f, -3f - breathe, -1.4f, 3.2f, 0f, 4.2f, O, O, O, O, O, C);
-		m.box(-3.2f, -3.1f - breathe, -1.4f, 3.2f, -2.6f - breathe, 4.2f, S);
-		m.box(-2.6f, -3.8f, -5.2f, 2.6f, 0f, -0.8f, O, O, O, O, O, C);
-		m.box(-2.6f, -1.4f, -5.25f, 2.6f, 0f, -5.1f, C);
-		m.box(-1.9f, -2.7f, -5.3f, -0.5f, -2.4f, -5.2f, D); // closed eyes
-		m.box(0.5f, -2.7f, -5.3f, 1.9f, -2.4f, -5.2f, D);
-		m.box(-0.5f, -1.9f, -5.3f, 0.5f, -1.4f, -5.2f, P);
-		m.box(-2.6f, -5.2f, -2.8f, -1.2f, -3.7f, -1.6f, O); // ears
-		m.box(1.2f, -5.2f, -2.8f, 2.6f, -3.7f, -1.6f, O);
-		m.box(-3.6f, -1.8f, -2.2f, -3.2f, 0f, 4.6f, S);     // tail curled round
-		m.box(-3.6f, -1.8f, 4.2f, 1.6f, 0f, 4.8f, S);
+		float br = wave(time, 1.3f, 0f) * 0.2f;
+		float twitch = Math.max(0f, wave(time, 0.6f, 1f) - 0.8f) * 3f;
+		// A round loaf with stripes.
+		m.box(-3.4f, -3.3f - br, -1.2f, 3.4f, 0f, 4.2f, TAB, TAB_M, TAB, TAB, TAB, TAB_L);
+		for (int i = 0; i < 4; i++) m.box(-3.5f, -3.4f - br, -0.6f + i * 1.3f, 3.5f, -2.4f - br, -0.1f + i * 1.3f, TAB_D);
+		mirror(m, -3.6f, -2.4f, 0.6f, -3.4f, 0f, 3.6f, TAB_M);
+		// Tail wrapped round the front and side, tip flicking.
+		m.box(3.4f, -2.2f, -2.8f, 4.5f, 0f, 4.2f, TAB);
+		m.box(3.4f, -2.25f, -0.8f, 4.55f, 0f, -0.2f, TAB_D);
+		m.box(3.4f, -2.25f, 1.6f, 4.55f, 0f, 2.2f, TAB_D);
+		m.turn(3.9f, -1f, -2.8f, 0f, -0.25f + wave(time, 1.1f, 0f) * 0.1f - twitch * 0.2f, 0f);
+		m.box(1.2f, -2.2f, -4.0f, 4.5f, 0f, -2.8f, TAB_D);
+		m.still();
+		// Head tucked down on the front paws.
+		m.turn(0f, 0f, -3f, br * 0.05f, 0f, 0f);
+		m.box(-2.7f, -4.1f, -6.0f, 2.7f, -0.2f, -1.4f, TAB, TAB_M, TAB, TAB, TAB, TAB_L);
+		m.box(-0.35f, -4.2f, -6.05f, 0.35f, -3.2f, -5.9f, TAB_D);
+		mirror(m, -1.7f, -4.2f, -6.05f, -1.2f, -3.4f, -5.9f, TAB_D);
+		m.box(-1.5f, -2.3f, -6.8f, 1.5f, -0.4f, -5.9f, TAB_L);
+		m.box(-0.55f, -2.4f, -6.95f, 0.55f, -1.8f, -6.8f, NOSE);
+		m.box(-0.1f, -1.8f, -6.9f, 0.1f, -1.25f, -6.82f, DARK);
+		mirror(m, -2.1f, -3.05f, -6.1f, -0.7f, -2.9f, -6.02f, DARK);        // closed eyes
+		mirror(m, -2.2f, -2.95f, -6.12f, -1.9f, -2.7f, -6.04f, DARK);
+		mirror(m, -2.6f, -4.9f, -3.2f, -1.3f, -4.1f, -1.9f, TAB);           // ears
+		m.turn(2f, -4.5f, -2.5f, 0f, 0f, twitch * 0.5f);
+		m.box(1.3f, -4.9f, -3.2f, 2.6f, -4.1f, -1.9f, TAB);
+		m.still();
+		m.turn(0f, 0f, -3f, br * 0.05f, 0f, 0f);
+		mirror(m, -2.4f, -1.2f, -7.4f, -0.6f, 0f, -5.4f, TAB_L);            // paws
+		mirror(m, -2.3f, -0.6f, -7.5f, -0.7f, 0f, -7.3f, TAB_D);
+		m.still();
 		// Snores floating up.
 		for (int i = 0; i < 3; i++) {
-			float ph = (time * 0.45f + i / 3f) % 1f, sz = 0.7f + ph * 0.9f;
-			float zx = 2.4f + ph * 2.2f, zy = -4.5f - ph * 5.5f;
-			m.box(zx, zy, -2f, zx + sz, zy + sz * 0.3f, -2f + 0.3f, Z);
-			m.box(zx, zy + sz * 0.7f, -2f, zx + sz, zy + sz, -2f + 0.3f, Z);
-			m.box(zx + sz * 0.6f, zy, -2f, zx + sz, zy + sz, -2f + 0.3f, Z);
+			float ph = (time * 0.4f + i / 3f) % 1f, sz = 0.8f + ph * 1.0f;
+			float zx = 2.2f + ph * 2.6f, zy = -4.8f - ph * 6f, zz = -3f;
+			m.box(zx, zy, zz, zx + sz, zy + sz * 0.28f, zz + 0.3f, ZBLUE);
+			m.box(zx, zy + sz * 0.72f, zz, zx + sz, zy + sz, zz + 0.3f, ZBLUE);
+			m.box(zx + sz * 0.62f, zy, zz, zx + sz, zy + sz, zz + 0.3f, ZBLUE);
 		}
 	}
 
-	/** A parrot perched on the edge of your head. It flaps when you move and tilts its head when you stand still. */
+	/** A scarlet macaw perched on the edge of your head: flaps when you move, preens and whistles when you stand still. */
 	private static void parrot(Mesh m, float time, float moving, float idle) {
-		int R = 18, G = 19, Y = 20, BK = 21, B = 14, W = 5, D = 2;
 		m.pose.pose().translate(2.2f / 16f, 0f, 0f);
 		float bob = moving > 0.1f ? wave(time, 9f, 0f) * 0.35f : wave(time, 1.6f, 0f) * 0.12f;
-		// Feet.
-		m.box(-1f, -0.8f, -0.4f, -0.2f, 0f, 0.6f, BK);
-		m.box(0.2f, -0.8f, -0.4f, 1f, 0f, 0.6f, BK);
-		// Body, leaning back a little.
-		m.turn(0f, 0f, 0f, 0.18f, 0f, 0f);
-		m.box(-1.5f, -5.4f + bob, -1.1f, 1.5f, -0.8f, 1.5f, R, R, R, R, R, R);
-		m.box(-1.2f, -4.6f + bob, -1.15f, 1.2f, -2.2f, -1.1f, Y);
-		// Head, tilting side to side while idle.
+		float bl = blink(time, 3.1f, 0.2f);
+		float yaw = idle > 1.5f ? wave(time, 0.9f, 0f) * 0.5f : 0f;
 		float tilt = idle > 2f ? wave(time, 1.1f, 0f) * 0.25f : wave(time, 5f, 0f) * 0.06f;
-		m.turn(0f, -5.4f + bob, 0f, 0f, 0f, tilt);
-		m.box(-1.5f, -8.6f + bob, -1.6f, 1.5f, -5.2f + bob, 1.2f, R, R, R, R, R, R);
-		m.box(-1.2f, -7.2f + bob, -1.7f, -0.4f, -6.4f + bob, -1.6f, W); // eyes
-		m.box(0.4f, -7.2f + bob, -1.7f, 1.2f, -6.4f + bob, -1.6f, W);
-		m.box(-0.9f, -7f + bob, -1.75f, -0.6f, -6.6f + bob, -1.7f, D);
-		m.box(0.6f, -7f + bob, -1.75f, 0.9f, -6.6f + bob, -1.7f, D);
-		m.box(-0.7f, -6.4f + bob, -2.8f, 0.7f, -5.2f + bob, -1.6f, W);   // beak
-		m.box(-0.5f, -5.6f + bob, -3.2f, 0.5f, -4.6f + bob, -2.6f, BK);
-		m.box(-0.5f, -9.4f + bob, -0.2f, 0.5f, -8.6f + bob, 0.8f, Y);    // crest
+		// Claws gripping.
+		mirror(m, -1.1f, -0.9f, -0.5f, -0.2f, 0f, 0.7f, PR_FOOT);
+		mirror(m, -1.15f, -0.4f, -1.0f, -0.85f, 0f, -0.5f, PR_FOOT);
+		mirror(m, -0.65f, -0.4f, -1.0f, -0.35f, 0f, -0.5f, PR_FOOT);
+		// Body leaning back a little, with a yellow chest patch.
+		m.turn(0f, 0f, 0f, 0.18f, 0f, 0f);
+		m.box(-1.6f, -5.6f + bob, -1.2f, 1.6f, -0.9f, 1.6f, PR_RED);
+		m.box(-1.2f, -4.8f + bob, -1.25f, 1.2f, -2.4f, -1.18f, PR_YEL);
+		m.box(-1.2f, -3.6f + bob, -1.3f, 1.2f, -3.3f, -1.22f, PR_RED);      // feather rows
+		m.box(-1.0f, -2.8f + bob, -1.3f, 1.0f, -2.5f, -1.22f, PR_RED);
+		// Head turning, with a white face patch, big eyes and a hooked beak.
+		m.turn(0f, -5.6f + bob, 0f, 0f, yaw, tilt);
+		m.box(-1.6f, -8.8f + bob, -1.7f, 1.6f, -5.3f + bob, 1.3f, PR_RED);
+		mirror(m, -1.4f, -7.8f, -1.75f, -0.15f, -6.3f, -1.68f, PR_FACE);
+		mirror(m, -1.1f, -7.5f, -1.8f, -0.4f, -6.7f, -1.75f, DARK);
+		mirror(m, -0.9f, -7.4f, -1.82f, -0.65f, -7.1f, -1.78f, WHITE);
+		if (bl > 0f) mirror(m, -1.15f, -7.55f, -1.84f, -0.35f, -7.55f + 0.9f * bl, -1.8f, PR_FACE);
+		m.box(-0.8f, -6.8f + bob, -3.0f, 0.8f, -5.7f + bob, -1.7f, PR_FACE);   // upper beak
+		m.box(-0.55f, -6.1f + bob, -3.3f, 0.55f, -5.5f + bob, -2.6f, PR_BEAK);
+		m.box(-0.5f, -5.6f + bob, -2.9f, 0.5f, -5.2f + bob, -1.9f, PR_BEAK);   // lower beak
+		m.box(-0.5f, -9.8f + bob, -0.4f, 0.5f, -8.8f + bob, 0.9f, PR_YEL);     // crest
+		m.box(-0.35f, -10.4f + bob, -0.1f, 0.35f, -9.8f + bob, 0.7f, PR_RED);
 		m.still();
-		// Wings: folded, flapping hard while you move.
-		float flap = moving > 0.1f ? wave(time, 14f, 0f) * 0.9f + 0.4f : (idle > 5f && wave(time, 0.6f, 0f) > 0.9f ? wave(time, 12f, 0f) * 0.5f : 0f);
-		m.turn(-1.5f, -4.8f + bob, 0.2f, 0f, 0f, flap);
-		m.box(-2.1f, -4.8f + bob, -0.4f, -1.5f, -1.2f + bob, 1.4f, B);
-		m.turn(1.5f, -4.8f + bob, 0.2f, 0f, 0f, -flap);
-		m.box(1.5f, -4.8f + bob, -0.4f, 2.1f, -1.2f + bob, 1.4f, B);
+		// Wings: coloured stripes, flapping hard while you move, stretching now and then.
+		float stretch = idle > 5f ? Math.max(0f, wave(time, 0.5f, 0f) - 0.85f) * 6f : 0f;
+		float flap = moving > 0.1f ? wave(time, 14f, 0f) * 0.9f + 0.4f : stretch * 0.5f;
+		for (int side = 0; side < 2; side++) {
+			float s = side == 0 ? 1f : -1f;
+			m.turn(s * 1.6f, -4.8f + bob, 0.2f, 0f, 0f, s * flap);
+			float xa = Math.min(s * 1.6f, s * 2.3f), xb = Math.max(s * 1.6f, s * 2.3f);
+			m.box(xa, -4.9f + bob, -0.5f, xb, -3.9f + bob, 1.6f, PR_RED);
+			m.box(xa, -3.9f + bob, -0.5f, xb, -3.1f + bob, 1.7f, PR_YEL);
+			m.box(xa, -3.1f + bob, -0.5f, xb, -1.2f + bob, 1.8f, PR_BLUE);
+			m.box(xa, -1.4f + bob, 0.2f, xb, -0.9f + bob, 2.2f, PR_GREEN);
+			m.still();
+		}
+		// Long tail feathers in a fan.
+		float sw = wave(time, 2f, 0.4f) * 0.12f;
+		for (int k = -2; k <= 2; k++) {
+			m.turn(0f, -1.6f, 1.4f, 0f, sw + k * 0.1f, 0f);
+			m.box(-0.35f, -1.9f, 1.4f, 0.35f, -0.8f, 6.8f - Math.abs(k) * 0.5f, k == 0 ? PR_BLUE : (k % 2 == 0 ? PR_RED : PR_YEL));
+		}
 		m.still();
-		// Long tail feathers.
-		float sw = wave(time, 2f, 0.4f) * 0.15f;
-		m.turn(0f, -1.6f, 1.4f, 0f, sw, 0f);
-		m.box(-0.9f, -1.8f, 1.4f, -0.1f, -0.8f, 6.4f, R);
-		m.box(0.1f, -1.8f, 1.4f, 0.9f, -0.8f, 6.2f, B);
-		m.box(-0.4f, -1.6f, 1.4f, 0.4f, -0.8f, 6.8f, G);
-		m.still();
+		// A whistled note drifting up now and then.
+		float note = idle > 3f ? (time * 0.3f) % 1f : 1f;
+		if (note < 0.25f) {
+			float t = note / 0.25f;
+			float nx = 2.6f + t * 2f, ny = -10f - t * 3f, sz = 1f - t * 0.5f;
+			m.box(nx, ny, -0.5f, nx + 0.5f * sz, ny + 1.6f * sz, -0.2f, NOTE);
+			m.box(nx - 0.6f * sz, ny + 1.2f * sz, -0.5f, nx + 0.5f * sz, ny + 1.9f * sz, -0.2f, NOTE);
+		}
 	}
 
-	/** A chick in half an egg shell: it sinks down to nap when you stand still and pops up and flaps when you move. */
+	/** A chick in half an egg shell: it sinks down to nap when you stand still and pops up, flapping, when you move. */
 	private static void chick(Mesh m, float time, float moving, float idle) {
-		int Yl = 22, Sh = 23, Sd = 24, BK = 21, D = 2;
 		float up = idle < 3f ? 1f : Math.max(0f, 1f - (idle - 3f) / 1.2f);
-		float sink = (1f - up) * 2.6f;
-		float peck = idle > 1.5f && idle < 3f ? Math.max(0f, wave(time, 6f, 0f)) * 0.5f : 0f;
-		// The chick.
-		m.turn(0f, -3.2f + sink, 0f, peck, 0f, 0f);
-		m.box(-2.4f, -8.6f + sink, -2.4f, 2.4f, -2.6f + sink, 2.4f, Yl, Yl, Yl, Yl, Yl, Yl);
-		m.box(-1.5f, -6.8f + sink, -2.5f, -0.7f, -6f + sink, -2.45f, D); // eyes
-		m.box(0.7f, -6.8f + sink, -2.5f, 1.5f, -6f + sink, -2.45f, D);
-		m.box(-0.7f, -5.9f + sink, -3.4f, 0.7f, -5f + sink, -2.4f, BK);   // beak
-		m.box(-0.4f, -9.8f + sink, -0.2f, 0.4f, -8.6f + sink, 0.6f, Yl);   // tuft
+		float sink = (1f - up) * 2.8f;
+		float bl = blink(time, 3.4f, 0.4f);
+		float peep = idle > 1f && idle < 3f ? Math.max(0f, wave(time, 5f, 0f)) : 0f;
+		float wobble = moving > 0.1f ? wave(time, 7f, 0f) * 0.06f : wave(time, 1.2f, 0f) * 0.015f;
+		m.turn(0f, 0f, 0f, 0f, 0f, wobble);
+		// The chick: round body with a fluffy tuft, wings, eyes with shine, an open-and-shut beak.
+		m.turn(0f, -3.2f + sink, 0f, wave(time, 1.4f, 0f) * 0.03f - peep * 0.25f, 0f, wobble);
+		m.box(-2.5f, -8.8f + sink, -2.5f, 2.5f, -2.6f + sink, 2.5f, CK, CK_D, CK, CK, CK, CK_D);
+		m.box(-2.55f, -4.2f + sink, -2.4f, 2.55f, -3.9f + sink, 2.4f, CK_D);   // fluff band
+		mirror(m, -1.7f, -7.0f, -2.56f, -0.8f, -5.9f, -2.5f, DARK);             // eyes
+		mirror(m, -1.5f, -6.9f, -2.6f, -1.1f, -6.5f, -2.56f, WHITE);
+		if (bl > 0f) mirror(m, -1.75f, -7.05f, -2.62f, -0.75f, -7.05f + 1.2f * bl, -2.58f, CK);
+		mirror(m, -2.65f, -6.2f, -2.3f, -2.5f, -5.4f, -1.5f, PINK);              // blush
+		m.box(-0.8f, -6.0f + sink, -3.3f, 0.8f, -5.4f + sink + 0f, -2.5f, CK_BEAK);                // upper beak
+		m.box(-0.65f, -5.3f + sink + peep * 0.4f, -3.0f, 0.65f, -4.9f + sink + peep * 0.4f, -2.5f, CK_BEAK);   // lower beak
+		m.box(-0.5f, -10.2f + sink, -0.4f, 0.5f, -8.8f + sink, 0.6f, CK);        // tuft
+		m.box(-0.3f, -10.9f + sink, -0.1f, 0.3f, -10.2f + sink, 0.4f, CK_D);
 		m.still();
 		if (up > 0.5f) {
 			float flap = moving > 0.1f ? wave(time, 12f, 0f) * 0.8f + 0.3f : wave(time, 1.5f, 0f) * 0.1f;
-			m.turn(-2.4f, -6f, 0f, 0f, 0f, flap);
-			m.box(-3.4f, -6f, -1.2f, -2.4f, -3.6f, 1.2f, Yl);
-			m.turn(2.4f, -6f, 0f, 0f, 0f, -flap);
-			m.box(2.4f, -6f, -1.2f, 3.4f, -3.6f, 1.2f, Yl);
-			m.still();
-		}
-		// The shell, with a zigzag top edge.
-		m.box(-3.2f, -3.2f, -3.2f, 3.2f, 0f, 3.2f, Sh, Sh, Sh, Sh, Sd, Sd);
-		for (int i = 0; i < 4; i++) {
-			float x0 = -3.2f + i * 1.6f;
-			if (i % 2 == 0) {
-				m.box(x0, -4.4f, -3.2f, x0 + 1.6f, -3.2f, -2.4f, Sh);
-				m.box(x0, -4.4f, 2.4f, x0 + 1.6f, -3.2f, 3.2f, Sh);
-			} else {
-				m.box(x0, -3.9f, -3.2f, x0 + 1.6f, -3.2f, -2.4f, Sh);
-				m.box(x0, -3.9f, 2.4f, x0 + 1.6f, -3.2f, 3.2f, Sh);
+			for (int side = 0; side < 2; side++) {
+				float s = side == 0 ? 1f : -1f;
+				m.turn(s * 2.5f, -6f, 0f, 0f, 0f, s * flap);
+				float xa = Math.min(s * 2.5f, s * 3.6f), xb = Math.max(s * 2.5f, s * 3.6f);
+				m.box(xa, -6.2f, -1.4f, xb, -3.4f, 1.4f, CK_D);
+				m.box(xa, -5.8f, -0.8f, xb, -3.0f, 0.8f, CK);
+				m.still();
 			}
+			mirror(m, -1.4f, -2.8f, -0.6f, -0.6f, -2.5f, 0.6f, CK_BEAK);        // feet peeking over the rim
 		}
+		// The shell: cracked, with a zigzag top edge, rocking a little.
+		m.turn(0f, 0f, 0f, 0f, 0f, wobble);
+		m.box(-3.3f, -3.2f, -3.3f, 3.3f, 0f, 3.3f, SHELL, SHELL, SHELL, SHELL, SHELL_D, SHELL_D);
+		mirror(m, -3.35f, -2.4f, -1.2f, -3.25f, -1.9f, 0.6f, SHELL_CRACK);    // cracks
+		mirror(m, -3.35f, -1.6f, 0.2f, -3.25f, -1.1f, 1.8f, SHELL_CRACK);
+		m.box(-1.4f, -2.2f, -3.35f, -0.7f, -1.6f, -3.25f, SHELL_CRACK);
+		m.box(0.2f, -1.4f, -3.35f, 1.2f, -0.9f, -3.25f, SHELL_CRACK);
+		for (int i = 0; i < 4; i++) {
+			float x0 = -3.3f + i * 1.65f, hh = i % 2 == 0 ? 1.4f : 0.8f;
+			m.box(x0, -3.2f - hh, -3.3f, x0 + 1.65f, -3.2f, -2.4f, SHELL);
+			m.box(x0, -3.2f - hh, 2.4f, x0 + 1.65f, -3.2f, 3.3f, SHELL);
+		}
+		for (int i = 0; i < 3; i++) {
+			float z0 = -2.4f + i * 1.6f, hh = i % 2 == 0 ? 0.8f : 1.4f;
+			m.box(-3.3f, -3.2f - hh, z0, -2.4f, -3.2f, z0 + 1.6f, SHELL_D);
+			m.box(2.4f, -3.2f - hh, z0, 3.3f, -3.2f, z0 + 1.6f, SHELL_D);
+		}
+		m.still();
 	}
 
 	/** A bobble head: a small body and a big head, both taken from the skin, on a springy neck. */
@@ -538,7 +753,7 @@ public final class HeadPets {
 		m.still();
 	}
 
-	/** A tiny copy of the skin, sitting on the head with its legs out front and waving now and then. */
+	/** A tiny copy of the skin, sitting on the head with its legs out front, swaying a little. */
 	private static void mini(Mesh m, Pets.Choice skin, float time, float moving) {
 		int texH = skin.height;
 		boolean modern = texH == 64, slim = skin.slim;
@@ -557,12 +772,12 @@ public final class HeadPets {
 		m.skinBox(-4f, hip - 20f + bob, -4f, 4f, hip - 12f + bob, 4f, 0, 0, 8, 8, 8, false, 0f, texH);
 		m.skinBox(-4f, hip - 20f + bob, -4f, 4f, hip - 12f + bob, 4f, 32, 0, 8, 8, 8, false, 0.5f, texH);
 		m.still();
-		// Arms: the right one waves.
-		float wv = Math.max(0f, wave(time, 1.4f, 0f)) ;
-		m.turn(-4f, hip - 11f, 0, 0, 0, wv > 0.3f ? -2.3f - 0.0f + wave(time, 7f, 0f) * 0.3f : -0.15f);
+		// Arms hang still at the sides.
+		m.turn(-4f, hip - 11f, 0, 0, 0, -0.12f);
 		m.skinBox(-4f - aw, hip - 12f, -2f, -4f, hip, 2f, 40, 16, (int) aw, 12, 4, false, 0f, texH);
 		if (modern) m.skinBox(-4f - aw, hip - 12f, -2f, -4f, hip, 2f, 40, 32, (int) aw, 12, 4, false, 0.25f, texH);
-		m.turn(4f, hip - 11f, 0, 0, 0, 0.15f);
+		m.still();
+		m.turn(4f, hip - 11f, 0, 0, 0, 0.12f);
 		if (modern) {
 			m.skinBox(4f, hip - 12f, -2f, 4f + aw, hip, 2f, 32, 48, (int) aw, 12, 4, false, 0f, texH);
 			m.skinBox(4f, hip - 12f, -2f, 4f + aw, hip, 2f, 48, 48, (int) aw, 12, 4, false, 0.25f, texH);

@@ -49,7 +49,7 @@ import java.util.function.IntConsumer;
 public final class ZenithScreen extends Screen {
 	/** The sidebar's sections; each holds a few pages and opens to show them. */
 	private enum Group {
-		NONE(""), GENERAL("General"), CHAT("Chat"), SOCIAL("Social & Fun"), SKYBLOCK("DragSim"), VISUALS("Visuals"), STAFF("Staff"), CAPES("Capes");
+		NONE(""), GENERAL("General"), CHAT("Chat"), SOCIAL("Fun"), SKYBLOCK("DragSim"), VISUALS("Visuals"), STAFF("Staff"), CAPES("Capes");
 
 		final String title;
 
@@ -64,9 +64,9 @@ public final class ZenithScreen extends Screen {
 		AUTOGG("autogg", "Auto GG", "Says GG in all chat when the server announces someone's rare drop. Only the server's own announcement counts, and staff drops are skipped.", Group.CHAT),
 		AUTOW("autow", "Auto W", "Says W in all chat when someone activates a live booster. Pick which boosters, and what to say.", Group.CHAT),
 		CHATTOOLS("chattools", "Chat Tools", "Emoji autocomplete, custom names for chosen players, and fake messages only you can see.", Group.CHAT),
-		SOCIAL("social", "Social", "Boop, hug, poke and slap people, boop back automatically, and high five other Zenith users.", Group.SOCIAL),
+		SOCIAL("social", "Social", "Boop, hug, poke and slap people, high five other Zenith users, big heads and tiny players, and a ding on every click.", Group.SOCIAL),
 		FRIENDS("friends", "Friends List", "Your /f list as a menu: layouts, themes, sorting, keys, and what each friend shows.", Group.SOCIAL),
-		FUN("fun", "Fun", "Big heads, tiny players and a floating pet. Only you see any of it.", Group.SOCIAL),
+		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		UTILITIES("utilities", "Utilities", "Fire sales, off-hand placement blocking and the DragSim quick join button.", Group.SKYBLOCK),
@@ -158,7 +158,9 @@ public final class ZenithScreen extends Screen {
 	private Slider dragging;
 	/** The cape preview stays still until you drag it round; this is its turn in degrees, kept between openings. */
 	public static float previewYaw = 0f;
-	private boolean rotating;
+	private boolean rotating, rotatingPet;
+	private int headPetTab = -1;
+	private float petPreviewYaw = 0f;
 	private KeyMapping listening;
 	private Field editing;
 	private String espField = "";
@@ -543,10 +545,10 @@ public final class ZenithScreen extends Screen {
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
 			case UTILITIES -> c.offhandBlock;
 			case STAFF -> StaffTools.vanished();
-			case SOCIAL -> c.autoBoopBack || c.highFive;
+			case SOCIAL -> c.autoBoopBack || c.highFive || c.playerSize != Config.PlayerSize.OFF || c.dopamine;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case CONTROLS -> c.hotbarScrollLock;
-			case FUN -> c.playerSize != Config.PlayerSize.OFF || c.petEnabled;
+			case PETS -> c.petEnabled || !c.headPet.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
 			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
@@ -629,7 +631,7 @@ public final class ZenithScreen extends Screen {
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
 			case COMMANDS -> commandsPage(g, x, y, w);
 			case CONTROLS -> controlsPage(g, x, y, w);
-			case FUN -> funPage(g, x, y, w);
+			case PETS -> petsPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
 			case STAFF -> staffPage(g, x, y, w);
@@ -873,6 +875,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "seethrough", "See-through window", "Fades the Minecraft window so you can watch something behind it. There's also a key for it in Controls.", c.seeThrough, v -> c.seeThrough = v);
 		y = sliderRow(g, x, y, w, "seethroughop", "Opacity", "How solid the window is while it's see-through.", c.seeThroughOpacity, 15, 95, "%", v -> c.seeThroughOpacity = v);
 		y = toggleRow(g, x, y, w, "plaintitle", "Plain window title", "Names the window just Minecraft and the version, without \"Multiplayer (3rd-party Server)\", so Discord recognises the game for screen sharing and its activity.", c.plainWindowTitle, v -> c.plainWindowTitle = v);
+		y = toggleRow(g, x, y, w, "borderless", "Borderless fullscreen", "Covers the screen with a borderless window instead of true fullscreen, so Discord and other apps can capture the game for screen sharing. Leave game fullscreen off (F11) when using it.", c.borderless, v -> c.borderless = v);
 		y = section(g, x, y, "Fullbright");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "fullbright", "Fullbright", "See clearly in the dark: caves, night and dungeons all look lit. Your video settings aren't changed.",
@@ -1256,8 +1259,20 @@ public final class ZenithScreen extends Screen {
 		return y;
 	}
 
-	private int funPage(GuiGraphicsExtractor g, int x, int y, int w) {
+	private int funSections(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
+		y = section(g, x, y, "Dopamine mode");
+		y = toggleRow(g, x, y, w, "dopamine", "Dopamine mode", "A satisfying ding every time you click or swing, like the joke feature from the old 1.8.9 clients. Only you hear it.", c.dopamine, v -> c.dopamine = v);
+		if (c.dopamine) {
+			y = choiceRow(g, x, y, w, "dopsound", "Sound", "Which sound plays.", dev.zenith.feature.Dopamine.name(c.dopamineSound), step -> {
+				c.dopamineSound = Math.floorMod(c.dopamineSound + step, dev.zenith.feature.Dopamine.SOUNDS);
+				dev.zenith.feature.Dopamine.ding();
+			});
+			y = sliderRow(g, x, y, w, "dopvol", "Volume", "How loud the ding is.", c.dopamineVolume, 10, 100, "%", v -> c.dopamineVolume = v);
+			y = sliderRow(g, x, y, w, "doppitch", "Pitch", "Higher is more shrill.", c.dopaminePitch, 50, 200, "%", v -> c.dopaminePitch = v);
+			y = toggleRow(g, x, y, w, "dopleft", "On left click", "Ding when you attack or break.", c.dopamineLeft, v -> c.dopamineLeft = v);
+			y = toggleRow(g, x, y, w, "dopright", "On right click", "Ding when you use or place.", c.dopamineRight, v -> c.dopamineRight = v);
+		}
 		y = section(g, x, y, "Player size");
 		nextNew = pageFresh;
 		String how = switch (c.playerSize) {
@@ -1282,6 +1297,11 @@ public final class ZenithScreen extends Screen {
 		if (c.playerSize == Config.PlayerSize.TINY || c.playerSize == Config.PlayerSize.BOBBLEHEADS) {
 			y = sliderRow(g, x, y, w, "ptinysize", "Body size", "How big players are, as a share of normal.", c.tinySize, 20, 90, "%", v -> c.tinySize = v);
 		}
+		return y;
+	}
+
+	private int petsPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
 		y = section(g, x, y, "Pet");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "pet", "Floating pet", "A little pet that floats beside you and follows you around. Only you see it.", c.petEnabled, v -> c.petEnabled = v);
@@ -1306,9 +1326,33 @@ public final class ZenithScreen extends Screen {
 		y = stringRow(g, x, y, w, "petname", "Name", "A name shown over your pet. Leave it empty for none.", () -> c.petName, v -> c.petName = v, 24, "Name your pet…");
 		y = sliderRow(g, x, y, w, "petsize", "Size", "How big your pet is.", c.petSize, 50, 200, "%", v -> c.petSize = v);
 		y = section(g, x, y, "Head pet");
-		y = choiceRow(g, x, y, w, "headpet", "Pet on your head", "A pet that sits on your head, seen in third person. Click to go through them; right-click to go back. Custom skins from the pets list show up here too.",
-				dev.zenith.feature.HeadPets.label(c.headPet), step -> dev.zenith.feature.HeadPets.cycle(step));
-		if (!c.headPet.isEmpty()) y = sliderRow(g, x, y, w, "headpetsize", "Head pet size", "How big the pet on your head is.", c.headPetSize, 30, 200, "%", v -> c.headPetSize = v);
+		if (headPetTab < 0) headPetTab = dev.zenith.feature.HeadPets.tabOf(c.headPet);
+		y = segmentRow(g, x, y, w, "headpettab", "Kind", "Zenith pets are the built-in ones, bobble heads are an oversized head of one of your skins, and skin pets are a tiny sitting copy of the skin.",
+				new String[]{"Zenith pets", "Bobble heads", "Skin pets"}, headPetTab, i -> headPetTab = i);
+		java.util.List<String> inTab = dev.zenith.feature.HeadPets.options(headPetTab);
+		y = choiceRow(g, x, y, w, "headpet", "Pet on your head", inTab.isEmpty()
+						? "No skins yet. Add skins in the floating pet's pets folder or the shared list and they show up here."
+						: "A pet that sits on your head, seen in third person. Use the arrows to go through them.",
+				inTab.isEmpty() ? "None" : dev.zenith.feature.HeadPets.label(inTab.contains(c.headPet) ? c.headPet : ""), step -> dev.zenith.feature.HeadPets.cycleIn(headPetTab, step));
+		if (!c.headPet.isEmpty()) {
+			int ph = 150;
+			Draw.round(g, x, y, w, ph, R, Theme.CARD);
+			int cxm = x + w / 2, cym = y + ph / 2 + 10;
+			g.enableScissor(x, Math.max(y, 0), x + w, y + ph);
+			dev.zenith.cape.CapePreview.drawPet(g, c.headPet, cxm, cym, ph - 40, petPreviewYaw);
+			g.disableScissor();
+			hits.add(new Hit(x + w / 4, y, w / 2, ph, true, b -> rotatingPet = true));
+			Draw.textCentered(g, font, "Drag to turn", cxm, y + ph - 11, Theme.FAINT);
+			Draw.text(g, font, dev.zenith.feature.HeadPets.label(c.headPet), x + 10, y + 8, Theme.TEXT);
+			y += ph + 6;
+		}
+		if (!c.headPet.isEmpty()) {
+			switch (dev.zenith.feature.HeadPets.tabOf(c.headPet)) {
+				case 1 -> y = sliderRow(g, x, y, w, "headpetsizeb", "Bobble head size", "How big bobble heads are.", c.headPetSizeBobble, 30, 200, "%", v -> c.headPetSizeBobble = v);
+				case 2 -> y = sliderRow(g, x, y, w, "headpetsizes", "Skin pet size", "How big skin pets are.", c.headPetSizeSkin, 30, 200, "%", v -> c.headPetSizeSkin = v);
+				default -> y = sliderRow(g, x, y, w, "headpetsize", "Zenith pet size", "How big the built-in pets are.", c.headPetSize, 30, 200, "%", v -> c.headPetSize = v);
+			}
+		}
 		y = toggleRow(g, x, y, w, "headpetshare", "Share my head pet", "Other Zenith users see your head pet (only pets from the shared list or built in, not skins from your own folder).", c.shareHeadPet, v -> c.shareHeadPet = v);
 		y = toggleRow(g, x, y, w, "headpetothers", "See other players' head pets", "Show the head pets other Zenith users picked.", c.seeOtherHeadPets, v -> c.seeOtherHeadPets = v);
 		return y;
@@ -1449,7 +1493,7 @@ public final class ZenithScreen extends Screen {
 				new String[]{"None", "0.5s", "1s", "1.5s", "2s", "2.5s", "3s"}, c.highFiveDelay, i -> c.highFiveDelay = i);
 		y = section(g, x, y, "Hugs, pokes and slaps");
 		y = noteRow(g, x, y, w, "Type /hug <name>, /poke <name> or /slap <name>. Zenith users who get one see a pop-up and hear a sound.");
-		return y;
+		return funSections(g, x, y, w);
 	}
 
 	/** The friends list's settings: which layout (with a sketch of each), its theme, and what it shows. */
@@ -1689,6 +1733,8 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Follow");
 		y = noteRow(g, x, y, w, "/follow <player> follows them while you fly, matching their speed. /follow off stops.");
 		y = sliderRow(g, x, y, w, "followheight", "Follow height", "How many blocks above the player you stay. You're also lifted automatically when the ground gets close, so flying never drops out.", c.followHeight, 0, 10, " blocks", v -> c.followHeight = v);
+		y = sliderRow(g, x, y, w, "followstuck", "Teleport when stuck", "If you can't get closer to the player for this many seconds (stuck on terrain), you run /tp to them and carry on. 0 turns it off.", c.followStuck, 0, 10, " s", v -> c.followStuck = v);
+		y = sliderRow(g, x, y, w, "followsmooth", "Smoothing", "Evens out the followed player's small movements so you glide instead of stuttering. Higher is smoother but trails them a little more. 0 is off.", c.followSmooth, 0, 100, "%", v -> c.followSmooth = v);
 		y = sliderRow(g, x, y, w, "followdist", "Follow distance", "How many blocks behind the player you stay.", c.followDistance, 1, 10, " blocks", v -> c.followDistance = v);
 		y = section(g, x, y, "Check timers");
 		nextNew = pageFresh;
@@ -1935,8 +1981,15 @@ public final class ZenithScreen extends Screen {
 		int bx = x + w - 12 - bw, by = y + (c.h - bh) / 2;
 		boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, by, bw, bh);
 		Draw.round(g, bx, by, bw, bh, 5, Anim.lerpColor(Theme.FIELD, Theme.FIELD_HOVER, anim.to(id + "btn", hover)));
-		Draw.textCentered(g, font, shown, bx + bw / 2, by + 4, Theme.TEXT);
+		int arrowW = 18;
+		boolean overLeft = hover && mouseX < bx + arrowW, overRight = hover && mouseX >= bx + bw - arrowW;
+		Draw.textCentered(g, font, value, bx + bw / 2, by + 4, Theme.TEXT);
+		Draw.textCentered(g, font, "‹", bx + arrowW / 2, by + 4, overLeft ? Theme.accent(bx, by) : Theme.MUTED);
+		Draw.textCentered(g, font, "›", bx + bw - arrowW / 2, by + 4, overRight ? Theme.accent(bx, by) : Theme.MUTED);
+		// Later hits win, so the arrows (left = back, right = forward) sit on top of the whole button (forward).
 		hits.add(new Hit(bx, by, bw, bh, true, b -> cycle.accept(b == 1 ? -1 : 1)));
+		hits.add(new Hit(bx, by, arrowW, bh, true, b -> cycle.accept(-1)));
+		hits.add(new Hit(bx + bw - arrowW, by, arrowW, bh, true, b -> cycle.accept(1)));
 		return y + c.h + GAP;
 	}
 
@@ -2216,12 +2269,17 @@ public final class ZenithScreen extends Screen {
 			previewYaw += (float) dx * 1.3f;
 			return true;
 		}
+		if (rotatingPet) {
+			petPreviewYaw += (float) dx * 1.3f;
+			return true;
+		}
 		return super.mouseDragged(event, dx, dy);
 	}
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
 		rotating = false;
+		rotatingPet = false;
 		barDrag = false;
 		rightDrag = false;
 		if (dragging != null) {

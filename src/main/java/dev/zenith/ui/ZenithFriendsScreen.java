@@ -74,7 +74,7 @@ public final class ZenithFriendsScreen extends Screen {
 	}
 
 	private int accent(int x, int y) {
-		return Theme.accent(x, y);
+		return FriendsScreen.accent(x, y);
 	}
 
 	// ------------------------------------------------------------------ drawing
@@ -91,7 +91,7 @@ public final class ZenithFriendsScreen extends Screen {
 		px = (width - pw) / 2;
 		py = (height - ph) / 2 + 8;
 		Draw.rect(g, 0, 0, width, height, 0x66000000);
-		Draw.round(g, px, py, pw, ph, 8, 0xF0161620);
+		Draw.round(g, px, py, pw, ph, 8, FriendsScreen.panelColor());
 		if (Config.get().themeDecorations) {
 			var scene = FriendsScreen.sceneFor(Config.get().friendsTheme);
 			ThemeFx.videoActive = false;
@@ -116,7 +116,7 @@ public final class ZenithFriendsScreen extends Screen {
 		int unread = ZenithFriends.unreadTotal() + ZenithFriends.incoming().size();
 		String a = "Server friends", b = "Zenith friends" + (unread > 0 ? " (" + unread + ")" : "");
 		int aw = f.width(a) + 16, bw = f.width(b) + 16;
-		Draw.round(g, x, y, aw, 15, 7, Draw.inside(mx, my, x, y, aw, 15) ? 0xFF2A2A38 : 0xFF1C1C28);
+		Draw.round(g, x, y, aw, 15, 7, Draw.inside(mx, my, x, y, aw, 15) ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.07f) : FriendsScreen.cardColor());
 		Draw.text(g, f, a, x + 8, y + 4, Theme.MUTED);
 		list.add(new Hit(x, y, aw, 15, k -> dev.zenith.ui.FriendsScreen.open(Config.get().friendsStyle)));
 		int bx = x + aw + 4;
@@ -140,7 +140,7 @@ public final class ZenithFriendsScreen extends Screen {
 		}
 		int bw = font.width("Turn on Zenith friends") + 24, bx = cx - bw / 2, by = y + 14;
 		boolean over = Draw.inside(mouseX, mouseY, bx, by, bw, 20);
-		Draw.round(g, bx, by, bw, 20, 6, over ? Theme.accent(bx, by) : Anim.withAlpha(accent(bx, by), 0.85f));
+		Draw.round(g, bx, by, bw, 20, 6, over ? accent(bx, by) : Anim.withAlpha(accent(bx, by), 0.85f));
 		Draw.textCentered(g, font, "Turn on Zenith friends", cx, by + 6, 0xFF111111);
 		hits.add(new Hit(bx, by, bw, 20, k -> ZenithFriends.enable()));
 	}
@@ -176,8 +176,8 @@ public final class ZenithFriendsScreen extends Screen {
 			ry += 4;
 		}
 		for (Person p : ZenithFriends.incoming()) {
-			Draw.round(g, x, ry, w, 30, 5, 0xFF222233);
-			Heads.draw(g, p.name(), x + 4, ry + 4, 14, 0xFF222233);
+			Draw.round(g, x, ry, w, 30, 5, FriendsScreen.cardColor());
+			Heads.draw(g, p.name(), x + 4, ry + 4, 14, FriendsScreen.cardColor());
 			Draw.text(g, font, Draw.fit(font, p.name(), w - 26), x + 22, ry + 4, Theme.TEXT);
 			Draw.text(g, font, "wants to be friends", x + 22, ry + 15, Theme.FAINT);
 			button(g, x + w - 70, ry + 16, 32, "Yes", true, () -> ZenithFriends.respond(p.uuid(), true));
@@ -186,9 +186,9 @@ public final class ZenithFriendsScreen extends Screen {
 		}
 		for (Person p : ZenithFriends.friends()) {
 			boolean sel = p.uuid().equals(selected), over = Draw.inside(mouseX, mouseY, x, ry, w, 22) && mouseY >= listTop && mouseY < listBottom;
-			Draw.round(g, x, ry, w, 22, 5, sel ? 0xFF2C2C42 : over ? 0xFF24243A : 0xFF1C1C2A);
+			Draw.round(g, x, ry, w, 22, 5, sel ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.12f) : over ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.07f) : FriendsScreen.cardColor());
 			if (sel) Draw.roundOutline(g, x, ry, w, 22, 5, accent(x, ry));
-			Heads.draw(g, p.name(), x + 4, ry + 4, 14, 0xFF1C1C2A);
+			Heads.draw(g, p.name(), x + 4, ry + 4, 14, FriendsScreen.cardColor());
 			Draw.text(g, font, Draw.fit(font, p.name(), w - 50), x + 22, ry + 7, p.online() ? Theme.TEXT : Theme.MUTED);
 			Draw.circle(g, x + w - 9, ry + 11, 3, p.online() ? Theme.GOOD : 0xFF555566);
 			int un = ZenithFriends.unread(p.uuid());
@@ -236,13 +236,13 @@ public final class ZenithFriendsScreen extends Screen {
 			Draw.textCentered(g, font, "Only Zenith users can be added", x + w / 2, y + h / 2 + 4, Theme.FAINT);
 			return;
 		}
-		Heads.draw(g, who.name(), x, y, 16, 0xFF161620);
+		Heads.draw(g, who.name(), x, y, 16, FriendsScreen.panelColor() | 0xFF000000);
 		Draw.text(g, font, who.name(), x + 22, y + 1, Theme.TEXT);
 		Draw.text(g, font, who.online() ? "online" : "offline", x + 22, y + 10, who.online() ? Theme.GOOD : Theme.FAINT);
 		String rm = confirmRemove ? "Sure? Remove" : "Remove";
 		int rw = font.width(rm) + 12;
 		boolean ov = Draw.inside(mouseX, mouseY, x + w - rw, y + 2, rw, 13);
-		Draw.round(g, x + w - rw, y + 2, rw, 13, 6, confirmRemove ? Theme.BAD : ov ? 0xFF2E2E44 : 0xFF222233);
+		Draw.round(g, x + w - rw, y + 2, rw, 13, 6, confirmRemove ? Theme.BAD : ov ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.12f) : FriendsScreen.cardColor());
 		Draw.text(g, font, rm, x + w - rw + 6, y + 5, confirmRemove ? 0xFFFFFFFF : Theme.MUTED);
 		final String whoId = who.uuid();
 		hits.add(new Hit(x + w - rw, y + 2, rw, 13, k -> {
@@ -294,7 +294,7 @@ public final class ZenithFriendsScreen extends Screen {
 			@SuppressWarnings("unchecked") List<String> lines = (List<String>) r[2];
 			int bw = (Integer) r[3], bh = (Integer) r[4];
 			int bx = mine ? x + w - bw - 4 : x + 2;
-			Draw.round(g, bx, ry, bw, bh, 6, mine ? Anim.withAlpha(accent(bx, ry), 0.9f) : 0xFF26263A);
+			Draw.round(g, bx, ry, bw, bh, 6, mine ? Anim.withAlpha(accent(bx, ry), 0.9f) : dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.12f));
 			int ty = ry + 4;
 			for (String l : lines) {
 				Draw.text(g, font, l, bx + 6, ty, mine ? 0xFF111111 : Theme.TEXT);
@@ -310,7 +310,7 @@ public final class ZenithFriendsScreen extends Screen {
 
 	private void field(GuiGraphicsExtractor g, int x, int y, int w, String text, String hint, boolean focused) {
 		int h = y == 0 ? 14 : 14;
-		Draw.round(g, x, y, w, 16, 6, focused ? 0xFF2A2A40 : 0xFF202030);
+		Draw.round(g, x, y, w, 16, 6, focused ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.07f) : FriendsScreen.cardColor());
 		if (focused) Draw.roundOutline(g, x, y, w, 16, 6, accent(x, y));
 		if (text.isEmpty() && !focused) Draw.text(g, font, Draw.fit(font, hint, w - 12), x + 6, y + 4, Theme.FAINT);
 		else {
@@ -324,7 +324,7 @@ public final class ZenithFriendsScreen extends Screen {
 	private void button(GuiGraphicsExtractor g, int x, int y, int w, String label, boolean primary, Runnable press) {
 		boolean over = Draw.inside(mouseX, mouseY, x, y - 12, w, 12);
 		int by = y - 12;
-		Draw.round(g, x, by, w, 12, 5, primary ? (over ? accent(x, by) : Anim.withAlpha(accent(x, by), 0.8f)) : over ? 0xFF3A3A52 : 0xFF2C2C40);
+		Draw.round(g, x, by, w, 12, 5, primary ? (over ? accent(x, by) : Anim.withAlpha(accent(x, by), 0.8f)) : over ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.12f) : dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.07f));
 		Draw.textCentered(g, font, label, x + w / 2, by + 2, primary ? 0xFF111111 : Theme.MUTED);
 		hits.add(new Hit(x, by, w, 12, k -> press.run()));
 	}
