@@ -5,12 +5,26 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.0.1";
+	public static final String VERSION = "2.1.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.1.0", "Zenith friends, smoother capes and fixes", List.of(
+					"Zenith friends: a new tab in the friends menu with private chat between Zenith users, sent through Zenith and never through the Minecraft server. It is opt-in; open the tab and turn it on",
+					"Capes: Long capes are now wider at the bottom like NEU's and move smoothly, with no seam lines. Classic and Long each have their own length (Long defaults to 70%, Classic to 100%)",
+					"Capes: every Zenith cape (except Ocean Waves) has a new detailed design, on both shapes",
+					"Cape preview is now still, and you turn it by dragging it",
+					"Cape sharing errors now say what step failed and why, with a Retry button",
+					"Fly speed accepts decimals (for example 2.5x)",
+					"The menu remembers where you scrolled when you close and reopen it",
+					"New option in Friends: /f list opens the Zenith friends menu instead",
+					"Firestarter (Akali) theme: a high quality animated Akali background across the whole menu (downloaded once, not part of the mod)",
+					"Fixed: Big head showed the hat or hair through a helmet",
+					"Fixed: Lock hotbar scrolling now stops at the first and last slot",
+					"staff:Auto clicker, Auto GG, Auto W and chat commands no longer trigger while you are vanished. Staff page has a toggle for each to allow it"
+			)),
 			new Release("2.0.1", "Update check fixes", List.of(
 					"/z update now checks for a new version instead of repeating the last answer, and says what it found",
 					"Zenith also does a full update check every 5 minutes while you play, so a new version is never missed"
