@@ -940,6 +940,7 @@ public final class ZenithScreen extends Screen {
 			y = sliderRow(g, x, y, w, "capelength", "Classic length", "How long the classic cape hangs. 100% is the game's own length.", c.capeLengthPct, 25, 100, "%", v -> c.capeLengthPct = v);
 		}
 		y = toggleRow(g, x, y, w, "capephys", "Cloth movement", "The cape swings and ripples as you move. Off keeps it hanging still.", c.capePhysics, v -> c.capePhysics = v);
+		if (c.capePhysics) y = sliderRow(g, x, y, w, "capewave", "Waviness", "How much the cloth ripples and flutters. 100 is very wavy, like real cloth in the wind.", c.capeWave, 0, 100, "", v -> c.capeWave = v);
 		y = toggleRow(g, x, y, w, "capeothers", "See other players' capes", "Show the capes other Zenith users picked. They see yours too.", c.seeOtherCapes, v -> c.seeOtherCapes = v);
 
 		return y;
@@ -1339,6 +1340,20 @@ public final class ZenithScreen extends Screen {
 		}
 		if (c.playerSize == Config.PlayerSize.TINY || c.playerSize == Config.PlayerSize.BOBBLEHEADS) {
 			y = sliderRow(g, x, y, w, "ptinysize", "Body size", "How big players are, as a share of normal.", c.tinySize, 20, 90, "%", v -> c.tinySize = v);
+		}
+		y = section(g, x, y, "Hide armor");
+		nextNew = pageFresh;
+		y = segmentRow(g, x, y, w, "harmor", "Hide armor", switch (c.hideArmor) {
+			case OFF -> "Armor shows normally.";
+			case ME -> "Only your armor is hidden (third person and your inventory). Only on your screen.";
+			case OTHERS -> "Everyone else's armor is hidden; yours shows. Only on your screen.";
+			case EVERYONE -> "Everyone's armor is hidden, yours included. Only on your screen.";
+		}, new String[]{"Off", "Only me", "Others", "Everyone"}, c.hideArmor.ordinal(), i -> c.hideArmor = Config.ArmorHide.values()[i]);
+		if (c.hideArmor != Config.ArmorHide.OFF) {
+			y = toggleRow(g, x, y, w, "hhelm", "Hide helmet", "Also hides heads and blocks worn on the head.", c.hideHelmet, v -> c.hideHelmet = v);
+			y = toggleRow(g, x, y, w, "hchest", "Hide chestplate", "Capes that match your armor still use it.", c.hideChestplate, v -> c.hideChestplate = v);
+			y = toggleRow(g, x, y, w, "hlegs", "Hide leggings", "", c.hideLeggings, v -> c.hideLeggings = v);
+			y = toggleRow(g, x, y, w, "hboots", "Hide boots", "", c.hideBoots, v -> c.hideBoots = v);
 		}
 		return y;
 	}

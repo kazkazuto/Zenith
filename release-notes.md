@@ -4,4 +4,6 @@
 - **Gradient names** only animate the name and its rank, never counters or text after it like (x2).
 - **Direction** option (left to right / right to left) for gradient names and rainbow names.
 - **Auto GG** answers advent calendar presents too (toggle in Auto GG).
+- **Cape waviness** slider: up to very wavy, fluttering cloth.
+- **Hide armor**: only you, others or everyone, per piece. Armor capes still match your real armor.
 - Staff: Macro check on join handles the server's new full screen reply.

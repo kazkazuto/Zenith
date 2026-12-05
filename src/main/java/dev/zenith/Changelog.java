@@ -16,6 +16,8 @@ public final class Changelog {
 					"Gradient names only animate the name and its rank, never counters or messages after it like (x2)",
 					"Direction options (left to right or right to left) for gradient names and rainbow names",
 					"Auto GG answers advent calendar presents too (with a toggle)",
+					"Cape Waviness slider: up to very wavy, fluttering cloth that moves faster as you walk",
+					"Hide armor (Fun → Social): on only you, only others or everyone, with each piece on its own toggle. Armor-matching capes still work",
 					"staff:Macro check on join understands the server's new full screen reply and switches patrol menus back to chests"
 			)),
 			new Release("2.5.2", "Gradient names and chat filter", List.of(

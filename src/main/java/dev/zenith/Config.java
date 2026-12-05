@@ -224,6 +224,11 @@ public final class Config {
 	// Fun
 	public PlayerSize playerSize = PlayerSize.OFF;
 	public SizeTarget sizeTarget = SizeTarget.OTHERS;
+	/** Hide armor: on whom, and which pieces. */
+	public ArmorHide hideArmor = ArmorHide.OFF;
+	public boolean hideHelmet = true, hideChestplate = true, hideLeggings = true, hideBoots = true;
+
+	public enum ArmorHide { OFF, ME, OTHERS, EVERYONE }
 	/** Head size for big heads, in tenths: 15 to 40. */
 	public int bigHeadSize = 25;
 	/** Body size for tiny players, in percent: 20 to 90. */
@@ -366,6 +371,8 @@ public final class Config {
 	public String capeId = "";
 	public boolean capeLong = false;
 	public boolean capePhysics = true;
+	/** How wavy the cloth is, 0 to 100. */
+	public int capeWave = 40;
 	public boolean seeOtherCapes = true;
 	public int capeLengthPct = 100;
 	/** Length of the Long flowing cape, in percent of its full length. */
@@ -512,6 +519,8 @@ public final class Config {
 		if (zenithUsers == null) zenithUsers = new java.util.LinkedHashSet<>();
 		if (playerSize == null) playerSize = PlayerSize.OFF;
 		if (sizeTarget == null) sizeTarget = SizeTarget.OTHERS;
+		if (hideArmor == null) hideArmor = ArmorHide.OFF;
+		capeWave = Math.clamp(capeWave, 0, 100);
 		bigHeadSize = Math.clamp(bigHeadSize, 15, 40);
 		tinySize = Math.clamp(tinySize, 20, 90);
 		if (pet == null) pet = PetKind.CAT;
