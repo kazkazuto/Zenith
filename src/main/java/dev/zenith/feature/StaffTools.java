@@ -66,7 +66,8 @@ public final class StaffTools {
 				classic = true;
 				return;
 			}
-			if (t.equals(CLASSIC_OFF)) {
+			// Newer server: on a client without the 1.21.11 pack it saves full screen but keeps showing chests.
+			if (t.equals(CLASSIC_OFF) || t.startsWith("Full screen is saved as your choice")) {
 				classic = false;
 				// Zenith's own run turned it off (it was already on): run it once more to turn it back on.
 				if (Util.getMillis() - sentAt < 8000 && !retried) {
