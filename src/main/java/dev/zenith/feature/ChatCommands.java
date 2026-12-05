@@ -104,11 +104,11 @@ public final class ChatCommands {
 	private static final Pattern GUILD = channel("Guild|G");
 
 	private static Pattern channel(String names) {
-		return Pattern.compile("^[^\\p{L}\\[(]*[\\[(]?(?:" + names + ")\\b[\\])]?\\s*[>»:\\-|]?\\s*(?:\\[[^\\]]{1,20}]\\s*)*[^\\w\\s]*\\s*(\\w{1,16})(?:\\s*\\[[^\\]]{1,20}])?\\s*[:»>]\\s*(.*)$",
+		return Pattern.compile("^[^\\p{L}\\[(]*[\\[(]?(?:" + names + ")\\b[\\])]?\\s*[>»:\\-|]?\\s*(?:\\[[^\\]]{1,20}]\\s*)*[^\\w\\s]*\\s*(\\w{1,16})(?:\\s*\\[[^\\]]{1,20}])?(?:\\s*[^\\w\\s:»>]{1,3})*\\s*[:»>]\\s*(.*)$",
 				Pattern.CASE_INSENSITIVE);
 	}
 	/** "From [MVP+] Steve: !ping", and "To Steve: !ping" for one you sent. */
-	private static final Pattern PRIVATE = Pattern.compile("^(From|To) (?:\\[[^\\]]{1,20}] )?(\\w{1,16}): (.*)$");
+	private static final Pattern PRIVATE = Pattern.compile("^(From|To) (?:\\[[^\\]]{1,20}] )?(\\w{1,16})(?: [^\\w\\s]{1,3})*: (.*)$");
 
 	private static final long COOLDOWN_MS = 2500;
 	private static long lastAnswered;

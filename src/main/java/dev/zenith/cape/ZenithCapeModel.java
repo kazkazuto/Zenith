@@ -57,7 +57,7 @@ public final class ZenithCapeModel {
 		float flap = state.capeFlap * (float) (Math.PI / 180);
 		float moving = Math.min(1f, Math.abs(state.capeFlap) / 25f);
 		float len = (longShape ? LONG_LEN : CLASSIC_LEN) * length;
-		float[][] chain = sim ? Cloth.step(state, pose.last().pose(), len) : null;
+		float[][] chain = sim ? WaveyCloth.chain(state.id, Math.max(6, Math.round(len)) + 1) : null;
 		if (sim && chain == null) {
 			// Not in the world (the inventory or a preview): hang it the old way.
 			pose.popPose();
@@ -115,7 +115,7 @@ public final class ZenithCapeModel {
 				float hw = 5f * (1f + flare * (float) Math.pow(t, 1.35));
 				for (int j = 0; j <= cols; j++) {
 					float sx = j / (float) cols * 2f - 1f;
-					float lift = billow * 0.5f * t * (1f - sx * sx);
+					float lift = billow * 0.2f * t * (1f - sx * sx);
 					float bx = cp[0] + ax * sx * hw - nx * lift, by = cp[1] + ay * sx * hw - ny * lift, bz = cp[2] + az * sx * hw - nz * lift;
 					pos[i][j] = new float[]{bx, by, bz};
 					outer[i][j] = new float[]{bx - nx, by - ny, bz - nz};

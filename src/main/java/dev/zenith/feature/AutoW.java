@@ -29,7 +29,7 @@ public final class AutoW {
 	}
 
 	/** "[MVP+] Steve just activated a live booster that gives Combat XP Booster!", with or without a rank. */
-	static final Pattern BOOSTER = Pattern.compile("^(?:\\[[^\\]]{1,20}] )?(\\w{1,16}) just activated an? live booster that gives (?:an? |the )?(.+?)(?: [Bb]ooster)?[!.]?$");
+	static final Pattern BOOSTER = Pattern.compile("^(?:\\[[^\\]]{1,20}] )?(\\w{1,16})(?: [^\\w\\s]{1,3})* just activated an? live booster that gives (?:an? |the )?(.+?)(?: [Bb]ooster)?[!.]?$");
 	private static final long COOLDOWN_MS = 5000;
 	private static long lastAt;
 

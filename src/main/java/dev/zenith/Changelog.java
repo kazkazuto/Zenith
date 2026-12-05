@@ -5,12 +5,27 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.6.6";
+	public static final String VERSION = "2.7.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.7.0", "Storage overview, drop scenes, Wavey-style capes", List.of(
+					"Storage (DragSim page): a modern storage view with every page as a card, your inventory under them and a search box, plus a preview of each page when you hover it. Pick its colors from any menu theme or Clear, set panel and backdrop opacity, rarity backgrounds, and the Akali artwork with Firestarter (ported from Endsight)",
+					"Inventory preview: your inventory on screen, movable in Edit HUD",
+					"Drop scenes: Necron's Handle, Phoenix, Golden Egg and Void Core drops play a full-screen scene with their own sounds (ported from Endsight)",
+					"Cloth capes now move like the Wavey Capes mod: they trail and settle smoothly, never fold over or bounce, and don't sway sideways",
+					"Gradient names all flow at the same speed whatever their length",
+					"Special capes show more of their animation in the cape",
+					"Borderless fullscreen works with the see-through window",
+					"Auto GG, Auto W, chat commands and waypoints work for Ironman players too (the ♲ after their name)",
+					"Advent tracker counts kills in the Rift too, where mob names are written backwards",
+					"Celebrate every drop: confetti and fireworks for every drop Auto GG answers, advent presents included",
+					"Advent presents skip also covers Void Fragments (16 or fewer), Bits (under 10,000) and Gems (under 1,000)",
+					"Auto GG can answer staff drops and staff advent presents too (two toggles)",
+					"staff:Keep my head still can work only while you're vanished"
+			)),
 			new Release("2.6.6", "Session time fix", List.of(
 					"Session time counts the whole time the game is open, instead of starting over when you warp to the Rift or switch servers"
 			)),

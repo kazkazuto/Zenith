@@ -26,10 +26,10 @@ public final class AutoGG {
 	 * "WOW! [MVP+] sharkie_8 found a Warden Heart from the Atoned Horror!", "WOW! PoWDr_ found a Bal Pet mining a
 	 * Crying Obsidian!": with a rank or without, and however the line says where the drop came from (or not at all).
 	 */
-	static final Pattern ANNOUNCEMENT = Pattern.compile("^WOW! (?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16}) found (?:an? |the )?(.+?)"
+	static final Pattern ANNOUNCEMENT = Pattern.compile("^WOW! (?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16})(?: [^\\w\\s]{1,3})* found (?:an? |the )?(.+?)"
 			+ "(?: (?:from|mining|while|by|killing|fishing|digging|breaking|opening|in|at|on) .+?)?!$");
 	/** "❄ ADVENT CALENDAR ❄ [DRAGON] KaeferJunior opened a present and found 250 Gems! 🎁" */
-	static final Pattern ADVENT = Pattern.compile("^\\S{0,3} ?ADVENT CALENDAR \\S{0,3} ?(?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16}) opened a present and found (?:an? |the )?(.+?)!(?:\\s*\\S{0,4})?$");
+	static final Pattern ADVENT = Pattern.compile("^\\S{0,3} ?ADVENT CALENDAR \\S{0,3} ?(?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16})(?: [^\\w\\s]{1,3})* opened a present and found (?:an? |the )?(.+?)!(?:\\s*\\S{0,4})?$");
 	private static final Set<String> SKIP_RANKS = Set.of("ADMIN", "MANAGER", "OWNER");
 	private static final long COOLDOWN_MS = 5000;
 
@@ -48,16 +48,19 @@ public final class AutoGG {
 		if (!c.autoGgEnabled || StaffTools.vanished() && !c.vanishAutoGg) return;
 		String t = text.trim();
 		Matcher m = ANNOUNCEMENT.matcher(t);
+		boolean present = false;
 		if (!m.matches()) {
 			m = ADVENT.matcher(t);
 			if (!c.autoGgAdvent || !m.matches() || commonPresent(m.group(3))) return;
+			present = true;
 		}
 		String rank = m.group(1) == null ? "" : m.group(1).trim().toUpperCase(Locale.ROOT);
 		String who = m.group(2), item = m.group(3);
 		var player = Minecraft.getInstance().player;
 		boolean mine = player != null && who.equalsIgnoreCase(player.getGameProfile().name());
 		// Your own drop: only when Your Own Drops is on, and then whatever your rank. Anyone else's: never a staff rank's.
-		if (mine ? !c.autoGgOwn : SKIP_RANKS.contains(rank)) return;
+		boolean staffOk = present ? c.autoGgStaffPresents : c.autoGgStaffDrops;
+		if (mine ? !c.autoGgOwn : SKIP_RANKS.contains(rank) && !staffOk) return;
 		long now = Util.getMillis();
 		if (now - lastAt < COOLDOWN_MS || t.equals(lastLine) && now - lastAt < 60_000) return;
 		lastAt = now;
@@ -68,7 +71,8 @@ public final class AutoGG {
 		if (!superRare(item) && usesOwnRandom(item) && c.autoGgRandomOnce) times = 1;
 		for (int i = 0; i < times; i++) Outbox.send("/allchat " + messageFor(item));
 		// A super rare drop gets fireworks and confetti on your screen.
-		if (c.dropCelebration && superRare(item)) Minecraft.getInstance().execute(dev.zenith.ui.Celebration::start);
+		// (or for every drop Auto GG answers, presents included, with Celebrate every drop on)
+		if (c.dropCelebration && (superRare(item) || c.dropCelebrationAll)) Minecraft.getInstance().execute(dev.zenith.ui.Celebration::start);
 	}
 
 	private static final Pattern QUANTITY = Pattern.compile("^([\\d,]+)\\s*x?\\s+(.+)$", Pattern.CASE_INSENSITIVE);
@@ -89,6 +93,9 @@ public final class AutoGG {
 		if (f.contains("crypt cache")) return qty < 32;
 		if (f.contains("frozen frag")) return qty < 24;
 		if (f.contains("warden catalyst")) return qty < 16;
+		if (f.contains("void frag")) return qty <= 16;
+		if (f.equals("bits") || f.equals("bit")) return qty < 10_000;
+		if (f.equals("gems") || f.equals("gem")) return qty < 1_000;
 		return false;
 	}
 

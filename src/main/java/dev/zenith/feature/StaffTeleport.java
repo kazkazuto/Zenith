@@ -45,6 +45,7 @@ public final class StaffTeleport {
 	/** Called once the packet is applied: puts your head back, so a teleport only moves you. */
 	public static void restoreLook(Minecraft mc) {
 		if (mc.player == null || !Staff.is() || !Config.get().staffTpNoRotate) return;
+		if (Config.get().staffTpNoRotateVanished && !StaffTools.vanished()) return;
 		mc.player.setYRot(keptYaw);
 		mc.player.setXRot(keptPitch);
 		mc.player.yRotO = keptYaw;

@@ -10,6 +10,7 @@
     "ChatScreenAccess",
     "ClientPacketListenerMixin",
     "ContainerScreenAccess",
+    "DropSceneHudMixin",
     "EntityMixin",
     "FullbrightMixin",
     "GameRendererMixin",
@@ -23,6 +24,8 @@
     "NameTagMixin",
     "PlayerSizeMixin",
     "ScrollLockMixin",
+    "StorageBackdropMixin",
+    "StorageOverviewContainerMixin",
     "TabNameMixin"
   ],
   "injectors": {

@@ -45,7 +45,8 @@ public final class GradientNames {
 			});
 			int n = cps.size();
 			Style[] out = styles.toArray(new Style[0]);
-			float t = Util.getMillis() / 1000f * Config.get().gradientSpeed * 2.2f * (Config.get().gradientReverse ? 1f : -1f);
+			// The flow's phase: whole loops per second, the same for every name whatever its length.
+			float t = (Util.getMillis() % 1_000_000L) / 1000f * Config.get().gradientSpeed * 0.12f * (Config.get().gradientReverse ? 1f : -1f);
 			// The words of the line: the leading tags ([+], [MVP+], Guild >) and then the name are the only ones touched,
 			// so counters and messages after the name ("(x2)") never animate.
 			List<int[]> words = new ArrayList<>();
@@ -96,7 +97,7 @@ public final class GradientNames {
 		for (int k = 0; k < len; k++) {
 			// Only the name's own colors are used, never blends of them: some server resource packs draw special
 			// effects (big glowing pictures) for exact text colors, and a blended color can land on one.
-			float p = ((k + t) % m + m) % m;
+			float p = ((k + t * m) % m + m) % m;
 			int a = Math.round(p) % m;
 			out[s + k] = in.get(s + k).withColor(TextColor.fromRgb(col[mirror(a, len)]));
 		}

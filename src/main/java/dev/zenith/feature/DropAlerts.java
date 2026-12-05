@@ -133,7 +133,14 @@ public final class DropAlerts extends Feature {
 				return;
 			}
 			ItemStack stack = landed();
-			if (!stack.isEmpty()) totem(stack);
+			if (stack.isEmpty()) return;
+			// A scene shows the item itself once it lands, instead of the totem animation.
+			if (dev.zenith.feature.scene.DropScenes.showing()) {
+				sceneStack = stack;
+				landing.cancel();
+				return;
+			}
+			totem(stack);
 		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Zenith.ID, "drop_flash"), (g, delta) -> drawFlash(g));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Zenith.ID, "drop_popup"), (g, delta) -> drawPopup(g));
@@ -211,7 +218,20 @@ public final class DropAlerts extends Feature {
 	 */
 	private void popUp(String tier, Drops.Drop drop, int colour, boolean big) {
 		landing.expect(drop.item(), Util.getMillis());
+		// A few special drops play a full scene instead of the plain pop-up.
+		if (dev.zenith.feature.scene.DropScenes.has(drop.item())) {
+			sceneStack = landed();
+			dev.zenith.feature.scene.DropScenes.start(tier, drop.item(), this::sceneItem);
+			return;
+		}
 		popUp((tier.isEmpty() ? "" : tier.toUpperCase(Locale.ROOT) + " ") + "DROP", (drop.count() > 1 ? "§7" + drop.count() + "x §r" : "") + drop.item(), colour, big, landed());
+	}
+
+	private ItemStack sceneStack = ItemStack.EMPTY;
+
+	/** The scene's item: the drop once it's in your inventory, kept from then on. */
+	private ItemStack sceneItem() {
+		return sceneStack;
 	}
 
 	/** The pop-up's drop from your inventory once it has landed there, or an empty stack while it hasn't. */

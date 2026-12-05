@@ -23,7 +23,7 @@ public final class Waypoints {
 	}
 
 	/** "Steve is at X: 12, Y: 64, Z: -30" anywhere in a line, so it's found in party, guild or private chat alike. */
-	private static final Pattern COORDS = Pattern.compile("(\\w{1,16}) is at X: (-?\\d+), Y: (-?\\d+), Z: (-?\\d+)");
+	private static final Pattern COORDS = Pattern.compile("(\\w{1,16})(?: [^\\w\\s]{1,3})* is at X: (-?\\d+), Y: (-?\\d+), Z: (-?\\d+)");
 
 	private static final List<Waypoint> POINTS = new ArrayList<>();
 
