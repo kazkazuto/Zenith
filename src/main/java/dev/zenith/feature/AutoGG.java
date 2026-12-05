@@ -88,6 +88,7 @@ public final class AutoGG {
 		if (f.contains("golden eye") || f.contains("ritual residue") || f.contains("goop") || f.contains("flawless amethyst")) return true;
 		if (f.contains("crypt cache")) return qty < 32;
 		if (f.contains("frozen frag")) return qty < 24;
+		if (f.contains("warden catalyst")) return qty < 16;
 		return false;
 	}
 
