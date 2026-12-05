@@ -33,6 +33,9 @@ import java.util.Locale;
 public final class StaffTools {
 	public static final String VANISHED = "You are now vanished. Only staff can see you.";
 	/** Said when you log in still vanished from last time. */
+	/** Admin vanish (/supervanish). */
+	public static final String SUPERVANISHED = "You are now supervanished. Only Admins and above can see you.";
+	private static boolean superVanish;
 	public static final String VANISHED_PERSISTED = "You are vanished (persisted from last session)";
 
 	private static boolean vanished;
@@ -73,22 +76,26 @@ public final class StaffTools {
 				}
 				return;
 			}
-			if (Chat.fromPlayer(t) && !t.equals(VANISHED) && !t.startsWith(VANISHED_PERSISTED)) return; // a player typing it doesn't count
-			if (t.equals(VANISHED) || t.startsWith(VANISHED_PERSISTED)) {
-				if (!vanished) Toasts.show("§dVanished", 0xFFE879F9);
+			boolean sup = t.trim().equals(SUPERVANISHED);
+			if (Chat.fromPlayer(t) && !t.equals(VANISHED) && !sup && !t.startsWith(VANISHED_PERSISTED)) return; // a player typing it doesn't count
+			if (t.equals(VANISHED) || sup || t.startsWith(VANISHED_PERSISTED)) {
+				if (!vanished || superVanish != sup) Toasts.show(sup ? "§cSupervanished" : "§dVanished", sup ? 0xFFF87171 : 0xFFE879F9);
+				if (!vanished) vanishedAt = Util.getMillis();
 				vanished = true;
-				vanishedAt = Util.getMillis();
+				superVanish = sup;
 				return;
 			}
 			String l = t.toLowerCase(Locale.ROOT);
 			if (vanished && (l.startsWith("you are no longer vanished") || l.startsWith("you are now visible") || l.startsWith("you are now unvanished")
 					|| l.startsWith("you are no longer in vanish") || l.startsWith("you have unvanished"))) {
 				vanished = false;
+				superVanish = false;
 				Toasts.show("§7No longer vanished", false);
 			}
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
 			vanished = false;
+			superVanish = false;
 			checkedLevel = null;
 			joinedLevel = null;
 			classic = null; // the server may have forgotten it; check again after reconnecting
@@ -153,6 +160,10 @@ public final class StaffTools {
 			return vanished && Config.get().vanishHud && Staff.is() && !mc.options.hideGui && !(mc.screen instanceof HudEditorScreen);
 		}
 
+		private String label(boolean sample) {
+			return superVanish && !sample ? "SUPERVANISHED" : "VANISHED";
+		}
+
 		private String line(boolean sample) {
 			long secs = sample ? 83 : (Util.getMillis() - vanishedAt) / 1000;
 			return String.format("%d:%02d", secs / 60, secs % 60);
@@ -162,7 +173,7 @@ public final class StaffTools {
 		public int[] size(boolean sample) {
 			if (!shows(sample)) return null;
 			Font font = Minecraft.getInstance().font;
-			return new int[]{Math.round(font.width("VANISHED") * 1.25f) + font.width(line(sample)) + 30, 20};
+			return new int[]{Math.round(font.width(label(sample)) * 1.25f) + font.width(line(sample)) + 30, 20};
 		}
 
 		@Override
@@ -170,7 +181,7 @@ public final class StaffTools {
 			int[] s = size(sample);
 			if (s == null) return;
 			Font font = Minecraft.getInstance().font;
-			int pink = 0xFFE879F9;
+			int pink = superVanish && !sample ? 0xFFF87171 : 0xFFE879F9;
 			Draw.round(g, x, y, s[0], s[1], 6, 0xD9140A1A);
 			Draw.roundOutline(g, x, y, s[0], s[1], 6, pink);
 			// The dot flashes with the timer: bright as each second ticks over, fading through the second.
@@ -178,7 +189,7 @@ public final class StaffTools {
 			float t = (since % 1000) / 1000f;
 			float pulse = 0.3f + 0.7f * (1f - t) * (1f - t);
 			Draw.circle(g, x + 9, y + 10, 3, dev.zenith.ui.Anim.withAlpha(pink, pulse));
-			Draw.textScaled(g, font, "VANISHED", x + 16, y + 5, 1.25f, pink);
+			Draw.textScaled(g, font, label(sample), x + 16, y + 5, 1.25f, pink);
 			Draw.text(g, font, line(sample), x + s[0] - 8 - font.width(line(sample)), y + 6, Theme.MUTED);
 		}
 	}
