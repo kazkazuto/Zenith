@@ -170,7 +170,7 @@ public final class Advent {
 	}
 
 	/** A present (or the "today" paper) from its name and tooltip, or null if it has no quests to track. */
-	static Present parse(String name, List<String> lore) {
+	public static Present parse(String name, List<String> lore) {
 		String lowerName = name.toLowerCase(Locale.ROOT);
 		boolean today = lowerName.startsWith("next day in");
 		if (!today && !lowerName.contains("present")) return null;
@@ -242,7 +242,7 @@ public final class Advent {
 	}
 
 	/** "[Lv55] Zealot 13000/13000" → "Zealot". */
-	static String clean(String tag) {
+	public static String clean(String tag) {
 		String s = LEVEL.matcher(tag).replaceAll(" ");
 		s = s.replaceAll("[^A-Za-z' ]", " ").replaceAll("\\s+", " ").trim();
 		return s;
@@ -344,7 +344,7 @@ public final class Advent {
 	}
 
 	/** What a quest counts: "Watchers slain" → "watcher", "Zealot kills" → "zealot". Special quests return a fixed key. */
-	static String target(String quest) {
+	public static String target(String quest) {
 		String l = quest.toLowerCase(Locale.ROOT).trim();
 		if (l.contains("spawned") && l.contains("special zealot")) return "#special zealot";
 		if (l.contains("dungeon") && (l.contains("run") || l.contains("complet"))) return "#dungeon run";

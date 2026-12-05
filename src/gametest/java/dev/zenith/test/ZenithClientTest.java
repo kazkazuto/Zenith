@@ -15,6 +15,18 @@ import java.nio.file.Path;
 public class ZenithClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		{
+			var p = dev.zenith.feature.Advent.parse("Present Day 2", java.util.List.of("December 2", "", "DAILY PRESENT", "NORMAL REWARD POOL", "", "Your daily quests",
+					"Special Zealots spawned ■■■■■■■■■■ 2/5", "Enderman slain ■■■■■■■■■■ 11/3,000", "Endstone Protectors slain ■■■■■■■■■■ 1/25", "Time to complete: 5 extra days",
+					"", "Featured rewards", "• 1x giants core (0.0333%)", "Complete all three quests by December 7."));
+			StringBuilder b = new StringBuilder("ADVENTTEST " + p.key + " type=" + p.type + " by=" + p.deadline + " day=" + p.day);
+			for (var q : p.quests) b.append(" | ").append(q.name).append(" ").append(q.cur).append("/").append(q.target).append(" -> ").append(dev.zenith.feature.Advent.target(q.name));
+			var t = dev.zenith.feature.Advent.parse("Next day in 09:05:43", java.util.List.of("Today's quests:", "Zealot kills: ■■■■■■■■■■ 11/2,500", "Dragons slain: ■■■■ 0/50", "Presents claimed: 0/31"));
+			b.append(" || ").append(t.key);
+			for (var q : t.quests) b.append(" | ").append(q.name).append(" ").append(q.cur).append("/").append(q.target).append(" -> ").append(dev.zenith.feature.Advent.target(q.name));
+			b.append(" || clean=").append(dev.zenith.feature.Advent.clean("[Lv55] Zealot Bruiser 13000/13000❤"));
+			org.slf4j.LoggerFactory.getLogger("ZenithTest").info(b.toString());
+		}
 		try (TestSingleplayerContext sp = context.worldBuilder().create()) {
 			sp.getClientLevel().waitForChunksRender();
 			context.runOnClient(mc -> {
