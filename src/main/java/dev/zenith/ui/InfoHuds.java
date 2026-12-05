@@ -16,14 +16,13 @@ import java.util.function.Function;
 
 /** Small one-line HUD elements, each with its own switch and movable in the HUD editor: ping/TPS, coordinates, clock, session time. */
 public final class InfoHuds {
-	private static long joinedAt = -1;
+	/** When the game started: the session counts the whole time the game is open, through warps and server switches. */
+	private static final long startedAt = Util.getMillis();
 
 	private InfoHuds() {
 	}
 
 	public static void init() {
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> joinedAt = Util.getMillis());
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> joinedAt = -1);
 		Hud.register(new Line("ping", "Ping / TPS", 0.005f, 0.30f, () -> Config.get().hudPing, sample -> {
 			int ping = sample ? 42 : ServerStats.ping();
 			double tps = sample ? 19.9 : ServerStats.tps();
@@ -40,7 +39,7 @@ public final class InfoHuds {
 			return "§7⌚ §f" + LocalTime.now().format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH));
 		}));
 		Hud.register(new Line("session", "Session time", 0.005f, 0.45f, () -> Config.get().hudSession, sample -> {
-			long secs = sample || joinedAt < 0 ? 3725 : (Util.getMillis() - joinedAt) / 1000;
+			long secs = sample ? 3725 : (Util.getMillis() - startedAt) / 1000;
 			return "§7Session §f" + (secs >= 3600 ? String.format("%d:%02d:%02d", secs / 3600, secs / 60 % 60, secs % 60)
 					: String.format("%d:%02d", secs / 60, secs % 60));
 		}));
