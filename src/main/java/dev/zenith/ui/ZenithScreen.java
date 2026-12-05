@@ -2589,6 +2589,30 @@ public final class ZenithScreen extends Screen {
 				return true;
 			}
 		}
+		// Ctrl+V (Cmd+V on Mac) pastes into the box being typed in, or the search box.
+		boolean shortcut = (event.modifiers() & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
+		if (key == GLFW.GLFW_KEY_V && shortcut && (editing != null || searchFocused)) {
+			String clip = minecraft.keyboardHandler.getClipboard();
+			if (clip == null) clip = "";
+			clip = clip.replace("\r", "").replace('\n', ' ').replace('\t', ' ');
+			if (editing != null) {
+				StringBuilder v = new StringBuilder(editing.get());
+				clip.codePoints().forEach(cp -> {
+					String ch = new String(Character.toChars(cp));
+					if (v.length() < editing.max() && editing.accepts(ch)) v.append(ch);
+				});
+				editing.set(v.toString());
+			} else {
+				search = (search + clip.replace("§", "")).substring(0, Math.min(40, (search + clip.replace("§", "")).length()));
+				scroll = 0;
+			}
+			return true;
+		}
+		// Ctrl+Backspace clears the box.
+		if (key == GLFW.GLFW_KEY_BACKSPACE && shortcut && editing != null) {
+			editing.set("");
+			return true;
+		}
 		// Ctrl+F jumps to the search box.
 		if (key == GLFW.GLFW_KEY_F && (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0) {
 			searchFocused = true;
