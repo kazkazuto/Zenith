@@ -162,6 +162,9 @@ public final class Config {
 	/** Gradient names in chat flow along their own colors. */
 	public boolean gradientNames = true;
 	public int gradientSpeed = 4;
+	/** Which way gradient and rainbow names flow: false is left to right. */
+	public boolean gradientReverse = false;
+	public boolean rainbowReverse = false;
 	/** Chat lines containing any of these are hidden. */
 	public boolean chatFilterOn = true;
 	public List<String> chatFilters = new ArrayList<>();
@@ -179,6 +182,21 @@ public final class Config {
 	public boolean autoGgRandom = false;
 	/** Your own messages for Random GG to pick from; empty uses random capitals and "!". */
 	public List<String> autoGgRandomMessages = new ArrayList<>();
+	/** Auto GG also answers advent calendar presents. */
+	public boolean autoGgAdvent = true;
+	/** Advent presents not to GG: anything "refined", and the common list (some only below a quantity). */
+	public boolean autoGgAdventSkipRefined = true;
+	public boolean autoGgAdventSkipCommon = true;
+	/** Advent calendar quest tracker. */
+	public boolean adventTracker = true;
+	public boolean adventHud = true;
+	public boolean adventHideDone = true;
+	public boolean adventHideDoneQuests = false;
+	public boolean adventToasts = true;
+	public boolean adventDebug = false;
+	public List<String> adventHidden = new ArrayList<>();
+	/** Chat text that means a dungeon run finished (commas between). */
+	public String adventRunEnd = "Dungeon Cleared!";
 	/** With your own random messages: send just one, even when Times to send is more. */
 	public boolean autoGgRandomOnce = true;
 	/** Drops that always get exactly "GG!", whatever else is set: comma separated, matched anywhere in the drop's name. */
@@ -219,6 +237,11 @@ public final class Config {
 	// Fun
 	public PlayerSize playerSize = PlayerSize.OFF;
 	public SizeTarget sizeTarget = SizeTarget.OTHERS;
+	/** Hide armor: on whom, and which pieces. */
+	public ArmorHide hideArmor = ArmorHide.OFF;
+	public boolean hideHelmet = true, hideChestplate = true, hideLeggings = true, hideBoots = true;
+
+	public enum ArmorHide { OFF, ME, OTHERS, EVERYONE }
 	/** Head size for big heads, in tenths: 15 to 40. */
 	public int bigHeadSize = 25;
 	/** Body size for tiny players, in percent: 20 to 90. */
@@ -361,6 +384,8 @@ public final class Config {
 	public String capeId = "";
 	public boolean capeLong = false;
 	public boolean capePhysics = true;
+	/** How wavy the cloth is, 0 to 100. */
+	public int capeWave = 40;
 	public boolean seeOtherCapes = true;
 	public int capeLengthPct = 100;
 	/** Length of the Long flowing cape, in percent of its full length. */
@@ -507,6 +532,8 @@ public final class Config {
 		if (zenithUsers == null) zenithUsers = new java.util.LinkedHashSet<>();
 		if (playerSize == null) playerSize = PlayerSize.OFF;
 		if (sizeTarget == null) sizeTarget = SizeTarget.OTHERS;
+		if (hideArmor == null) hideArmor = ArmorHide.OFF;
+		capeWave = Math.clamp(capeWave, 0, 100);
 		bigHeadSize = Math.clamp(bigHeadSize, 15, 40);
 		tinySize = Math.clamp(tinySize, 20, 90);
 		if (pet == null) pet = PetKind.CAT;
@@ -524,6 +551,8 @@ public final class Config {
 		if (menuSoundCategory == null) menuSoundCategory = MenuSound.NONE;
 		menuBlur = Math.max(0, Math.min(10, menuBlur));
 		if (chatFilters == null) chatFilters = new ArrayList<>();
+		if (adventHidden == null) adventHidden = new ArrayList<>();
+		if (adventRunEnd == null || adventRunEnd.equals("> EXTRA STATS <,Team Score:")) adventRunEnd = "Dungeon Cleared!";
 		gradientSpeed = Math.clamp(gradientSpeed, 1, 10);
 		menuSoundVolume = Math.max(0, Math.min(100, menuSoundVolume));
 		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));

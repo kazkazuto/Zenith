@@ -63,10 +63,15 @@ public final class ZenithCapeModel {
 		int cols = COLS;
 		float flare = longShape ? 0.32f : 0f;
 		// How the sheet bends: a little more down the cloth, plus travelling ripples. Cloth off keeps it dead straight.
-		float bend = physics ? flap * (longShape ? 0.55f : 0.40f) : 0f;
-		float rippleAmp = physics ? (0.05f + 0.09f * moving) * (longShape ? 1.3f : 1f) : 0f;
-		float billow = physics ? (0.25f + 0.9f * moving) * (longShape ? 1.5f : 1f) : 0f;
-		float swayAmp = physics ? (0.02f + 0.035f * moving) : 0f;
+		// Waviness: 40 is the old look, 100 ripples and flutters like real cloth, 0 only swings.
+		float k = dev.zenith.Config.get().capeWave / 40f;
+		float bend = physics ? flap * (longShape ? 0.55f : 0.40f) * (1f + 0.15f * Math.max(0f, k - 1f)) : 0f;
+		float rippleAmp = physics ? (0.05f + 0.09f * moving) * (longShape ? 1.3f : 1f) * k : 0f;
+		float billow = physics ? (0.25f + 0.9f * moving) * (longShape ? 1.5f : 1f) * (0.4f + 0.6f * k) : 0f;
+		float swayAmp = physics ? (0.02f + 0.035f * moving) * k : 0f;
+		// Flutter: quick small waves that run down the cloth faster the faster you move.
+		float flutter = physics ? 0.045f * moving * Math.max(0f, k - 0.5f) * (longShape ? 1.2f : 1f) : 0f;
+		float speed = 1f + 1.6f * moving * Math.min(k, 2.5f) / 2.5f;
 
 		float[][][] pos = new float[rows + 1][cols + 1][3];
 		float[][][] outer = new float[rows + 1][cols + 1][3];
@@ -75,8 +80,9 @@ public final class ZenithCapeModel {
 		float prevPhi = 0;
 		for (int i = 0; i <= rows; i++) {
 			float t = i / (float) rows;
-			float phi = bend * (float) Math.pow(t, 1.15) + rippleAmp * t * (float) Math.sin(time * 2.3f - t * 5.2f)
-					+ rippleAmp * 0.45f * t * (float) Math.sin(time * 3.7f - t * 9.5f + 1.3f);
+			float phi = bend * (float) Math.pow(t, 1.15) + rippleAmp * t * (float) Math.sin(time * 2.3f * speed - t * 5.2f)
+					+ rippleAmp * 0.45f * t * (float) Math.sin(time * 3.7f * speed - t * 9.5f + 1.3f)
+					+ flutter * t * (float) Math.sin(time * 9f * speed - t * 15f + 0.7f);
 			if (i > 0) {
 				float mid = (phi + prevPhi) * 0.5f;
 				py += step * (float) Math.cos(mid);
@@ -92,7 +98,8 @@ public final class ZenithCapeModel {
 			float nx = 0, ny = -sphi, nz = cphi;
 			for (int j = 0; j <= cols; j++) {
 				float s = j / (float) cols * 2f - 1f;
-				float lift = billow * t * (1f - s * s) * (float) (0.6 + 0.4 * Math.sin(time * 1.9f - t * 3f));
+				float lift = billow * t * (1f - s * s) * (float) (0.6 + 0.4 * Math.sin(time * 1.9f * speed - t * 3f))
+						+ flutter * 9f * t * (float) Math.sin(time * 6.5f * speed - t * 8f + s * 2.6f);
 				float bx = px + rx * s * hw, by = py + ry * s * hw, bz = pz + rz * s * hw;
 				bx += nx * -lift; by += ny * -lift; bz += nz * -lift;
 				pos[i][j] = new float[]{bx, by, bz};

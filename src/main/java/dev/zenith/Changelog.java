@@ -5,12 +5,27 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.5.2";
+	public static final String VERSION = "2.6.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.6.0", "Advent calendar quest tracker", List.of(
+					"Advent Calendar page (DragSim): open the calendar once and every present's quests show on screen. Zenith counts your kills (zealots, watchers, endermen and more), bosses from their DOWN! message, and Special Zealots you spawn, until the calendar puts the server's numbers back",
+					"Auto GG for advent presents can skip refined items and common presents (Golden Eye, Ritual Residue, Goop, Flawless Amethyst, small Crypt Caches and Frozen Fragments)",
+					"Search shows a matching feature's own options too (like the chat filter's list and Add button)",
+					"Paste with Ctrl+V (Cmd+V on Mac) into any text box in the menu; Ctrl+Backspace clears it"
+			)),
+			new Release("2.5.3", "Pet preview controls, name animation fixes", List.of(
+					"Pet preview: change the color and the sleeping angle right on the preview and see them at once; a Nap button shows the sleeping pose",
+					"Gradient names only animate the name and its rank, never counters or messages after it like (x2)",
+					"Direction options (left to right or right to left) for gradient names and rainbow names",
+					"Auto GG answers advent calendar presents too (with a toggle)",
+					"Cape Waviness slider: up to very wavy, fluttering cloth that moves faster as you walk",
+					"Hide armor (Fun → Social): on only you, only others or everyone, with each piece on its own toggle. Armor-matching capes still work",
+					"staff:Macro check on join understands the server's new full screen reply and switches patrol menus back to chests"
+			)),
 			new Release("2.5.2", "Gradient names and chat filter", List.of(
 					"Animate gradient names: names the server sends in a gradient now flow along their own colors in chat, with a speed slider. Only colors change, so nothing glitches",
 					"Chat filter: paste messages (or part of one) and lines containing them are hidden from chat",

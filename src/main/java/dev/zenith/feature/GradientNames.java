@@ -16,6 +16,19 @@ import java.util.Set;
  * Only the colors change as chat is drawn: the letters, font and size stay as they are.
  */
 public final class GradientNames {
+	/** A tag in brackets before a name: [+], [-], [MVP+], [DRAGON]. */
+	private static final java.util.regex.Pattern TAG = java.util.regex.Pattern.compile("^\\[[^\\[\\]]{1,20}]$");
+	/** A player name, maybe with the colon after it. */
+	private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("^([A-Za-z0-9_]{3,16}):?$");
+	/** Words that may come before the tags and name ("Guild > ", "From "). */
+	private static final Set<String> PREFIX = Set.of("guild", "party", "co-op", "staff", "officer", "from", "to", ">");
+
+	private static String text(List<Integer> cps, int s, int e) {
+		StringBuilder b = new StringBuilder();
+		for (int k = s; k < e; k++) b.appendCodePoint(cps.get(k));
+		return b.toString();
+	}
+
 	private GradientNames() {
 	}
 
@@ -32,17 +45,31 @@ public final class GradientNames {
 			});
 			int n = cps.size();
 			Style[] out = styles.toArray(new Style[0]);
-			float t = Util.getMillis() / 1000f * Config.get().gradientSpeed * 2.2f;
-			int s = 0;
-			while (s < n) {
-				if (Character.isWhitespace(cps.get(s))) {
-					s++;
+			float t = Util.getMillis() / 1000f * Config.get().gradientSpeed * 2.2f * (Config.get().gradientReverse ? 1f : -1f);
+			// The words of the line: the leading tags ([+], [MVP+], Guild >) and then the name are the only ones touched,
+			// so counters and messages after the name ("(x2)") never animate.
+			List<int[]> words = new ArrayList<>();
+			int s0 = 0;
+			while (s0 < n) {
+				if (Character.isWhitespace(cps.get(s0))) {
+					s0++;
 					continue;
 				}
-				int e = s;
+				int e = s0;
 				while (e < n && !Character.isWhitespace(cps.get(e))) e++;
-				recolor(styles, out, s, e, t);
-				s = e;
+				words.add(new int[]{s0, e});
+				s0 = e;
+			}
+			for (int[] wd : words) {
+				String word = text(cps, wd[0], wd[1]);
+				if (TAG.matcher(word).matches()) {
+					recolor(styles, out, wd[0], wd[1], t);
+					continue;
+				}
+				if (PREFIX.contains(word.toLowerCase(java.util.Locale.ROOT))) continue;
+				java.util.regex.Matcher m = NAME.matcher(word);
+				if (m.matches()) recolor(styles, out, wd[0], wd[0] + m.group(1).length(), t);
+				break;
 			}
 			for (int k = 0; k < n; k++) if (!sink.accept(idx.get(k), out[k], cps.get(k))) return false;
 			return true;

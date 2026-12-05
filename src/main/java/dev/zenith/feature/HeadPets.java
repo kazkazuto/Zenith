@@ -161,6 +161,8 @@ public final class HeadPets {
 
 	public static final int PREVIEW_ID = -7771;
 	public static String preview;
+	/** The preview pet naps while this is on (the Nap button, or after turning the sleeping angle). */
+	public static boolean previewNap;
 
 	// ------------------------------------------------------------------ drawing
 
@@ -191,7 +193,7 @@ public final class HeadPets {
 		long nowMs = Util.getMillis();
 		if (moving > 0.05f) LAST_MOVE.put(state.id, nowMs);
 		else LAST_MOVE.putIfAbsent(state.id, nowMs);
-		final float idle = (nowMs - LAST_MOVE.get(state.id)) / 1000f;
+		final float idle = state.id == PREVIEW_ID ? (previewNap ? 30f : 0f) : (nowMs - LAST_MOVE.get(state.id)) / 1000f;
 		pose.pushPose();
 		// The same placement the game gives the head part, then up onto the top of it.
 		pose.translate(head[0] / 16f, head[1] / 16f, head[2] / 16f);
