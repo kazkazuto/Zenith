@@ -12,11 +12,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 abstract class ChatNameMixin {
 	@ModifyVariable(method = "handleMessage", at = @At("HEAD"), argsOnly = true)
 	private FormattedCharSequence zenith$customNames(FormattedCharSequence original) {
-		FormattedCharSequence named = CustomNames.animate(original);
-		// The server's big drop-banner fonts belong on screen pop-ups; in chat they draw as huge glowing letters.
-		return sink -> named.accept((i, style, cp) -> sink.accept(i,
-				style.getFont() instanceof net.minecraft.network.chat.FontDescription.Resource r
-						&& dev.zenith.feature.DropAlerts.isDropFont(r.id().toString())
-						? style.withFont(net.minecraft.network.chat.FontDescription.DEFAULT) : style, cp));
+		return CustomNames.animate(original);
 	}
 }
