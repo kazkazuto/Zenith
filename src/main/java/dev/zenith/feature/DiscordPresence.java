@@ -30,7 +30,7 @@ import java.util.UUID;
  */
 public final class DiscordPresence {
 	/** The Discord application whose name is shown ("Minecraft"). */
-	public static final String DEFAULT_APP_ID = "";
+	public static final String DEFAULT_APP_ID = "1578798600920633454";
 	private static Link link;
 	private static long started, lastTry, lastSent;
 	private static String lastState = "";
