@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 abstract class ChatNameMixin {
 	@ModifyVariable(method = "handleMessage", at = @At("HEAD"), argsOnly = true)
 	private FormattedCharSequence zenith$customNames(FormattedCharSequence original) {
-		return CustomNames.animate(original);
+		return dev.zenith.feature.GradientNames.animate(CustomNames.animate(original));
 	}
 }
