@@ -88,7 +88,10 @@ public final class Advent {
 	private static final Pattern PROGRESS = Pattern.compile("^(.*?[A-Za-z)])[^A-Za-z0-9]*?\\s*([\\d,]+)\\s*/\\s*([\\d,]+)\\s*$");
 	private static final Pattern DAY = Pattern.compile("Day (\\d{1,2})");
 	private static final Pattern LEVEL = Pattern.compile("\\[[^\\]]*]");
-	private static final Pattern DOWN = Pattern.compile("^(?:THE )?([A-Z][A-Z ]+?) DOWN!");
+	private static final Pattern DOWN = Pattern.compile("(?:THE )?([A-Z][A-Z ]+?) DOWN!");
+	/** A boss's DOWN! box waiting for its "Your Damage:" line, which means the kill counts for you. */
+	private static String pendingBoss;
+	private static long pendingAt;
 	private static final long HURT_MS = 5_000;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -320,9 +323,16 @@ public final class Advent {
 		String t = text.trim();
 		Matcher m = DOWN.matcher(t);
 		if (m.find()) {
-			event(title(m.group(1)), false);
+			pendingBoss = title(m.group(1));
+			pendingAt = Util.getMillis();
+		}
+		// "Your Damage: …" in the box means you took part, so the kill is yours (the box may be one message or several lines).
+		if (pendingBoss != null && t.contains("Your Damage:")) {
+			if (Util.getMillis() - pendingAt < 5000) event(pendingBoss, false);
+			pendingBoss = null;
 			return;
 		}
+		if (m.find(0)) return;
 		String l = t.toLowerCase(Locale.ROOT);
 		for (String end : Config.get().adventRunEnd.split(",")) {
 			String e = end.trim().toLowerCase(Locale.ROOT);
