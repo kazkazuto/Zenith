@@ -28,7 +28,7 @@ public final class Chat {
 	}
 
 	/** "Staff > [ADMIN] Name: hi", "[MVP+] Name: hi", "Name: hi"; a rank is anything in the brackets. */
-	private static final Pattern SPEAKER = Pattern.compile("^(Staff > )?(?:\\[([^\\]]{1,20})\\]\\s+)?(\\w{1,16}): (.*)$");
+	private static final Pattern SPEAKER = Pattern.compile("^(Staff > )?(?:\\[([^\\]]{1,20})\\]\\s+)?(\\w{1,16})(?: [^\\w\\s]{1,3})*: (.*)$");
 
 	private static final List<Listener> LISTENERS = new ArrayList<>();
 	private static final List<Predicate<Line>> HIDERS = new ArrayList<>();

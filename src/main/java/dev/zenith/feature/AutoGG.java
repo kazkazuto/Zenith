@@ -26,10 +26,10 @@ public final class AutoGG {
 	 * "WOW! [MVP+] sharkie_8 found a Warden Heart from the Atoned Horror!", "WOW! PoWDr_ found a Bal Pet mining a
 	 * Crying Obsidian!": with a rank or without, and however the line says where the drop came from (or not at all).
 	 */
-	static final Pattern ANNOUNCEMENT = Pattern.compile("^WOW! (?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16}) found (?:an? |the )?(.+?)"
+	static final Pattern ANNOUNCEMENT = Pattern.compile("^WOW! (?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16})(?: [^\\w\\s]{1,3})* found (?:an? |the )?(.+?)"
 			+ "(?: (?:from|mining|while|by|killing|fishing|digging|breaking|opening|in|at|on) .+?)?!$");
 	/** "❄ ADVENT CALENDAR ❄ [DRAGON] KaeferJunior opened a present and found 250 Gems! 🎁" */
-	static final Pattern ADVENT = Pattern.compile("^\\S{0,3} ?ADVENT CALENDAR \\S{0,3} ?(?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16}) opened a present and found (?:an? |the )?(.+?)!(?:\\s*\\S{0,4})?$");
+	static final Pattern ADVENT = Pattern.compile("^\\S{0,3} ?ADVENT CALENDAR \\S{0,3} ?(?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16})(?: [^\\w\\s]{1,3})* opened a present and found (?:an? |the )?(.+?)!(?:\\s*\\S{0,4})?$");
 	private static final Set<String> SKIP_RANKS = Set.of("ADMIN", "MANAGER", "OWNER");
 	private static final long COOLDOWN_MS = 5000;
 

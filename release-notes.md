@@ -7,3 +7,4 @@
 - **Gradient names** all flow at the same speed.
 - **Special capes** show more of their animation.
 - **Borderless fullscreen** works with the see-through window.
+- **Auto GG**, Auto W, chat commands and waypoints work for Ironman players (the ♲ after their name).
