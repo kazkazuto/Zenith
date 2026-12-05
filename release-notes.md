@@ -8,3 +8,4 @@
 - **Special capes** show more of their animation.
 - **Borderless fullscreen** works with the see-through window.
 - **Auto GG**, Auto W, chat commands and waypoints work for Ironman players (the ♲ after their name).
+- **Advent tracker** counts kills in the Rift, where mob names are written backwards.

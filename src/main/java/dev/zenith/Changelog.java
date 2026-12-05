@@ -19,7 +19,8 @@ public final class Changelog {
 					"Gradient names all flow at the same speed whatever their length",
 					"Special capes show more of their animation in the cape",
 					"Borderless fullscreen works with the see-through window",
-					"Auto GG, Auto W, chat commands and waypoints work for Ironman players too (the ♲ after their name)"
+					"Auto GG, Auto W, chat commands and waypoints work for Ironman players too (the ♲ after their name)",
+					"Advent tracker counts kills in the Rift too, where mob names are written backwards"
 			)),
 			new Release("2.6.6", "Session time fix", List.of(
 					"Session time counts the whole time the game is open, instead of starting over when you warp to the Rift or switch servers"

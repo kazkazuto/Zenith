@@ -312,9 +312,22 @@ public final class Advent {
 
 	/** "[Lv55] Zealot 13000/13000" → "Zealot". */
 	public static String clean(String tag) {
+		// In the Rift names are written backwards ("0003/0003 toleaZ ]55vL[" for "[Lv55] Zealot 3000/3000").
+		if (reversed(tag)) tag = new StringBuilder(tag).reverse().toString();
 		String s = LEVEL.matcher(tag).replaceAll(" ");
 		s = s.replaceAll("[^A-Za-z' ]", " ").replaceAll("\\s+", " ").trim();
 		return s;
+	}
+
+	/** Whether a name tag is written backwards: a level bracket the wrong way round, or a known mob name reversed. */
+	static boolean reversed(String tag) {
+		int close = tag.indexOf(']'), open = tag.indexOf('[');
+		if (close >= 0 && open > close) return true;
+		if (open >= 0 && close > open) return false;
+		String l = tag.toLowerCase(Locale.ROOT);
+		for (String w : new String[]{"toleaz", "namredne", "rehctaw", "redneted naidisbo", "nedraw", "nogard", "rotcetorp enotsdne", "resiurb"})
+			if (l.contains(w)) return true;
+		return false;
 	}
 
 	private static String mobName(Entity e) {
