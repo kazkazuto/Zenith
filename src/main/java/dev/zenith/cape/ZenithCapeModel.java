@@ -42,6 +42,13 @@ public final class ZenithCapeModel {
 	public void submit(PoseStack pose, SubmitNodeCollector collector, AvatarRenderState state, RenderType type, int light,
 					   boolean longShape, float length, boolean physics) {
 		model.setupAnim(state);
+		boolean sim = physics;
+		if (sim) {
+			// The cloth simulation swings the cape itself, so the game's stiff lean is taken off.
+			cape.xRot = 0f;
+			cape.yRot = (float) Math.PI;
+			cape.zRot = 0f;
+		}
 		pose.pushPose();
 		root.translateAndRotate(pose);
 		body.translateAndRotate(pose);
@@ -49,7 +56,19 @@ public final class ZenithCapeModel {
 		float time = (Util.getMillis() % 1_000_000L) / 1000f + state.id * 0.37f;
 		float flap = state.capeFlap * (float) (Math.PI / 180);
 		float moving = Math.min(1f, Math.abs(state.capeFlap) / 25f);
-		collector.submitCustomGeometry(pose, type, (p, vc) -> build(p, vc, light, longShape, length, physics, time, flap, moving));
+		float len = (longShape ? LONG_LEN : CLASSIC_LEN) * length;
+		float[][] chain = sim ? Cloth.step(state, pose.last().pose(), len) : null;
+		if (sim && chain == null) {
+			// Not in the world (the inventory or a preview): hang it the old way.
+			pose.popPose();
+			model.setupAnim(state);
+			pose.pushPose();
+			root.translateAndRotate(pose);
+			body.translateAndRotate(pose);
+			cape.translateAndRotate(pose);
+		}
+		final float[][] c = chain;
+		collector.submitCustomGeometry(pose, type, (p, vc) -> build(p, vc, light, longShape, length, physics, time, flap, moving, c));
 		pose.popPose();
 	}
 
@@ -57,9 +76,9 @@ public final class ZenithCapeModel {
 		return t * t * (3 - 2 * t);
 	}
 
-	private static void build(PoseStack.Pose pose, VertexConsumer vc, int light, boolean longShape, float length, boolean physics, float time, float flap, float moving) {
+	private static void build(PoseStack.Pose pose, VertexConsumer vc, int light, boolean longShape, float length, boolean physics, float time, float flap, float moving, float[][] chain) {
 		float len = (longShape ? LONG_LEN : CLASSIC_LEN) * length;
-		int rows = Math.max(8, Math.round((longShape ? 26 : 18) * length));
+		int rows = chain != null ? chain.length - 1 : Math.max(8, Math.round((longShape ? 26 : 18) * length));
 		int cols = COLS;
 		float flare = longShape ? 0.32f : 0f;
 		// How the sheet bends: a little more down the cloth, plus travelling ripples. Cloth off keeps it dead straight.
@@ -80,6 +99,29 @@ public final class ZenithCapeModel {
 		float prevPhi = 0;
 		for (int i = 0; i <= rows; i++) {
 			float t = i / (float) rows;
+			if (chain != null) {
+				// The simulated cloth: a center line from the simulation, the sheet laid across it.
+				float[] cp = chain[i], ca = chain[Math.max(0, i - 1)], cb = chain[Math.min(rows, i + 1)];
+				float tx = cb[0] - ca[0], ty = cb[1] - ca[1], tz = cb[2] - ca[2];
+				float tl = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
+				if (tl < 1e-5f) { tx = 0; ty = 1; tz = 0; tl = 1; }
+				tx /= tl; ty /= tl; tz /= tl;
+				// across the sheet: the body's side axis, kept square to the cloth
+				float ax = 1f - tx * tx, ay = -tx * ty, az = -tx * tz;
+				float al = (float) Math.sqrt(ax * ax + ay * ay + az * az);
+				ax /= al; ay /= al; az /= al;
+				// the sheet's normal (pointing into the back, +z when hanging straight)
+				float nx = ay * tz - az * ty, ny = az * tx - ax * tz, nz = ax * ty - ay * tx;
+				float hw = 5f * (1f + flare * (float) Math.pow(t, 1.35));
+				for (int j = 0; j <= cols; j++) {
+					float sx = j / (float) cols * 2f - 1f;
+					float lift = billow * 0.5f * t * (1f - sx * sx);
+					float bx = cp[0] + ax * sx * hw - nx * lift, by = cp[1] + ay * sx * hw - ny * lift, bz = cp[2] + az * sx * hw - nz * lift;
+					pos[i][j] = new float[]{bx, by, bz};
+					outer[i][j] = new float[]{bx - nx, by - ny, bz - nz};
+				}
+				continue;
+			}
 			float phi = bend * (float) Math.pow(t, 1.15) + rippleAmp * t * (float) Math.sin(time * 2.3f * speed - t * 5.2f)
 					+ rippleAmp * 0.45f * t * (float) Math.sin(time * 3.7f * speed - t * 9.5f + 1.3f)
 					+ flutter * t * (float) Math.sin(time * 9f * speed - t * 15f + 0.7f);
