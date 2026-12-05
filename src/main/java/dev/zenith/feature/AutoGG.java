@@ -48,16 +48,19 @@ public final class AutoGG {
 		if (!c.autoGgEnabled || StaffTools.vanished() && !c.vanishAutoGg) return;
 		String t = text.trim();
 		Matcher m = ANNOUNCEMENT.matcher(t);
+		boolean present = false;
 		if (!m.matches()) {
 			m = ADVENT.matcher(t);
 			if (!c.autoGgAdvent || !m.matches() || commonPresent(m.group(3))) return;
+			present = true;
 		}
 		String rank = m.group(1) == null ? "" : m.group(1).trim().toUpperCase(Locale.ROOT);
 		String who = m.group(2), item = m.group(3);
 		var player = Minecraft.getInstance().player;
 		boolean mine = player != null && who.equalsIgnoreCase(player.getGameProfile().name());
 		// Your own drop: only when Your Own Drops is on, and then whatever your rank. Anyone else's: never a staff rank's.
-		if (mine ? !c.autoGgOwn : SKIP_RANKS.contains(rank)) return;
+		boolean staffOk = present ? c.autoGgStaffPresents : c.autoGgStaffDrops;
+		if (mine ? !c.autoGgOwn : SKIP_RANKS.contains(rank) && !staffOk) return;
 		long now = Util.getMillis();
 		if (now - lastAt < COOLDOWN_MS || t.equals(lastLine) && now - lastAt < 60_000) return;
 		lastAt = now;

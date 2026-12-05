@@ -184,6 +184,8 @@ public final class Config {
 	public List<String> autoGgRandomMessages = new ArrayList<>();
 	/** Auto GG also answers advent calendar presents. */
 	public boolean autoGgAdvent = true;
+	/** Also GG drops and presents from [ADMIN], [MANAGER] and [OWNER] players. */
+	public boolean autoGgStaffDrops = false, autoGgStaffPresents = false;
 	/** Full-screen scenes for Necron's Handle, Phoenix, Golden Egg and Void Core drops, and their sounds. */
 	public boolean dropScenes = true;
 	/** Storage preview and overview (ported from Endsight), and the inventory preview. */

@@ -1609,6 +1609,8 @@ public final class ZenithScreen extends Screen {
 			y = toggleRow(g, x, y, w, "ggadvref", "Skip refined items", "No GG for presents with \"refined\" in the name; they aren't rare.", c.autoGgAdventSkipRefined, v -> c.autoGgAdventSkipRefined = v);
 			y = toggleRow(g, x, y, w, "ggadvcommon", "Skip common presents", "No GG for Golden Eye, Ritual Residue, Goop, Flawless Amethyst, Crypt Cache (under 32), Frozen Fragment (under 24), Warden Catalyst (under 16), Void Fragments (16 or fewer), Bits (under 10,000) and Gems (under 1,000).", c.autoGgAdventSkipCommon, v -> c.autoGgAdventSkipCommon = v);
 		}
+		y = toggleRow(g, x, y, w, "ggstaff", "Staff drops too", "Also say it for rare drops found by [ADMIN], [MANAGER] and [OWNER] players (skipped otherwise).", c.autoGgStaffDrops, v -> c.autoGgStaffDrops = v);
+		if (c.autoGgAdvent) y = toggleRow(g, x, y, w, "ggstaffadv", "Staff presents too", "Also say it for advent presents opened by [ADMIN], [MANAGER] and [OWNER] players.", c.autoGgStaffPresents, v -> c.autoGgStaffPresents = v);
 		y = toggleRow(g, x, y, w, "ggown", "Your own drops", "Also say it when the drop is yours, whatever your rank (staff drops are skipped otherwise).", c.autoGgOwn, v -> c.autoGgOwn = v);
 		y = section(g, x, y, "Message for each drop");
 		List<Config.GgRule> rules = c.autoGgRules;

@@ -23,6 +23,7 @@ public final class Changelog {
 					"Advent tracker counts kills in the Rift too, where mob names are written backwards",
 					"Celebrate every drop: confetti and fireworks for every drop Auto GG answers, advent presents included",
 					"Advent presents skip also covers Void Fragments (16 or fewer), Bits (under 10,000) and Gems (under 1,000)",
+					"Auto GG can answer staff drops and staff advent presents too (two toggles)",
 					"staff:Keep my head still can work only while you're vanished"
 			)),
 			new Release("2.6.6", "Session time fix", List.of(

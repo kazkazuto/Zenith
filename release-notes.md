@@ -12,3 +12,4 @@
 - **Celebrate every drop**: confetti and fireworks for every drop Auto GG answers, advent presents included.
 - **Advent presents skip** also covers Void Fragments (16 or fewer), Bits (under 10,000) and Gems (under 1,000).
 - Staff: **Keep my head still** can work only while vanished.
+- **Auto GG** can answer staff drops and staff advent presents too (two toggles, off by default).
