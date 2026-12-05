@@ -325,7 +325,7 @@ public final class Advent {
 		if (close >= 0 && open > close) return true;
 		if (open >= 0 && close > open) return false;
 		String l = tag.toLowerCase(Locale.ROOT);
-		for (String w : new String[]{"toleaz", "namredne", "rehctaw", "redneted naidisbo", "nedraw", "nogard", "rotcetorp enotsdne", "resiurb"})
+		for (String w : new String[]{"tolaez", "namredne", "rehctaw", "rednefed naidisbo", "nedraw", "nogard", "rotcetorp enotsdne", "resiurb"})
 			if (l.contains(w)) return true;
 		return false;
 	}
