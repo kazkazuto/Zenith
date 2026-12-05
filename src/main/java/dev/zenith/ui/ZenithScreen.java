@@ -1666,7 +1666,7 @@ public final class ZenithScreen extends Screen {
 		}
 		y = section(g, x, y, "Advanced");
 		y = stringRow(g, x, y, w, "advrunend", "Dungeon run finished text", "Chat text that means a dungeon run is done, for \"Dungeon runs completed\" quests. Separate several with commas.",
-				() -> c.adventRunEnd, v -> c.adventRunEnd = v, 200, "> EXTRA STATS <");
+				() -> c.adventRunEnd, v -> c.adventRunEnd = v, 200, "Dungeon Cleared!");
 		y = toggleRow(g, x, y, w, "advdebug", "Debug", "Says in chat each kill Zenith counts (or why not), to check the tracking.", c.adventDebug, v -> c.adventDebug = v);
 		return y;
 	}

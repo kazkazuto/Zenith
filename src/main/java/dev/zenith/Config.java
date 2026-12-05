@@ -196,7 +196,7 @@ public final class Config {
 	public boolean adventDebug = false;
 	public List<String> adventHidden = new ArrayList<>();
 	/** Chat text that means a dungeon run finished (commas between). */
-	public String adventRunEnd = "> EXTRA STATS <,Team Score:";
+	public String adventRunEnd = "Dungeon Cleared!";
 	/** With your own random messages: send just one, even when Times to send is more. */
 	public boolean autoGgRandomOnce = true;
 	/** Drops that always get exactly "GG!", whatever else is set: comma separated, matched anywhere in the drop's name. */
@@ -552,7 +552,7 @@ public final class Config {
 		menuBlur = Math.max(0, Math.min(10, menuBlur));
 		if (chatFilters == null) chatFilters = new ArrayList<>();
 		if (adventHidden == null) adventHidden = new ArrayList<>();
-		if (adventRunEnd == null) adventRunEnd = "";
+		if (adventRunEnd == null || adventRunEnd.equals("> EXTRA STATS <,Team Score:")) adventRunEnd = "Dungeon Cleared!";
 		gradientSpeed = Math.clamp(gradientSpeed, 1, 10);
 		menuSoundVolume = Math.max(0, Math.min(100, menuSoundVolume));
 		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));
