@@ -81,8 +81,33 @@ public final class Theme {
 
 	/** Sets the surface colours for the current theme. Cheap: call it every frame. */
 	public static void refresh() {
+		apply(current());
+	}
+
+	/** A theme's colors (scrim, panel, sidebar, card, card hover, field, field hover, line, text, muted, faint, off, tooltip) without switching to it. */
+	public static int[] colorsFor(MenuTheme t) {
+		int[] saved = snapshot();
+		apply(t);
+		int[] out = snapshot();
+		set(saved[0], saved[1], saved[2], saved[3], saved[4], saved[5], saved[6], saved[7], saved[8], saved[9], saved[10], saved[11], saved[12]);
+		return out;
+	}
+
+	private static int[] snapshot() {
+		return new int[]{SCRIM, PANEL, SIDEBAR, CARD, CARD_HOVER, FIELD, FIELD_HOVER, LINE, TEXT, MUTED, FAINT, OFF, TOOLTIP};
+	}
+
+	/** A theme's accent at a spot: its own color, its flowing gradient, or the accent you picked. */
+	public static int accentFor(MenuTheme t, int x, int y) {
+		Integer own = themeAccent(t);
+		if (own != null) return own;
+		if (isAnimated(t)) return animatedAccent(t, x, y);
+		return Config.get().accentColor | 0xFF000000;
+	}
+
+	private static void apply(MenuTheme theme) {
 		Config c = Config.get();
-		switch (current()) {
+		switch (theme) {
 			case VALENTINES -> set(0x99000000, 0xF21C0B13, 0xFF13070D, 0xFF2A1220, 0xFF35172A, 0xFF3C1B30, 0xFF4A223B, 0xFF33162A,
 					0xFFFBEFF4, 0xFFD2A9BC, 0xFF8A6577, 0xFF46253A, 0xF50E050A);
 			case SUMMER -> set(0x99000000, 0xF20A1C24, 0xFF071419, 0xFF0F2A35, 0xFF133442, 0xFF173B4A, 0xFF1D4859, 0xFF15323E,

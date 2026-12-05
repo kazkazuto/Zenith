@@ -69,6 +69,7 @@ public final class ZenithScreen extends Screen {
 		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
+		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
 		ADVENT("advent", "Advent Calendar", "Tracks your advent calendar quests on screen. Open the calendar once to read them; Zenith counts your kills until you open it again.", Group.SKYBLOCK),
 		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking and the DragSim quick join button.", Group.SKYBLOCK),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
@@ -548,6 +549,7 @@ public final class ZenithScreen extends Screen {
 			case AUTOW -> c.autoWEnabled;
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
 			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock;
+			case STORAGE -> c.storagePreview || c.invPreview;
 			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
 			case STAFF -> StaffTools.vanished();
 			case SOCIAL -> c.autoBoopBack || c.highFive || c.playerSize != Config.PlayerSize.OFF || c.dopamine;
@@ -622,7 +624,14 @@ public final class ZenithScreen extends Screen {
 			case FREECAM -> freecamPage(g, x, y, w);
 			case ESP -> espPage(g, x, y, w);
 			case CLICKER -> clickerPage(g, x, y, w);
-			case DROPS -> featurePage(g, x, y, w, Category.GENERAL);
+			case DROPS -> {
+				int yy = featurePage(g, x, y, w, Category.GENERAL);
+				Config c = Config.get();
+				yy = section(g, x, yy, "Drop scenes");
+				yy = toggleRow(g, x, yy, w, "dropscenes", "Drop scenes", "Necron's Handle, Phoenix, Golden Egg and Void Core drops play a full-screen scene: the world dims, light gathers behind the item and it lands on the beat. The HUD hides while it plays.", c.dropScenes, v -> c.dropScenes = v);
+				if (c.dropScenes) yy = toggleRow(g, x, yy, w, "dropscenesnd", "Scene sounds", "Each scene's own sounds, timed to the animation.", c.dropSceneSounds, v -> c.dropSceneSounds = v);
+				yield yy;
+			}
 			case DUNGEONS -> featurePage(g, x, y, w, Category.DUNGEONS);
 			case CHAT -> chatPage(g, x, y, w);
 			case AUTOGG -> autoGgPage(g, x, y, w);
@@ -638,6 +647,7 @@ public final class ZenithScreen extends Screen {
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
 			case ADVENT -> adventPage(g, x, y, w);
+			case STORAGE -> storagePage(g, x, y, w);
 			case STAFF -> staffPage(g, x, y, w);
 			case APPEARANCE -> appearancePage(g, x, y, w);
 			case UPDATES -> updatesPage(g, x, y, w);
@@ -1633,6 +1643,58 @@ public final class ZenithScreen extends Screen {
 		Draw.textCentered(g, font, "×", dx + del / 2, y + 11, over ? Theme.BAD : Theme.MUTED);
 		hits.add(new Hit(dx, y + 7, del, 16, true, b -> Config.get().autoGgRules.remove(rule)));
 		return y + h + GAP;
+	}
+
+	private static final String[] STORAGE_THEMES;
+
+	static {
+		Config.MenuTheme[] all = Config.MenuTheme.values();
+		STORAGE_THEMES = new String[all.length + 2];
+		STORAGE_THEMES[0] = "MENU";
+		STORAGE_THEMES[1] = "CLEAR";
+		for (int i = 0; i < all.length; i++) STORAGE_THEMES[i + 2] = all[i].name();
+	}
+
+	private static String storageThemeLabel(String v) {
+		if (v == null || v.equals("MENU")) return "Match menu";
+		if (v.equals("CLEAR")) return "Clear";
+		String s = v.replace('_', ' ').toLowerCase(java.util.Locale.ROOT);
+		return Character.toUpperCase(s.charAt(0)) + s.substring(1);
+	}
+
+	private int storagePage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Storage");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "stprev", "Storage preview", "Remembers each storage page when you open it, then shows its items when you hover that page in the Storage menu.", c.storagePreview, v -> c.storagePreview = v);
+		if (c.storagePreview) {
+			y = toggleRow(g, x, y, w, "stover", "Storage overview", "Replaces the Storage menu and its pages with one view of every page as a card, your inventory under them. Click a card to open that page.", c.storageOverview, v -> c.storageOverview = v);
+			y = toggleRow(g, x, y, w, "stcap", "Remember pages", "Keeps a copy of each page you open (saved between restarts), so previews and search know what's in it.", c.storageCapture, v -> c.storageCapture = v);
+			y = sliderRow(g, x, y, w, "stdelay", "Preview delay", "How long to hover a page before its preview shows.", c.storageDelay, 0, 800, " ms", v -> c.storageDelay = v);
+			y = toggleRow(g, x, y, w, "stcounts", "Stack sizes", "Show item counts in previews.", c.storageCounts, v -> c.storageCounts = v);
+			y = buttonRow(g, x, y, w, "stplace", "Preview position", "Drag the hover preview where you want it. Right-click it to put it back.", "Move", () -> minecraft.setScreen(new dev.zenith.storage.PreviewPlacementScreen(this)));
+			y = section(g, x, y, "Look");
+			int at = java.util.Arrays.asList(STORAGE_THEMES).indexOf(c.storageTheme == null ? "MENU" : c.storageTheme);
+			y = choiceRow(g, x, y, w, "sttheme", "Colors", "Clear keeps the frames and text but lets the game show through.", storageThemeLabel(c.storageTheme), step -> {
+				int i = Math.floorMod((at < 0 ? 0 : at) + step, STORAGE_THEMES.length);
+				c.storageTheme = STORAGE_THEMES[i];
+			});
+			y = sliderRow(g, x, y, w, "stpanel", "Panel opacity", "How solid the storage panel is.", c.storagePanelOpacity, 0, 100, "%", v -> c.storagePanelOpacity = v);
+			y = sliderRow(g, x, y, w, "stback", "Backdrop", "How much the world behind the storage view darkens. Zero is clear.", (int) Math.round(c.storageOpacity), 0, 100, "%", v -> c.storageOpacity = v);
+			y = toggleRow(g, x, y, w, "stakali", "Akali artwork", "With the Firestarter colors, the animated Akali artwork plays behind the storage panel (needs the Akali file, like the menu).", c.storageAkali, v -> c.storageAkali = v);
+			y = toggleRow(g, x, y, w, "strarity", "Rarity backgrounds", "A faint square in each item's rarity color behind it.", c.storageRarity, v -> c.storageRarity = v);
+			y = section(g, x, y, "Search");
+			y = toggleRow(g, x, y, w, "stsearch", "Search box", "A search box in the storage view that rings matching items, and the pages they're on.", c.storageSearch, v -> c.storageSearch = v);
+			y = toggleRow(g, x, y, w, "stsearchinv", "Search your inventory too", "Matches in your inventory light up as well.", c.storageSearchInventory, v -> c.storageSearchInventory = v);
+			y = toggleRow(g, x, y, w, "stunsearched", "Mark unopened pages", "Pages Zenith hasn't seen yet are marked, since they can't be searched.", c.storageMarkUnsearched, v -> c.storageMarkUnsearched = v);
+		}
+		y = section(g, x, y, "Inventory preview");
+		y = toggleRow(g, x, y, w, "invprev", "Inventory preview", "Your inventory's items on screen, in a grid you can move in Edit HUD.", c.invPreview, v -> c.invPreview = v);
+		if (c.invPreview) {
+			y = toggleRow(g, x, y, w, "invprevhot", "Include hotbar", "Show the nine hotbar slots too.", c.invPreviewHotbar, v -> c.invPreviewHotbar = v);
+			y = sliderRow(g, x, y, w, "invprevop", "Background", "How dark the panel behind the grid is. Zero is clear.", (int) Math.round(c.invPreviewOpacity * 100), 0, 80, "%", v -> c.invPreviewOpacity = v / 100.0);
+		}
+		return y;
 	}
 
 	private int adventPage(GuiGraphicsExtractor g, int x, int y, int w) {

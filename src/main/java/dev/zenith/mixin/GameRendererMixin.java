@@ -16,4 +16,10 @@ abstract class GameRendererMixin {
 	private void zenith$serverPopUp(ItemStack stack, CallbackInfo ci) {
 		if (DropAlerts.itemPopUp(stack)) ci.cancel();
 	}
+
+	/** No hand or held item while a drop scene plays. */
+	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
+	private void zenith$noHandInScene(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+		if (dev.zenith.feature.scene.DropScenes.showing()) ci.cancel();
+	}
 }

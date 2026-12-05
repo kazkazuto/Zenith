@@ -11,7 +11,8 @@
   "entrypoints": {
     "client": ["dev.zenith.Zenith"]
   },
-  "mixins": [
+  "accessWidener": "zenith.accesswidener",
+	"mixins": [
     { "config": "zenith.mixins.json", "environment": "client" }
   ],
   "depends": {

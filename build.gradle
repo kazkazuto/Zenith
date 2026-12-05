@@ -9,6 +9,10 @@ base {
 	archivesName = project.archives_base_name
 }
 
+loom {
+	accessWidenerPath = file("src/main/resources/zenith.accesswidener")
+}
+
 dependencies {
 	// 26.1 ships unobfuscated, so there is no mappings line.
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

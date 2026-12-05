@@ -184,6 +184,21 @@ public final class Config {
 	public List<String> autoGgRandomMessages = new ArrayList<>();
 	/** Auto GG also answers advent calendar presents. */
 	public boolean autoGgAdvent = true;
+	/** Full-screen scenes for Necron's Handle, Phoenix, Golden Egg and Void Core drops, and their sounds. */
+	public boolean dropScenes = true;
+	/** Storage preview and overview (ported from Endsight), and the inventory preview. */
+	public boolean storagePreview = true, storageCapture = true, storageCounts = true, storageOverview = true;
+	public int storageDelay = 200;
+	public double storageOpacity = 90;
+	public int storagePanelOpacity = 55;
+	/** MENU (follow the menu theme), CLEAR, or a menu theme's name. */
+	public String storageTheme = "MENU";
+	public boolean storageAkali = true, storageRarity = true;
+	public boolean storageSearch = true, storageSearchInventory = true, storageMarkUnsearched = true;
+	public int storageOffsetX = 0, storageOffsetY = 0;
+	public boolean invPreview = false, invPreviewHotbar = true;
+	public double invPreviewOpacity = 0.3;
+	public boolean dropSceneSounds = true;
 	/** Advent presents not to GG: anything "refined", and the common list (some only below a quantity). */
 	public boolean autoGgAdventSkipRefined = true;
 	public boolean autoGgAdventSkipCommon = true;

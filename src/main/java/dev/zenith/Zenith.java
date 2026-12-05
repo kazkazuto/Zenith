@@ -141,6 +141,13 @@ public final class Zenith implements ClientModInitializer {
 		CustomNames.init();
 		dev.zenith.feature.ChatFilter.init();
 		dev.zenith.feature.Advent.init();
+		dev.zenith.cape.WaveyCloth.init();
+		dev.zenith.feature.scene.DropScenes.init();
+		dev.zenith.storage.StoragePreview.init();
+		dev.zenith.storage.SnapshotStore.init();
+		dev.zenith.storage.StorageSearch.init();
+		dev.zenith.storage.StorageOverview.init();
+		dev.zenith.storage.InventoryPreview.init();
 		OffhandGuard.init();
 		QuickJoin.init();
 		StaffTools.init();
