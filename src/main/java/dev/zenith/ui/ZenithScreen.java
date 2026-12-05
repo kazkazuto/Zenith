@@ -69,6 +69,7 @@ public final class ZenithScreen extends Screen {
 		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
+		ADVENT("advent", "Advent Calendar", "Tracks your advent calendar quests on screen. Open the calendar once to read them; Zenith counts your kills until you open it again.", Group.SKYBLOCK),
 		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking and the DragSim quick join button.", Group.SKYBLOCK),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
@@ -635,6 +636,7 @@ public final class ZenithScreen extends Screen {
 			case PETS -> petsPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
+			case ADVENT -> adventPage(g, x, y, w);
 			case STAFF -> staffPage(g, x, y, w);
 			case APPEARANCE -> appearancePage(g, x, y, w);
 			case UPDATES -> updatesPage(g, x, y, w);
@@ -1584,6 +1586,10 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "ggparty", "Drop celebration", "Fireworks and confetti on your screen when Auto GG answers a super rare drop.", c.dropCelebration, v -> c.dropCelebration = v);
 		y = toggleRow(g, x, y, w, "ggadvent", "Advent calendar presents", "Also say it when someone opens an advent calendar present (\"❄ ADVENT CALENDAR ❄ … opened a present and found …\").", c.autoGgAdvent, v -> c.autoGgAdvent = v);
+		if (c.autoGgAdvent) {
+			y = toggleRow(g, x, y, w, "ggadvref", "Skip refined items", "No GG for presents with \"refined\" in the name; they aren't rare.", c.autoGgAdventSkipRefined, v -> c.autoGgAdventSkipRefined = v);
+			y = toggleRow(g, x, y, w, "ggadvcommon", "Skip common presents", "No GG for Golden Eye, Ritual Residue, Goop, Flawless Amethyst, Crypt Cache (under 32) and Frozen Fragment (under 24).", c.autoGgAdventSkipCommon, v -> c.autoGgAdventSkipCommon = v);
+		}
 		y = toggleRow(g, x, y, w, "ggown", "Your own drops", "Also say it when the drop is yours, whatever your rank (staff drops are skipped otherwise).", c.autoGgOwn, v -> c.autoGgOwn = v);
 		y = section(g, x, y, "Message for each drop");
 		List<Config.GgRule> rules = c.autoGgRules;
@@ -1619,6 +1625,42 @@ public final class ZenithScreen extends Screen {
 		Draw.textCentered(g, font, "×", dx + del / 2, y + 11, over ? Theme.BAD : Theme.MUTED);
 		hits.add(new Hit(dx, y + 7, del, 16, true, b -> Config.get().autoGgRules.remove(rule)));
 		return y + h + GAP;
+	}
+
+	private int adventPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Quest tracker");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "advon", "Advent quest tracker", "Reads each present's quests when you open the advent calendar, then counts your kills (mobs you hurt that die near you) and boss kills from their DOWN! message. Opening the calendar again puts the server's exact numbers back.", c.adventTracker, v -> c.adventTracker = v);
+		if (!c.adventTracker) return y;
+		y = toggleRow(g, x, y, w, "advhud", "Show on screen", "A list of the quests you're tracking. Move it in Edit HUD.", c.adventHud, v -> c.adventHud = v);
+		y = toggleRow(g, x, y, w, "advhidedone", "Hide finished presents", "Presents whose quests are all done (or that you've claimed) leave the list.", c.adventHideDone, v -> c.adventHideDone = v);
+		y = toggleRow(g, x, y, w, "advhideq", "Hide finished quests", "Only quests still to do are listed.", c.adventHideDoneQuests, v -> c.adventHideDoneQuests = v);
+		y = toggleRow(g, x, y, w, "advtoast", "Pop-up when a quest is done", "A pop-up when Zenith counts a quest to its goal.", c.adventToasts, v -> c.adventToasts = v);
+		y = section(g, x, y, "Presents");
+		var all = dev.zenith.feature.Advent.presents();
+		if (all.isEmpty()) {
+			y = noteRow(g, x, y, w, "Nothing read yet. Open the advent calendar on DragSim and your presents' quests show up here.");
+		} else {
+			y = noteRow(g, x, y, w, "Turn off the ones you don't want on screen.");
+			for (var p : all.values()) {
+				StringBuilder d = new StringBuilder();
+				if (p.claimed) d.append("Claimed. ");
+				for (var q : p.quests) d.append(q.name).append(" ").append(q.cur).append("/").append(q.target).append(q.done() ? " ✔" : "").append(" · ");
+				String desc = d.length() > 3 && d.toString().endsWith(" · ") ? d.substring(0, d.length() - 3) : d.toString();
+				String key = p.key;
+				y = toggleRow(g, x, y, w, "advp" + key, dev.zenith.feature.Advent.menuLabel(p) + (p.done() ? " ✔" : ""), desc, !c.adventHidden.contains(key), v -> {
+					if (v) c.adventHidden.remove(key);
+					else if (!c.adventHidden.contains(key)) c.adventHidden.add(key);
+				});
+			}
+			y = buttonRow(g, x, y, w, "advclear", "Forget presents", "Clears what Zenith has read. Open the calendar to read them again.", "Clear", dev.zenith.feature.Advent::clear);
+		}
+		y = section(g, x, y, "Advanced");
+		y = stringRow(g, x, y, w, "advrunend", "Dungeon run finished text", "Chat text that means a dungeon run is done, for \"Dungeon runs completed\" quests. Separate several with commas.",
+				() -> c.adventRunEnd, v -> c.adventRunEnd = v, 200, "> EXTRA STATS <");
+		y = toggleRow(g, x, y, w, "advdebug", "Debug", "Says in chat each kill Zenith counts (or why not), to check the tracking.", c.adventDebug, v -> c.adventDebug = v);
+		return y;
 	}
 
 	private int chatToolsPage(GuiGraphicsExtractor g, int x, int y, int w) {

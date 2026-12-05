@@ -184,6 +184,19 @@ public final class Config {
 	public List<String> autoGgRandomMessages = new ArrayList<>();
 	/** Auto GG also answers advent calendar presents. */
 	public boolean autoGgAdvent = true;
+	/** Advent presents not to GG: anything "refined", and the common list (some only below a quantity). */
+	public boolean autoGgAdventSkipRefined = true;
+	public boolean autoGgAdventSkipCommon = true;
+	/** Advent calendar quest tracker. */
+	public boolean adventTracker = true;
+	public boolean adventHud = true;
+	public boolean adventHideDone = true;
+	public boolean adventHideDoneQuests = false;
+	public boolean adventToasts = true;
+	public boolean adventDebug = false;
+	public List<String> adventHidden = new ArrayList<>();
+	/** Chat text that means a dungeon run finished (commas between). */
+	public String adventRunEnd = "> EXTRA STATS <,Team Score:";
 	/** With your own random messages: send just one, even when Times to send is more. */
 	public boolean autoGgRandomOnce = true;
 	/** Drops that always get exactly "GG!", whatever else is set: comma separated, matched anywhere in the drop's name. */
@@ -538,6 +551,8 @@ public final class Config {
 		if (menuSoundCategory == null) menuSoundCategory = MenuSound.NONE;
 		menuBlur = Math.max(0, Math.min(10, menuBlur));
 		if (chatFilters == null) chatFilters = new ArrayList<>();
+		if (adventHidden == null) adventHidden = new ArrayList<>();
+		if (adventRunEnd == null) adventRunEnd = "";
 		gradientSpeed = Math.clamp(gradientSpeed, 1, 10);
 		menuSoundVolume = Math.max(0, Math.min(100, menuSoundVolume));
 		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));

@@ -50,7 +50,7 @@ public final class AutoGG {
 		Matcher m = ANNOUNCEMENT.matcher(t);
 		if (!m.matches()) {
 			m = ADVENT.matcher(t);
-			if (!c.autoGgAdvent || !m.matches()) return;
+			if (!c.autoGgAdvent || !m.matches() || commonPresent(m.group(3))) return;
 		}
 		String rank = m.group(1) == null ? "" : m.group(1).trim().toUpperCase(Locale.ROOT);
 		String who = m.group(2), item = m.group(3);
@@ -69,6 +69,26 @@ public final class AutoGG {
 		for (int i = 0; i < times; i++) Outbox.send("/allchat " + messageFor(item));
 		// A super rare drop gets fireworks and confetti on your screen.
 		if (c.dropCelebration && superRare(item)) Minecraft.getInstance().execute(dev.zenith.ui.Celebration::start);
+	}
+
+	private static final Pattern QUANTITY = Pattern.compile("^([\\d,]+)\\s*x?\\s+(.+)$", Pattern.CASE_INSENSITIVE);
+
+	/** An advent present that isn't rare enough to GG (per the skip toggles). */
+	static boolean commonPresent(String found) {
+		Config c = Config.get();
+		String f = norm(found);
+		if (c.autoGgAdventSkipRefined && f.contains("refined")) return true;
+		if (!c.autoGgAdventSkipCommon) return false;
+		int qty = 1;
+		Matcher q = QUANTITY.matcher(f);
+		if (q.matches()) {
+			qty = (int) Math.max(1, dev.zenith.core.Text.number(q.group(1)));
+			f = q.group(2);
+		}
+		if (f.contains("golden eye") || f.contains("ritual residue") || f.contains("goop") || f.contains("flawless amethyst")) return true;
+		if (f.contains("crypt cache")) return qty < 32;
+		if (f.contains("frozen frag")) return qty < 24;
+		return false;
 	}
 
 	/** Lower case with runs of spaces made one, so "[Lvl 100]  Phoenix" still matches "[lvl 100] phoenix". */

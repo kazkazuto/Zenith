@@ -33,6 +33,12 @@ abstract class ClientPacketListenerMixin {
 		dev.zenith.feature.StaffTeleport.restoreLook(net.minecraft.client.Minecraft.getInstance());
 	}
 
+	/** Damage events: who hurt whom, for counting advent calendar kills. */
+	@Inject(method = "handleDamageEvent", at = @At("TAIL"))
+	private void zenith$onDamage(net.minecraft.network.protocol.game.ClientboundDamageEventPacket packet, CallbackInfo ci) {
+		dev.zenith.feature.Advent.onDamage(packet.entityId(), packet.sourceCauseId(), packet.sourceDirectId());
+	}
+
 	@Inject(method = "handleSetTime", at = @At("TAIL"))
 	private void zenith$onSetTime(ClientboundSetTimePacket packet, CallbackInfo ci) {
 		ServerStats.onTimePacket();

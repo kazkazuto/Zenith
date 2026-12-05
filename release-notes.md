@@ -1,4 +1,7 @@
-## Zenith 2.5.3
+## Zenith 2.6.0
+
+- **Advent Calendar quest tracker** (DragSim → Advent Calendar): open the calendar once and your presents' quests show on screen. Zenith counts your kills, boss kills and Special Zealots you spawn until you open the calendar again, which puts the server's exact numbers back.
+- **Auto GG** for advent presents can skip refined items and common presents.
 
 - **Pet preview:** change the color and the sleeping angle right on the preview and see them straight away. A Nap button shows the sleeping pose.
 - **Gradient names** only animate the name and its rank, never counters or text after it like (x2).

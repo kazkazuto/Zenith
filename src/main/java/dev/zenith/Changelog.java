@@ -5,12 +5,16 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.5.3";
+	public static final String VERSION = "2.6.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.6.0", "Advent calendar quest tracker", List.of(
+					"Advent Calendar page (DragSim): open the calendar once and every present's quests show on screen. Zenith counts your kills (zealots, watchers, endermen and more), bosses from their DOWN! message, and Special Zealots you spawn, until the calendar puts the server's numbers back",
+					"Auto GG for advent presents can skip refined items and common presents (Golden Eye, Ritual Residue, Goop, Flawless Amethyst, small Crypt Caches and Frozen Fragments)"
+			)),
 			new Release("2.5.3", "Pet preview controls, name animation fixes", List.of(
 					"Pet preview: change the color and the sleeping angle right on the preview and see them at once; a Nap button shows the sleeping pose",
 					"Gradient names only animate the name and its rank, never counters or messages after it like (x2)",

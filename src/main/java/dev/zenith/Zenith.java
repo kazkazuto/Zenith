@@ -140,6 +140,7 @@ public final class Zenith implements ClientModInitializer {
 		Emojis.init();
 		CustomNames.init();
 		dev.zenith.feature.ChatFilter.init();
+		dev.zenith.feature.Advent.init();
 		OffhandGuard.init();
 		QuickJoin.init();
 		StaffTools.init();
