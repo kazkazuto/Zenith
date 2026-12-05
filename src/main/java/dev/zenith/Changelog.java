@@ -5,12 +5,15 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.6.5";
+	public static final String VERSION = "2.6.6";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.6.6", "Session time fix", List.of(
+					"Session time counts the whole time the game is open, instead of starting over when you warp to the Rift or switch servers"
+			)),
 			new Release("2.6.5", "Real cloth capes, ranged advent kills", List.of(
 					"Animated gradient names only ever use the name's own colors, so they can't set off a resource pack's special text effects (the big flashing letters)",
 					"Cloth capes are now simulated like real cloth: the cape trails behind when you run, swings when you turn and settles under gravity. Waviness sets how floppy and breezy it is",
