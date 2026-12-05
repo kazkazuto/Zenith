@@ -94,11 +94,11 @@ public final class GradientNames {
 		// The colors there and back again, so the flow loops without a jump.
 		int m = len * 2 - 2;
 		for (int k = 0; k < len; k++) {
+			// Only the name's own colors are used, never blends of them: some server resource packs draw special
+			// effects (big glowing pictures) for exact text colors, and a blended color can land on one.
 			float p = ((k + t) % m + m) % m;
-			int a = (int) p;
-			float f = p - a;
-			int ca = col[mirror(a, len)], cb = col[mirror((a + 1) % m, len)];
-			out[s + k] = in.get(s + k).withColor(TextColor.fromRgb(lerp(ca, cb, f)));
+			int a = Math.round(p) % m;
+			out[s + k] = in.get(s + k).withColor(TextColor.fromRgb(col[mirror(a, len)]));
 		}
 	}
 

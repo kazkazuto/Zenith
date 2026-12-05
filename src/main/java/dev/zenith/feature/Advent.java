@@ -17,6 +17,9 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.Vec3;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -103,6 +106,58 @@ public final class Advent {
 	private static final Map<Integer, Long> counted = new HashMap<>();
 	private static final Set<Integer> specialsSeen = new HashSet<>();
 	private static long lastZealotKill = -60_000;
+
+	/**
+	 * Something you did that can explain deaths near a line for a moment, like Lazarus's zealot tracker: a right-click
+	 * ability (scythes and other ranged weapons) aimed along where you looked, or an arrow of yours in flight.
+	 */
+	private static final class Strike {
+		final long at;
+		final Vec3 a, b;
+		final double radius;
+		int credits;
+
+		Strike(long at, Vec3 a, Vec3 b, double radius, int credits) {
+			this.at = at;
+			this.a = a;
+			this.b = b;
+			this.radius = radius;
+			this.credits = credits;
+		}
+
+		boolean explains(Vec3 p, long now) {
+			return credits > 0 && now - at <= STRIKE_MS && distance(p, a, b) <= radius;
+		}
+	}
+
+	private static final long STRIKE_MS = 1_500;
+	private static final List<Strike> strikes = new ArrayList<>();
+	private static Strike lastCast;
+	private static final Map<Integer, Strike> arrows = new HashMap<>();
+	private static final Map<Integer, Vec3> arrowWas = new HashMap<>();
+	private static final Set<Integer> spentArrows = new HashSet<>();
+	/** Names of mobs near you, kept every tick while something you did is in the air, for when one dies untagged. */
+	private static final Map<Integer, String> nearNames = new HashMap<>();
+
+	static double distance(Vec3 p, Vec3 a, Vec3 b) {
+		Vec3 ab = b.subtract(a);
+		double len = ab.lengthSqr();
+		double t = len == 0 ? 0 : Math.clamp(p.subtract(a).dot(ab) / len, 0, 1);
+		return p.distanceTo(a.add(ab.scale(t)));
+	}
+
+	private static boolean credit(Iterable<Strike> from, Vec3 p, long now) {
+		for (Strike st : from) {
+			if (!st.explains(p, now)) continue;
+			st.credits--;
+			return true;
+		}
+		return false;
+	}
+
+	private static boolean mob(Entity e) {
+		return e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof ArmorStand);
+	}
 	private static boolean dirty;
 	private static long savedAt;
 
@@ -125,7 +180,18 @@ public final class Advent {
 			});
 		});
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-			if (level.isClientSide() && entity instanceof LivingEntity && !(entity instanceof Player)) hurt(entity);
+			if (level.isClientSide() && mob(entity)) {
+				hurt(entity);
+				if (active()) strikes.add(new Strike(Util.getMillis(), entity.position(), entity.position(), 4, 3));
+			}
+			return InteractionResult.PASS;
+		});
+		UseItemCallback.EVENT.register((player, level, hand) -> {
+			if (level.isClientSide() && active() && hasAbility(player)) {
+				Vec3 eye = player.getEyePosition();
+				lastCast = new Strike(Util.getMillis(), eye, player.pick(30, 1f, false).getLocation(), 5, 6);
+				strikes.add(lastCast);
+			}
 			return InteractionResult.PASS;
 		});
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> gone(entity));
@@ -271,6 +337,23 @@ public final class Advent {
 		counted.values().removeIf(t -> now - t > 15_000);
 		if (dirty && now - savedAt > 3000) save();
 		if (mc.level == null || mc.player == null || !active()) return;
+		strikes.removeIf(st -> now - st.at > STRIKE_MS || st.credits <= 0);
+		arrows.values().removeIf(st -> now - st.at > STRIKE_MS);
+		arrowWas.keySet().retainAll(arrows.keySet());
+		if (arrows.isEmpty()) spentArrows.clear();
+		trackArrows(mc, now);
+		if (!strikes.isEmpty() || !arrows.isEmpty()) {
+			// Something you did is in the air: keep nearby mobs' names, and count the ones dying where it explains.
+			for (Entity e : mc.level.entitiesForRendering()) {
+				if (!mob(e) || e.distanceToSqr(mc.player) > 40 * 40) continue;
+				String n = mobName(e);
+				if (!n.isEmpty()) nearNames.put(e.getId(), n);
+				if (((LivingEntity) e).isDeadOrDying() && !counted.containsKey(e.getId()) && !hurtByMe.containsKey(e.getId())
+						&& (credit(strikes, e.position(), now) || credit(arrows.values(), e.position(), now))) killed(e);
+			}
+		} else if (!nearNames.isEmpty()) {
+			nearNames.clear();
+		}
 		// Names can show up late; refresh them while the mob is alive and tagged.
 		for (Integer id : new ArrayList<>(hurtByMe.keySet())) {
 			Entity e = mc.level.getEntity(id);
@@ -294,10 +377,28 @@ public final class Advent {
 
 	private static void gone(Entity e) {
 		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || !mob(e) || counted.containsKey(e.getId()) || e.distanceToSqr(mc.player) > 32 * 32) return;
+		long now = Util.getMillis();
 		Long hurt = hurtByMe.get(e.getId());
-		if (hurt == null || mc.player == null || Util.getMillis() - hurt > HURT_MS) return;
-		if (e.distanceToSqr(mc.player) > 32 * 32) return;
-		killed(e);
+		boolean mine = hurt != null && now - hurt <= HURT_MS || credit(strikes, e.position(), now) || credit(arrows.values(), e.position(), now);
+		if (mine) killed(e);
+	}
+
+	/** Your arrows and other shots, each remembered as the stretch it covered last tick (they vanish when they hit). */
+	private static void trackArrows(Minecraft mc, long now) {
+		if (!active()) return;
+		for (Entity e : mc.level.entitiesForRendering()) {
+			if (!(e instanceof Projectile shot) || shot.getOwner() != mc.player) continue;
+			int id = e.getId();
+			Vec3 at = e.position(), was = arrowWas.getOrDefault(id, at);
+			arrowWas.put(id, at);
+			Strike old = arrows.get(id);
+			if (spentArrows.contains(id) || old != null && old.credits <= 0) {
+				spentArrows.add(id);
+				continue;
+			}
+			arrows.put(id, new Strike(now, was, at, 2.5, 1));
+		}
 	}
 
 	private static void killed(Entity e) {
@@ -305,12 +406,18 @@ public final class Advent {
 		if (counted.containsKey(id)) return;
 		counted.put(id, Util.getMillis());
 		hurtByMe.remove(id);
-		String name = names.getOrDefault(id, mobName(e));
+		String name = names.getOrDefault(id, nearNames.getOrDefault(id, mobName(e)));
 		names.remove(id);
+		nearNames.remove(id);
 		if (name.isEmpty()) return;
 		if (isBoss(name)) return; // bosses count from their DOWN! box
 		if (name.toLowerCase(Locale.ROOT).contains("zealot")) lastZealotKill = Util.getMillis();
 		event(name, false);
+	}
+
+	private static boolean hasAbility(Player player) {
+		for (String line : lore(player.getMainHandItem())) if (line.toUpperCase(Locale.ROOT).contains("RIGHT CLICK")) return true;
+		return false;
 	}
 
 	private static boolean isBoss(String name) {
@@ -321,6 +428,10 @@ public final class Advent {
 	private static void chat(String text) {
 		if (!active()) return;
 		String t = text.trim();
+		if (t.startsWith("This ability is on cooldown")) {
+			if (lastCast != null && Util.getMillis() - lastCast.at < 400) lastCast.credits = 0;
+			return;
+		}
 		Matcher m = DOWN.matcher(t);
 		if (m.find()) {
 			pendingBoss = title(m.group(1));
