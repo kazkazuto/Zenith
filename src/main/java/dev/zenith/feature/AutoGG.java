@@ -28,6 +28,8 @@ public final class AutoGG {
 	 */
 	static final Pattern ANNOUNCEMENT = Pattern.compile("^WOW! (?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16}) found (?:an? |the )?(.+?)"
 			+ "(?: (?:from|mining|while|by|killing|fishing|digging|breaking|opening|in|at|on) .+?)?!$");
+	/** "❄ ADVENT CALENDAR ❄ [DRAGON] KaeferJunior opened a present and found 250 Gems! 🎁" */
+	static final Pattern ADVENT = Pattern.compile("^\\S{0,3} ?ADVENT CALENDAR \\S{0,3} ?(?:\\[([A-Za-z0-9+ ]{1,20})] )?(\\w{1,16}) opened a present and found (?:an? |the )?(.+?)!(?:\\s*\\S{0,4})?$");
 	private static final Set<String> SKIP_RANKS = Set.of("ADMIN", "MANAGER", "OWNER");
 	private static final long COOLDOWN_MS = 5000;
 
@@ -46,7 +48,10 @@ public final class AutoGG {
 		if (!c.autoGgEnabled || StaffTools.vanished() && !c.vanishAutoGg) return;
 		String t = text.trim();
 		Matcher m = ANNOUNCEMENT.matcher(t);
-		if (!m.matches()) return;
+		if (!m.matches()) {
+			m = ADVENT.matcher(t);
+			if (!c.autoGgAdvent || !m.matches()) return;
+		}
 		String rank = m.group(1) == null ? "" : m.group(1).trim().toUpperCase(Locale.ROOT);
 		String who = m.group(2), item = m.group(3);
 		var player = Minecraft.getInstance().player;

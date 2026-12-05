@@ -15,6 +15,7 @@ public final class Changelog {
 					"Pet preview: change the color and the sleeping angle right on the preview and see them at once; a Nap button shows the sleeping pose",
 					"Gradient names only animate the name and its rank, never counters or messages after it like (x2)",
 					"Direction options (left to right or right to left) for gradient names and rainbow names",
+					"Auto GG answers advent calendar presents too (with a toggle)",
 					"staff:Macro check on join understands the server's new full screen reply and switches patrol menus back to chests"
 			)),
 			new Release("2.5.2", "Gradient names and chat filter", List.of(

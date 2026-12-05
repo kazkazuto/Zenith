@@ -1568,6 +1568,7 @@ public final class ZenithScreen extends Screen {
 		y = sliderRow(g, x, y, w, "ggrep", "Times to send", "How many times the message is sent, a second apart.", c.autoGgRepeat, 1, 10, "×", v -> c.autoGgRepeat = v);
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "ggparty", "Drop celebration", "Fireworks and confetti on your screen when Auto GG answers a super rare drop.", c.dropCelebration, v -> c.dropCelebration = v);
+		y = toggleRow(g, x, y, w, "ggadvent", "Advent calendar presents", "Also say it when someone opens an advent calendar present (\"❄ ADVENT CALENDAR ❄ … opened a present and found …\").", c.autoGgAdvent, v -> c.autoGgAdvent = v);
 		y = toggleRow(g, x, y, w, "ggown", "Your own drops", "Also say it when the drop is yours, whatever your rank (staff drops are skipped otherwise).", c.autoGgOwn, v -> c.autoGgOwn = v);
 		y = section(g, x, y, "Message for each drop");
 		List<Config.GgRule> rules = c.autoGgRules;

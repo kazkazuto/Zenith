@@ -182,6 +182,8 @@ public final class Config {
 	public boolean autoGgRandom = false;
 	/** Your own messages for Random GG to pick from; empty uses random capitals and "!". */
 	public List<String> autoGgRandomMessages = new ArrayList<>();
+	/** Auto GG also answers advent calendar presents. */
+	public boolean autoGgAdvent = true;
 	/** With your own random messages: send just one, even when Times to send is more. */
 	public boolean autoGgRandomOnce = true;
 	/** Drops that always get exactly "GG!", whatever else is set: comma separated, matched anywhere in the drop's name. */
