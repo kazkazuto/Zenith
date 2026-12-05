@@ -159,6 +159,12 @@ public final class Config {
 	public int customNameSpeed = 5;
 	/** Paint the rank in front of a custom name ("[DRAGON]") in the rainbow too. */
 	public boolean rainbowRank = false;
+	/** Gradient names in chat flow along their own colors. */
+	public boolean gradientNames = true;
+	public int gradientSpeed = 4;
+	/** Chat lines containing any of these are hidden. */
+	public boolean chatFilterOn = true;
+	public List<String> chatFilters = new ArrayList<>();
 	/** Where the shared custom names (and any extra emojis) are read from; empty uses the address built into the mod. */
 	public String dataUrl = "";
 	public List<FakeTemplate> fakeTemplates = new ArrayList<>();
@@ -517,6 +523,8 @@ public final class Config {
 		if (menuSoundToggle == null) menuSoundToggle = MenuSound.NONE;
 		if (menuSoundCategory == null) menuSoundCategory = MenuSound.NONE;
 		menuBlur = Math.max(0, Math.min(10, menuBlur));
+		if (chatFilters == null) chatFilters = new ArrayList<>();
+		gradientSpeed = Math.clamp(gradientSpeed, 1, 10);
 		menuSoundVolume = Math.max(0, Math.min(100, menuSoundVolume));
 		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));
 		capeLengthPctLong = Math.max(25, Math.min(100, capeLengthPctLong));

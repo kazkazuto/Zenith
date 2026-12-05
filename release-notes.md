@@ -1,7 +1,4 @@
-## Zenith 2.5.1
+## Zenith 2.5.2
 
-- After an update downloads, the menu button and a chat message offer **Restart now** (closes the game safely, installs, and opens it again where the launcher allows) or **Close game**.
-- New **Sleeping angle** slider turns the sleepy cat and fox horizontally.
-- Discord: the window is now named just **Minecraft**, and the new **Discord activity** option tells Discord you're playing so it shows the game and offers it for Go Live.
-- The baby chick sits on your head instead of sinking into it.
-- DragSim made /gc global chat: guild replies now use /guildchat.
+- **Animate gradient names** (Chat Tools): gradient names from the server flow along their own colors in chat, with a speed slider. Only colors change, so nothing grows or glitches.
+- **Chat filter** (Chat Tools): paste a message or part of one, and chat lines containing it are hidden. Capitals and colors don't matter.

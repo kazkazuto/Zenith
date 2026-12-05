@@ -1541,7 +1541,7 @@ public final class ZenithScreen extends Screen {
 		Draw.round(g, x, y, w, h, R, Theme.CARD);
 		textBox(g, id, x + 10, y + 7, w - 20 - del - 6, field(() -> index < list.size() ? list.get(index) : "", v -> {
 			if (index < list.size()) list.set(index, v);
-		}, 100), hint, id);
+		}, 256), hint, id);
 		removeButton(g, x + w - 10 - del, y + 7, () -> {
 			if (index < list.size()) list.remove(index);
 		});
@@ -1569,6 +1569,17 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "emoji", "Emoji autocomplete", "Type : and two letters (like :so) for a list of emojis with previews; Tab or Enter picks one. A full name like :sob: turns into the emoji in the chat box. "
 				+ Emojis.count() + " emojis.", c.emojiEnabled, v -> c.emojiEnabled = v);
+		y = section(g, x, y, "Chat filter");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "cfilter", "Chat filter", "Hides chat lines that contain any phrase below. Paste part of a message you never want to see; capitals and colors don't matter.", c.chatFilterOn, v -> c.chatFilterOn = v);
+		if (c.chatFilterOn) {
+			if (!searching()) for (int i = 0; i < c.chatFilters.size(); i++) y = listTextRow(g, x, y, w, "cfilt" + i, c.chatFilters, i, "Paste a message or part of one…");
+			y = buttonRow(g, x, y, w, "cfiltadd", "Add a phrase", "Another phrase to hide. " + c.chatFilters.size() + " so far.", "Add", () -> c.chatFilters.add(""));
+		}
+		y = section(g, x, y, "Gradient names");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "gradnames", "Animate gradient names", "Names the server sends in a gradient flow along their own colors in chat. Only colors change, so nothing grows or glitches.", c.gradientNames, v -> c.gradientNames = v);
+		if (c.gradientNames) y = sliderRow(g, x, y, w, "gradspeed", "Gradient speed", "How fast gradient names flow.", c.gradientSpeed, 1, 10, "", v -> c.gradientSpeed = v);
 		y = section(g, x, y, "Custom names");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "cnames", "Custom names", "Chosen players show with a custom name in an animated rainbow, in chat, the tab list and name tags, for everyone with Zenith. The list is a file on GitHub.",

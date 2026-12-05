@@ -5,12 +5,16 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.5.1";
+	public static final String VERSION = "2.5.2";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.5.2", "Gradient names and chat filter", List.of(
+					"Animate gradient names: names the server sends in a gradient now flow along their own colors in chat, with a speed slider. Only colors change, so nothing glitches",
+					"Chat filter: paste messages (or part of one) and lines containing them are hidden from chat"
+			)),
 			new Release("2.5.1", "Restart to update, sleeping angle, /gc fix", List.of(
 					"After an update downloads, the menu button and a chat message offer Restart now (closes the game safely, installs, and opens it again where the launcher allows) or Close game",
 					"New Sleeping angle slider turns the sleepy cat and fox horizontally on your head",
