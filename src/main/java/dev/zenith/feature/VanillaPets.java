@@ -303,7 +303,7 @@ final class VanillaPets {
 			case "cat", "sleepy" -> pose == 2 ? 23.6f : 24.3f;
 			case "fox" -> pose == 2 ? 23.5f : 24.1f;
 			case "wolf" -> 20.6f;
-			case "chick" -> 20f;
+			case "chick" -> 23f;
 			case "parrot" -> 24f;
 			default -> 23.5f;
 		};
@@ -369,7 +369,10 @@ final class VanillaPets {
 		ps.last().set(pose);
 		var m = ps.last().pose();
 		if (def.scale() != 1f) m.scale(def.scale());
-		float lie = base.equals("sleepy") ? a.w[2] / sum : 0f;
+		float rest = rests ? a.w[2] / sum : 0f;
+		// Which way a sleeping pet faces, set in the Pets menu.
+		if (rest > 0f) m.rotateY((float) Math.toRadians(dev.zenith.Config.get().headPetRestAngle) * rest);
+		float lie = base.equals("sleepy") ? rest : 0f;
 		if (lie > 0f) {
 			// Lying on its side, the way the game turns a cat that sleeps on a bed or furnace.
 			m.translate(-0.4f * lie, -0.15f * lie, 0.1f * lie);

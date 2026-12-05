@@ -5,12 +5,18 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.5.0";
+	public static final String VERSION = "2.5.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.5.1", "Restart to update, sleeping angle, /gc fix", List.of(
+					"After an update downloads, the menu button and a chat message offer Restart now (closes the game safely, installs, and opens it again where the launcher allows) or Close game",
+					"New Sleeping angle slider turns the sleepy cat and fox horizontally on your head",
+					"The baby chick sits on your head instead of sinking into it",
+					"DragSim changed /gc to global chat: guild replies now use /guildchat, and typing /gc counts as switching to global chat"
+			)),
 			new Release("2.5.0", "Pet colors, sitting and napping pets, new Pets menu", List.of(
 					"Pets now use Minecraft's real model poses: cats, wolves and foxes sit on your head, the sleepy cat lies on its side when you stand still, and the fox curls up to sleep. They ease into and out of each pose, and get up to sit when you move",
 					"Pick a color: every cat, fox, wolf, chicken and parrot variant the game has",

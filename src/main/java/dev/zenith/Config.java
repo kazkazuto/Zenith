@@ -229,6 +229,8 @@ public final class Config {
 	public int headPetSize = 100;
 	/** Sizes of the other two head pet kinds (headPetSize is the Zenith pets). */
 	public int headPetSizeBobble = 100;
+	/** Which way sleeping head pets face, in degrees. */
+	public int headPetRestAngle = 0;
 	public int headPetSizeSkin = 200;
 	/** Set once the skin pet size has been moved to its new default of 200. */
 	public boolean skinPetSize200 = false;

@@ -239,6 +239,12 @@ public final class Zenith implements ClientModInitializer {
 				}).then(ClientCommands.literal("later").executes(c -> {
 					dev.zenith.update.Updater.later();
 					return 1;
+				})).then(ClientCommands.literal("restart").executes(c -> {
+					dev.zenith.update.Updater.restart();
+					return 1;
+				})).then(ClientCommands.literal("close").executes(c -> {
+					dev.zenith.update.Updater.close();
+					return 1;
 				})))
 				.then(ClientCommands.literal("tp").requires(s -> dev.zenith.core.Staff.is())
 						.then(ClientCommands.literal("add").then(ClientCommands.argument("player", StringArgumentType.word())
@@ -269,6 +275,8 @@ public final class Zenith implements ClientModInitializer {
 		else if (a.equals("friends")) openFriends = true;
 		else if (a.equals("update")) dev.zenith.update.Updater.update();
 		else if (a.equals("update later")) dev.zenith.update.Updater.later();
+		else if (a.equals("update restart")) dev.zenith.update.Updater.restart();
+		else if (a.equals("update close")) dev.zenith.update.Updater.close();
 		else if (a.startsWith("tp add ") && dev.zenith.core.Staff.is()) dev.zenith.feature.StaffTeleport.set(args.trim().substring(7).trim());
 		else if (a.startsWith("cape give ") && dev.zenith.core.Staff.is()) {
 			String[] w = args.trim().substring(10).trim().split("\\s+");

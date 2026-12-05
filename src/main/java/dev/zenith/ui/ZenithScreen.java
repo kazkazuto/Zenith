@@ -487,7 +487,7 @@ public final class ZenithScreen extends Screen {
 		String label = switch (u) {
 			case CHECKING -> "Checking…";
 			case DOWNLOADING -> "Downloading…";
-			case READY -> "✔ Restart";
+			case READY -> "↻ Restart game";
 			case AVAILABLE -> "⬇ Update";
 			case FAILED -> "Retry";
 			default -> "⟳ Updates";
@@ -497,13 +497,14 @@ public final class ZenithScreen extends Screen {
 			case UP_TO_DATE -> "You're on the newest version, v" + Changelog.VERSION + ". Click to check again.";
 			case AVAILABLE -> "v" + dev.zenith.update.Updater.latest() + " is out. Click to download it; it installs when you close Minecraft.";
 			case DOWNLOADING -> "Downloading v" + dev.zenith.update.Updater.latest() + "…";
-			case READY -> "v" + dev.zenith.update.Updater.latest() + " is downloaded. Close Minecraft and it installs; the next launch runs it.";
+			case READY -> "v" + dev.zenith.update.Updater.latest() + " is downloaded. Click to close Minecraft safely, install it and open the game again.";
 			case FAILED -> "The update failed (" + dev.zenith.update.Updater.error() + "). Click to try again.";
 			case UNAVAILABLE -> "Couldn't reach GitHub (" + dev.zenith.update.Updater.error() + "). Click to try again.";
 		};
 		boolean canUpdate = available || u == dev.zenith.update.Updater.State.FAILED;
-		footerButton(g, "updbtn", label, tip, x + half + 4, y, w - half - 4, h, available,
-				canUpdate ? dev.zenith.update.Updater::update : dev.zenith.update.Updater::check);
+		boolean ready = u == dev.zenith.update.Updater.State.READY;
+		footerButton(g, "updbtn", label, tip, x + half + 4, y, w - half - 4, h, available || ready,
+				ready ? dev.zenith.update.Updater::restart : canUpdate ? dev.zenith.update.Updater::update : dev.zenith.update.Updater::check);
 	}
 
 	private void footerButton(GuiGraphicsExtractor g, String id, String label, String tip, int x, int y, int w, int h, boolean glow, Runnable press) {
@@ -826,7 +827,7 @@ public final class ZenithScreen extends Screen {
 				c.chatCommandsEnabled, v -> c.chatCommandsEnabled = v);
 		y = section(g, x, y, "Answer in");
 		y = toggleRow(g, x, y, w, "ccparty", "Party chat", "Commands typed in party chat, answered with /pc.", c.replyParty, v -> c.replyParty = v);
-		y = toggleRow(g, x, y, w, "ccguild", "Guild chat", "Commands typed in guild chat, answered with /gc.", c.replyGuild, v -> c.replyGuild = v);
+		y = toggleRow(g, x, y, w, "ccguild", "Guild chat", "Commands typed in guild chat, answered with /guildchat.", c.replyGuild, v -> c.replyGuild = v);
 		nextNew = pageFresh;
 		y = segmentRow(g, x, y, w, "ccguilddelay", "Guild reply delay", "How long to wait before answering in guild chat. Its spam filter blocks messages sent too quickly.",
 				new String[]{"1s", "1.5s", "2s", "2.5s", "3s"}, c.guildReplyDelay - 2, i -> c.guildReplyDelay = i + 2);
@@ -1436,6 +1437,11 @@ public final class ZenithScreen extends Screen {
 				}
 				y += rows * (rh + 4) + GAP;
 			}
+			String hb = dev.zenith.feature.HeadPets.baseOf(c.headPet);
+			if (hb.equals("sleepy") || hb.equals("fox")) {
+				y = section(g, x, y, "Sleeping");
+				y = sliderRow(g, x, y, w, "petrest", "Sleeping angle", "Which way the pet faces while it sleeps. Stand still in the preview to see it nap.", c.headPetRestAngle, 0, 360, "°", v -> c.headPetRestAngle = v);
+			}
 			y = section(g, x, y, "Size");
 			switch (dev.zenith.feature.HeadPets.tabOf(c.headPet)) {
 				case 1 -> y = sliderRow(g, x, y, w, "headpetsizeb", "Bobble head size", "How big bobble heads are.", c.headPetSizeBobble, 30, 200, "%", v -> c.headPetSizeBobble = v);
@@ -1882,14 +1888,16 @@ public final class ZenithScreen extends Screen {
 			case UP_TO_DATE -> "You're on the newest version, v" + Changelog.VERSION + ".";
 			case AVAILABLE -> "v" + dev.zenith.update.Updater.latest() + " is out. Update downloads it now; it installs when you close Minecraft.";
 			case DOWNLOADING -> "Downloading v" + dev.zenith.update.Updater.latest() + "…";
-			case READY -> "v" + dev.zenith.update.Updater.latest() + " is downloaded. Close Minecraft and it installs; the next launch runs it.";
+			case READY -> "v" + dev.zenith.update.Updater.latest() + " is downloaded. Restart installs it and opens the game again; Close game installs it and you open it yourself.";
 			case FAILED -> "The update failed (" + dev.zenith.update.Updater.error() + "). Try again.";
 			case UNAVAILABLE -> "Couldn't reach GitHub to check (" + dev.zenith.update.Updater.error() + ").";
 		};
 		boolean canUpdate = dev.zenith.update.Updater.available() || dev.zenith.update.Updater.state() == dev.zenith.update.Updater.State.FAILED;
-		String button = canUpdate ? "Update" : "Check again";
-		Runnable press = canUpdate ? dev.zenith.update.Updater::update : dev.zenith.update.Updater::check;
-		y = buttonRow(g, x, y, w, "update", canUpdate ? "Update available" : "Updates", description, button, press);
+		boolean ready = dev.zenith.update.Updater.state() == dev.zenith.update.Updater.State.READY;
+		String button = ready ? "Restart game" : canUpdate ? "Update" : "Check again";
+		Runnable press = ready ? dev.zenith.update.Updater::restart : canUpdate ? dev.zenith.update.Updater::update : dev.zenith.update.Updater::check;
+		y = buttonRow(g, x, y, w, "update", ready ? "Ready to install" : canUpdate ? "Update available" : "Updates", description, button, press);
+		if (ready) y = buttonRow(g, x, y, w, "updclose", "Close game", "Closes Minecraft safely and installs the update. You open the game yourself.", "Close game", dev.zenith.update.Updater::close);
 		y = toggleRow(g, x, y, w, "updnotice", "Tell me about updates", "A chat message with an Update button when a new version is out.",
 				Config.get().updateNotice, v -> Config.get().updateNotice = v);
 		return y;
@@ -1938,7 +1946,7 @@ public final class ZenithScreen extends Screen {
 	}
 
 	private int whatsNewPage(GuiGraphicsExtractor g, int x, int y, int w) {
-		if (dev.zenith.update.Updater.available()) {
+		if (dev.zenith.update.Updater.available() || dev.zenith.update.Updater.state() == dev.zenith.update.Updater.State.READY) {
 			y = updateRow(g, x, y, w);
 			y += 4;
 		}

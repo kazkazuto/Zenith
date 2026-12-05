@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 public final class ChatCommands {
 	/** Where a command was typed, and so where the answer goes. */
 	public enum Channel {
-		PARTY("pc "), GUILD("gc "), PRIVATE("msg "), PUBLIC("");
+		PARTY("pc "), GUILD("guildchat "), PRIVATE("msg "), PUBLIC("");
 
 		final String reply;
 
