@@ -1,3 +1,9 @@
-## Zenith 2.6.6
+## Zenith 2.7.0
 
-- **Session time** now counts the whole time the game is open, instead of starting over when you warp to the Rift or switch servers.
+- **Storage** (DragSim → Storage): a modern storage view with every page as a card, your inventory under them and a search box, plus a preview of each page when you hover it in the Storage menu. Colors from any menu theme or Clear, panel and backdrop opacity, rarity backgrounds, and the Akali artwork with Firestarter. Ported from Endsight.
+- **Inventory preview**: your inventory on screen, movable in Edit HUD.
+- **Drop scenes**: Necron's Handle, Phoenix, Golden Egg and Void Core drops play a full-screen scene with their own sounds. Ported from Endsight.
+- **Cloth capes** move like the Wavey Capes mod: smooth trailing and settling, no folding, bouncing or sideways sway.
+- **Gradient names** all flow at the same speed.
+- **Special capes** show more of their animation.
+- **Borderless fullscreen** works with the see-through window.
