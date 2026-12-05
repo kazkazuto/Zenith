@@ -12,7 +12,8 @@ public final class Changelog {
 
 	public static final List<Release> RELEASES = List.of(
 			new Release("2.6.1", "Auto GG present fix", List.of(
-					"Auto GG's common presents skip now includes Warden Catalyst (under 16)"
+					"Auto GG's common presents skip now includes Warden Catalyst (under 16)",
+					"Advent tracker counts kills from ranged weapons and abilities (Frozen Scythe, Glacial Scythe, bows): mobs dying along where you aimed or where your shots flew"
 			)),
 			new Release("2.6.0", "Advent calendar quest tracker", List.of(
 					"Advent Calendar page (DragSim): open the calendar once and every present's quests show on screen. Zenith counts your kills (zealots, watchers, endermen and more), bosses from their DOWN! message, and Special Zealots you spawn, until the calendar puts the server's numbers back",
