@@ -311,7 +311,7 @@ public final class Updater {
 	public static void update() {
 		Minecraft mc = Minecraft.getInstance();
 		if (state == State.READY) {
-			say("§7v" + latest + " is downloaded. §fClose Minecraft§7 and it installs; the next launch runs it.");
+			readyMessage();
 			return;
 		}
 		if (state == State.FAILED && !url.isEmpty()) state = State.AVAILABLE; // try again
@@ -352,7 +352,7 @@ public final class Updater {
 				state = State.READY;
 				mc.execute(() -> {
 					Toasts.show("§aZenith v" + latest + " ready", 0xFF4ADE80);
-					say("§aDownloaded v" + latest + ". §7It installs when you close Minecraft; the next launch runs it.");
+					readyMessage();
 				});
 			} catch (Throwable t) {
 				state = State.FAILED;
@@ -361,6 +361,63 @@ public final class Updater {
 				mc.execute(() -> say("§cThe update failed: " + error + ". §7Try again with /z update."));
 			}
 		});
+	}
+
+	/** "Downloaded: [Restart now] [Close game]". The new version installs when the game closes either way. */
+	private static void readyMessage() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return;
+		Component restart = Component.literal("§a§l[Restart now]").withStyle(s -> s
+				.withClickEvent(new ClickEvent.RunCommand("/z update restart"))
+				.withHoverEvent(new HoverEvent.ShowText(Component.literal("§7Closes Minecraft safely, installs v" + latest + " and opens the game again."))));
+		Component close = Component.literal("§e[Close game]").withStyle(s -> s
+				.withClickEvent(new ClickEvent.RunCommand("/z update close"))
+				.withHoverEvent(new HoverEvent.ShowText(Component.literal("§7Closes Minecraft safely and installs v" + latest + ".\n§7You open it yourself."))));
+		mc.player.sendSystemMessage(Component.literal("§5[Zenith] §r§aDownloaded v" + latest + ". §7It installs when Minecraft closes. ")
+				.append(restart).append(Component.literal(" ")).append(close));
+	}
+
+	/** The helper from the download, kept so a restart can tell it how to reopen the game. */
+	private static Process helper;
+
+	/** Closes the game safely so the helper installs the update, and opens the game again if it can. */
+	public static void restart() {
+		if (state != State.READY || helper == null || !helper.isAlive()) {
+			say("§cNothing is ready to install. Use the Update button first.");
+			return;
+		}
+		ProcessHandle.Info info = ProcessHandle.current().info();
+		Optional<String> command = info.command();
+		Optional<String[]> args = info.arguments();
+		boolean can = command.isPresent() && args.isPresent() && args.get().length > 0;
+		if (can) {
+			try {
+				var b64 = java.util.Base64.getEncoder();
+				var out = new java.io.PrintWriter(new java.io.OutputStreamWriter(helper.getOutputStream(), java.nio.charset.StandardCharsets.UTF_8));
+				out.println("RESTART");
+				out.println(b64.encodeToString(System.getProperty("user.dir").getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+				out.println(b64.encodeToString(command.get().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+				for (String a : args.get()) out.println(b64.encodeToString(a.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+				out.flush();
+				out.close();
+			} catch (Exception e) {
+				Zenith.LOG.warn("Couldn't pass the restart to the helper", e);
+				can = false;
+			}
+		}
+		if (!can) say("§7This launcher doesn't let Zenith reopen the game, so it will just close. Open it again to run v" + latest + ".");
+		Minecraft mc = Minecraft.getInstance();
+		mc.execute(mc::stop);
+	}
+
+	/** Closes the game safely so the update installs; you open it again yourself. */
+	public static void close() {
+		if (state != State.READY) {
+			say("§cNothing is ready to install. Use the Update button first.");
+			return;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		mc.execute(mc::stop);
 	}
 
 	private static void say(String text) {
@@ -383,7 +440,7 @@ public final class Updater {
 				.orElse(Path.of(System.getProperty("java.home"), "bin", "java").toString());
 		List<String> cmd = new ArrayList<>(List.of(java, "-Xmx32m", "-cp", newJar.toString(), Swapper.class.getName(),
 				String.valueOf(ProcessHandle.current().pid()), oldJar.toString(), newJar.toString(), oldJar.getParent().toString()));
-		new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(updateFolder().resolve("helper.log").toFile()).start();
+		helper = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(updateFolder().resolve("helper.log").toFile()).start();
 	}
 
 	private static Path updateFolder() {

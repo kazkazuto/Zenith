@@ -41,12 +41,14 @@ public final class ChatChannel {
 		String[] w = c.split("\\s+");
 		if (w.length == 0) return;
 		switch (w[0]) {
-			case "allchat", "ac" -> current = ChatCommands.Channel.PUBLIC;
+			case "allchat", "ac", "gc" -> current = ChatCommands.Channel.PUBLIC;
 			case "partychat", "pchat" -> current = ChatCommands.Channel.PARTY;
-			case "guildchat", "gchat" -> current = ChatCommands.Channel.GUILD;
-			case "pc", "gc" -> {
-				// "/pc" alone switches into party (or guild) chat; with a message it only sends one.
-				if (w.length == 1) current = w[0].equals("pc") ? ChatCommands.Channel.PARTY : ChatCommands.Channel.GUILD;
+			case "guildchat", "gchat" -> {
+				// Alone it switches into guild chat; with a message it only sends one. (/gc is global chat now.)
+				if (w.length == 1) current = ChatCommands.Channel.GUILD;
+			}
+			case "pc" -> {
+				if (w.length == 1) current = ChatCommands.Channel.PARTY;
 			}
 			case "chat" -> {
 				if (w.length >= 2) set(w[1]);

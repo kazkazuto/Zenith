@@ -26,6 +26,21 @@ public final class Swapper {
 		Path oldJar = Path.of(args[1]), newJar = Path.of(args[2]), mods = Path.of(args[3]);
 		Path log = newJar.getParent().resolve("update.log");
 		try {
+			// The game may tell us over stdin to open it again afterwards (never written to disk: it holds a login token).
+			java.util.List<String> relaunch = new java.util.ArrayList<>();
+			Thread reader = new Thread(() -> {
+				try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(System.in, StandardCharsets.UTF_8))) {
+					String first = in.readLine();
+					if (!"RESTART".equals(first)) return;
+					for (String line; (line = in.readLine()) != null; ) {
+						relaunch.add(new String(java.util.Base64.getDecoder().decode(line), StandardCharsets.UTF_8));
+					}
+				} catch (Exception ignored) {
+					// no restart asked
+				}
+			});
+			reader.setDaemon(true);
+			reader.start();
 			long pid = Long.parseLong(args[0]);
 			log(log, "Waiting for Minecraft (pid " + pid + ") to close to install " + newJar.getFileName());
 			ProcessHandle.of(pid).ifPresent(p -> p.onExit().join());
@@ -46,6 +61,14 @@ public final class Swapper {
 			Path target = mods.resolve(newJar.getFileName());
 			Files.copy(newJar, target, StandardCopyOption.REPLACE_EXISTING);
 			log(log, "Installed " + target);
+			reader.join(3000);
+			if (relaunch.size() >= 3) {
+				ProcessBuilder pb = new ProcessBuilder(relaunch.subList(1, relaunch.size()));
+				pb.directory(new java.io.File(relaunch.get(0)));
+				pb.redirectErrorStream(true).redirectOutput(newJar.getParent().resolve("game.log").toFile());
+				pb.start();
+				log(log, "Opened the game again");
+			}
 		} catch (Exception e) {
 			StringWriter out = new StringWriter();
 			e.printStackTrace(new PrintWriter(out));

@@ -16,14 +16,9 @@ abstract class MinecraftMixin {
 		if (PlayerEsp.targets(entity)) cir.setReturnValue(true);
 	}
 
-	/** The window title without " - Multiplayer (3rd-party Server)" and the like, which Discord reads as the game's name. */
+	/** The window title shown as just "Minecraft", the name Discord looks for. */
 	@Inject(method = "createTitle", at = @At("RETURN"), cancellable = true)
 	private void zenith$title(CallbackInfoReturnable<String> cir) {
-		if (!dev.zenith.Config.get().plainWindowTitle) return;
-		String title = cir.getReturnValue();
-		int cut = title.indexOf(" - ");
-		if (cut > 0) title = title.substring(0, cut);
-		// Modded games are named "Minecraft*"; Discord only recognises the plain "Minecraft <version>".
-		cir.setReturnValue(title.replace("Minecraft*", "Minecraft"));
+		if (dev.zenith.Config.get().plainWindowTitle) cir.setReturnValue("Minecraft");
 	}
 }
