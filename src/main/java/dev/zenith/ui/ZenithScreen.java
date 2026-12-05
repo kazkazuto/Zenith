@@ -1428,7 +1428,8 @@ public final class ZenithScreen extends Screen {
 			} else {
 				Draw.textCentered(g, font, "Drag to turn · scroll to zoom", cxm, y + ph - 11, Theme.FAINT);
 			}
-			Draw.text(g, font, dev.zenith.feature.HeadPets.label(c.headPet).replaceAll(" \\(.*\\)", ""), x + 10, y + 8, Theme.TEXT);
+			// The pet's name, unless the sleeping control needs the top row.
+			if (!hb.equals("sleepy") && !hb.equals("fox")) Draw.text(g, font, dev.zenith.feature.HeadPets.label(c.headPet).replaceAll(" \\(.*\\)", ""), x + 10, y + 8, Theme.TEXT);
 			y += ph + GAP;
 			y = sliderRow(g, x, y, w, "petzoom", "Preview zoom", "How close the preview is. You can also scroll over it.", petZoom, 40, 160, "%", v -> petZoom = v);
 		}
