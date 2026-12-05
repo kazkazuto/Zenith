@@ -1363,6 +1363,21 @@ public final class ZenithScreen extends Screen {
 		hits.add(new Hit(ix, iy, iw, rh, true, b -> pick.run()));
 	}
 
+	/** A small "‹ label ›" control centered at cx; the arrows step by -1 and +1. */
+	private void stepper(GuiGraphicsExtractor g, int cx, int y, String label, IntConsumer step) {
+		int bw = 16, lw = font.width(label) + 12, tw = lw + bw * 2 + 4, x0 = cx - tw / 2;
+		Draw.round(g, x0, y, tw, 16, 5, 0xB0101014);
+		for (int k = 0; k < 2; k++) {
+			int bx = k == 0 ? x0 : x0 + tw - bw;
+			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, y, bw, 16);
+			Draw.round(g, bx, y, bw, 16, 5, over ? Theme.FIELD_HOVER : Theme.FIELD);
+			Draw.textCentered(g, font, k == 0 ? "‹" : "›", bx + bw / 2, y + 4, Theme.TEXT);
+			int dir = k == 0 ? -1 : 1;
+			hits.add(new Hit(bx, y, bw, 16, true, b -> step.accept(dir)));
+		}
+		Draw.textCentered(g, font, label, cx, y + 4, Theme.TEXT);
+	}
+
 	private int petsPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Head pet");
@@ -1386,7 +1401,33 @@ public final class ZenithScreen extends Screen {
 			dev.zenith.cape.CapePreview.drawPet(g, c.headPet, cxm, cym, ph - 50, petPreviewYaw, 0.95f * fit * petZoom / 100f);
 			g.disableScissor();
 			hits.add(new Hit(x + w / 4, y, w / 2, ph, true, b -> rotatingPet = true));
-			Draw.textCentered(g, font, "Drag to turn · scroll to zoom", cxm, y + ph - 11, Theme.FAINT);
+			String hb = dev.zenith.feature.HeadPets.baseOf(c.headPet);
+			// Sleeping angle at the top, where you can watch the pet nap while you turn it.
+			if (hb.equals("sleepy") || hb.equals("fox")) {
+				stepper(g, cxm, y + 6, "Sleeping " + c.headPetRestAngle + "°", step -> {
+					c.headPetRestAngle = ((c.headPetRestAngle + step * 15) % 360 + 360) % 360;
+					dev.zenith.feature.HeadPets.previewNap = true;
+				});
+				boolean nap = dev.zenith.feature.HeadPets.previewNap;
+				String nl = nap ? "Wake up" : "Nap";
+				int nw = font.width(nl) + 14, nx = x + w - nw - 8;
+				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, nx, y + 6, nw, 16);
+				Draw.round(g, nx, y + 6, nw, 16, 5, over ? Theme.FIELD_HOVER : Theme.FIELD);
+				Draw.textCentered(g, font, nl, nx + nw / 2, y + 10, Theme.TEXT);
+				hits.add(new Hit(nx, y + 6, nw, 16, true, b -> dev.zenith.feature.HeadPets.previewNap = !dev.zenith.feature.HeadPets.previewNap));
+			}
+			// The color, changed right here so the preview shows it at once.
+			java.util.List<String> pvs = dev.zenith.feature.HeadPets.variants(c.headPet);
+			if (!pvs.isEmpty()) {
+				String cur = dev.zenith.feature.HeadPets.variantOf(c.headPet);
+				int at = Math.max(0, pvs.indexOf(cur));
+				stepper(g, cxm, y + ph - 22, "Color: " + dev.zenith.feature.HeadPets.variantLabel(cur), step -> {
+					int k = ((at + step) % pvs.size() + pvs.size()) % pvs.size();
+					c.headPet = hb + ":" + pvs.get(k);
+				});
+			} else {
+				Draw.textCentered(g, font, "Drag to turn · scroll to zoom", cxm, y + ph - 11, Theme.FAINT);
+			}
 			Draw.text(g, font, dev.zenith.feature.HeadPets.label(c.headPet).replaceAll(" \\(.*\\)", ""), x + 10, y + 8, Theme.TEXT);
 			y += ph + GAP;
 			y = sliderRow(g, x, y, w, "petzoom", "Preview zoom", "How close the preview is. You can also scroll over it.", petZoom, 40, 160, "%", v -> petZoom = v);
@@ -1443,7 +1484,7 @@ public final class ZenithScreen extends Screen {
 				y += rows * (rh + 4) + GAP;
 			}
 			String hb = dev.zenith.feature.HeadPets.baseOf(c.headPet);
-			if (hb.equals("sleepy") || hb.equals("fox")) {
+			if ((hb.equals("sleepy") || hb.equals("fox")) && searching()) {
 				y = section(g, x, y, "Sleeping");
 				y = sliderRow(g, x, y, w, "petrest", "Sleeping angle", "Which way the pet faces while it sleeps. Stand still in the preview to see it nap.", c.headPetRestAngle, 0, 360, "°", v -> c.headPetRestAngle = v);
 			}
@@ -1579,12 +1620,16 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Gradient names");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "gradnames", "Animate gradient names", "Names the server sends in a gradient flow along their own colors in chat. Only colors change, so nothing grows or glitches.", c.gradientNames, v -> c.gradientNames = v);
-		if (c.gradientNames) y = sliderRow(g, x, y, w, "gradspeed", "Gradient speed", "How fast gradient names flow.", c.gradientSpeed, 1, 10, "", v -> c.gradientSpeed = v);
+		if (c.gradientNames) {
+			y = sliderRow(g, x, y, w, "gradspeed", "Gradient speed", "How fast gradient names flow.", c.gradientSpeed, 1, 10, "", v -> c.gradientSpeed = v);
+			y = segmentRow(g, x, y, w, "graddir", "Gradient direction", "Which way gradient names flow.", new String[]{"Left to right", "Right to left"}, c.gradientReverse ? 1 : 0, i -> c.gradientReverse = i == 1);
+		}
 		y = section(g, x, y, "Custom names");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "cnames", "Custom names", "Chosen players show with a custom name in an animated rainbow, in chat, the tab list and name tags, for everyone with Zenith. The list is a file on GitHub.",
 				c.customNamesEnabled, v -> c.customNamesEnabled = v);
 		y = sliderRow(g, x, y, w, "cnspeed", "Rainbow speed", "How fast the rainbow flows along custom names.", c.customNameSpeed, 1, 10, "", v -> c.customNameSpeed = v);
+		y = segmentRow(g, x, y, w, "rainbowdir", "Rainbow direction", "Which way the rainbow flows along custom names.", new String[]{"Left to right", "Right to left"}, c.rainbowReverse ? 1 : 0, i -> c.rainbowReverse = i == 1);
 		y = toggleRow(g, x, y, w, "cnrank", "Rainbow over rank", "Paint the rank in front of a custom name ([DRAGON], [MVP+]) in the rainbow too.", c.rainbowRank, v -> c.rainbowRank = v);
 		y = buttonRow(g, x, y, w, "cnreload", "Name list", CustomNames.status() + ".", "Reload", CustomNames::fetch);
 		y = stringRow(g, x, y, w, "cnurl", "List address", "Leave empty to use the address built into Zenith. Only change this to test a different list.",

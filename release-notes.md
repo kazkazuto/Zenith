@@ -1,5 +1,6 @@
-## Zenith 2.5.2
+## Zenith 2.5.3
 
-- **Animate gradient names** (Chat Tools): gradient names from the server flow along their own colors in chat, with a speed slider. Only colors change, so nothing grows or glitches.
-- **Chat filter** (Chat Tools): paste a message or part of one, and chat lines containing it are hidden. Capitals and colors don't matter.
-- **Supervanish**: the vanish status now detects /supervanish and shows SUPERVANISHED in red.
+- **Pet preview:** change the color and the sleeping angle right on the preview and see them straight away. A Nap button shows the sleeping pose.
+- **Gradient names** only animate the name and its rank, never counters or text after it like (x2).
+- **Direction** option (left to right / right to left) for gradient names and rainbow names.
+- Staff: Macro check on join handles the server's new full screen reply.

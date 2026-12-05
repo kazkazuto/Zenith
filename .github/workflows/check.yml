@@ -18,7 +18,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew build --no-daemon 2>&1 | grep -vE "^\s*$|Download|^> Task|Daemon" | head -150
-          test -f build/libs/zenith-2.5.2.jar
+          test -f build/libs/zenith-2.5.3.jar
       - name: Game test
         run: |
           sudo apt-get install -y -qq xvfb > /dev/null

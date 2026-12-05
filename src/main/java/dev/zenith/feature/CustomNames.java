@@ -283,7 +283,7 @@ public final class CustomNames {
 	/** The rainbow at a letter, now: it flows along the name. */
 	public static int rainbow(int letter) {
 		float cyclesPerSecond = Config.get().customNameSpeed * 0.11f;
-		return Theme.hsv(Util.getMillis() / 1000f * cyclesPerSecond - letter * 0.07f, 0.6f, 1f);
+		return Theme.hsv(Util.getMillis() / 1000f * cyclesPerSecond * (Config.get().rainbowReverse ? -1f : 1f) - letter * 0.07f, 0.6f, 1f);
 	}
 
 	/** A chat line as it's drawn: marked rainbow names get this frame's colours. */

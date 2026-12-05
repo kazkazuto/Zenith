@@ -162,6 +162,9 @@ public final class Config {
 	/** Gradient names in chat flow along their own colors. */
 	public boolean gradientNames = true;
 	public int gradientSpeed = 4;
+	/** Which way gradient and rainbow names flow: false is left to right. */
+	public boolean gradientReverse = false;
+	public boolean rainbowReverse = false;
 	/** Chat lines containing any of these are hidden. */
 	public boolean chatFilterOn = true;
 	public List<String> chatFilters = new ArrayList<>();
