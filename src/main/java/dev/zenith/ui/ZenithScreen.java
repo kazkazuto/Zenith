@@ -548,6 +548,7 @@ public final class ZenithScreen extends Screen {
 			case AUTOW -> c.autoWEnabled;
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
 			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock;
+			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
 			case STAFF -> StaffTools.vanished();
 			case SOCIAL -> c.autoBoopBack || c.highFive || c.playerSize != Config.PlayerSize.OFF || c.dopamine;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
@@ -680,6 +681,7 @@ public final class ZenithScreen extends Screen {
 		for (Page p : visiblePages()) {
 			if (p == Page.FAVORITES || p == Page.WHATSNEW) continue;
 			pendingHeader = p.title;
+			sectionMatch = false;
 			y = render(p, g, x, y, w);
 		}
 		pendingHeader = null;
@@ -720,8 +722,14 @@ public final class ZenithScreen extends Screen {
 	private boolean hidden(String label, String description) {
 		if (!searching()) return false;
 		String q = search.trim().toLowerCase(java.util.Locale.ROOT);
-		return !(label.toLowerCase(java.util.Locale.ROOT).contains(q) || description != null && description.toLowerCase(java.util.Locale.ROOT).contains(q));
+		boolean match = label.toLowerCase(java.util.Locale.ROOT).contains(q) || description != null && description.toLowerCase(java.util.Locale.ROOT).contains(q);
+		// A match shows the rest of its section too, so a feature's own options (lists, add buttons) come with it.
+		if (match) sectionMatch = true;
+		return !(match || sectionMatch);
 	}
+
+	/** While searching: whether the section being drawn matched (by its name or an earlier row), so its rows all show. */
+	private boolean sectionMatch;
 
 	/** While searching: draws the page's name before its first match. Returns where the row starts. */
 	private int heading(GuiGraphicsExtractor g, int x, int y) {
@@ -759,7 +767,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "espall", "Highlight everyone", "Every real player glows, listed or not. Same as /esp all.", c.espAll, PlayerEsp::setAll);
 		y = colorRow(g, x, y, w, "espcolor", "Outline color", "The glow your highlighted players get.", Theme.SWATCHES, c.espColor, v -> c.espColor = v);
 		y = section(g, x, y, "Players");
-		if (!searching()) {
+		if (!searching() || sectionMatch) {
 			y = addRow(g, x, y, w);
 			y = playerList(g, x, y, w);
 		}
@@ -841,7 +849,7 @@ public final class ZenithScreen extends Screen {
 		for (ChatCommands.Command cmd : ChatCommands.COMMANDS) y = commandRow(g, x, y, w, cmd);
 		y = section(g, x, y, "Your own commands");
 		y = noteRow(g, x, y, w, "{sender} is whoever typed it, {me} is you and {arg} is anything typed after the command. They answer in the same chats as above.");
-		if (!searching()) for (int i = 0; i < c.customCommands.size(); i++) y = customCommandRow(g, x, y, w, i, c.customCommands.get(i));
+		if (!searching() || sectionMatch) for (int i = 0; i < c.customCommands.size(); i++) y = customCommandRow(g, x, y, w, i, c.customCommands.get(i));
 		y = buttonRow(g, x, y, w, "ccownadd", "Add a command", "Use a name the built-in commands don't.",
 				"Add", () -> c.customCommands.add(new Config.CustomCommand()));
 		y = section(g, x, y, "Waypoints");
@@ -1550,7 +1558,7 @@ public final class ZenithScreen extends Screen {
 		y = stringRow(g, x, y, w, "awmsg", "Message", "What's said, unless Random W is on.", () -> c.autoWMessage, v -> c.autoWMessage = v, 100, "W");
 		y = toggleRow(g, x, y, w, "awrandom", "Random W", "One to three Ws in random capitals with up to three \"!\" (like \"wW!!\"), or one of your own messages below.", c.autoWRandom, v -> c.autoWRandom = v);
 		if (c.autoWRandom) {
-			if (!searching()) for (int i = 0; i < c.autoWRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "awown" + i, c.autoWRandomMessages, i, "W booster!");
+			if (!searching() || sectionMatch) for (int i = 0; i < c.autoWRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "awown" + i, c.autoWRandomMessages, i, "W booster!");
 			y = buttonRow(g, x, y, w, "awownadd", "Add a message", "Your own message for Random W to pick from.", "Add", () -> c.autoWRandomMessages.add(""));
 			y = toggleRow(g, x, y, w, "awonce", "Send your message once", "With your own messages, send just one each time, even when Times to send is more than 1.", c.autoWRandomOnce, v -> c.autoWRandomOnce = v);
 		}
@@ -1577,7 +1585,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "ggrandom", "Random GG", "Says gg with random capitals and 1 to 5 \"!\" (like \"gG!!!\") instead of the message above. Drops with their own message below keep it.", c.autoGgRandom, v -> c.autoGgRandom = v);
 		if (c.autoGgRandom) {
 			y = noteRow(g, x, y, w, "Random GG picks one of these each time. With none, it says gg with random capitals.");
-			if (!searching()) for (int i = 0; i < c.autoGgRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "ggown" + i, c.autoGgRandomMessages, i, "GG, nice drop!");
+			if (!searching() || sectionMatch) for (int i = 0; i < c.autoGgRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "ggown" + i, c.autoGgRandomMessages, i, "GG, nice drop!");
 			y = buttonRow(g, x, y, w, "ggownadd", "Add a message", "Another message for Random GG to pick from.", "Add", () -> c.autoGgRandomMessages.add(""));
 			y = toggleRow(g, x, y, w, "ggonce", "Send your message once", "With your own messages, send just one each time, even when Times to send is more than 1.", c.autoGgRandomOnce, v -> c.autoGgRandomOnce = v);
 		}
@@ -1593,7 +1601,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "ggown", "Your own drops", "Also say it when the drop is yours, whatever your rank (staff drops are skipped otherwise).", c.autoGgOwn, v -> c.autoGgOwn = v);
 		y = section(g, x, y, "Message for each drop");
 		List<Config.GgRule> rules = c.autoGgRules;
-		if (!searching()) for (int i = 0; i < rules.size(); i++) y = ruleRow(g, x, y, w, i, rules.get(i));
+		if (!searching() || sectionMatch) for (int i = 0; i < rules.size(); i++) y = ruleRow(g, x, y, w, i, rules.get(i));
 		y = buttonRow(g, x, y, w, "ggadd", "Add a drop", "A drop whose name holds the text you give gets its own message. Part of a name is enough: \"heart\" matches Warden Heart.",
 				"Add", () -> rules.add(new Config.GgRule("", "GG!")));
 		return y;
@@ -1673,7 +1681,7 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "cfilter", "Chat filter", "Hides chat lines that contain any phrase below. Paste part of a message you never want to see; capitals and colors don't matter.", c.chatFilterOn, v -> c.chatFilterOn = v);
 		if (c.chatFilterOn) {
-			if (!searching()) for (int i = 0; i < c.chatFilters.size(); i++) y = listTextRow(g, x, y, w, "cfilt" + i, c.chatFilters, i, "Paste a message or part of one…");
+			if (!searching() || sectionMatch) for (int i = 0; i < c.chatFilters.size(); i++) y = listTextRow(g, x, y, w, "cfilt" + i, c.chatFilters, i, "Paste a message or part of one…");
 			y = buttonRow(g, x, y, w, "cfiltadd", "Add a phrase", "Another phrase to hide. " + c.chatFilters.size() + " so far.", "Add", () -> c.chatFilters.add(""));
 		}
 		y = section(g, x, y, "Gradient names");
@@ -1843,12 +1851,12 @@ public final class ZenithScreen extends Screen {
 		Config c = Config.get();
 		y = section(g, x, y, "Command keybinds");
 		nextNew = pageFresh;
-		if (!searching()) for (int i = 0; i < c.commandBinds.size(); i++) y = bindRow(g, x, y, w, i, c.commandBinds.get(i));
+		if (!searching() || sectionMatch) for (int i = 0; i < c.commandBinds.size(); i++) y = bindRow(g, x, y, w, i, c.commandBinds.get(i));
 		y = buttonRow(g, x, y, w, "bindadd", "Add a command keybind", "A key that runs a command, like /warp end or /pets. Set the key, then type the command.",
 				"Add", () -> c.commandBinds.add(new Config.CommandBind()));
 		y = section(g, x, y, "Short commands");
 		nextNew = pageFresh;
-		if (!searching()) for (int i = 0; i < c.aliases.size(); i++) y = aliasRow(g, x, y, w, i, c.aliases.get(i));
+		if (!searching() || sectionMatch) for (int i = 0; i < c.aliases.size(); i++) y = aliasRow(g, x, y, w, i, c.aliases.get(i));
 		y = buttonRow(g, x, y, w, "aliasadd", "Add a short command", "A short command that runs a longer one: /w for /warp, so /w end runs /warp end. Anything after it is passed along.",
 				"Add", () -> c.aliases.add(new Config.Alias()));
 		return y;
@@ -2105,7 +2113,10 @@ public final class ZenithScreen extends Screen {
 	// ------------------------------------------------------------------ rows
 
 	private int section(GuiGraphicsExtractor g, int x, int y, String label) {
-		if (searching()) return y;
+		if (searching()) {
+			sectionMatch = label.toLowerCase(java.util.Locale.ROOT).contains(search.trim().toLowerCase(java.util.Locale.ROOT));
+			return sectionMatch ? heading(g, x, y) : y;
+		}
 		y += 8;
 		Draw.round(g, x + 2, y - 1, 2, 10, 1, Theme.accent(x, y));
 		Draw.text(g, font, label.toUpperCase(), x + 9, y, Theme.MUTED);
