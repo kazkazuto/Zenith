@@ -1603,10 +1603,11 @@ public final class ZenithScreen extends Screen {
 		y = sliderRow(g, x, y, w, "ggrep", "Times to send", "How many times the message is sent, a second apart.", c.autoGgRepeat, 1, 10, "×", v -> c.autoGgRepeat = v);
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "ggparty", "Drop celebration", "Fireworks and confetti on your screen when Auto GG answers a super rare drop.", c.dropCelebration, v -> c.dropCelebration = v);
+		if (c.dropCelebration) y = toggleRow(g, x, y, w, "ggpartyall", "Celebrate every drop", "Fireworks and confetti for every drop Auto GG answers, advent presents included, not only super rare ones.", c.dropCelebrationAll, v -> c.dropCelebrationAll = v);
 		y = toggleRow(g, x, y, w, "ggadvent", "Advent calendar presents", "Also say it when someone opens an advent calendar present (\"❄ ADVENT CALENDAR ❄ … opened a present and found …\").", c.autoGgAdvent, v -> c.autoGgAdvent = v);
 		if (c.autoGgAdvent) {
 			y = toggleRow(g, x, y, w, "ggadvref", "Skip refined items", "No GG for presents with \"refined\" in the name; they aren't rare.", c.autoGgAdventSkipRefined, v -> c.autoGgAdventSkipRefined = v);
-			y = toggleRow(g, x, y, w, "ggadvcommon", "Skip common presents", "No GG for Golden Eye, Ritual Residue, Goop, Flawless Amethyst, Crypt Cache (under 32), Frozen Fragment (under 24) and Warden Catalyst (under 16).", c.autoGgAdventSkipCommon, v -> c.autoGgAdventSkipCommon = v);
+			y = toggleRow(g, x, y, w, "ggadvcommon", "Skip common presents", "No GG for Golden Eye, Ritual Residue, Goop, Flawless Amethyst, Crypt Cache (under 32), Frozen Fragment (under 24), Warden Catalyst (under 16), Void Fragments (16 or fewer), Bits (under 10,000) and Gems (under 1,000).", c.autoGgAdventSkipCommon, v -> c.autoGgAdventSkipCommon = v);
 		}
 		y = toggleRow(g, x, y, w, "ggown", "Your own drops", "Also say it when the drop is yours, whatever your rank (staff drops are skipped otherwise).", c.autoGgOwn, v -> c.autoGgOwn = v);
 		y = section(g, x, y, "Message for each drop");
@@ -2042,6 +2043,7 @@ public final class ZenithScreen extends Screen {
 		y = noteRow(g, x, y, w, "/z tp add <name> binds a player; the key below then runs /tp <name>. /z tp clear forgets them.");
 		if (!searching()) y = staffTpRow(g, x, y, w);
 		y = toggleRow(g, x, y, w, "tpnorot", "Keep my head still", "A teleport moves you without turning your head.", c.staffTpNoRotate, v -> c.staffTpNoRotate = v);
+		if (c.staffTpNoRotate) y = toggleRow(g, x, y, w, "tpnorotvan", "Only while vanished", "Keep your head still on teleports only while you're vanished or supervanished.", c.staffTpNoRotateVanished, v -> c.staffTpNoRotateVanished = v);
 		y = toggleRow(g, x, y, w, "tpreset", "Forget on lobby change", "Clear the bound player whenever you change lobby or world.", c.staffTpReset, v -> c.staffTpReset = v);
 		y = section(g, x, y, "Follow");
 		y = noteRow(g, x, y, w, "/follow <player> follows them while you fly, matching their speed. /follow off stops.");

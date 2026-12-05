@@ -20,7 +20,10 @@ public final class Changelog {
 					"Special capes show more of their animation in the cape",
 					"Borderless fullscreen works with the see-through window",
 					"Auto GG, Auto W, chat commands and waypoints work for Ironman players too (the ♲ after their name)",
-					"Advent tracker counts kills in the Rift too, where mob names are written backwards"
+					"Advent tracker counts kills in the Rift too, where mob names are written backwards",
+					"Celebrate every drop: confetti and fireworks for every drop Auto GG answers, advent presents included",
+					"Advent presents skip also covers Void Fragments (16 or fewer), Bits (under 10,000) and Gems (under 1,000)",
+					"staff:Keep my head still can work only while you're vanished"
 			)),
 			new Release("2.6.6", "Session time fix", List.of(
 					"Session time counts the whole time the game is open, instead of starting over when you warp to the Rift or switch servers"

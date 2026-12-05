@@ -9,3 +9,6 @@
 - **Borderless fullscreen** works with the see-through window.
 - **Auto GG**, Auto W, chat commands and waypoints work for Ironman players (the ♲ after their name).
 - **Advent tracker** counts kills in the Rift, where mob names are written backwards.
+- **Celebrate every drop**: confetti and fireworks for every drop Auto GG answers, advent presents included.
+- **Advent presents skip** also covers Void Fragments (16 or fewer), Bits (under 10,000) and Gems (under 1,000).
+- Staff: **Keep my head still** can work only while vanished.

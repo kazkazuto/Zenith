@@ -68,7 +68,8 @@ public final class AutoGG {
 		if (!superRare(item) && usesOwnRandom(item) && c.autoGgRandomOnce) times = 1;
 		for (int i = 0; i < times; i++) Outbox.send("/allchat " + messageFor(item));
 		// A super rare drop gets fireworks and confetti on your screen.
-		if (c.dropCelebration && superRare(item)) Minecraft.getInstance().execute(dev.zenith.ui.Celebration::start);
+		// (or for every drop Auto GG answers, presents included, with Celebrate every drop on)
+		if (c.dropCelebration && (superRare(item) || c.dropCelebrationAll)) Minecraft.getInstance().execute(dev.zenith.ui.Celebration::start);
 	}
 
 	private static final Pattern QUANTITY = Pattern.compile("^([\\d,]+)\\s*x?\\s+(.+)$", Pattern.CASE_INSENSITIVE);
@@ -89,6 +90,9 @@ public final class AutoGG {
 		if (f.contains("crypt cache")) return qty < 32;
 		if (f.contains("frozen frag")) return qty < 24;
 		if (f.contains("warden catalyst")) return qty < 16;
+		if (f.contains("void frag")) return qty <= 16;
+		if (f.equals("bits") || f.equals("bit")) return qty < 10_000;
+		if (f.equals("gems") || f.equals("gem")) return qty < 1_000;
 		return false;
 	}
 
