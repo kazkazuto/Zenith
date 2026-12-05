@@ -115,6 +115,10 @@ public final class DiscordPresence {
 			JsonObject activity = new JsonObject();
 			activity.addProperty("state", state);
 			activity.add("timestamps", time);
+			JsonObject assets = new JsonObject();
+			assets.addProperty("large_image", "minecraft");
+			assets.addProperty("large_text", "Minecraft: Java Edition");
+			activity.add("assets", assets);
 			JsonObject args = new JsonObject();
 			args.addProperty("pid", ProcessHandle.current().pid());
 			args.add("activity", activity);
