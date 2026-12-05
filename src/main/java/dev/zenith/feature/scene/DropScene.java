@@ -481,7 +481,7 @@ final class DropScene {
         pose.pushMatrix();
         pose.translate(cx, y + 12 * scale);
         pose.scale(1.25f, 1.25f);
-        Draw.textCentered(g, font, heading, 0, 0, alpha(sub, s * out));
+        g.text(font, heading, -font.width(heading) / 2, 0, alpha(sub, s * out));
         int gap = font.width(heading) / 2 + 6, reach = Math.round(48 * s);
         for (int i = 0; i < 12; i++) {
             float f = 1f - i / 12f;

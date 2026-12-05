@@ -40,8 +40,11 @@ public final class Borderless {
 			GLFW.glfwGetMonitorPos(monitor, mx, my);
 			GLFW.glfwSetWindowAttrib(window, GLFW.GLFW_DECORATED, GLFW.GLFW_FALSE);
 			GLFW.glfwSetWindowPos(window, mx[0], my[0]);
-			GLFW.glfwSetWindowSize(window, mode.width(), mode.height());
+			// One pixel taller than the screen: Windows treats a window exactly the screen's size as fullscreen and
+			// stops blending it, which breaks the see-through window.
+			GLFW.glfwSetWindowSize(window, mode.width(), mode.height() + 1);
 			applied = true;
+			SeeThrough.reapply();
 		} else if (!want && applied) {
 			GLFW.glfwSetWindowAttrib(window, GLFW.GLFW_DECORATED, GLFW.GLFW_TRUE);
 			if (saved != null) {
@@ -49,6 +52,7 @@ public final class Borderless {
 				GLFW.glfwSetWindowSize(window, saved[2], saved[3]);
 			}
 			applied = false;
+			SeeThrough.reapply();
 		}
 	}
 
