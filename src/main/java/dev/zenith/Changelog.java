@@ -12,6 +12,7 @@ public final class Changelog {
 
 	public static final List<Release> RELEASES = List.of(
 			new Release("2.6.5", "Real cloth capes, ranged advent kills", List.of(
+					"Animated gradient names only ever use the name's own colors, so they can't set off a resource pack's special text effects (the big flashing letters)",
 					"Cloth capes are now simulated like real cloth: the cape trails behind when you run, swings when you turn and settles under gravity. Waviness sets how floppy and breezy it is",
 					"Auto GG's common presents skip now includes Warden Catalyst (under 16)",
 					"Advent tracker counts kills from ranged weapons and abilities (Frozen Scythe, Glacial Scythe, bows): mobs dying along where you aimed or where your shots flew"
