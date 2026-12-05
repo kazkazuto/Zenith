@@ -332,9 +332,14 @@ public final class Config {
 	/** See-through window: the Minecraft window fades so you can watch something behind it. */
 	public boolean seeThrough = false;
 	public int seeThroughOpacity = 40;
-	/** Window title kept as plain "Minecraft*" plus the version, so Discord recognises the game. */
+	/** Window title shown as just "Minecraft", so Discord recognizes the game. */
 	public boolean plainWindowTitle = true;
 	public boolean borderless = false;
+	/** Tells the Discord app you're playing Minecraft (rich presence), which also lets it offer the game for Go Live. */
+	public boolean discordPresence = true;
+	public boolean discordShowServer = true;
+	/** A Discord application id to show instead of the built-in one. */
+	public String discordAppId = "";
 	/** Dopamine mode: a ding on every click or swing. */
 	public boolean dopamine = false;
 	public int dopamineSound = 0;

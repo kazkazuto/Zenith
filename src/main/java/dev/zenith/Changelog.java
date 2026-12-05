@@ -15,6 +15,7 @@ public final class Changelog {
 					"After an update downloads, the menu button and a chat message offer Restart now (closes the game safely, installs, and opens it again where the launcher allows) or Close game",
 					"New Sleeping angle slider turns the sleepy cat and fox horizontally on your head",
 					"The baby chick sits on your head instead of sinking into it",
+					"Discord: the window is now named just Minecraft, and a new Discord activity option tells Discord you're playing (with Playing on DragSim), so it shows your activity and offers the game for Go Live",
 					"DragSim changed /gc to global chat: guild replies now use /guildchat, and typing /gc counts as switching to global chat"
 			)),
 			new Release("2.5.0", "Pet colors, sitting and napping pets, new Pets menu", List.of(

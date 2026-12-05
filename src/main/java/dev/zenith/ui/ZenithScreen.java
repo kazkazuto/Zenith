@@ -873,9 +873,14 @@ public final class ZenithScreen extends Screen {
 	private int appearancePage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Window");
-		y = toggleRow(g, x, y, w, "seethrough", "See-through window", "Fades the Minecraft window so you can watch something behind it. There's also a key for it in Controls.", c.seeThrough, v -> c.seeThrough = v);
+		y = toggleRow(g, x, y, w, "seethrough", "See-through window", "Fades the Minecraft window so you can watch something behind it. You can also set a key for it in Minecraft's Controls.", c.seeThrough, v -> c.seeThrough = v);
 		y = sliderRow(g, x, y, w, "seethroughop", "Opacity", "How solid the window is while it's see-through.", c.seeThroughOpacity, 15, 95, "%", v -> c.seeThroughOpacity = v);
-		y = toggleRow(g, x, y, w, "plaintitle", "Plain window title", "Names the window just Minecraft and the version, without \"Multiplayer (3rd-party Server)\", so Discord recognizes the game for screen sharing and its activity.", c.plainWindowTitle, v -> c.plainWindowTitle = v);
+		y = toggleRow(g, x, y, w, "plaintitle", "Plain window title", "Names the window just Minecraft, so Discord recognizes the game for screen sharing and its activity.", c.plainWindowTitle, v -> {
+			c.plainWindowTitle = v;
+			minecraft.updateTitle();
+		});
+		y = toggleRow(g, x, y, w, "discordrpc", "Discord activity", "Tells the Discord app you're playing Minecraft, even when it doesn't spot the game by itself. That also lets Discord offer the game for Go Live.", c.discordPresence, v -> c.discordPresence = v);
+		if (c.discordPresence) y = toggleRow(g, x, y, w, "discordsrv", "Show DragSim in activity", "Shows Playing on DragSim under the game name when you're on DragSim; other servers show as Multiplayer.", c.discordShowServer, v -> c.discordShowServer = v);
 		y = toggleRow(g, x, y, w, "borderless", "Borderless fullscreen", "Covers the screen with a borderless window instead of true fullscreen, so Discord and other apps can capture the game for screen sharing. Leave game fullscreen off (F11) when using it.", c.borderless, v -> c.borderless = v);
 		y = section(g, x, y, "Fullbright");
 		nextNew = pageFresh;
