@@ -289,8 +289,8 @@ public final class DropAlerts extends Feature {
 	}
 
 	/** Whether a font id ("dragsim:rare_drop") is one the server's drop pop-up is written in. */
-	static boolean isDropFont(String id) {
-		return id.equals("dragsim:rare_drop") || id.equals("dragsim:rare_drop_banner");
+	public static boolean isDropFont(String id) {
+		return id.startsWith("dragsim:rare_drop");
 	}
 
 	/** The server's pop-up is showing: notes when, and says whether to stop it. */
