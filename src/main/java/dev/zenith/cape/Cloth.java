@@ -87,10 +87,11 @@ final class Cloth {
 				q[1] = p[1];
 				q[2] = p[2];
 				// a light breeze across the cloth, stronger the wavier it is, so it's never dead still
-				double wind = 0.25 * k * Math.sin(time * 2.1 + i * 0.6) * i / N;
-				p[0] += vx + X[0] * wind * STEP * STEP * 60;
+				double wind = 1.6 * k * Math.sin(time * 2.1 + i * 0.6) * i / N;
+				double gust = 1.2 * k * (0.5 + 0.5 * Math.sin(time * 1.3 + i * 0.4)) * i / N;
+				p[0] += vx + (X[0] * wind - Z[0] * gust) * STEP * STEP;
 				p[1] += vy - g * STEP * STEP;
-				p[2] += vz + X[2] * wind * STEP * STEP * 60;
+				p[2] += vz + (X[2] * wind - Z[2] * gust) * STEP * STEP;
 			}
 			c.p[0][0] = sx;
 			c.p[0][1] = sy;
