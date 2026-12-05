@@ -359,6 +359,12 @@ public final class Advent {
 		return b.toString();
 	}
 
+	/** Whether killing mob {@code w} counts for quest target {@code t}. Zealots and Bruisers are endermen too. */
+	private static boolean counts(String t, String w) {
+		if ((" " + w + " ").contains(" " + t + " ")) return true;
+		return t.equals("enderman") && (w.contains("zealot") || w.contains("bruiser"));
+	}
+
 	/** One kill (or special event) of {@code what}: every unfinished quest that counts it goes up by one. */
 	private static void event(String what, boolean special) {
 		String w = what.toLowerCase(Locale.ROOT);
@@ -368,7 +374,7 @@ public final class Advent {
 			for (Quest q : p.quests) {
 				if (q.done()) continue;
 				String t = target(q.name);
-				boolean matches = special ? t.equals("#" + w) : !t.startsWith("#") && !t.isEmpty() && (" " + w + " ").contains(" " + t + " ");
+				boolean matches = special ? t.equals("#" + w) : !t.startsWith("#") && !t.isEmpty() && counts(t, w);
 				if (!matches) continue;
 				q.cur++;
 				hit = true;
