@@ -27,6 +27,9 @@ public final class PirateToken {
 	private static final Random RANDOM = new Random();
 	private static final Sfx SFX = new Sfx();
 	private static long startedAt = -1;
+	/** For recording a preview: a fixed time into the animation instead of the clock (-1 to use the clock). */
+	public static long fixedT = -1;
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Zenith.ID, "textures/gui/pirate_token.png");
 	/** Each sparkle: x (0-1), speed, phase, size. */
 	private static final float[][] SPARKS = new float[70][4];
 
@@ -98,8 +101,8 @@ public final class PirateToken {
 
 	static void draw(GuiGraphicsExtractor g) {
 		if (startedAt < 0) return;
-		long now = Util.getMillis(), t = now - startedAt;
-		SFX.tick(now);
+		long now = Util.getMillis(), t = fixedT >= 0 ? fixedT : now - startedAt;
+		if (fixedT < 0) SFX.tick(now);
 		if (t >= LENGTH) {
 			startedAt = -1;
 			return;
@@ -154,7 +157,7 @@ public final class PirateToken {
 			}
 		}
 
-		coin(g, cx, coinY, radius, face, t, out);
+		token(g, cx, coinY, radius, face, t, out);
 
 		// A flash as it lands.
 		if (t > 880 && t < 1_250) {
@@ -205,6 +208,29 @@ public final class PirateToken {
 			float b = clamp01((t - 1_400) / 300f) * out;
 			Draw.textCentered(g, font, "You found treasure!", cx, ty + 30, Anim.withAlpha(0xFFFFFFFF, b));
 			Draw.textCentered(g, font, "1 in 137,500", cx, ty + 42, Anim.withAlpha(0xFFFFD34D, b));
+		}
+	}
+
+	/** The token picture, turned by {@code face} (squeezed edge-on, darker as it turns away), with a shine sweeping across now and then. */
+	private static void token(GuiGraphicsExtractor g, int cx, int cy, int r, float face, long t, float out) {
+		float squash = Math.max(0.06f, Math.abs(face));
+		int size = Math.round(r * 2.5f), w = Math.max(2, Math.round(size * squash));
+		float light = 0.55f + 0.45f * squash;
+		int c = (int) (light * 255);
+		int tint = Math.round(out * 255) << 24 | c << 16 | c << 8 | c;
+		g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TEXTURE, cx - w / 2, cy - size / 2, 0f, 0f, w, size, 256, 256, 256, 256, tint);
+		if (t > 1_100) {
+			float s = ((t - 1_100) % 1_800) / 600f;
+			if (s < 1) {
+				// A streak of light crossing the gem in the middle.
+				int gr = Math.round(size * 0.24f * squash), sx = Math.round(cx - gr + s * gr * 2);
+				for (int dy = -Math.round(size * 0.24f); dy <= Math.round(size * 0.24f); dy++) {
+					float k = dy / (size * 0.24f);
+					int half = Math.round((float) Math.sqrt(Math.max(0, 1 - k * k)) * gr);
+					int x = sx + dy / 3;
+					if (x > cx - half && x < cx + half - 2) Draw.rect(g, x, cy + dy, 2, 1, Anim.withAlpha(0xFFFFFFFF, 0.45f * out));
+				}
+			}
 		}
 	}
 

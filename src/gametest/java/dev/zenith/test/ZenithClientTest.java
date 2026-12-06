@@ -300,11 +300,17 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.runOnClient(mc -> Config.get().meowMode = false);
 			context.waitTicks(60);
 			context.runOnClient(mc -> dev.zenith.feature.fun.PirateToken.find());
-			context.waitTicks(12);
-			context.takeScreenshot("pirate-rise");
-			context.waitTicks(28);
-			context.takeScreenshot("pirate-token");
-			context.runOnClient(mc -> dev.zenith.feature.fun.PirateToken.stop());
+			// A frame every 1/30 s of the animation, for a preview video.
+			for (int f = 0; f < 186; f++) {
+				final long ft = Math.round(f * 1000 / 30.0);
+				context.runOnClient(mc -> dev.zenith.feature.fun.PirateToken.fixedT = ft);
+				context.waitTicks(1);
+				context.takeScreenshot(String.format("pv%03d", f));
+			}
+			context.runOnClient(mc -> {
+				dev.zenith.feature.fun.PirateToken.fixedT = -1;
+				dev.zenith.feature.fun.PirateToken.stop();
+			});
 			for (var k : dev.zenith.feature.fun.Jumpscare.Kind.values()) {
 				context.runOnClient(mc -> dev.zenith.feature.fun.Jumpscare.scare(k));
 				context.waitTicks(6);
