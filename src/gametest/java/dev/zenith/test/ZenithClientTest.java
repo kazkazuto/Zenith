@@ -299,9 +299,14 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.takeScreenshot("meow-fireworks");
 			context.runOnClient(mc -> Config.get().meowMode = false);
 			context.waitTicks(60);
+			context.runOnClient(mc -> {
+				dev.zenith.feature.fun.FxVideo.useBase("https://raw.githubusercontent.com/kazkazuto/zenith-data/next/fx/");
+				Config.get().pirateToken = true;
+			});
+			context.waitTicks(400);
 			context.runOnClient(mc -> dev.zenith.feature.fun.PirateToken.find());
 			// A frame every 1/30 s of the animation, for a preview video.
-			for (int f = 0; f < 186; f++) {
+			for (int f = 0; f < 230; f++) {
 				final long ft = Math.round(f * 1000 / 30.0);
 				context.runOnClient(mc -> dev.zenith.feature.fun.PirateToken.fixedT = ft);
 				context.waitTicks(1);

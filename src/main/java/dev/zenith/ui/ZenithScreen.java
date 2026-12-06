@@ -1749,6 +1749,7 @@ public final class ZenithScreen extends Screen {
 		Config c = Config.get();
 		y = section(g, x, y, "Pirate token");
 		y = toggleRow(g, x, y, w, "pirate", "Pirate token", "Every mob you kill has a 1 in 137,500 chance to find a pirate token: a gold coin bursts onto your screen in a beam of light with a fanfare, and a line in chat. Only you see it.", c.pirateToken, v -> c.pirateToken = v);
+		y = toggleRow(g, x, y, w, "pirateanim", "Reveal animation", "The fan-made reveal animation with its own sound (downloads once, about 12 MB). Off uses Zenith's drawn coin and fanfare. Fan content, not official and not endorsed by Epic.", c.pirateTokenAnimation, v -> c.pirateTokenAnimation = v);
 		y = buttonRow(g, x, y, w, "piratetry", "Preview", "Plays the pirate token over the game. Esc goes back to the menu.", "Preview",
 				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.PirateToken.find(), dev.zenith.feature.fun.PirateToken::stop)));
 		y = section(g, x, y, "Jumpscares");

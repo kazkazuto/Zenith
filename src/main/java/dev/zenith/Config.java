@@ -221,6 +221,8 @@ public final class Config {
 	public boolean meowMode = false;
 	/** Pirate token: a 1 in 137,500 chance on every kill. */
 	public boolean pirateToken = false;
+	/** Use the fan-made reveal animation (downloaded) instead of the drawn one. */
+	public boolean pirateTokenAnimation = true;
 	/** Jumpscares: a 1 in jumpscareOdds chance every second, from the kinds switched on. */
 	public boolean jumpscares = false;
 	public int jumpscareOdds = 10_000;

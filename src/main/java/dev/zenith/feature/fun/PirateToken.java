@@ -27,6 +27,11 @@ public final class PirateToken {
 	private static final Random RANDOM = new Random();
 	private static final Sfx SFX = new Sfx();
 	private static long startedAt = -1;
+	/** The fan-made reveal animation (downloaded once), and whether this showing uses it. */
+	private static final FxVideo VIDEO = new FxVideo("pirate_token_v1.zip", 960, 540, 30);
+	private static final net.minecraft.sounds.SoundEvent VIDEO_SOUND = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Zenith.ID, "pirate_token"));
+	private static boolean video;
+	private static net.minecraft.client.resources.sounds.SoundInstance playing;
 	/** For recording a preview: a fixed time into the animation instead of the clock (-1 to use the clock). */
 	public static long fixedT = -1;
 	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Zenith.ID, "textures/gui/pirate_token.png");
@@ -41,6 +46,10 @@ public final class PirateToken {
 			if (Config.get().pirateToken && RANDOM.nextInt(ODDS) == 0) Minecraft.getInstance().execute(PirateToken::find);
 		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Zenith.ID, "pirate_token"), (g, d) -> draw(g));
+		// Fetch the animation ahead of time once the feature is on, so it's ready the moment you find one.
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (Config.get().pirateToken && Config.get().pirateTokenAnimation) VIDEO.ready();
+		});
 	}
 
 	/** Plays the whole thing now (the kill roll's win, or the menu's preview). */
@@ -53,8 +62,15 @@ public final class PirateToken {
 			s[2] = RANDOM.nextFloat();
 			s[3] = 1 + RANDOM.nextInt(3);
 		}
-		boolean meow = dev.zenith.core.Meow.mode();
-		SFX.start(now, List.of(
+		video = Config.get().pirateTokenAnimation && VIDEO.ready();
+		Minecraft mc0 = Minecraft.getInstance();
+		if (video) {
+			VIDEO.reset();
+			SFX.stop();
+			if (playing != null) mc0.getSoundManager().stop(playing);
+			playing = net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(VIDEO_SOUND, 1f, 1f);
+			mc0.getSoundManager().play(playing);
+		} else SFX.start(now, List.of(
 				new Sfx.Cue(0, SoundEvents.CHEST_OPEN, 0.8f, 1f),
 				new Sfx.Cue(0, SoundEvents.BEACON_ACTIVATE, 1.6f, 0.7f),
 				new Sfx.Cue(250, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 1f),
@@ -63,7 +79,7 @@ public final class PirateToken {
 				new Sfx.Cue(760, SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 1f),
 				new Sfx.Cue(900, SoundEvents.TOTEM_USE, 1.25f, 0.8f),
 				new Sfx.Cue(900, SoundEvents.ARMOR_EQUIP_GOLD.value(), 0.7f, 1f),
-				new Sfx.Cue(1_000, meow ? dev.zenith.core.Meow.SOUND : SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f),
+				new Sfx.Cue(1_000, dev.zenith.core.Meow.mode() ? dev.zenith.core.Meow.SOUND : SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f),
 				new Sfx.Cue(1_150, SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f, 0.8f),
 				new Sfx.Cue(1_300, SoundEvents.NOTE_BLOCK_BELL.value(), 1.26f, 0.8f),
 				new Sfx.Cue(1_450, SoundEvents.NOTE_BLOCK_BELL.value(), 1.5f, 0.8f),
@@ -80,10 +96,12 @@ public final class PirateToken {
 	public static void stop() {
 		startedAt = -1;
 		SFX.stop();
+		if (playing != null) Minecraft.getInstance().getSoundManager().stop(playing);
+		playing = null;
 	}
 
 	public static boolean showing() {
-		return startedAt >= 0 && Util.getMillis() - startedAt < LENGTH;
+		return startedAt >= 0 && Util.getMillis() - startedAt < (video ? VIDEO.lengthMs() : LENGTH);
 	}
 
 	private static float clamp01(float v) {
@@ -103,6 +121,16 @@ public final class PirateToken {
 		if (startedAt < 0) return;
 		long now = Util.getMillis(), t = fixedT >= 0 ? fixedT : now - startedAt;
 		if (fixedT < 0) SFX.tick(now);
+		if (video) {
+			long len = VIDEO.lengthMs();
+			if (t >= len) {
+				startedAt = -1;
+				return;
+			}
+			int a = t > len - 500 ? Math.round(255 * (len - t) / 500f) : 255;
+			VIDEO.draw(g, t, a, fixedT >= 0);
+			return;
+		}
 		if (t >= LENGTH) {
 			startedAt = -1;
 			return;
