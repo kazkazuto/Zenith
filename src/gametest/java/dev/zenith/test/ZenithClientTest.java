@@ -344,6 +344,20 @@ public class ZenithClientTest implements FabricClientGameTest {
 				System.out.println("DOPATEST replaced=" + dev.zenith.feature.Dopamine.replaced + " pitches=" + p[0] + "," + p[1] + "," + p[2]
 						+ " musicLeftAlone=" + (dev.zenith.feature.Dopamine.replaced == before) + " (want 3 replaced, 3 pitches, music left alone)");
 			});
+			// Never GG: an announcement with a listed word is skipped, others still match.
+			context.runOnClient(mc -> {
+				try {
+					Config.get().autoGgNever = "enchanted book, Sharkie_8";
+					var m = Class.forName("dev.zenith.feature.AutoGG").getDeclaredMethod("never", String.class);
+					m.setAccessible(true);
+					System.out.println("NEVERTEST book=" + m.invoke(null, "WOW! [MVP+] Bob found an Enchanted Book from the Atoned Horror!")
+							+ " player=" + m.invoke(null, "WOW! sharkie_8 found a Warden Heart!")
+							+ " other=" + m.invoke(null, "WOW! Bob found a Warden Heart!") + " (want true true false)");
+					Config.get().autoGgNever = "";
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
 			// The storage view with a theme of its own: the theme's animated backdrop must show behind the pages.
 			for (String th : new String[]{"RAINBOW", "VALENTINES", "MENU"}) {
 				context.runOnClient(mc -> {
