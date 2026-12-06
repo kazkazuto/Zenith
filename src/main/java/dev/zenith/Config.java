@@ -219,6 +219,12 @@ public final class Config {
 	public boolean adventTracker = true;
 	/** Meow mode: celebrations and Zenith's fixed sounds meow, and fireworks burst into cat faces. */
 	public boolean meowMode = false;
+	/** Pirate token: a 1 in 137,500 chance on every kill. */
+	public boolean pirateToken = false;
+	/** Jumpscares: a 1 in jumpscareOdds chance every second, from the kinds switched on. */
+	public boolean jumpscares = false;
+	public int jumpscareOdds = 10_000;
+	public boolean scareCreeper = true, scareEnderman = true, scareGhast = true, scareWarden = true, scareSpider = true;
 	public boolean adventSync = true;
 	public int adventSyncSecs = 60;
 	public boolean adventHud = true;

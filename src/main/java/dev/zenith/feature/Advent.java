@@ -189,12 +189,12 @@ public final class Advent {
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (level.isClientSide() && mob(entity)) {
 				hurt(entity);
-				if (active()) strikes.add(new Strike(Util.getMillis(), entity.position(), entity.position(), 4, 3));
+				if (tracking()) strikes.add(new Strike(Util.getMillis(), entity.position(), entity.position(), 4, 3));
 			}
 			return InteractionResult.PASS;
 		});
 		UseItemCallback.EVENT.register((player, level, hand) -> {
-			if (level.isClientSide() && active() && hasAbility(player)) {
+			if (level.isClientSide() && tracking() && hasAbility(player)) {
 				Vec3 eye = player.getEyePosition();
 				// Along where you looked (scythe beams, Implosion) and wide (Wither Impact blows up around where you land).
 				lastCast = new Strike(Util.getMillis(), eye, player.pick(30, 1f, false).getLocation(), 7, 12);
@@ -321,10 +321,22 @@ public final class Advent {
 	}
 
 	private static void hurt(Entity e) {
-		if (!active()) return;
+		if (!tracking()) return;
 		hurtByMe.put(e.getId(), Util.getMillis());
 		String n = mobName(e);
 		if (!n.isEmpty()) names.put(e.getId(), n);
+	}
+
+	/** Kills are watched while advent quests need them, or while something else listens for your kills (the pirate token). */
+	private static boolean tracking() {
+		return active() || !KILL_LISTENERS.isEmpty() && Config.get().pirateToken;
+	}
+
+	private static final java.util.List<java.util.function.Consumer<Entity>> KILL_LISTENERS = new java.util.ArrayList<>();
+
+	/** Called for every mob Zenith counts as killed by you (melee, arrows and abilities alike). */
+	public static void onKill(java.util.function.Consumer<Entity> listener) {
+		KILL_LISTENERS.add(listener);
 	}
 
 	private static boolean active() {
@@ -438,8 +450,8 @@ public final class Advent {
 		names.keySet().retainAll(hurtByMe.keySet());
 		counted.values().removeIf(t -> now - t > 15_000);
 		if (dirty && now - savedAt > 3000) save();
-		if (mc.level == null || mc.player == null || !active()) return;
-		syncTick(mc, now);
+		if (mc.level == null || mc.player == null || !tracking()) return;
+		if (active()) syncTick(mc, now);
 		strikes.removeIf(st -> now - st.at > st.window || st.credits <= 0);
 		// For half a second after an ability, the blast area follows you, from where you cast it to where you are now.
 		if (castAt > 0 && now - castAt < 500 && castFrom != null) {
@@ -499,7 +511,7 @@ public final class Advent {
 
 	/** Your arrows and other shots, each remembered as the stretch it covered last tick (they vanish when they hit). */
 	private static void trackArrows(Minecraft mc, long now) {
-		if (!active()) return;
+		if (!tracking()) return;
 		for (Entity e : mc.level.entitiesForRendering()) {
 			if (!(e instanceof Projectile shot) || shot.getOwner() != mc.player) continue;
 			int id = e.getId();
@@ -519,6 +531,7 @@ public final class Advent {
 		if (counted.containsKey(id)) return;
 		counted.put(id, Util.getMillis());
 		hurtByMe.remove(id);
+		for (var l : KILL_LISTENERS) l.accept(e);
 		String name = names.getOrDefault(id, nearNames.getOrDefault(id, mobName(e)));
 		names.remove(id);
 		nearNames.remove(id);

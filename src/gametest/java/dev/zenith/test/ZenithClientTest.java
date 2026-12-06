@@ -298,6 +298,19 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.waitTicks(22);
 			context.takeScreenshot("meow-fireworks");
 			context.runOnClient(mc -> Config.get().meowMode = false);
+			context.waitTicks(60);
+			context.runOnClient(mc -> dev.zenith.feature.fun.PirateToken.find());
+			context.waitTicks(12);
+			context.takeScreenshot("pirate-rise");
+			context.waitTicks(28);
+			context.takeScreenshot("pirate-token");
+			context.runOnClient(mc -> dev.zenith.feature.fun.PirateToken.stop());
+			for (var k : dev.zenith.feature.fun.Jumpscare.Kind.values()) {
+				context.runOnClient(mc -> dev.zenith.feature.fun.Jumpscare.scare(k));
+				context.waitTicks(6);
+				context.takeScreenshot("scare-" + k.name().toLowerCase());
+				context.runOnClient(mc -> dev.zenith.feature.fun.Jumpscare.stop());
+			}
 			context.runOnClient(mc -> {
 				Config.get().headPet = "sleepy:cat_calico";
 				Config.get().headPetSize = 100;

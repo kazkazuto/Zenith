@@ -67,6 +67,7 @@ public final class ZenithScreen extends Screen {
 		SOCIAL("social", "Social", "Boop, hug, poke and slap people, high five other Zenith users, big heads and tiny players, and a ding on every click.", Group.SOCIAL),
 		FRIENDS("friends", "Friends List", "Your /f list as a menu: layouts, themes, sorting, keys, and what each friend shows.", Group.SOCIAL),
 		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
+		JOKES("jokes", "Jokes", "A one in 137,500 pirate token on every kill, and jumpscares now and then.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
@@ -557,6 +558,7 @@ public final class ZenithScreen extends Screen {
 			case SOCIAL -> c.autoBoopBack || c.highFive || c.playerSize != Config.PlayerSize.OFF || c.dopamine;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
+			case JOKES -> c.pirateToken || c.jumpscares;
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
 			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
@@ -654,6 +656,7 @@ public final class ZenithScreen extends Screen {
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
 			case COMMANDS -> commandsPage(g, x, y, w);
 			case PETS -> petsPage(g, x, y, w);
+			case JOKES -> jokesPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
 			case ADVENT -> adventPage(g, x, y, w);
@@ -1740,6 +1743,28 @@ public final class ZenithScreen extends Screen {
 			y += rows * (rh + 4) + 6;
 		}
 		return noteRow(g, x, y, w, cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
+	}
+
+	private int jokesPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Pirate token");
+		y = toggleRow(g, x, y, w, "pirate", "Pirate token", "Every mob you kill has a 1 in 137,500 chance to find a pirate token: a gold coin bursts onto your screen in a beam of light with a fanfare, and a line in chat. Only you see it.", c.pirateToken, v -> c.pirateToken = v);
+		y = buttonRow(g, x, y, w, "piratetry", "Preview", "Plays the pirate token over the game. Esc goes back to the menu.", "Preview",
+				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.PirateToken.find(), dev.zenith.feature.fun.PirateToken::stop)));
+		y = section(g, x, y, "Jumpscares");
+		y = toggleRow(g, x, y, w, "scares", "Jumpscares", "Every second there's a small chance a mob's face lunges at your screen with its scream. Only you see and hear it.", c.jumpscares, v -> c.jumpscares = v);
+		if (c.jumpscares) {
+			y = sliderRow(g, x, y, w, "scareodds", "Chance each second", "1 in this many, each second. 10,000 is about once every three hours of play; 100 is about once every two minutes.",
+					c.jumpscareOdds, 100, 100_000, v -> "1 in " + String.format("%,d", v), v -> c.jumpscareOdds = v);
+			y = toggleRow(g, x, y, w, "scarecreeper", "Creeper", "Hisses, flashes and blows up in your face.", c.scareCreeper, v -> c.scareCreeper = v);
+			y = toggleRow(g, x, y, w, "scareender", "Enderman", "Stares and screams.", c.scareEnderman, v -> c.scareEnderman = v);
+			y = toggleRow(g, x, y, w, "scareghast", "Ghast", "Screams with its mouth open.", c.scareGhast, v -> c.scareGhast = v);
+			y = toggleRow(g, x, y, w, "scarewarden", "Warden", "Roars, then the sonic boom.", c.scareWarden, v -> c.scareWarden = v);
+			y = toggleRow(g, x, y, w, "scarespider", "Spider", "Red eyes and hissing.", c.scareSpider, v -> c.scareSpider = v);
+		}
+		y = buttonRow(g, x, y, w, "scaretry", "Try one", "Plays a random jumpscare over the game (from those switched on). Esc goes back to the menu.", "Scare me",
+				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.Jumpscare.scare(null), dev.zenith.feature.fun.Jumpscare::stop)));
+		return y;
 	}
 
 	private int itemsPage(GuiGraphicsExtractor g, int x, int y, int w) {
