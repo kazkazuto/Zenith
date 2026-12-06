@@ -5,12 +5,15 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.8.0";
+	public static final String VERSION = "2.8.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.8.1", "HD Ahri and Akali capes", List.of(
+					"Ahri 1 and Akali 1 are now HD: twice the detail in every look, and Akali plays every frame of its clip so it moves smoothly instead of in half steps"
+			)),
 			new Release("2.8.0", "Special cape looks, rarity marks, damage numbers, drop previews", List.of(
 					"Special capes: every one comes in three looks, Blurred (the whole clip over a blurred fill), Zoomed (the clip filling the cape) and Upright (turned on its side). Their cards show the whole clip instead of a zoomed-in strip",
 					"Rarity marks (Items & Damage page): rarity colors on items in your hotbar, menus, storage and previews, as a line, a box, a filled slot (opacity slider) or a glow (from Lazarus, plus more styles)",

@@ -23,6 +23,15 @@ interface CapeSource {
 		return null;
 	}
 
+	/** This cape's own picture size; HD capes are bigger than the usual 200 wide. */
+	default int width() {
+		return WIDTH;
+	}
+
+	default int heightOf(boolean longShape) {
+		return height(longShape);
+	}
+
 	static int height(boolean longShape) {
 		return longShape ? LONG_H : CLASSIC_H;
 	}

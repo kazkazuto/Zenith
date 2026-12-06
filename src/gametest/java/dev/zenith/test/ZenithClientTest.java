@@ -224,7 +224,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.takeScreenshot("menu-controls");
 			// Special capes from the test list, and the storage colors picker.
 			context.runOnClient(mc -> dev.zenith.cape.Capes.useData("https://raw.githubusercontent.com/kazkazuto/zenith-data/next/capes/"));
-			for (String[] sc : new String[][]{{"marin_1", "special-blurred"}, {"marin_1_zoomed", "special-zoomed"}, {"marin_1_upright", "special-upright"}}) {
+			for (String[] sc : new String[][]{{"ahri_1", "special-blurred"}, {"akali_1_zoomed", "special-zoomed"}, {"ahri_1_upright", "special-upright"}}) {
 				context.runOnClient(mc -> {
 					try {
 						var f = ZenithScreen.class.getDeclaredField("page");

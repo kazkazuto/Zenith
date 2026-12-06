@@ -24,6 +24,8 @@ import java.util.zip.ZipInputStream;
 final class ZipSource implements CapeSource {
 	private final byte[][] classic, longer, thumbs;
 	private final int[] ms, thumbWh;
+	/** The frames' size from meta.json (200 by 320 and 480 unless the cape is HD). */
+	int width = WIDTH, classicH = CLASSIC_H, longH = LONG_H;
 	final String name;
 
 	private ZipSource(byte[][] classic, byte[][] longer, byte[][] thumbs, int[] thumbWh, int[] ms, String name) {
@@ -56,9 +58,21 @@ final class ZipSource implements CapeSource {
 		int[] wh = null;
 		JsonArray t = o.has("thumb") && o.get("thumb").isJsonArray() ? o.getAsJsonArray("thumb") : null;
 		if (t != null && t.size() == 2 && thumbs.size() == classic.size()) wh = new int[]{t.get(0).getAsInt(), t.get(1).getAsInt()};
-		return new ZipSource(classic.values().toArray(new byte[0][]), longer.values().toArray(new byte[0][]),
+		ZipSource z = new ZipSource(classic.values().toArray(new byte[0][]), longer.values().toArray(new byte[0][]),
 				wh == null ? null : thumbs.values().toArray(new byte[0][]), wh, ms,
 				o.has("name") ? o.get("name").getAsString() : "");
+		JsonArray c = o.has("classic") && o.get("classic").isJsonArray() ? o.getAsJsonArray("classic") : null;
+		JsonArray l = o.has("long") && o.get("long").isJsonArray() ? o.getAsJsonArray("long") : null;
+		if (c != null && l != null && c.size() == 2 && l.size() == 2) {
+			int cw = c.get(0).getAsInt(), lw = l.get(0).getAsInt();
+			// Only sizes the cape can use: the same width for both shapes, in its 10 by 16 and 10 by 24 proportions.
+			if (cw == lw && cw >= 100 && cw <= 640 && c.get(1).getAsInt() == cw * 16 / 10 && l.get(1).getAsInt() == cw * 24 / 10) {
+				z.width = cw;
+				z.classicH = c.get(1).getAsInt();
+				z.longH = l.get(1).getAsInt();
+			}
+		}
+		return z;
 	}
 
 	@Override
@@ -74,7 +88,17 @@ final class ZipSource implements CapeSource {
 	@Override
 	public int[] frame(boolean longShape, int frame) {
 		byte[] jpeg = (longShape ? longer : classic)[Math.floorMod(frame, ms.length)];
-		return decode(jpeg, WIDTH, CapeSource.height(longShape));
+		return decode(jpeg, width, longShape ? longH : classicH);
+	}
+
+	@Override
+	public int width() {
+		return width;
+	}
+
+	@Override
+	public int heightOf(boolean longShape) {
+		return longShape ? longH : classicH;
 	}
 
 	@Override
