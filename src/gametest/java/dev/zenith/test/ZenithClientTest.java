@@ -344,6 +344,21 @@ public class ZenithClientTest implements FabricClientGameTest {
 				System.out.println("DOPATEST replaced=" + dev.zenith.feature.Dopamine.replaced + " pitches=" + p[0] + "," + p[1] + "," + p[2]
 						+ " musicLeftAlone=" + (dev.zenith.feature.Dopamine.replaced == before) + " (want 3 replaced, 3 pitches, music left alone)");
 			});
+			// The storage view with a theme of its own: the theme's animated backdrop must show behind the pages.
+			for (String th : new String[]{"RAINBOW", "VALENTINES", "MENU"}) {
+				context.runOnClient(mc -> {
+					Config.get().storageTheme = th;
+					var menu = net.minecraft.world.inventory.ChestMenu.sixRows(1, mc.player.getInventory());
+					mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(),
+							net.minecraft.network.chat.Component.literal("Storage")));
+					System.out.println("STORTEST " + th + " active=" + dev.zenith.storage.LiveStorageView.active(mc.screen)
+							+ " themeDecorations=" + Config.get().themeDecorations + " storageDecorations=" + Config.get().storageDecorations
+							+ " drawAlpha=" + dev.zenith.ui.Draw.alpha);
+				});
+				context.waitTicks(20);
+				context.takeScreenshot("storage-theme-" + th.toLowerCase());
+			}
+			context.runOnClient(mc -> mc.setScreen(null));
 			// Collectibles: the pirate set unlocked, the pirate capes on the preview (recorded frame by frame), the aura in the world.
 			context.runOnClient(mc -> {
 				Config.get().dopamine = false;
