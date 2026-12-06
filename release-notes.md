@@ -12,3 +12,5 @@
 - **Meow volume** slider for drop alerts (up to 300%), and **Meow dopamine**.
 - The background **/advent check** is silent now.
 - **Dopamine mode** like the original 1.8.9 one: every game sound becomes the ding at its own pitch, plus a bouncing DVD-style Dopamine box that changes color on each bounce (both toggles).
+- **Cosmetics** category: Zenith Capes, Special Capes and a new **Collectibles** page. A pirate token unlocks a **gold name**, **golden aura**, **golden trail** and three **pirate capes**, kept forever and switchable on or off; other Zenith users see them.
+- **Cape preview** waves gently instead of jittering (or hangs still with Still preview).

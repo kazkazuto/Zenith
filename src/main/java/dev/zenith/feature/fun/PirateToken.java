@@ -43,7 +43,11 @@ public final class PirateToken {
 
 	public static void init() {
 		dev.zenith.feature.Advent.onKill(e -> {
-			if (Config.get().pirateToken && RANDOM.nextInt(DevHour.odds()) == 0) Minecraft.getInstance().execute(PirateToken::find);
+			if (Config.get().pirateToken && RANDOM.nextInt(DevHour.odds()) == 0) Minecraft.getInstance().execute(() -> {
+				find();
+				// The real thing: the pirate collectibles are yours for good.
+				dev.zenith.feature.Cosmetics.unlock("pirate");
+			});
 		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Zenith.ID, "pirate_token"), (g, d) -> draw(g));
 		// Fetch the animation ahead of time once the feature is on, so it's ready the moment you find one.

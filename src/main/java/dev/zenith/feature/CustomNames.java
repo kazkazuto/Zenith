@@ -55,7 +55,10 @@ public final class CustomNames {
 	public static final String DEFAULT_URL = "https://raw.githubusercontent.com/kazkazuto/zenith-data/main/names.json";
 
 	/** What a name becomes: the new text, and its colour (rainbow, or a fixed RGB). */
-	public record Custom(String name, boolean rainbow, int rgb) {
+	public record Custom(String name, boolean rainbow, int rgb, boolean gold) {
+		public Custom(String name, boolean rainbow, int rgb) {
+			this(name, rainbow, rgb, false);
+		}
 	}
 
 	/**
@@ -178,8 +181,23 @@ public final class CustomNames {
 
 	// ------------------------------------------------------------------ replacing names
 
-	private static boolean on() {
+	private static boolean listOn() {
 		return Config.get().customNamesEnabled && !names.isEmpty();
+	}
+
+	private static boolean on() {
+		return listOn() || !Cosmetics.goldNames().isEmpty();
+	}
+
+	/**
+	 * What a name (lower case) becomes: its custom name from the list, turned gold if they've unlocked and switched on
+	 * the gold name; or just gold. Null for neither.
+	 */
+	private static Custom get(String lower) {
+		Custom c = listOn() ? names.get(lower) : null;
+		boolean gold = Cosmetics.goldNames().contains(lower);
+		if (!gold) return c;
+		return new Custom(c == null ? null : c.name, false, 0xFFC93D, true);
 	}
 
 	/**
@@ -217,7 +235,7 @@ public final class CustomNames {
 			}
 			int end = i;
 			while (end < lower.length() && wordChar(lower.charAt(end))) end++;
-			if (end > i && names.containsKey(lower.substring(i, end))) {
+			if (end > i && get(lower.substring(i, end)) != null) {
 				// With Rainbow Rank on, a rank right before the name ("[DRAGON] ") joins it in the rainbow.
 				int start = i;
 				if (Config.get().rainbowRank) {
@@ -248,7 +266,7 @@ public final class CustomNames {
 					int[] h = hits.get(hit);
 					if (at == h[0]) {
 						String ign = all.substring(h[2], h[1]);
-						out.append(named(all.substring(h[0], h[2]), ign, names.get(ign.toLowerCase(Locale.ROOT)), s, colourNow));
+						out.append(named(all.substring(h[0], h[2]), ign, get(ign.toLowerCase(Locale.ROOT)), s, colourNow));
 					}
 					at = Math.min(to, h[1]);
 					continue;
@@ -264,7 +282,15 @@ public final class CustomNames {
 	/** The custom name (after the rank, when the rank is painted too), in the base style, marked. */
 	private static Component named(String rank, String ign, Custom custom, Style base, boolean colourNow) {
 		Style marked = base.withInsertion(ign + MARK);
-		String text = rank + custom.name;
+		String text = rank + (custom.name == null ? ign : custom.name);
+		if (custom.gold) {
+			if (!colourNow) return Component.literal(text).setStyle(marked.withBold(false));
+			MutableComponent out = Component.empty();
+			int n = 0;
+			for (int cp : text.codePoints().toArray())
+				out.append(Component.literal(new String(Character.toChars(cp))).setStyle(marked.withColor(TextColor.fromRgb(gold(n++) & 0xFFFFFF))));
+			return out;
+		}
 		if (!custom.rainbow) return Component.literal(text).setStyle(marked.withColor(TextColor.fromRgb(custom.rgb)));
 		if (!colourNow) return Component.literal(text).setStyle(marked);
 		MutableComponent out = Component.empty();
@@ -277,7 +303,16 @@ public final class CustomNames {
 
 	/** A player's custom name, or null when they don't have one (or custom names are off). */
 	public static Custom lookup(String ign) {
-		return on() && ign != null ? names.get(ign.toLowerCase(Locale.ROOT)) : null;
+		return on() && ign != null ? get(ign.toLowerCase(Locale.ROOT)) : null;
+	}
+
+	/** The gold name at a letter, now: deep gold with a bright shine sweeping along it. */
+	public static int gold(int letter) {
+		double t = Util.getMillis() / 1000.0;
+		double shine = Math.pow(Math.max(0, Math.cos((t * 1.4 - letter * 0.18) % (Math.PI * 2) / 2)), 24);
+		double base = 0.5 + 0.5 * Math.sin(t * 2.2 - letter * 0.45);
+		int r = 255, g = (int) (150 + 60 * base + 45 * shine), b = (int) (20 + 40 * base + 200 * shine);
+		return 0xFF000000 | r << 16 | Math.min(255, g) << 8 | Math.min(255, b);
 	}
 
 	/** The rainbow at a letter, now: it flows along the name. */
@@ -294,7 +329,8 @@ public final class CustomNames {
 			return line.accept((index, style, cp) -> {
 				String ins = style.getInsertion();
 				if (ins != null && !ins.isEmpty() && ins.charAt(ins.length() - 1) == MARK) {
-					Custom c = names.get(ins.substring(0, ins.length() - 1).toLowerCase(Locale.ROOT));
+					Custom c = get(ins.substring(0, ins.length() - 1).toLowerCase(Locale.ROOT));
+					if (c != null && c.gold) return sink.accept(index, style.withColor(TextColor.fromRgb(gold(letter[0]++) & 0xFFFFFF)), cp);
 					if (c != null && c.rainbow) return sink.accept(index, style.withColor(TextColor.fromRgb(rainbow(letter[0]++) & 0xFFFFFF)), cp);
 				} else {
 					letter[0] = 0;

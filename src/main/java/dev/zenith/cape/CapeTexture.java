@@ -30,9 +30,9 @@ final class CapeTexture {
 		Minecraft.getInstance().getTextureManager().release(id);
 	}
 
-	void update(CapeSource source, boolean longShape) {
+	void update(CapeSource source, boolean longShape, long clock) {
 		lastUsed = Util.getMillis();
-		int frame = source.frameAt(Util.getMillis());
+		int frame = source.frameAt(clock);
 		if (frame == lastFrame && source == lastSource) return;
 		lastFrame = frame;
 		lastSource = source;

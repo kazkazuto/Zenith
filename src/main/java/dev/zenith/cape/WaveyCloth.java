@@ -171,6 +171,38 @@ public final class WaveyCloth {
 	}
 
 	/**
+	 * A calm made-up center line for the menu's preview, which has no real player to simulate: the cape hangs a little
+	 * back and a slow, smooth wave runs down it, so you see how the cloth moves without any jitter.
+	 */
+	/** A straight-hanging center line, tipped back a little, for the still preview. */
+	static float[][] previewStill(int points) {
+		float[][] out = new float[points][3];
+		double a = Math.toRadians(8);
+		for (int i = 1; i < points; i++) {
+			out[i][1] = i * (float) Math.cos(a);
+			out[i][2] = -i * (float) Math.sin(a);
+		}
+		return out;
+	}
+
+	static float[][] previewChain(int points, float time) {
+		float[][] out = new float[points][3];
+		float y = 0, z = 0;
+		float wave = Config.get().capeWave / 100f;
+		for (int i = 1; i < points; i++) {
+			float t = i / (float) (points - 1);
+			double angle = Math.toRadians(10 + 4 * Math.sin(time * 1.1))
+					+ Math.toRadians(6 + 10 * wave) * t * Math.sin(time * 2.0 - t * 3.2);
+			angle = Math.max(0, angle);
+			y += (float) Math.cos(angle);
+			z -= (float) Math.sin(angle);
+			out[i][1] = y;
+			out[i][2] = z;
+		}
+		return out;
+	}
+
+	/**
 	 * The cape's center line for this player in cape model pixels ({@code points} of them, 1 pixel apart), or null when
 	 * there's no player to simulate (a preview).
 	 */

@@ -49,7 +49,7 @@ import java.util.function.IntConsumer;
 public final class ZenithScreen extends Screen {
 	/** The sidebar's sections; each holds a few pages and opens to show them. */
 	private enum Group {
-		NONE(""), GENERAL("General"), CHAT("Chat"), SOCIAL("Fun"), SKYBLOCK("DragSim"), VISUALS("Visuals"), STAFF("Staff"), CAPES("Capes");
+		NONE(""), GENERAL("General"), CHAT("Chat"), SOCIAL("Fun"), SKYBLOCK("DragSim"), VISUALS("Visuals"), STAFF("Staff"), CAPES("Cosmetics");
 
 		final String title;
 
@@ -82,6 +82,7 @@ public final class ZenithScreen extends Screen {
 		UPDATES("updates", "Updates", "Update notices and how often to be reminded.", Group.GENERAL),
 		CAPES("capes", "Zenith Capes", "Animated capes made for Zenith. Pick a shape and a design and see it on the preview. Other Zenith users see yours.", Group.CAPES),
 		SPECIALCAPES("specialcapes", "Special Capes", "Capes from clips and art, each fitting Classic and Long flowing.", Group.CAPES),
+		COLLECTIBLES("collectibles", "Collectibles", "Cosmetics you earn and keep forever: a gold name, a golden aura and trail and the pirate capes from finding a pirate token. Switch each on or off.", Group.CAPES),
 		STAFF("staff", "Staff", "Tools for DragSim staff: freecam, fly speed, check timers, vanish status and automatic macro checks.", Group.STAFF),
 		ESP("esp", "Player ESP", "Outline players through walls. /esp <name> adds one, /esp all highlights everyone, /esp off clears it.", Group.STAFF),
 		FREECAM("freecam", "Freecam", "Fly the camera away from your body. Nothing you click, use or drop reaches the world while it's on.", Group.STAFF),
@@ -559,6 +560,7 @@ public final class ZenithScreen extends Screen {
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
 			case JOKES -> c.pirateToken || c.jumpscares;
+			case COLLECTIBLES -> !c.unlocks.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
 			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
@@ -654,6 +656,7 @@ public final class ZenithScreen extends Screen {
 			case MENUTHEME -> menuThemePage(g, x, y, w);
 			case CAPES -> capesPage(g, x, y, w, false);
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
+			case COLLECTIBLES -> collectiblesPage(g, x, y, w);
 			case COMMANDS -> commandsPage(g, x, y, w);
 			case PETS -> petsPage(g, x, y, w);
 			case JOKES -> jokesPage(g, x, y, w);
@@ -975,15 +978,40 @@ public final class ZenithScreen extends Screen {
 		}
 		y = toggleRow(g, x, y, w, "capephys", "Cloth movement", "The cape swings and ripples as you move. Off keeps it hanging still.", c.capePhysics, v -> c.capePhysics = v);
 		if (c.capePhysics) y = sliderRow(g, x, y, w, "capewave", "Waviness", "How much the cloth ripples and flutters. 100 is very wavy, like real cloth in the wind.", c.capeWave, 0, 100, "", v -> c.capeWave = v);
+		y = toggleRow(g, x, y, w, "capestill", "Still preview", "The preview's cape hangs still. Off, it waves gently so you can see how the cloth moves (your own cape in game still follows Cloth movement).", c.capePreviewStill, v -> c.capePreviewStill = v);
 		y = toggleRow(g, x, y, w, "capeothers", "See other players' capes", "Show the capes other Zenith users picked. They see yours too.", c.seeOtherCapes, v -> c.seeOtherCapes = v);
 
+		return y;
+	}
+
+	/** The capes the cape page shows instead of its usual list (the Collectibles page's pirate capes), or null. */
+	private java.util.List<dev.zenith.cape.Capes.Entry> capeList;
+
+	private int collectiblesPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		boolean got = dev.zenith.feature.Cosmetics.unlocked("pirate");
+		y = section(g, x, y, "Pirate token");
+		y = infoRow(g, x, y, w, "colpirate", got ? "Unlocked: yours to keep" : "🔒 Locked",
+				got ? "You found a pirate token. Switch each reward on or off; they stay yours forever."
+						: "Find a pirate token to unlock these for good: turn the Pirate token on in Fun → Jokes, then every kill has a 1 in " + String.format("%,d", dev.zenith.feature.fun.DevHour.odds()) + " chance.");
+		for (dev.zenith.feature.Cosmetics.Item it : dev.zenith.feature.Cosmetics.ITEMS) {
+			if (!it.unlock().equals("pirate")) continue;
+			if (got) y = toggleRow(g, x, y, w, "col" + it.key(), it.name(), it.description(), dev.zenith.feature.Cosmetics.on(it.key()), v -> dev.zenith.feature.Cosmetics.set(it.key(), v));
+			else y = infoRow(g, x, y, w, "col" + it.key(), "🔒 " + it.name(), it.description());
+		}
+		capeList = dev.zenith.cape.Capes.collectibleCapes("pirate");
+		try {
+			if (!capeList.isEmpty()) y = capesPage(g, x, y, w, false);
+		} finally {
+			capeList = null;
+		}
 		return y;
 	}
 
 	private int capesPage(GuiGraphicsExtractor g, int x, int y, int w, boolean special) {
 		Config c = Config.get();
 		nextNew = pageFresh;
-		java.util.List<dev.zenith.cape.Capes.Entry> list = special ? dev.zenith.cape.Capes.specialCapes() : dev.zenith.cape.Capes.zenithCapes();
+		java.util.List<dev.zenith.cape.Capes.Entry> list = capeList != null ? capeList : special ? dev.zenith.cape.Capes.specialCapes() : dev.zenith.cape.Capes.zenithCapes();
 		String mine = capePicked();
 		String base = mine.isEmpty() ? "" : dev.zenith.cape.Capes.baseOf(mine);
 		if (!searching()) {
@@ -1038,13 +1066,16 @@ public final class ZenithScreen extends Screen {
 						vx += vw + 4;
 					}
 				}
-				String label = wearing ? "Take off" : "Wear this";
+				dev.zenith.cape.Capes.Entry se = dev.zenith.cape.Capes.find(dev.zenith.cape.Capes.baseOf(shown));
+				boolean locked = se != null && se.unlock() != null && !dev.zenith.feature.Cosmetics.unlocked(se.unlock());
+				String label = locked ? "Locked" : wearing ? "Take off" : "Wear this";
 				int bw = font.width(label) + 20, bx = x + w - bw - 10, by = y + ph - 24;
 				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, by, bw, 16);
 				Draw.round(g, bx, by, bw, 16, 5, wearing ? (over ? Theme.FIELD_HOVER : Theme.FIELD) : Theme.accent(bx, by));
 				Draw.textCentered(g, font, label, bx + bw / 2, by + 4, wearing ? Theme.TEXT : 0xFFFFFFFF);
 				final String target = shown;
 				hits.add(new Hit(bx, by, bw, 16, true, b -> {
+					if (locked) return;
 					if (wearing) c.capeId = "";
 					else c.capeId = target;
 				}));
@@ -1052,7 +1083,7 @@ public final class ZenithScreen extends Screen {
 			y += ph + GAP;
 		}
 
-		y = section(g, x, y, special ? "Special capes" : "Zenith capes");
+		y = section(g, x, y, capeList != null ? "Pirate capes" : special ? "Special capes" : "Zenith capes");
 		if (list.isEmpty()) {
 			y = infoRow(g, x, y, w, "capesnone", "Nothing here yet", special ? "Special capes download from the Zenith server when you're online." : "Capes will appear here.");
 			return capeLook(g, x, y, w);
@@ -1077,7 +1108,7 @@ public final class ZenithScreen extends Screen {
 				dev.zenith.cape.CapeThumb.draw(g, e.id(), tx + 6, ty + 6, 24, ch - 12);
 				Draw.text(g, font, Draw.fit(font, e.name(), cw - 42), tx + 36, ty + 8, Theme.TEXT);
 				int ly = ty + 20;
-				for (String line : wrap(picked ? "Wearing" : e.blurb(), cw - 42, 2)) {
+				for (String line : wrap(picked ? "Wearing" : e.unlock() != null && !dev.zenith.feature.Cosmetics.unlocked(e.unlock()) ? "🔒 Locked" : e.blurb(), cw - 42, 2)) {
 					Draw.text(g, font, line, tx + 36, ly, picked ? Theme.accent(tx, ty) : Theme.MUTED);
 					ly += 10;
 				}

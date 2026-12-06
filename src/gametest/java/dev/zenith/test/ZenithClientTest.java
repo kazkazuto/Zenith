@@ -344,6 +344,58 @@ public class ZenithClientTest implements FabricClientGameTest {
 				System.out.println("DOPATEST replaced=" + dev.zenith.feature.Dopamine.replaced + " pitches=" + p[0] + "," + p[1] + "," + p[2]
 						+ " musicLeftAlone=" + (dev.zenith.feature.Dopamine.replaced == before) + " (want 3 replaced, 3 pitches, music left alone)");
 			});
+			// Collectibles: the pirate set unlocked, the pirate capes on the preview (recorded frame by frame), the aura in the world.
+			context.runOnClient(mc -> {
+				Config.get().dopamine = false;
+				if (!Config.get().unlocks.contains("pirate")) Config.get().unlocks.add("pirate");
+				try {
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "COLLECTIBLES"));
+					var sc0 = ZenithScreen.class.getDeclaredField("scroll");
+					sc0.setAccessible(true);
+					sc0.set(null, 150f);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				mc.setScreen(new ZenithScreen());
+			});
+			context.waitTicks(30);
+			context.takeScreenshot("collectibles-top");
+			for (String cape : new String[]{"pirate_hoard", "pirate_molten", "pirate_map"}) {
+				context.runOnClient(mc -> {
+					try {
+						var sc0 = ZenithScreen.class.getDeclaredField("scroll");
+						sc0.setAccessible(true);
+						sc0.set(null, 300f);
+						var scr = new ZenithScreen();
+						var p = ZenithScreen.class.getDeclaredField("capePreviewId");
+						p.setAccessible(true);
+						p.set(scr, cape);
+						mc.setScreen(scr);
+					} catch (Exception e) {
+						throw new RuntimeException(e);
+					}
+				});
+				context.waitTicks(cape.equals("pirate_hoard") ? 300 : 120);
+				for (int f = 0; f < 75; f++) {
+					final int ff = f;
+					context.runOnClient(mc -> {
+						dev.zenith.cape.Capes.previewClock = 100_000L + Math.round(ff * 1000 / 30.0);
+						ZenithScreen.previewYaw = 150f + ff * 0.8f;
+					});
+					context.waitTicks(1);
+					context.takeScreenshot(String.format("cp_%s_%03d", cape, f));
+				}
+			}
+			context.runOnClient(mc -> {
+				dev.zenith.cape.Capes.previewClock = -1;
+				ZenithScreen.previewYaw = 0f;
+				mc.setScreen(null);
+			});
+			context.waitTicks(60);
+			context.takeScreenshot("aura");
+
 			context.runOnClient(mc -> Config.get().dopamine = false);
 			for (var k : dev.zenith.feature.fun.Jumpscare.Kind.values()) {
 				context.runOnClient(mc -> dev.zenith.feature.fun.Jumpscare.scare(k));

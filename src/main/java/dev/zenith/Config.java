@@ -219,6 +219,10 @@ public final class Config {
 	public boolean adventTracker = true;
 	/** Meow mode: celebrations and Zenith's fixed sounds meow, and fireworks burst into cat faces. */
 	public boolean meowMode = false;
+	/** Collectibles you've unlocked for good ("pirate" from a pirate token), and the cosmetics you've switched off. */
+	public java.util.List<String> unlocks = new java.util.ArrayList<>(), cosmeticsOff = new java.util.ArrayList<>();
+	/** The menu's cape preview hangs still instead of gently waving. */
+	public boolean capePreviewStill = false;
 	/** Dopamine: every game sound becomes the ding (each at its own pitch), and the bouncing Dopamine box. */
 	public boolean dopamineAllSounds = true, dopamineDvd = true;
 	public int dopamineDvdSpeed = 100;
