@@ -353,6 +353,12 @@ public class ZenithClientTest implements FabricClientGameTest {
 					Config.get().dopamine = false;
 					mc.options.guiScale().set(1);
 					mc.resizeGui();
+					var snaps = dev.zenith.storage.StoragePreview.snapshots();
+					if (snaps.size() < 20) for (int pg = 0; pg <= 20; pg++) {
+						var items = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+						for (int k = 0; k < 54; k++) items.add(k % 7 == pg % 7 ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD_BLOCK, 1 + k) : net.minecraft.world.item.ItemStack.EMPTY);
+						snaps.put(pg, new dev.zenith.storage.PageSnapshot(pg, 20, items, System.currentTimeMillis()));
+					}
 					var menu = net.minecraft.world.inventory.ChestMenu.sixRows(1, mc.player.getInventory());
 					mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(),
 							net.minecraft.network.chat.Component.literal("Storage")));
