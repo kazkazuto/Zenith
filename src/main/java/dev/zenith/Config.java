@@ -195,7 +195,7 @@ public final class Config {
 	public int storagePanelOpacity = 55;
 	/** MENU (follow the menu theme), CLEAR, or a menu theme's name. */
 	public String storageTheme = "MENU";
-	public boolean storageAkali = true, storageRarity = true;
+	public boolean storageAkali = true, storageRarity = true, storageDecorations = true;
 	/** Rarity marks on slots: where, and which styles. */
 	public boolean rarityMarks = true, rarityHotbar = true, rarityScreens = true, rarityStorage = true, rarityPreview = true;
 	public boolean rarityLine = true, rarityBox = false, rarityFill = false, rarityGlow = true;

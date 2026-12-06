@@ -308,6 +308,12 @@ public final class LiveStorageView {
         Draw.roundedRect(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.RADIUS_LG,
                 Draw.alpha(Theme.surface(), Theme.clear() ? .12f : dev.zenith.Config.get().storagePanelOpacity / 100f));
         Draw.roundedRing(g, l.panelX() - 1, l.panelY() - 1, l.panelWidth() + 2, l.panelHeight() + 2, Theme.RADIUS_LG + 1, Theme.line());
+        // The theme's own decorations (snow, petals, embers...), moving, as in the menu.
+        if (!Theme.clear() && dev.zenith.Config.get().storageDecorations) {
+            dev.zenith.Config.MenuTheme t = Theme.theme();
+            if (t == dev.zenith.Config.MenuTheme.CHRISTMAS) dev.zenith.ui.Theme.snowAlways(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight());
+            dev.zenith.ui.Theme.decorationsFor(t, g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight());
+        }
         int textX = l.panelX() + PAD + INSET;
         Draw.text(g, font, "Storage", textX, l.panelY() + 14, Theme.text());
         // The same words with a page open: a click changes the highlight and nothing else, and

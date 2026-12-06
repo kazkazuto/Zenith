@@ -1668,6 +1668,61 @@ public final class ZenithScreen extends Screen {
 		return Character.toUpperCase(s.charAt(0)) + s.substring(1);
 	}
 
+	/** Which list the storage colors picker has open: -1 none, 0 themes. */
+	private int storageDrop = -1;
+
+	/** The storage colors, picked like the menu theme: Match menu, Clear, or a theme from the list (with swatches). */
+	private int storageThemePicker(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		if (hidden("Colors", "storage theme clear match menu colors")) return y;
+		y = heading(g, x, y);
+		String cur = c.storageTheme == null ? "MENU" : c.storageTheme;
+		boolean themed = !cur.equals("MENU") && !cur.equals("CLEAR");
+		String[] labels = {"Match menu", "Clear", themed ? storageThemeLabel(cur).split(" \\(")[0] + " ▾" : "Themes ▾"};
+		boolean[] active = {cur.equals("MENU"), cur.equals("CLEAR"), themed};
+		int gap = 6, cw = (w - gap * 2) / 3, h = 24;
+		for (int i = 0; i < 3; i++) {
+			int cx = x + i * (cw + gap);
+			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, y, cw, h);
+			Draw.round(g, cx, y, cw, h, 6, over || i == 2 && storageDrop == 0 ? Theme.CARD_HOVER : Theme.CARD);
+			if (active[i]) Draw.roundOutline(g, cx, y, cw, h, 6, Theme.accent(cx, y));
+			Draw.textCentered(g, font, Draw.fit(font, labels[i], cw - 10), cx + cw / 2, y + 8, active[i] ? Theme.TEXT : Theme.MUTED);
+			int idx = i;
+			hits.add(new Hit(cx, y, cw, h, true, b -> {
+				if (idx == 0) { c.storageTheme = "MENU"; storageDrop = -1; }
+				else if (idx == 1) { c.storageTheme = "CLEAR"; storageDrop = -1; }
+				else storageDrop = storageDrop == 0 ? -1 : 0;
+			}));
+		}
+		y += h + GAP;
+		if (storageDrop == 0) {
+			MenuTheme[] list = MenuTheme.values();
+			int cols = 2, rh = 22, lw = (w - gap) / cols;
+			int rows = (list.length + cols - 1) / cols;
+			Draw.round(g, x, y - 2, w, rows * (rh + 4) + 6, 6, Theme.CARD);
+			for (int i = 0; i < list.length; i++) {
+				MenuTheme t = list[i];
+				int ix = x + 4 + (i % cols) * lw, iy = y + 2 + (i / cols) * (rh + 4), iw = lw - 8;
+				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, ix, iy, iw, rh);
+				boolean picked = cur.equals(t.name());
+				// The swatch is the theme's own panel color and accent, so you can see how it looks.
+				int[] col = Theme.colorsFor(t);
+				Draw.round(g, ix, iy, iw, rh, 5, over ? col[4] : col[3]);
+				int[] sw = Theme.sample(t);
+				for (int k = 0; k < 14; k += 2) Draw.rect(g, ix + 6 + k, iy + 7, 2, 8, Anim.lerpColor(sw[0], sw[1], k / 14f));
+				Draw.text(g, font, themeName(t), ix + 26, iy + 7, picked ? col[8] : col[9]);
+				if (picked) Draw.roundOutline(g, ix, iy, iw, rh, 5, Theme.accentFor(t, ix, iy));
+				if (over) tooltip = themeBlurb(t);
+				hits.add(new Hit(ix, iy, iw, rh, true, b -> {
+					c.storageTheme = t.name();
+					storageDrop = -1;
+				}));
+			}
+			y += rows * (rh + 4) + 6;
+		}
+		return noteRow(g, x, y, w, cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
+	}
+
 	private int itemsPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Rarity marks");
@@ -1731,11 +1786,8 @@ public final class ZenithScreen extends Screen {
 			y = toggleRow(g, x, y, w, "stcounts", "Stack sizes", "Show item counts in previews.", c.storageCounts, v -> c.storageCounts = v);
 			y = buttonRow(g, x, y, w, "stplace", "Preview position", "Drag the hover preview where you want it. Right-click it to put it back.", "Move", () -> minecraft.setScreen(new dev.zenith.storage.PreviewPlacementScreen(this)));
 			y = section(g, x, y, "Look");
-			int at = java.util.Arrays.asList(STORAGE_THEMES).indexOf(c.storageTheme == null ? "MENU" : c.storageTheme);
-			y = choiceRow(g, x, y, w, "sttheme", "Colors", "Clear keeps the frames and text but lets the game show through.", storageThemeLabel(c.storageTheme), step -> {
-				int i = Math.floorMod((at < 0 ? 0 : at) + step, STORAGE_THEMES.length);
-				c.storageTheme = STORAGE_THEMES[i];
-			});
+			y = storageThemePicker(g, x, y, w);
+			y = toggleRow(g, x, y, w, "stdeco", "Theme decorations", "The theme's moving decorations (snow, petals, embers, stars...) on the storage panel, as in the menu.", c.storageDecorations, v -> c.storageDecorations = v);
 			y = sliderRow(g, x, y, w, "stpanel", "Panel opacity", "How solid the storage panel is.", c.storagePanelOpacity, 0, 100, "%", v -> c.storagePanelOpacity = v);
 			y = sliderRow(g, x, y, w, "stback", "Backdrop", "How much the world behind the storage view darkens. Zero is clear.", (int) Math.round(c.storageOpacity), 0, 100, "%", v -> c.storageOpacity = v);
 			y = toggleRow(g, x, y, w, "stakali", "Akali artwork", "With the Firestarter colors, the animated Akali artwork plays behind the storage panel (needs the Akali file, like the menu).", c.storageAkali, v -> c.storageAkali = v);
