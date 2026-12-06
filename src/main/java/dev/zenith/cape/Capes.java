@@ -201,19 +201,16 @@ public final class Capes {
 		try {
 			byte[] bytes;
 			Entry e = find(id);
-			if (BUNDLED.contains(id)) {
-				try (InputStream in = Capes.class.getResourceAsStream("/assets/zenith/capes/" + id + ".zcape")) {
-					if (in == null) throw new java.io.IOException("missing");
-					bytes = in.readAllBytes();
-				}
-			} else {
-				if (e == null || e.file() == null) return;
+			{
+				// The built-in capes live in zenith-data too (they made the jar 8 MB): downloaded once, then kept.
+				String file = BUNDLED.contains(id) ? id + ".zcape" : e == null ? null : e.file();
+				if (file == null) return;
 				Path dir = FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("capes");
 				Files.createDirectories(dir);
-				Path cached = dir.resolve(e.file().replaceAll("[^A-Za-z0-9._-]", "_"));
+				Path cached = dir.resolve(file.replaceAll("[^A-Za-z0-9._-]", "_"));
 				if (Files.isRegularFile(cached)) bytes = Files.readAllBytes(cached);
 				else {
-					HttpResponse<byte[]> r = HTTP.send(HttpRequest.newBuilder(URI.create(DATA + e.file())).timeout(Duration.ofSeconds(30)).header("User-Agent", "Zenith").GET().build(),
+					HttpResponse<byte[]> r = HTTP.send(HttpRequest.newBuilder(URI.create(DATA + file)).timeout(Duration.ofSeconds(30)).header("User-Agent", "Zenith").GET().build(),
 							HttpResponse.BodyHandlers.ofByteArray());
 					if (r.statusCode() != 200) throw new java.io.IOException("HTTP " + r.statusCode());
 					bytes = r.body();
