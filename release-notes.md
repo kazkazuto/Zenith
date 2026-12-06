@@ -1,5 +1,9 @@
-## Zenith 2.8.1
+## Zenith 3.0.0
 
+The big one: the Zenith Arcade with a casino, pirate tokens with rewards to collect, Dev Hour, and a lot more.
+
+- **Zenith Arcade** (/z arcade): Garden Defense, Block Clicker with the Block Casino, Snake, 2048: Ores, Flappy Phantom and Wordle.
+- **Drop alerts**: new **Lines** pop-up style, the tier in a shifting rainbow between two fading lines with the item under it.
 - **Ahri 1** and **Akali 1** are now HD: twice the detail in every look (Blurred, Zoomed, Upright), and Akali plays every frame of its clip, so it moves smoothly.
 - **Storage view**: themes show their full animated backdrop and moving effects, the same as the menu.
 - **Storage view**: the inventory grid and its label show again.
@@ -14,4 +18,3 @@
 - **Dopamine mode** like the original 1.8.9 one: every game sound becomes the ding at its own pitch, plus a bouncing DVD-style Dopamine box that changes color on each bounce (both toggles).
 - **Cosmetics** category: Zenith Capes, Special Capes and a new **Collectibles** page. A pirate token unlocks a **gold name**, **golden aura**, **golden trail** and three **pirate capes**, kept forever and switchable on or off; other Zenith users see them.
 - **Cape preview** waves gently instead of jittering (or hangs still with Still preview).
-- **Zenith Arcade** (/z arcade): Garden Defense, Block Clicker with the Block Casino, Snake, 2048: Ores, Flappy Phantom and Wordle.

@@ -5,13 +5,13 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.8.1";
+	public static final String VERSION = "3.0.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
-			new Release("2.8.1", "HD Ahri and Akali capes", List.of(
+			new Release("3.0.0", "The big one: arcade, casino, pirate token, collectibles", List.of(
 					"Storage view: themes now show their full animated backdrop and moving effects, the same as the menu (rainbow waves, galaxy, ocean and so on)",
 					"Storage view: the inventory grid and its label show again",
 					"Drop scenes: a toggle for each one (Necron's Handle, Phoenix, Golden Egg, Void Core), and the preview shows each drop as it really looks (the Phoenix pet's head, the dragon egg, the heart of the sea and the stick, in their rarity colors)",
@@ -25,6 +25,7 @@ public final class Changelog {
 					"Dopamine mode like the original: Every sound turns every game sound into the ding, each at its own higher or lower pitch, and a Bouncing box saying Dopamine drifts around the screen like the old DVD logo, changing color on every bounce (both toggles)",
 					"Cosmetics: the capes pages now sit under Cosmetics, with a new Collectibles page for things you earn and keep forever. Finding a pirate token unlocks a shining gold name, a golden aura, a golden trail and three pirate capes (Royal Cape, Gilded, Dragon Scale), each switchable on or off and seen by other Zenith users",
 					"Cape preview no longer jitters: it waves gently so you can see the cloth move, or hangs still with Still preview",
+					"Drop alerts: a new Lines pop-up style, the tier in a shifting rainbow (RNGESUS DROP) between two fading lines with the item under it; with the server's own pop-up it keeps the server's item animation and swaps in these words",
 					"Zenith Arcade (Fun → Jokes, or /z arcade): Garden Defense (a lane defense game with blocky plants against Minecraft mobs, levels and endless), Block Clicker (mine blocks, buy pickaxes and miners, climb the ores, golden ore frenzies) with a Block Casino slot machine (3 to 5 reels, your bet), Snake, 2048: Ores, Flappy Phantom and Wordle (daily word with streaks, or practice)",
 					"Ahri 1 and Akali 1 are now HD: twice the detail in every look, and Akali plays every frame of its clip so it moves smoothly instead of in half steps"
 			)),

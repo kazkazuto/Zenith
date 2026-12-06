@@ -500,7 +500,7 @@ public final class DropAlerts extends Feature {
 			int x = 0;
 			for (int i = 0; i < tier.length(); i++) {
 				String ch = tier.substring(i, i + 1);
-				int c = popRainbow ? Theme.hsv(now / 2600f + i * 0.045f, 0.5f, 1f) : popColour;
+				int c = popRainbow ? Theme.hsv(now / 2600f + i * 0.045f, 0.62f, 1f) : popColour;
 				g.text(font, ch, x + 1, 1, Anim.withAlpha(0xFF2A2A2A, a * 0.8f), false);
 				g.text(font, ch, x, 0, Anim.withAlpha(c, a), false);
 				x += font.width(ch);

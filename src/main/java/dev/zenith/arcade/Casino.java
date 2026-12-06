@@ -111,7 +111,7 @@ final class Casino {
 			game.add(lastWin);
 			game.data().bestWin = Math.max(game.data().bestWin, lastWin);
 			winShow = 4;
-			bigness = best >= 50 ? 3 : best >= 10 ? 2 : best >= 1 ? 1 : 0;
+			bigness = best >= 100 ? 3 : best >= 20 ? 2 : best >= 5 ? 1 : 0;
 			if (bigness >= 1) Fx.sound(bigness >= 3 ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP, bigness >= 2 ? 1f : 1.4f, 0.8f);
 			else Fx.sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2f, 0.6f);
 			for (int i = 0; i < 8 + bigness * 40; i++) coins.add(new float[]{0.5f, 0.55f, (Fx.RANDOM.nextFloat() - 0.5f) * (0.6f + bigness * 0.3f), -(0.3f + Fx.RANDOM.nextFloat() * (0.5f + bigness * 0.25f)), 0, Fx.RANDOM.nextInt(3)});
