@@ -359,23 +359,10 @@ public final class LiveStorageView {
         screen.extractTooltip(g, mx, my);
     }
 
-    /**
-     * The theme's effects, drawn at most menu-sized and stretched over the panel. On a big screen the storage panel is
-     * several times the menu's size, and the effects' pieces grow with it (a strip per few pixels across), so drawn
-     * pixel for pixel they cost many times what the menu's do.
-     */
     private static void fx(GuiGraphicsExtractor g, Layout l, boolean back) {
-        float k = Math.max(1f, Math.max(l.panelWidth() / 640f, l.panelHeight() / 460f));
-        int w = Math.round(l.panelWidth() / k), h = Math.round(l.panelHeight() / k);
-        g.pose().pushMatrix();
-        g.pose().translate(l.panelX(), l.panelY());
-        g.pose().scale(l.panelWidth() / (float) w, l.panelHeight() / (float) h);
-        try {
-            if (back) dev.zenith.ui.ThemeFx.backdrop(g, 0, 0, w, h, Theme.theme());
-            else dev.zenith.ui.ThemeFx.foreground(g, 0, 0, w, h, Theme.theme());
-        } finally {
-            g.pose().popMatrix();
-        }
+        // ThemeFx draws them at most menu-sized and stretches them, on every screen.
+        if (back) dev.zenith.ui.ThemeFx.backdrop(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+        else dev.zenith.ui.ThemeFx.foreground(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
     }
 
     private static boolean decorated() {
