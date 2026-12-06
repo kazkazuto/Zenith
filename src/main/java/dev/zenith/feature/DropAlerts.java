@@ -48,7 +48,7 @@ public final class DropAlerts extends Feature {
 	public static DropAlerts INSTANCE;
 
 	/** The sound played, or none. */
-	public enum Sound {LEVEL_UP, PLING, BELL, CHIME, NONE}
+	public enum Sound {LEVEL_UP, PLING, BELL, CHIME, MEOW, NONE}
 
 	/** The lowest announcement tier that counts, or never. */
 	public enum From {NEVER, RARE, EPIC, LEGENDARY, RNGESUS}
@@ -201,6 +201,7 @@ public final class DropAlerts extends Feature {
 			case PLING -> SoundEvents.NOTE_BLOCK_PLING.value();
 			case BELL -> SoundEvents.NOTE_BLOCK_BELL.value();
 			case CHIME -> SoundEvents.NOTE_BLOCK_CHIME.value();
+			case MEOW -> dev.zenith.core.Meow.SOUND;
 			case NONE -> null;
 		};
 		if (s != null && mc.player != null) mc.player.playSound(s, 1f, 1f);

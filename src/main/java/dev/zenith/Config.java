@@ -33,7 +33,7 @@ public final class Config {
 
 	public enum MenuFont {DEFAULT, POPPINS, VARELA, UBUNTU, FIRA, AUDIOWIDE}
 
-	public enum MenuSound {NONE, CLICK, TICK, POP, BELL, CHIME, BUBBLE}
+	public enum MenuSound {NONE, CLICK, TICK, POP, BELL, CHIME, BUBBLE, MEOW}
 
 	/** How the menu opens. */
 	public enum MenuAnimation {NONE, FADE, SLIDE, ZOOM, BOUNCE}
@@ -217,6 +217,8 @@ public final class Config {
 	public boolean autoGgAdventSkipCommon = true;
 	/** Advent calendar quest tracker. */
 	public boolean adventTracker = true;
+	/** Meow mode: celebrations and Zenith's fixed sounds meow, and fireworks burst into cat faces. */
+	public boolean meowMode = false;
 	public boolean adventSync = true;
 	public int adventSyncSecs = 60;
 	public boolean adventHud = true;

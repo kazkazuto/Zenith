@@ -639,7 +639,7 @@ public final class Advent {
 		if (c.adventConfetti) {
 			dev.zenith.feature.Social.confetti();
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.7f, 1.6f);
+			dev.zenith.core.Meow.orPlay(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.7f, 1.6f);
 		}
 	}
 

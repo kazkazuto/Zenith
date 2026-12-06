@@ -292,6 +292,13 @@ public class ZenithClientTest implements FabricClientGameTest {
 				context.runOnClient(mc -> dev.zenith.feature.scene.DropScenes.stop());
 			}
 			context.runOnClient(mc -> {
+				Config.get().meowMode = true;
+				dev.zenith.ui.Celebration.start();
+			});
+			context.waitTicks(22);
+			context.takeScreenshot("meow-fireworks");
+			context.runOnClient(mc -> Config.get().meowMode = false);
+			context.runOnClient(mc -> {
 				Config.get().headPet = "sleepy:cat_calico";
 				Config.get().headPetSize = 100;
 				try {

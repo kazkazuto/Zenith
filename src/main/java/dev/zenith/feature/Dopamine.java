@@ -13,8 +13,8 @@ import org.lwjgl.glfw.GLFW;
  * experience orbs. Plays on a mouse press, and also when your arm swings by itself (an auto clicker, held buttons).
  */
 public final class Dopamine {
-	public static final int SOUNDS = 5;
-	private static final String[] NAMES = {"Orb ding", "Level up", "Bell", "Pling", "Click"};
+	public static final int SOUNDS = 6;
+	private static final String[] NAMES = {"Orb ding", "Level up", "Bell", "Pling", "Click", "Meow"};
 	private static boolean leftDown, rightDown;
 	private static int lastSwing = -1;
 
@@ -35,6 +35,7 @@ public final class Dopamine {
 			case 2 -> SoundEvents.NOTE_BLOCK_BELL.value();
 			case 3 -> SoundEvents.NOTE_BLOCK_PLING.value();
 			case 4 -> SoundEvents.UI_BUTTON_CLICK.value();
+			case 5 -> dev.zenith.core.Meow.SOUND;
 			default -> SoundEvents.EXPERIENCE_ORB_PICKUP;
 		};
 	}
