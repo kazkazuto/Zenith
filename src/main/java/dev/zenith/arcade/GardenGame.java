@@ -568,7 +568,7 @@ public final class GardenGame implements Game {
 	/** A zombie-type mob seen from the side, drawn from its own texture: legs and arms swing, it leans in to eat. */
 	private void drawMob(GuiGraphicsExtractor g, Mob m) {
 		Identifier tex = Identifier.withDefaultNamespace("textures/entity/" + m.type.tex + ".png");
-		float u = cell / 32f * m.type.size * (m.type == Z.BABY ? 1f : 1f);
+		float u = cell / 32f * 1.25f * m.type.size;
 		float fx0 = px(m.x + 0.45f), fy0 = py(m.row + 1) - cell * 0.06f;
 		float swing = m.eating ? 0 : (float) Math.sin(m.walk) * 0.55f;
 		float lean = m.eating ? (float) Math.sin(Fx.time() * 9) * 0.12f - 0.1f : 0;

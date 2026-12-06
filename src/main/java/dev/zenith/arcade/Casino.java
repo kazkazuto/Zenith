@@ -125,9 +125,9 @@ final class Casino {
 	void render(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my, float dt) {
 		buttons.clear();
 		int n = reels();
-		int cell = Math.min(54, Math.min((w - 120) / n, (h - 110) / 3));
-		int mw = cell * n + 8 * (n - 1) + 40, mh = cell * 3 + 70;
-		int ox = x + (w - mw) / 2, oy = y + 6;
+		int cell = Math.max(14, Math.min(54, Math.min((w - 220) / n, (h - 128) / 3)));
+		int mw = cell * n + 8 * (n - 1) + 40, mh = cell * 3 + 64;
+		int ox = x + Math.max(150, (w - mw) / 2 - 20), oy = y + 4;
 		lights += dt;
 		// the machine: dark body, chase lights round the edge
 		Draw.round(g, ox - 6, oy - 6, mw + 12, mh + 12, 10, 0xFF0E0E16);
@@ -208,15 +208,15 @@ final class Casino {
 		Draw.round(g, lx - 4, knobY, 14, 14, 7, 0xFFE03040);
 		Draw.round(g, lx - 1, knobY + 2, 5, 5, 2, 0x90FFFFFF);
 		buttons.add(new int[]{lx - 6, lyy, 20, 80, 1});
-		// controls
-		int cy = oy + mh + 14;
+		// controls: bet on the left of the machine, reels and auto on the right
+		int cy = oy + mh + 10;
 		int bw = 22;
 		control(g, ox, cy, bw, "-", 2, mx, my);
 		Draw.round(g, ox + bw + 4, cy, 110, 18, 4, 0xFF1C1C28);
 		Fx.text(g, "Bet " + Fx.num(bet()), ox + bw + 4 + 55, cy + 5, 1f, game.blocks() >= bet() ? 0xFFFFD34D : 0xFFE06060, 0, false);
 		control(g, ox + bw + 118, cy, bw, "+", 3, mx, my);
 		control(g, ox + bw * 2 + 124, cy, 36, "Max", 4, mx, my);
-		int rx = ox + mw - 150;
+		int rx = ox + bw * 2 + 170;
 		Fx.text(g, "Reels", rx, cy + 5, 0.9f, 0xFFB0B0C0, -1, false);
 		for (int k = 3; k <= 5; k++) {
 			boolean on = n == k;
@@ -227,12 +227,12 @@ final class Casino {
 			if (!spinning) buttons.add(new int[]{kx, cy, 20, 18, 10 + k});
 		}
 		control(g, rx + 100, cy, 50, auto ? "Auto: On" : "Auto", 5, mx, my);
-		int big = ox + mw / 2 - 50;
+		int big = ox + mw + 34;
 		boolean can = !spinning && game.blocks() >= bet();
-		if (can) Fx.rgbBox(g, big, cy + 24, 100, 22, 0xFF3A1E5A, lights * 0.4f, 2);
-		else Draw.round(g, big, cy + 24, 100, 22, 4, 0xFF22222E);
-		Fx.text(g, spinning ? "SPINNING..." : "SPIN", big + 50, cy + 30, 1.3f, can ? 0xFFFFFFFF : 0xFF7A7A8A, 0, true);
-		buttons.add(new int[]{big, cy + 24, 100, 22, 1});
+		if (can) Fx.rgbBox(g, big, oy + 40, 60, 40, 0xFF3A1E5A, lights * 0.4f, 2);
+		else Draw.round(g, big, oy + 40, 60, 40, 4, 0xFF22222E);
+		Fx.text(g, spinning ? "..." : "SPIN", big + 30, oy + 54, 1.3f, can ? 0xFFFFFFFF : 0xFF7A7A8A, 0, true);
+		buttons.add(new int[]{big, oy + 40, 60, 40, 1});
 		// pay table
 		int px = x + 8, py = y + 6;
 		Fx.text(g, "PAYS (x bet, " + n + " reels)", px, py, 0.75f, 0xFFB0B0C0, -1, false);

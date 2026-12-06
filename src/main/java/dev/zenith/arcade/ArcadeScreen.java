@@ -89,11 +89,22 @@ public final class ArcadeScreen extends Screen {
 		stars.draw(g, dt);
 	}
 
+	/** Card width, height, gap, left and top, fitted to the window. */
+	private int[] layout() {
+		int titleH = height < 300 ? 44 : 66;
+		int gap = height < 300 ? 6 : 12;
+		int ch = Math.min(92, (height - titleH - 24 - gap) / 2);
+		int cw = Math.min(160, (width - 40 - gap * 2) / 3);
+		int total = 3 * cw + 2 * gap;
+		return new int[]{cw, ch, gap, (width - total) / 2, titleH};
+	}
+
 	private void hub(GuiGraphicsExtractor g, int mx, int my, float dt) {
-		Fx.rainbowText(g, "ZENITH ARCADE", width / 2f, 16, 3f, true);
-		Fx.text(g, "Pick a game", width / 2f, 48, 1f, 0xFFB8B8C8, 0, true);
-		int cols = 3, cw = Math.min(150, (width - 60) / cols), ch = 92, gap = 12;
-		int total = cols * cw + (cols - 1) * gap, x0 = (width - total) / 2, y0 = 66;
+		boolean small = height < 300;
+		Fx.rainbowText(g, "ZENITH ARCADE", width / 2f, small ? 8 : 16, small ? 2.2f : 3f, true);
+		Fx.text(g, "Pick a game", width / 2f, small ? 30 : 48, small ? 0.8f : 1f, 0xFFB8B8C8, 0, true);
+		int[] L = layout();
+		int cols = 3, cw = L[0], ch = L[1], gap = L[2], x0 = L[3], y0 = L[4];
 		for (int i = 0; i < GAMES.size(); i++) {
 			Entry e = GAMES.get(i);
 			int cx = x0 + (i % cols) * (cw + gap), cy = y0 + (i / cols) * (ch + gap);
@@ -101,23 +112,25 @@ public final class ArcadeScreen extends Screen {
 			int lift = over ? -3 : 0;
 			Fx.rgbBox(g, cx, cy + lift, cw, ch, over ? 0xE0202036 : 0xD016161F, i * 0.13f, over ? 2 : 1);
 			float bob = (float) Math.sin(Fx.time() * 3 + i) * 2;
-			Fx.item(g, e.icon, cx + cw / 2f - 16, cy + lift + 10 + bob, 2f);
-			Fx.text(g, e.name, cx + cw / 2f, cy + lift + 50, 1f, over ? Fx.rgb(i * 0.1f) : 0xFFFFFFFF, 0, true);
-			Fx.text(g, e.blurb, cx + cw / 2f, cy + lift + 62, 0.75f, 0xFFA0A0B4, 0, false);
+			float k = Math.min(1f, ch / 92f);
+			Fx.item(g, e.icon, cx + cw / 2f - 16 * k, cy + lift + 8 * k + bob, 2f * k);
+			Fx.text(g, e.name, cx + cw / 2f, cy + lift + ch * 0.53f, k, over ? Fx.rgb(i * 0.1f) : 0xFFFFFFFF, 0, true);
+			float bs = Math.min(0.75f * k, (cw - 8) / (float) Math.max(1, Fx.font().width(e.blurb)));
+			Fx.text(g, e.blurb, cx + cw / 2f, cy + lift + ch * 0.67f, bs, 0xFFA0A0B4, 0, false);
 			long best = ArcadeData.best(e.id);
 			String b = e.id.equals("clicker") ? "Blocks: " + Fx.num(ArcadeData.get().clicker.blocks) : e.id.equals("wordle") ? "Streak: " + ArcadeData.get().wordle.streak
 					: e.id.equals("garden") ? "Level " + ArcadeData.get().gardenLevel : best > 0 ? "Best: " + best : "";
-			if (!b.isEmpty()) Fx.text(g, b, cx + cw / 2f, cy + lift + 76, 0.75f, 0xFFFFD34D, 0, false);
+			if (!b.isEmpty()) Fx.text(g, b, cx + cw / 2f, cy + lift + ch * 0.82f, 0.75f * k, 0xFFFFD34D, 0, false);
 		}
-		Fx.text(g, "Esc to close", width / 2f, height - 14, 0.75f, 0x88FFFFFF, 0, false);
+		Fx.text(g, "Esc to close", width / 2f, height - 9, 0.7f, 0x88FFFFFF, 0, false);
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		double mx = event.x(), my = event.y();
 		if (game != null) return game.click(mx, my, event.button()) || true;
-		int cols = 3, cw = Math.min(150, (width - 60) / cols), ch = 92, gap = 12;
-		int total = cols * cw + (cols - 1) * gap, x0 = (width - total) / 2, y0 = 66;
+		int[] L = layout();
+		int cols = 3, cw = L[0], ch = L[1], gap = L[2], x0 = L[3], y0 = L[4];
 		for (int i = 0; i < GAMES.size(); i++) {
 			int cx = x0 + (i % cols) * (cw + gap), cy = y0 + (i / cols) * (ch + gap);
 			if (mx >= cx && mx < cx + cw && my >= cy && my < cy + ch) {

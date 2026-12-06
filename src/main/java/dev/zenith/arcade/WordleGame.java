@@ -21,7 +21,7 @@ import java.util.Set;
 public final class WordleGame implements Game {
 	private static List<String> answers;
 	private static Set<String> valid;
-	private static final int GREEN = 0xFF4CAF50, YELLOW = 0xFFE0B020, GREY = 0xFF3A3A44, EMPTY = 0xFF1A1A24;
+	private static final int GREEN = 0xFF4CAF50, YELLOW = 0xFFE0B020, GREY = 0xFF4E4E5C, EMPTY = 0xFF1A1A24;
 
 	private String answer;
 	private final List<String> guesses = new ArrayList<>();
@@ -108,7 +108,7 @@ public final class WordleGame implements Game {
 	}
 
 	private void submit() {
-		if (done || flip < 5) return;
+		if (done || flip < 1.25f) return;
 		String gss = typing.toString();
 		if (gss.length() < 5) {
 			say("Not enough letters");
