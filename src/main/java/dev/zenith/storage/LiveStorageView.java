@@ -304,7 +304,17 @@ public final class LiveStorageView {
         return page >= 0 && l.visible(page) ? page : -1;
     }
 
+    /** Time spent building the storage view and its theme effects (read by the frame rate test). */
+    public static long statBuildNs, statFxNs, statFrames;
+
     public static void render(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mx, int my, float delta) {
+        long t0 = System.nanoTime();
+        renderView(screen, g, mx, my, delta);
+        statBuildNs += System.nanoTime() - t0;
+        statFrames++;
+    }
+
+    private static void renderView(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mx, int my, float delta) {
         Layout before = layout(screen);
         if (before != null) ease(before);
         prepare(screen);
@@ -340,7 +350,9 @@ public final class LiveStorageView {
         // The theme's moving bits in front (glitter, petals, sparks...), as on the menu.
         if (decorated()) {
             g.nextStratum();
+            long f0 = System.nanoTime();
             dev.zenith.ui.ThemeFx.foreground(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+            statFxNs += System.nanoTime() - f0;
         }
         if (!StorageOverview.inTransit()) screen.extractCarriedItem(g, mx, my);
         screen.extractSnapbackItem(g);
@@ -376,7 +388,11 @@ public final class LiveStorageView {
         Draw.roundedRing(g, l.panelX() - 1, l.panelY() - 1, l.panelWidth() + 2, l.panelHeight() + 2, Theme.RADIUS_LG + 1, Theme.line());
         // The theme's own decorations (snow, petals, embers...), moving, as in the menu.
         // The theme's own animated backdrop (rainbow waves, galaxy, ocean...), exactly as the menu draws it.
-        if (decorated()) dev.zenith.ui.ThemeFx.backdrop(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+        if (decorated()) {
+            long f0 = System.nanoTime();
+            dev.zenith.ui.ThemeFx.backdrop(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+            statFxNs += System.nanoTime() - f0;
+        }
         int textX = l.panelX() + PAD + INSET;
         Draw.text(g, font, "Storage", textX, l.panelY() + 14, Theme.text());
         // The same words with a page open: a click changes the highlight and nothing else, and

@@ -391,8 +391,22 @@ public class ZenithClientTest implements FabricClientGameTest {
 					Config.get().storageDecorations = !th.equals("OFF");
 					Config.get().storageTheme = th.equals("OFF") ? "RAINBOW" : th;
 				});
-				context.waitTicks(70);
-				context.runOnClient(mc -> System.out.println("STORFPS " + th + " fps=" + mc.getFps()));
+				context.waitTicks(30);
+				long[] ft = new long[2];
+				context.runOnClient(mc -> {
+					dev.zenith.storage.LiveStorageView.statBuildNs = 0;
+					dev.zenith.storage.LiveStorageView.statFxNs = 0;
+					dev.zenith.storage.LiveStorageView.statFrames = 0;
+				});
+				for (int k = 0; k < 40; k++) {
+					context.waitTick();
+					context.runOnClient(mc -> { ft[0] += mc.getFrameTimeNs(); ft[1]++; });
+				}
+				context.runOnClient(mc -> {
+					long n = Math.max(1, dev.zenith.storage.LiveStorageView.statFrames);
+					System.out.printf("STORFPS %s fps=%d frame=%.2fms build=%.3fms fx=%.3fms frames=%d%n", th, mc.getFps(), ft[0] / 1e6 / ft[1],
+							dev.zenith.storage.LiveStorageView.statBuildNs / 1e6 / n, dev.zenith.storage.LiveStorageView.statFxNs / 1e6 / n, n);
+				});
 			}
 			context.runOnClient(mc -> Config.get().storageDecorations = true);
 			context.runOnClient(mc -> { mc.setScreen(null); mc.options.guiScale().set(2); mc.resizeGui(); });
