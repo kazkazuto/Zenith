@@ -38,7 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Capes {
 	public static final String WORKER = "https://zenith.limmyxo1.workers.dev";
-	private static final String DATA = "https://raw.githubusercontent.com/kazkazuto/zenith-data/main/capes/";
+	private static volatile String DATA = "https://raw.githubusercontent.com/kazkazuto/zenith-data/main/capes/";
 	public static final int PREVIEW_ID = -4242;
 	/** The capes that come inside the mod. */
 	private static final java.util.Set<String> BUNDLED = java.util.Set.of("ocean", "aurora", "lava", "prism", "galaxy", "sakura", "ember", "matrix");
@@ -125,6 +125,14 @@ public final class Capes {
 			lastPoll = 0;
 		});
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> OTHERS.clear());
+	}
+
+	/** Loads the cape list (and its files) from somewhere else, for testing new capes before they go live. */
+	public static void useData(String base) {
+		DATA = base.endsWith("/") ? base : base + "/";
+		SOURCES.keySet().removeIf(k -> !BUNDLED.contains(k) && !k.startsWith("armor"));
+		LOADING.clear();
+		loadCatalog();
 	}
 
 	private static void loadCatalog() {

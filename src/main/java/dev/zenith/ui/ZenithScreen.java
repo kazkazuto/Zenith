@@ -1014,7 +1014,7 @@ public final class ZenithScreen extends Screen {
 					opts.addAll(vs);
 					int vx = x + 10, vy = y + 48;
 					for (dev.zenith.cape.Capes.Entry o : opts) {
-						String lbl = o.variantOf() == null ? "Center" : (o.variantLabel().isEmpty() ? o.name() : o.variantLabel());
+						String lbl = o.variantOf() == null ? (o.variantLabel() == null || o.variantLabel().isEmpty() ? "Center" : o.variantLabel()) : (o.variantLabel().isEmpty() ? o.name() : o.variantLabel());
 						int vw = font.width(lbl) + 14;
 						boolean sel = o.id().equals(shown), ov = inView(mouseY) && Draw.inside(mouseX, mouseY, vx, vy, vw, 14);
 						Draw.round(g, vx, vy, vw, 14, 5, sel ? Theme.accent(vx, vy) : ov ? Theme.FIELD_HOVER : Theme.FIELD);
@@ -1046,7 +1046,7 @@ public final class ZenithScreen extends Screen {
 			y = infoRow(g, x, y, w, "capesnone", "Nothing here yet", special ? "Special capes download from the Zenith server when you're online." : "Capes will appear here.");
 			return capeLook(g, x, y, w);
 		}
-		int cols = 3, gap = 5, cw = (w - gap * (cols - 1)) / cols, ch = 46;
+		int cols = 3, gap = 5, cw = (w - gap * (cols - 1)) / cols, ch = special ? 74 : 46;
 		int shownCount = 0;
 		for (dev.zenith.cape.Capes.Entry e : list) {
 			if (hidden(e.name(), e.blurb())) continue;
@@ -1055,12 +1055,21 @@ public final class ZenithScreen extends Screen {
 			boolean picked = e.id().equals(base);
 			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, tx, ty, cw, ch);
 			Draw.round(g, tx, ty, cw, ch, 6, over ? Theme.CARD_HOVER : Theme.CARD);
-			dev.zenith.cape.CapeThumb.draw(g, e.id(), tx + 6, ty + 6, 24, ch - 12);
-			Draw.text(g, font, Draw.fit(font, e.name(), cw - 42), tx + 36, ty + 8, Theme.TEXT);
-			int ly = ty + 20;
-			for (String line : wrap(picked ? "Wearing" : e.blurb(), cw - 42, 2)) {
-				Draw.text(g, font, line, tx + 36, ly, picked ? Theme.accent(tx, ty) : Theme.MUTED);
-				ly += 10;
+			if (special) {
+				// The whole gif, fitted in the card (not cut down to the cape's shape), with the name under it.
+				dev.zenith.cape.CapeThumb.drawWhole(g, e.id(), tx + 4, ty + 4, cw - 8, 44);
+				Draw.text(g, font, Draw.fit(font, e.name(), cw - 12), tx + 6, ty + 52, Theme.TEXT);
+				int nv = dev.zenith.cape.Capes.variantsOf(e.id()).size();
+				String sub = picked ? "Wearing" : nv > 0 ? (nv + 1) + " looks" : e.blurb();
+				Draw.text(g, font, Draw.fit(font, sub, cw - 12), tx + 6, ty + 62, picked ? Theme.accent(tx, ty) : Theme.MUTED);
+			} else {
+				dev.zenith.cape.CapeThumb.draw(g, e.id(), tx + 6, ty + 6, 24, ch - 12);
+				Draw.text(g, font, Draw.fit(font, e.name(), cw - 42), tx + 36, ty + 8, Theme.TEXT);
+				int ly = ty + 20;
+				for (String line : wrap(picked ? "Wearing" : e.blurb(), cw - 42, 2)) {
+					Draw.text(g, font, line, tx + 36, ly, picked ? Theme.accent(tx, ty) : Theme.MUTED);
+					ly += 10;
+				}
 			}
 			if (picked) Draw.roundOutline(g, tx, ty, cw, ch, 6, Theme.accent(tx, ty));
 			final String id = e.id();

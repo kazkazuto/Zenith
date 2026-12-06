@@ -222,6 +222,42 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("menu-controls");
+			// Special capes from the test list, and the storage colors picker.
+			context.runOnClient(mc -> dev.zenith.cape.Capes.useData("https://raw.githubusercontent.com/kazkazuto/zenith-data/next/capes/"));
+			for (String[] sc : new String[][]{{"marin_1", "special-blurred"}, {"marin_1_zoomed", "special-zoomed"}, {"marin_1_upright", "special-upright"}}) {
+				context.runOnClient(mc -> {
+					try {
+						var f = ZenithScreen.class.getDeclaredField("page");
+						f.setAccessible(true);
+						f.set(null, Enum.valueOf((Class) f.getType(), "SPECIALCAPES"));
+						var scr = new ZenithScreen();
+						var p = ZenithScreen.class.getDeclaredField("capePreviewId");
+						p.setAccessible(true);
+						p.set(scr, sc[0]);
+						mc.setScreen(scr);
+					} catch (Exception e) {
+						throw new RuntimeException(e);
+					}
+				});
+				context.waitTicks(sc[1].equals("special-blurred") ? 400 : 120);
+				context.takeScreenshot(sc[1]);
+			}
+			context.runOnClient(mc -> {
+				try {
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "STORAGE"));
+					var scr = new ZenithScreen();
+					var d = ZenithScreen.class.getDeclaredField("storageDrop");
+					d.setAccessible(true);
+					d.set(scr, 0);
+					mc.setScreen(scr);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("storage-picker");
 			context.runOnClient(mc -> {
 				Config.get().headPet = "sleepy:cat_calico";
 				Config.get().headPetSize = 100;

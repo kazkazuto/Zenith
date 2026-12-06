@@ -13,6 +13,16 @@ interface CapeSource {
 	/** One frame as ABGR pixels: {@code WIDTH} by {@code height(shape)}. */
 	int[] frame(boolean longShape, int frame);
 
+	/** The whole picture (not cut to the cape) as {@code thumbSize()} ABGR pixels, or null if the file has none. */
+	default int[] thumb(int frame) {
+		return null;
+	}
+
+	/** Width and height of {@link #thumb}, or null. */
+	default int[] thumbSize() {
+		return null;
+	}
+
 	static int height(boolean longShape) {
 		return longShape ? LONG_H : CLASSIC_H;
 	}
