@@ -24,7 +24,9 @@
     "NameTagMixin",
     "PlayerSizeMixin",
     "ScrollLockMixin",
+    "SlotMarkMixin",
     "StorageBackdropMixin",
+    "StorageChestBackgroundMixin",
     "StorageOverviewContainerMixin",
     "TabNameMixin"
   ],

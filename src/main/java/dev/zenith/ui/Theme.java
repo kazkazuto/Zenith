@@ -293,6 +293,12 @@ public final class Theme {
 	/** Snow drifting down inside the panel, drawn behind the content. */
 	public static void snow(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
 		if (!festive()) return;
+		snowAlways(g, px, py, pw, ph);
+	}
+
+	/** Snow inside a box whatever the menu theme is (the storage view's Christmas colors). */
+	public static void snowAlways(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		if (!Config.get().themeDecorations) return;
 		long now = Util.getMillis();
 		for (int i = 0; i < 46; i++) {
 			float seedX = fract(i * 0.6180339f), seedY = fract(i * 0.4142135f), speed = 0.012f + fract(i * 0.271f) * 0.02f;
@@ -306,8 +312,13 @@ public final class Theme {
 
 	/** Christmas: fairy lights and holly. Halloween: bats, a cobweb and pumpkins. Drawn over everything. */
 	public static void decorations(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
+		decorationsFor(current(), g, px, py, pw, ph);
+	}
+
+	/** A theme's moving decorations (snow, petals, embers and so on) inside a box, for any theme. */
+	public static void decorationsFor(MenuTheme theme, GuiGraphicsExtractor g, int px, int py, int pw, int ph) {
 		if (!Config.get().themeDecorations) return;
-		switch (current()) {
+		switch (theme) {
 			case VALENTINES -> {
 				valentines(g, px, py, pw, ph);
 				return;
@@ -356,11 +367,11 @@ public final class Theme {
 			default -> {
 			}
 		}
-		if (spooky()) {
+		if (theme == MenuTheme.HALLOWEEN) {
 			halloween(g, px, py, pw, ph);
 			return;
 		}
-		if (!festive()) return;
+		if (theme != MenuTheme.CHRISTMAS) return;
 		long now = Util.getMillis();
 		// The wire: a gentle sag between hooks every 60 pixels.
 		int[] colours = {CHRISTMAS_RED, CHRISTMAS_GOLD, CHRISTMAS_GREEN, 0xFF5BB8FF};

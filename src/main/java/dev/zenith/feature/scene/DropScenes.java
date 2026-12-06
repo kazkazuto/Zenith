@@ -43,6 +43,17 @@ public final class DropScenes {
 		soundUpTo = -1;
 	}
 
+	/** Plays a scene for the menu's preview button, whether or not scenes are switched on. */
+	public static void preview(String tier, String itemName, Supplier<ItemStack> landed) {
+		start(tier, itemName, landed);
+	}
+
+	/** Ends the scene now (leaving a preview). */
+	public static void stop() {
+		scene = null;
+		until = 0;
+	}
+
 	public static boolean showing() {
 		return scene != null && System.currentTimeMillis() < until;
 	}

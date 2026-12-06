@@ -76,6 +76,7 @@ public final class ZenithScreen extends Screen {
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
 		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, colored by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
 		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colors, the opening animation, search and the menu key.", Group.VISUALS),
+		ITEMS("items", "Items & Damage", "Rarity marks on item slots (lines, boxes, fills and glows) and the floating damage numbers: shortened, crits only, hidden, or recolored.", Group.VISUALS),
 		APPEARANCE("appearance", "Display", "Fullbright and the HUD labels.", Group.VISUALS),
 		UPDATES("updates", "Updates", "Update notices and how often to be reminded.", Group.GENERAL),
 		CAPES("capes", "Zenith Capes", "Animated capes made for Zenith. Pick a shape and a design and see it on the preview. Other Zenith users see yours.", Group.CAPES),
@@ -550,6 +551,7 @@ public final class ZenithScreen extends Screen {
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
 			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock;
 			case STORAGE -> c.storagePreview || c.invPreview;
+			case ITEMS -> c.rarityMarks || c.damageNumbers;
 			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
 			case STAFF -> StaffTools.vanished();
 			case SOCIAL -> c.autoBoopBack || c.highFive || c.playerSize != Config.PlayerSize.OFF || c.dopamine;
@@ -630,6 +632,8 @@ public final class ZenithScreen extends Screen {
 				yy = section(g, x, yy, "Drop scenes");
 				yy = toggleRow(g, x, yy, w, "dropscenes", "Drop scenes", "Necron's Handle, Phoenix, Golden Egg and Void Core drops play a full-screen scene: the world dims, light gathers behind the item and it lands on the beat. The HUD hides while it plays.", c.dropScenes, v -> c.dropScenes = v);
 				if (c.dropScenes) yy = toggleRow(g, x, yy, w, "dropscenesnd", "Scene sounds", "Each scene's own sounds, timed to the animation.", c.dropSceneSounds, v -> c.dropSceneSounds = v);
+				yy = buttonRow(g, x, yy, w, "dropscenepv", "Preview scenes", "Closes the menu and plays a scene over the game. Right-click for the next one, left-click to replay, Esc to come back.", "Preview",
+						() -> minecraft.setScreen(new DropPreviewScreen(this, DropPreviewScreen.Kind.SCENE)));
 				yield yy;
 			}
 			case DUNGEONS -> featurePage(g, x, y, w, Category.DUNGEONS);
@@ -648,6 +652,7 @@ public final class ZenithScreen extends Screen {
 			case UTILITIES -> utilitiesPage(g, x, y, w);
 			case ADVENT -> adventPage(g, x, y, w);
 			case STORAGE -> storagePage(g, x, y, w);
+			case ITEMS -> itemsPage(g, x, y, w);
 			case STAFF -> staffPage(g, x, y, w);
 			case APPEARANCE -> appearancePage(g, x, y, w);
 			case UPDATES -> updatesPage(g, x, y, w);
@@ -1011,7 +1016,7 @@ public final class ZenithScreen extends Screen {
 					opts.addAll(vs);
 					int vx = x + 10, vy = y + 48;
 					for (dev.zenith.cape.Capes.Entry o : opts) {
-						String lbl = o.variantOf() == null ? "Center" : (o.variantLabel().isEmpty() ? o.name() : o.variantLabel());
+						String lbl = o.variantOf() == null ? (o.variantLabel() == null || o.variantLabel().isEmpty() ? "Center" : o.variantLabel()) : (o.variantLabel().isEmpty() ? o.name() : o.variantLabel());
 						int vw = font.width(lbl) + 14;
 						boolean sel = o.id().equals(shown), ov = inView(mouseY) && Draw.inside(mouseX, mouseY, vx, vy, vw, 14);
 						Draw.round(g, vx, vy, vw, 14, 5, sel ? Theme.accent(vx, vy) : ov ? Theme.FIELD_HOVER : Theme.FIELD);
@@ -1043,7 +1048,7 @@ public final class ZenithScreen extends Screen {
 			y = infoRow(g, x, y, w, "capesnone", "Nothing here yet", special ? "Special capes download from the Zenith server when you're online." : "Capes will appear here.");
 			return capeLook(g, x, y, w);
 		}
-		int cols = 3, gap = 5, cw = (w - gap * (cols - 1)) / cols, ch = 46;
+		int cols = 3, gap = 5, cw = (w - gap * (cols - 1)) / cols, ch = special ? 74 : 46;
 		int shownCount = 0;
 		for (dev.zenith.cape.Capes.Entry e : list) {
 			if (hidden(e.name(), e.blurb())) continue;
@@ -1052,12 +1057,21 @@ public final class ZenithScreen extends Screen {
 			boolean picked = e.id().equals(base);
 			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, tx, ty, cw, ch);
 			Draw.round(g, tx, ty, cw, ch, 6, over ? Theme.CARD_HOVER : Theme.CARD);
-			dev.zenith.cape.CapeThumb.draw(g, e.id(), tx + 6, ty + 6, 24, ch - 12);
-			Draw.text(g, font, Draw.fit(font, e.name(), cw - 42), tx + 36, ty + 8, Theme.TEXT);
-			int ly = ty + 20;
-			for (String line : wrap(picked ? "Wearing" : e.blurb(), cw - 42, 2)) {
-				Draw.text(g, font, line, tx + 36, ly, picked ? Theme.accent(tx, ty) : Theme.MUTED);
-				ly += 10;
+			if (special) {
+				// The whole gif, fitted in the card (not cut down to the cape's shape), with the name under it.
+				dev.zenith.cape.CapeThumb.drawWhole(g, e.id(), tx + 4, ty + 4, cw - 8, 44);
+				Draw.text(g, font, Draw.fit(font, e.name(), cw - 12), tx + 6, ty + 52, Theme.TEXT);
+				int nv = dev.zenith.cape.Capes.variantsOf(e.id()).size();
+				String sub = picked ? "Wearing" : nv > 0 ? (nv + 1) + " looks" : e.blurb();
+				Draw.text(g, font, Draw.fit(font, sub, cw - 12), tx + 6, ty + 62, picked ? Theme.accent(tx, ty) : Theme.MUTED);
+			} else {
+				dev.zenith.cape.CapeThumb.draw(g, e.id(), tx + 6, ty + 6, 24, ch - 12);
+				Draw.text(g, font, Draw.fit(font, e.name(), cw - 42), tx + 36, ty + 8, Theme.TEXT);
+				int ly = ty + 20;
+				for (String line : wrap(picked ? "Wearing" : e.blurb(), cw - 42, 2)) {
+					Draw.text(g, font, line, tx + 36, ly, picked ? Theme.accent(tx, ty) : Theme.MUTED);
+					ly += 10;
+				}
 			}
 			if (picked) Draw.roundOutline(g, tx, ty, cw, ch, 6, Theme.accent(tx, ty));
 			final String id = e.id();
@@ -1665,6 +1679,112 @@ public final class ZenithScreen extends Screen {
 		return Character.toUpperCase(s.charAt(0)) + s.substring(1);
 	}
 
+	/** Which list the storage colors picker has open: -1 none, 0 themes. */
+	private int storageDrop = -1;
+
+	/** The storage colors, picked like the menu theme: Match menu, Clear, or a theme from the list (with swatches). */
+	private int storageThemePicker(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		if (hidden("Colors", "storage theme clear match menu colors")) return y;
+		y = heading(g, x, y);
+		String cur = c.storageTheme == null ? "MENU" : c.storageTheme;
+		boolean themed = !cur.equals("MENU") && !cur.equals("CLEAR");
+		String[] labels = {"Match menu", "Clear", themed ? storageThemeLabel(cur).split(" \\(")[0] + " ▾" : "Themes ▾"};
+		boolean[] active = {cur.equals("MENU"), cur.equals("CLEAR"), themed};
+		int gap = 6, cw = (w - gap * 2) / 3, h = 24;
+		for (int i = 0; i < 3; i++) {
+			int cx = x + i * (cw + gap);
+			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, y, cw, h);
+			Draw.round(g, cx, y, cw, h, 6, over || i == 2 && storageDrop == 0 ? Theme.CARD_HOVER : Theme.CARD);
+			if (active[i]) Draw.roundOutline(g, cx, y, cw, h, 6, Theme.accent(cx, y));
+			Draw.textCentered(g, font, Draw.fit(font, labels[i], cw - 10), cx + cw / 2, y + 8, active[i] ? Theme.TEXT : Theme.MUTED);
+			int idx = i;
+			hits.add(new Hit(cx, y, cw, h, true, b -> {
+				if (idx == 0) { c.storageTheme = "MENU"; storageDrop = -1; }
+				else if (idx == 1) { c.storageTheme = "CLEAR"; storageDrop = -1; }
+				else storageDrop = storageDrop == 0 ? -1 : 0;
+			}));
+		}
+		y += h + GAP;
+		if (storageDrop == 0) {
+			MenuTheme[] list = MenuTheme.values();
+			int cols = 2, rh = 22, lw = (w - gap) / cols;
+			int rows = (list.length + cols - 1) / cols;
+			Draw.round(g, x, y - 2, w, rows * (rh + 4) + 6, 6, Theme.CARD);
+			for (int i = 0; i < list.length; i++) {
+				MenuTheme t = list[i];
+				int ix = x + 4 + (i % cols) * lw, iy = y + 2 + (i / cols) * (rh + 4), iw = lw - 8;
+				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, ix, iy, iw, rh);
+				boolean picked = cur.equals(t.name());
+				// The swatch is the theme's own panel color and accent, so you can see how it looks.
+				int[] col = Theme.colorsFor(t);
+				Draw.round(g, ix, iy, iw, rh, 5, over ? col[4] : col[3]);
+				int[] sw = Theme.sample(t);
+				for (int k = 0; k < 14; k += 2) Draw.rect(g, ix + 6 + k, iy + 7, 2, 8, Anim.lerpColor(sw[0], sw[1], k / 14f));
+				Draw.text(g, font, themeName(t), ix + 26, iy + 7, picked ? col[8] : col[9]);
+				if (picked) Draw.roundOutline(g, ix, iy, iw, rh, 5, Theme.accentFor(t, ix, iy));
+				if (over) tooltip = themeBlurb(t);
+				hits.add(new Hit(ix, iy, iw, rh, true, b -> {
+					c.storageTheme = t.name();
+					storageDrop = -1;
+				}));
+			}
+			y += rows * (rh + 4) + 6;
+		}
+		return noteRow(g, x, y, w, cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
+	}
+
+	private int itemsPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Rarity marks");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "rarity", "Rarity marks", "Marks each item in the color of its rarity (from its lore).", c.rarityMarks, v -> c.rarityMarks = v);
+		if (c.rarityMarks) {
+			y = toggleRow(g, x, y, w, "rarline", "Line", "A short accent along the bottom of the slot.", c.rarityLine, v -> c.rarityLine = v);
+			y = toggleRow(g, x, y, w, "rarglow", "Glow", "A soft glow rising from the bottom of the slot.", c.rarityGlow, v -> c.rarityGlow = v);
+			y = toggleRow(g, x, y, w, "rarbox", "Box", "A box around the whole slot.", c.rarityBox, v -> c.rarityBox = v);
+			if (c.rarityBox) y = sliderRow(g, x, y, w, "rarboxop", "Box opacity", "How strong the box is.", c.rarityBoxOpacity, 10, 100, "%", v -> c.rarityBoxOpacity = v);
+			y = toggleRow(g, x, y, w, "rarfill", "Fill", "The slot filled with the rarity color, behind the item.", c.rarityFill, v -> c.rarityFill = v);
+			if (c.rarityFill) y = sliderRow(g, x, y, w, "rarfillop", "Fill opacity", "How strong the fill is.", c.rarityFillOpacity, 5, 80, "%", v -> c.rarityFillOpacity = v);
+			y = toggleRow(g, x, y, w, "rarhot", "On the hotbar", "", c.rarityHotbar, v -> c.rarityHotbar = v);
+			y = toggleRow(g, x, y, w, "rarscr", "In inventories and chests", "", c.rarityScreens, v -> c.rarityScreens = v);
+			y = toggleRow(g, x, y, w, "rarsto", "In the storage view", "", c.rarityStorage, v -> c.rarityStorage = v);
+			y = toggleRow(g, x, y, w, "rarprev", "In the inventory preview", "", c.rarityPreview, v -> c.rarityPreview = v);
+		}
+		y = section(g, x, y, "Damage numbers");
+		y = toggleRow(g, x, y, w, "dmg", "Damage numbers", "Changes the floating damage numbers, only on your screen.", c.damageNumbers, v -> c.damageNumbers = v);
+		if (c.damageNumbers) {
+			var modes = dev.zenith.feature.DamageNumbers.Mode.values();
+			y = segmentRow(g, x, y, w, "dmgmode", "Show", switch (c.damageMode) {
+				case COMPACT -> "Shortened, like 8.49M.";
+				case FULL -> "The full number.";
+				case HIDE -> "No damage numbers at all.";
+			}, new String[]{"Short", "Full", "Hide"}, c.damageMode.ordinal(), i -> c.damageMode = modes[i]);
+			if (c.damageMode != dev.zenith.feature.DamageNumbers.Mode.HIDE) {
+				y = toggleRow(g, x, y, w, "dmgcrit", "Crits only", "Hide plain and ability hits, keep crits.", c.damageCritsOnly, v -> c.damageCritsOnly = v);
+				var cols = dev.zenith.feature.DamageNumbers.Colors.values();
+				y = segmentRow(g, x, y, w, "dmgcol", "Colors", switch (c.damageColors) {
+					case SERVER -> "The server's own colors.";
+					case SOLID -> "One color, picked below.";
+					case RAINBOW -> "A rainbow across each number.";
+					case THEME -> "A flowing theme gradient, picked below.";
+				}, new String[]{"Server", "Color", "Rainbow", "Theme"}, c.damageColors.ordinal(), i -> c.damageColors = cols[i]);
+				if (c.damageColors == dev.zenith.feature.DamageNumbers.Colors.SOLID)
+					y = colorRow(g, x, y, w, "dmgcolor", "Color", "The damage numbers' color.", Theme.SWATCHES, c.damageColor | 0xFF000000, v -> c.damageColor = v & 0xFFFFFF);
+				if (c.damageColors == dev.zenith.feature.DamageNumbers.Colors.THEME) {
+					var themes = Config.ArrayTheme.values();
+					y = choiceRow(g, x, y, w, "dmgtheme", "Theme", "Which gradient.", c.damageTheme.name().charAt(0) + c.damageTheme.name().substring(1).toLowerCase(java.util.Locale.ROOT),
+							step -> c.damageTheme = themes[Math.floorMod(c.damageTheme.ordinal() + step, themes.length)]);
+				}
+				if (c.damageColors == dev.zenith.feature.DamageNumbers.Colors.RAINBOW || c.damageColors == dev.zenith.feature.DamageNumbers.Colors.THEME) {
+					y = toggleRow(g, x, y, w, "dmganim", "Moving colors", "The colors flow along each number.", c.damageAnimated, v -> c.damageAnimated = v);
+					if (c.damageAnimated) y = sliderRow(g, x, y, w, "dmgspeed", "Speed", "How fast the colors move.", c.damageSpeed, 1, 10, "", v -> c.damageSpeed = v);
+				}
+			}
+		}
+		return y;
+	}
+
 	private int storagePage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Storage");
@@ -1677,15 +1797,12 @@ public final class ZenithScreen extends Screen {
 			y = toggleRow(g, x, y, w, "stcounts", "Stack sizes", "Show item counts in previews.", c.storageCounts, v -> c.storageCounts = v);
 			y = buttonRow(g, x, y, w, "stplace", "Preview position", "Drag the hover preview where you want it. Right-click it to put it back.", "Move", () -> minecraft.setScreen(new dev.zenith.storage.PreviewPlacementScreen(this)));
 			y = section(g, x, y, "Look");
-			int at = java.util.Arrays.asList(STORAGE_THEMES).indexOf(c.storageTheme == null ? "MENU" : c.storageTheme);
-			y = choiceRow(g, x, y, w, "sttheme", "Colors", "Clear keeps the frames and text but lets the game show through.", storageThemeLabel(c.storageTheme), step -> {
-				int i = Math.floorMod((at < 0 ? 0 : at) + step, STORAGE_THEMES.length);
-				c.storageTheme = STORAGE_THEMES[i];
-			});
+			y = storageThemePicker(g, x, y, w);
+			y = toggleRow(g, x, y, w, "stdeco", "Theme decorations", "The theme's moving decorations (snow, petals, embers, stars...) on the storage panel, as in the menu.", c.storageDecorations, v -> c.storageDecorations = v);
 			y = sliderRow(g, x, y, w, "stpanel", "Panel opacity", "How solid the storage panel is.", c.storagePanelOpacity, 0, 100, "%", v -> c.storagePanelOpacity = v);
 			y = sliderRow(g, x, y, w, "stback", "Backdrop", "How much the world behind the storage view darkens. Zero is clear.", (int) Math.round(c.storageOpacity), 0, 100, "%", v -> c.storageOpacity = v);
 			y = toggleRow(g, x, y, w, "stakali", "Akali artwork", "With the Firestarter colors, the animated Akali artwork plays behind the storage panel (needs the Akali file, like the menu).", c.storageAkali, v -> c.storageAkali = v);
-			y = toggleRow(g, x, y, w, "strarity", "Rarity backgrounds", "A faint square in each item's rarity color behind it.", c.storageRarity, v -> c.storageRarity = v);
+			y = toggleRow(g, x, y, w, "strarity", "Rarity marks", "Rarity marks on items in the storage view (styles are on the Rarity Marks page).", c.rarityStorage, v -> c.rarityStorage = v);
 			y = section(g, x, y, "Search");
 			y = toggleRow(g, x, y, w, "stsearch", "Search box", "A search box in the storage view that rings matching items, and the pages they're on.", c.storageSearch, v -> c.storageSearch = v);
 			y = toggleRow(g, x, y, w, "stsearchinv", "Search your inventory too", "Matches in your inventory light up as well.", c.storageSearchInventory, v -> c.storageSearchInventory = v);
@@ -1707,9 +1824,12 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "advon", "Advent quest tracker", "Reads each present's quests when you open the advent calendar, then counts your kills (mobs you hurt that die near you) and boss kills from their DOWN! message. Opening the calendar again puts the server's exact numbers back.", c.adventTracker, v -> c.adventTracker = v);
 		if (!c.adventTracker) return y;
 		y = toggleRow(g, x, y, w, "advhud", "Show on screen", "A list of the quests you're tracking. Move it in Edit HUD.", c.adventHud, v -> c.adventHud = v);
+		y = toggleRow(g, x, y, w, "advsync", "Keep numbers exact", "Quietly checks /advent in the background (it never opens on screen) and puts the server's exact numbers back, so kills a Hyperion or Death Bow blast missed still count. Checks a few seconds after you kill something and every so often, never while a menu is open or you're clicking.", c.adventSync, v -> c.adventSync = v);
+		if (c.adventSync) y = sliderRow(g, x, y, w, "advsyncs", "Check every", "Seconds between background checks when you haven't killed anything.", c.adventSyncSecs, 15, 300, "s", v -> c.adventSyncSecs = v);
 		y = toggleRow(g, x, y, w, "advhidedone", "Hide finished presents", "Presents whose quests are all done (or that you've claimed) leave the list.", c.adventHideDone, v -> c.adventHideDone = v);
 		y = toggleRow(g, x, y, w, "advhideq", "Hide finished quests", "Only quests still to do are listed.", c.adventHideDoneQuests, v -> c.adventHideDoneQuests = v);
-		y = toggleRow(g, x, y, w, "advtoast", "Pop-up when a quest is done", "A pop-up when Zenith counts a quest to its goal.", c.adventToasts, v -> c.adventToasts = v);
+		y = toggleRow(g, x, y, w, "advtoast", "Pop-up when a quest is done", "\"❄ Advent quest complete: Zealot kills (Day 4)\" when a quest reaches its goal.", c.adventToasts, v -> c.adventToasts = v);
+		y = toggleRow(g, x, y, w, "advconfetti", "Confetti when a quest is done", "Confetti falls over the screen (with a little chime) when a quest reaches its goal.", c.adventConfetti, v -> c.adventConfetti = v);
 		y = section(g, x, y, "Presents");
 		var all = dev.zenith.feature.Advent.presents();
 		if (all.isEmpty()) {

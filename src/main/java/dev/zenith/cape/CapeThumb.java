@@ -61,6 +61,39 @@ public final class CapeThumb {
 		g.blit(RenderPipelines.GUI_TEXTURED, t.id, x, y, 0, 0, w, h, TW, TH);
 	}
 
+	private static final Map<String, Thumb> WIDE = new HashMap<>();
+
+	/**
+	 * Draws the cape's whole picture, uncut, fitted inside the box (centred, with bars if the shapes differ), for capes
+	 * made from a gif. Falls back to the cape's own picture for capes that have no whole picture.
+	 */
+	public static void drawWhole(GuiGraphicsExtractor g, String capeId, int x, int y, int w, int h) {
+		CapeSource src = Capes.source(capeId, null);
+		int[] wh = src == null ? null : src.thumbSize();
+		if (wh == null) {
+			int cw = Math.min(w, h * 10 / 16);
+			if (src == null) dev.zenith.ui.Draw.round(g, x, y, w, h, 3, 0xFF2A2A33);
+			else draw(g, capeId, x + (w - cw) / 2, y, cw, h);
+			return;
+		}
+		Thumb t = WIDE.computeIfAbsent(capeId, k -> new Thumb(wh[0], wh[1]));
+		int f = src.frameAt(Util.getMillis());
+		if (f != t.frame || src != t.source) {
+			t.frame = f;
+			t.source = src;
+			int[] px = src.thumb(f);
+			NativeImage image = t.texture.getPixels();
+			if (image != null && px != null && image.getWidth() == wh[0] && image.getHeight() == wh[1]) {
+				MemoryUtil.memIntBuffer(image.getPointer(), wh[0] * wh[1]).put(px);
+				t.texture.upload();
+			}
+		}
+		float s = Math.min(w / (float) wh[0], h / (float) wh[1]);
+		int dw = Math.max(1, Math.round(wh[0] * s)), dh = Math.max(1, Math.round(wh[1] * s));
+		dev.zenith.ui.Draw.rect(g, x, y, w, h, 0xFF101014);
+		g.blit(RenderPipelines.GUI_TEXTURED, t.id, x + (w - dw) / 2, y + (h - dh) / 2, 0f, 0f, dw, dh, wh[0], wh[1], wh[0], wh[1]);
+	}
+
 	/** Averages every source pixel under each target pixel, so a shrunk picture stays smooth instead of jagged. */
 	private static int[] shrink(int[] px, int sw, int sh, int tw, int th) {
 		int[] out = new int[tw * th];

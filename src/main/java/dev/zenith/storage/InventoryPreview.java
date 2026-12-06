@@ -91,7 +91,8 @@ public final class InventoryPreview {
                 if (row == 3 && mc.player != null && mc.player.getInventory().getSelectedSlot() == column)
                     Draw.roundedOutline(g, sx - 1, sy - 1, CELL, CELL, 2, Theme.accent(), 0);
                 if (!stack.isEmpty()) {
-                    RarityOutline.behindHotbar(g, sx, sy, stack);
+                    dev.zenith.feature.RarityMarks.behind(g, stack, sx, sy, dev.zenith.feature.RarityMarks.Where.PREVIEW);
+                    dev.zenith.feature.RarityMarks.front(g, stack, sx, sy, dev.zenith.feature.RarityMarks.Where.PREVIEW);
                     g.item(stack, sx, sy);
                     g.itemDecorations(font, stack, sx, sy);
                 }

@@ -22,11 +22,13 @@ import java.util.zip.ZipInputStream;
  * classic/0000.jpg... and long/0000.jpg... Kept as bytes and decoded when a frame is needed.
  */
 final class ZipSource implements CapeSource {
-	private final byte[][] classic, longer;
-	private final int[] ms;
+	private final byte[][] classic, longer, thumbs;
+	private final int[] ms, thumbWh;
 	final String name;
 
-	private ZipSource(byte[][] classic, byte[][] longer, int[] ms, String name) {
+	private ZipSource(byte[][] classic, byte[][] longer, byte[][] thumbs, int[] thumbWh, int[] ms, String name) {
+		this.thumbs = thumbs;
+		this.thumbWh = thumbWh;
 		this.classic = classic;
 		this.longer = longer;
 		this.ms = ms;
@@ -34,7 +36,7 @@ final class ZipSource implements CapeSource {
 	}
 
 	static ZipSource read(byte[] zip) throws IOException {
-		TreeMap<String, byte[]> classic = new TreeMap<>(), longer = new TreeMap<>();
+		TreeMap<String, byte[]> classic = new TreeMap<>(), longer = new TreeMap<>(), thumbs = new TreeMap<>();
 		String meta = null;
 		try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(zip))) {
 			for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
@@ -43,6 +45,7 @@ final class ZipSource implements CapeSource {
 				if (n.equals("meta.json")) meta = new String(data, StandardCharsets.UTF_8);
 				else if (n.startsWith("classic/")) classic.put(n, data);
 				else if (n.startsWith("long/")) longer.put(n, data);
+				else if (n.startsWith("thumb/")) thumbs.put(n, data);
 			}
 		}
 		if (meta == null || classic.isEmpty() || longer.size() != classic.size()) throw new IOException("not a cape file");
@@ -50,7 +53,11 @@ final class ZipSource implements CapeSource {
 		JsonArray d = o.getAsJsonArray("durations_ms");
 		int[] ms = new int[classic.size()];
 		for (int i = 0; i < ms.length; i++) ms[i] = d != null && i < d.size() ? Math.max(20, d.get(i).getAsInt()) : 100;
-		return new ZipSource(classic.values().toArray(new byte[0][]), longer.values().toArray(new byte[0][]), ms,
+		int[] wh = null;
+		JsonArray t = o.has("thumb") && o.get("thumb").isJsonArray() ? o.getAsJsonArray("thumb") : null;
+		if (t != null && t.size() == 2 && thumbs.size() == classic.size()) wh = new int[]{t.get(0).getAsInt(), t.get(1).getAsInt()};
+		return new ZipSource(classic.values().toArray(new byte[0][]), longer.values().toArray(new byte[0][]),
+				wh == null ? null : thumbs.values().toArray(new byte[0][]), wh, ms,
 				o.has("name") ? o.get("name").getAsString() : "");
 	}
 
@@ -68,6 +75,17 @@ final class ZipSource implements CapeSource {
 	public int[] frame(boolean longShape, int frame) {
 		byte[] jpeg = (longShape ? longer : classic)[Math.floorMod(frame, ms.length)];
 		return decode(jpeg, WIDTH, CapeSource.height(longShape));
+	}
+
+	@Override
+	public int[] thumb(int frame) {
+		if (thumbs == null) return null;
+		return decode(thumbs[Math.floorMod(frame, ms.length)], thumbWh[0], thumbWh[1]);
+	}
+
+	@Override
+	public int[] thumbSize() {
+		return thumbWh;
 	}
 
 	/** Decodes a picture to ABGR pixels of the size given (nearest-neighbour if it came out another size). */

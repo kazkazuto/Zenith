@@ -39,6 +39,22 @@ abstract class ClientPacketListenerMixin {
 		dev.zenith.feature.Advent.onDamage(packet.entityId(), packet.sourceCauseId(), packet.sourceDirectId());
 	}
 
+	/** The advent calendar asked for in the background: kept off screen, read, and closed. */
+	@Inject(method = "handleOpenScreen", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread", shift = At.Shift.AFTER), cancellable = true)
+	private void zenith$adventOpen(net.minecraft.network.protocol.game.ClientboundOpenScreenPacket packet, CallbackInfo ci) {
+		if (dev.zenith.feature.Advent.syncOpen(packet.getContainerId(), packet.getTitle())) ci.cancel();
+	}
+
+	@Inject(method = "handleContainerContent", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread", shift = At.Shift.AFTER), cancellable = true)
+	private void zenith$adventContent(net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
+		if (dev.zenith.feature.Advent.syncContent(packet.containerId(), packet.items())) ci.cancel();
+	}
+
+	@Inject(method = "handleContainerSetSlot", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread", shift = At.Shift.AFTER), cancellable = true)
+	private void zenith$adventSlot(net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+		if (dev.zenith.feature.Advent.syncSlot(packet.getContainerId())) ci.cancel();
+	}
+
 	@Inject(method = "handleSetTime", at = @At("TAIL"))
 	private void zenith$onSetTime(ClientboundSetTimePacket packet, CallbackInfo ci) {
 		ServerStats.onTimePacket();

@@ -219,16 +219,28 @@ public final class Advent {
 	}
 
 	private static void read(AbstractContainerScreen<?> screen) {
-		List<Slot> slots = screen.getMenu().slots;
+		List<ItemStack> items = new ArrayList<>();
+		for (Slot sl : screen.getMenu().slots) items.add(sl.getItem());
+		read(items);
+	}
+
+	/** Reads the calendar's own slots (everything but your 36 inventory slots at the end). */
+	private static void read(List<ItemStack> slots) {
 		int own = slots.size() - 36;
 		boolean any = false;
 		for (int i = 0; i < own; i++) {
-			ItemStack stack = slots.get(i).getItem();
+			ItemStack stack = slots.get(i);
 			if (stack.isEmpty()) continue;
 			String name = Text.plain(stack.getHoverName()).trim();
 			List<String> lore = lore(stack);
 			Present p = parse(name, lore);
 			if (p == null) continue;
+			// A quest the server now shows as done that wasn't before (one Zenith hadn't counted to the end) celebrates too.
+			Present was = presents.get(p.key);
+			if (was != null && !p.claimed) for (Quest q : p.quests) {
+				if (!q.done()) continue;
+				for (Quest o : was.quests) if (o.name.equals(q.name) && !o.done()) completed(p, q);
+			}
 			presents.put(p.key, p);
 			any = true;
 		}
@@ -316,7 +328,19 @@ public final class Advent {
 		if (reversed(tag)) tag = new StringBuilder(tag).reverse().toString();
 		String s = LEVEL.matcher(tag).replaceAll(" ");
 		s = s.replaceAll("[^A-Za-z' ]", " ").replaceAll("\\s+", " ").trim();
+		// In the Rift only the name itself is backwards ("[Lv55] rednefeD naidisbO 10000/10000").
+		String back = new StringBuilder(s).reverse().toString();
+		if (!known(s) && (known(back) || dev.zenith.core.Area.place() == dev.zenith.core.Area.Place.RIFT)) return back;
 		return s;
+	}
+
+	private static final String[] KNOWN = {"zealot", "bruiser", "enderman", "watcher", "obsidian defender", "warden", "endstone protector", "dragon", "voidling", "seraph"};
+
+	/** Whether a cleaned name is one of the End's mobs (forwards). */
+	private static boolean known(String name) {
+		String l = name.toLowerCase(Locale.ROOT);
+		for (String k : KNOWN) if (l.contains(k)) return true;
+		return false;
 	}
 
 	/** Whether a name tag is written backwards: a level bracket the wrong way round, or a known mob name reversed. */
@@ -332,15 +356,70 @@ public final class Advent {
 
 	private static String mobName(Entity e) {
 		String n = clean(Entities.name(e));
-		if (!n.isEmpty()) return n;
+		if (!n.isEmpty() && !n.equalsIgnoreCase("Dinnerbone")) return n;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return "";
 		for (Entity t : mc.level.getEntities(e, e.getBoundingBox().inflate(0.6, 1.5, 0.6))) {
 			if (t instanceof LivingEntity && !(t instanceof ArmorStand)) continue;
 			String s = clean(Entities.name(t));
-			if (!s.isEmpty()) return s;
+			if (!s.isEmpty() && !s.equalsIgnoreCase("Dinnerbone")) return s;
 		}
+		return byLook(e);
+	}
+
+	/**
+	 * A mob whose name tag came off (it happens in the Rift), told by what it is: wither skeletons are Obsidian
+	 * Defenders, skeletons are Watchers and endermen are Zealots.
+	 */
+	private static String byLook(Entity e) {
+		if (e instanceof net.minecraft.world.entity.monster.skeleton.WitherSkeleton) return "Obsidian Defender";
+		if (e instanceof net.minecraft.world.entity.monster.skeleton.Skeleton) return "Watcher";
+		if (e instanceof net.minecraft.world.entity.monster.EnderMan) return "Zealot";
 		return "";
+	}
+
+	// ------------------------------------------------------------------ silent sync
+
+	/** When we last asked the server for the calendar without showing it (-1 for not waiting), and its window. */
+	private static long syncAskedAt = -1, lastSync, killSince = -1;
+	private static int syncWindow = -1;
+
+	/** Now and then (and soon after kills), asks for /advent in the background and reads the exact numbers without opening it. */
+	private static void syncTick(Minecraft mc, long now) {
+		Config c = Config.get();
+		if (syncAskedAt > 0 && now - syncAskedAt > 4000) { syncAskedAt = -1; syncWindow = -1; }
+		if (!c.adventSync || syncAskedAt > 0 || mc.screen != null || mc.getConnection() == null || dev.zenith.core.Area.server() == null) return;
+		if (mc.player.isUsingItem() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown()) return;
+		long every = Math.max(15, c.adventSyncSecs) * 1000L;
+		boolean afterKills = killSince > 0 && now - killSince > 6000 && now - lastSync > 15_000;
+		if (!afterKills && now - lastSync < every) return;
+		lastSync = now;
+		killSince = -1;
+		syncAskedAt = now;
+		mc.getConnection().sendCommand("advent");
+	}
+
+	/** A window is opening; true to keep it hidden, when it's the calendar we asked for in the background. */
+	public static boolean syncOpen(int containerId, Component title) {
+		if (syncAskedAt < 0 || Util.getMillis() - syncAskedAt > 4000) return false;
+		if (!Text.plain(title).toLowerCase(Locale.ROOT).contains("advent")) return false;
+		syncWindow = containerId;
+		return true;
+	}
+
+	/** The hidden calendar's items: read them, close it on the server, and keep it all off screen. */
+	public static boolean syncContent(int containerId, List<ItemStack> items) {
+		if (containerId != syncWindow || syncWindow < 0) return false;
+		read(items);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.getConnection() != null) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(containerId));
+		syncWindow = -1;
+		syncAskedAt = -1;
+		return true;
+	}
+
+	public static boolean syncSlot(int containerId) {
+		return syncWindow >= 0 && containerId == syncWindow;
 	}
 
 	private static void tick(Minecraft mc) {
@@ -350,6 +429,7 @@ public final class Advent {
 		counted.values().removeIf(t -> now - t > 15_000);
 		if (dirty && now - savedAt > 3000) save();
 		if (mc.level == null || mc.player == null || !active()) return;
+		syncTick(mc, now);
 		strikes.removeIf(st -> now - st.at > STRIKE_MS || st.credits <= 0);
 		arrows.values().removeIf(st -> now - st.at > STRIKE_MS);
 		arrowWas.keySet().retainAll(arrows.keySet());
@@ -426,6 +506,7 @@ public final class Advent {
 		if (isBoss(name)) return; // bosses count from their DOWN! box
 		if (name.toLowerCase(Locale.ROOT).contains("zealot")) lastZealotKill = Util.getMillis();
 		event(name, false);
+		if (killSince < 0) killSince = Util.getMillis();
 	}
 
 	private static boolean hasAbility(Player player) {
@@ -512,13 +593,24 @@ public final class Advent {
 				if (!matches) continue;
 				q.cur++;
 				hit = true;
-				if (q.done() && Config.get().adventToasts) dev.zenith.ui.Toasts.show("§a✔ §f" + q.name + " §7done", 0xFF4ADE80);
+				if (q.done()) completed(p, q);
 			}
 		}
 		if (hit) dirty = true;
 		if (Config.get().adventDebug) {
 			var mc = Minecraft.getInstance();
 			if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§5[Advent] §7" + what + (hit ? " §acounted" : " §8(no quest)")));
+		}
+	}
+
+	/** A quest just reached its goal: the pop-up and confetti, each if switched on. */
+	private static void completed(Present p, Quest q) {
+		Config c = Config.get();
+		if (c.adventToasts) dev.zenith.ui.Toasts.show("§b❄ §fAdvent quest complete: §a" + q.name + (p.day > 0 ? " §7(Day " + p.day + ")" : ""), 0xFF7DD3FC);
+		if (c.adventConfetti) {
+			dev.zenith.feature.Social.confetti();
+			Minecraft mc = Minecraft.getInstance();
+			if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.7f, 1.6f);
 		}
 	}
 
