@@ -222,6 +222,7 @@ public final class Config {
 	public boolean adventHideDone = true;
 	public boolean adventHideDoneQuests = false;
 	public boolean adventToasts = true;
+	public boolean adventConfetti = true;
 	public boolean adventDebug = false;
 	public List<String> adventHidden = new ArrayList<>();
 	/** Chat text that means a dungeon run finished (commas between). */

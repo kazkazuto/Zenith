@@ -1828,7 +1828,8 @@ public final class ZenithScreen extends Screen {
 		if (c.adventSync) y = sliderRow(g, x, y, w, "advsyncs", "Check every", "Seconds between background checks when you haven't killed anything.", c.adventSyncSecs, 15, 300, "s", v -> c.adventSyncSecs = v);
 		y = toggleRow(g, x, y, w, "advhidedone", "Hide finished presents", "Presents whose quests are all done (or that you've claimed) leave the list.", c.adventHideDone, v -> c.adventHideDone = v);
 		y = toggleRow(g, x, y, w, "advhideq", "Hide finished quests", "Only quests still to do are listed.", c.adventHideDoneQuests, v -> c.adventHideDoneQuests = v);
-		y = toggleRow(g, x, y, w, "advtoast", "Pop-up when a quest is done", "A pop-up when Zenith counts a quest to its goal.", c.adventToasts, v -> c.adventToasts = v);
+		y = toggleRow(g, x, y, w, "advtoast", "Pop-up when a quest is done", "\"❄ Advent quest complete: Zealot kills (Day 4)\" when a quest reaches its goal.", c.adventToasts, v -> c.adventToasts = v);
+		y = toggleRow(g, x, y, w, "advconfetti", "Confetti when a quest is done", "Confetti falls over the screen (with a little chime) when a quest reaches its goal.", c.adventConfetti, v -> c.adventConfetti = v);
 		y = section(g, x, y, "Presents");
 		var all = dev.zenith.feature.Advent.presents();
 		if (all.isEmpty()) {

@@ -235,6 +235,12 @@ public final class Advent {
 			List<String> lore = lore(stack);
 			Present p = parse(name, lore);
 			if (p == null) continue;
+			// A quest the server now shows as done that wasn't before (one Zenith hadn't counted to the end) celebrates too.
+			Present was = presents.get(p.key);
+			if (was != null && !p.claimed) for (Quest q : p.quests) {
+				if (!q.done()) continue;
+				for (Quest o : was.quests) if (o.name.equals(q.name) && !o.done()) completed(p, q);
+			}
 			presents.put(p.key, p);
 			any = true;
 		}
@@ -587,13 +593,24 @@ public final class Advent {
 				if (!matches) continue;
 				q.cur++;
 				hit = true;
-				if (q.done() && Config.get().adventToasts) dev.zenith.ui.Toasts.show("§a✔ §f" + q.name + " §7done", 0xFF4ADE80);
+				if (q.done()) completed(p, q);
 			}
 		}
 		if (hit) dirty = true;
 		if (Config.get().adventDebug) {
 			var mc = Minecraft.getInstance();
 			if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§5[Advent] §7" + what + (hit ? " §acounted" : " §8(no quest)")));
+		}
+	}
+
+	/** A quest just reached its goal: the pop-up and confetti, each if switched on. */
+	private static void completed(Present p, Quest q) {
+		Config c = Config.get();
+		if (c.adventToasts) dev.zenith.ui.Toasts.show("§b❄ §fAdvent quest complete: §a" + q.name + (p.day > 0 ? " §7(Day " + p.day + ")" : ""), 0xFF7DD3FC);
+		if (c.adventConfetti) {
+			dev.zenith.feature.Social.confetti();
+			Minecraft mc = Minecraft.getInstance();
+			if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.7f, 1.6f);
 		}
 	}
 

@@ -1,15 +1,11 @@
-## Zenith 2.7.0
+## Zenith 2.8.0
 
-- **Storage** (DragSim → Storage): a modern storage view with every page as a card, your inventory under them and a search box, plus a preview of each page when you hover it in the Storage menu. Colors from any menu theme or Clear, panel and backdrop opacity, rarity backgrounds, and the Akali artwork with Firestarter. Ported from Endsight.
-- **Inventory preview**: your inventory on screen, movable in Edit HUD.
-- **Drop scenes**: Necron's Handle, Phoenix, Golden Egg and Void Core drops play a full-screen scene with their own sounds. Ported from Endsight.
-- **Cloth capes** move like the Wavey Capes mod: smooth trailing and settling, no folding, bouncing or sideways sway.
-- **Gradient names** all flow at the same speed.
-- **Special capes** show more of their animation.
-- **Borderless fullscreen** works with the see-through window.
-- **Auto GG**, Auto W, chat commands and waypoints work for Ironman players (the ♲ after their name).
-- **Advent tracker** counts kills in the Rift, where mob names are written backwards.
-- **Celebrate every drop**: confetti and fireworks for every drop Auto GG answers, advent presents included.
-- **Advent presents skip** also covers Void Fragments (16 or fewer), Bits (under 10,000) and Gems (under 1,000).
-- Staff: **Keep my head still** can work only while vanished.
-- **Auto GG** can answer staff drops and staff advent presents too (two toggles, off by default).
+- **Special capes** come in three looks each: **Blurred** (the whole clip over a blurred fill), **Zoomed** (the clip filling the cape) and **Upright** (turned on its side). The cards show the whole clip.
+- **Rarity marks** (Items & Damage): rarity colors on items in your hotbar, menus, storage and previews, as a line, a box, a filled slot with an opacity slider, or a glow. From Lazarus, with more styles.
+- **Damage numbers**: compact or full, server colors, one color, rainbow or your theme, optionally animated. From Lazarus.
+- **Drop previews** close the menu and play over the game: right-click for the next rarity or scene, left-click to replay, Esc to return. Drop scenes have their own Preview button.
+- **Advent tracker**: *Keep numbers exact* quietly checks /advent in the background so Hyperion and Death Bow kills that were missed still count.
+- **Advent quest complete**: confetti and a pop-up (*❄ Advent quest complete: Zealot kills (Day 4)*) when a quest reaches its goal, each with its own toggle.
+- **Advent tracker in the Rift**: only the name is backwards; Watchers (skeletons) and Obsidian Defenders (wither skeletons) are recognized even when their tag comes loose.
+- **Storage**: theme picker with swatches like the menu theme, moving theme decorations on the panel, no chest window behind it, and the Zenith HUD stays behind it.
+- **Session time** no longer goes negative.

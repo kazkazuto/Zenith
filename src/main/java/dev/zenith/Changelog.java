@@ -5,12 +5,23 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.7.0";
+	public static final String VERSION = "2.8.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.8.0", "Special cape looks, rarity marks, damage numbers, drop previews", List.of(
+					"Special capes: every one comes in three looks, Blurred (the whole clip over a blurred fill), Zoomed (the clip filling the cape) and Upright (turned on its side). Their cards show the whole clip instead of a zoomed-in strip",
+					"Rarity marks (Items & Damage page): rarity colors on items in your hotbar, menus, storage and previews, as a line, a box, a filled slot (opacity slider) or a glow (from Lazarus, plus more styles)",
+					"Damage numbers: compact or full, with the server's colors, one color, rainbow or your theme, animated if you like (from Lazarus)",
+					"Drop previews close the menu and play over the game: right-click for the next rarity or scene, left-click to replay, Esc to come back. Drop scenes have their own Preview button",
+					"Advent tracker: confetti and a pop-up (❄ Advent quest complete: Zealot kills (Day 4)) when a quest reaches its goal, each with its own toggle",
+					"Advent tracker: Keep numbers exact quietly checks /advent in the background (never on screen) so kills a Hyperion or Death Bow blast missed still count",
+					"Advent tracker in the Rift: only the mob's name is backwards, and Watchers (skeletons) and Obsidian Defenders (wither skeletons) are recognized even when their name tag comes loose",
+					"Storage: pick its colors like the menu theme, with a list of themes and swatches; the theme's moving decorations show on the panel; the chest window behind it is gone and the Zenith HUD stays behind it",
+					"Session time no longer shows negative numbers"
+			)),
 			new Release("2.7.0", "Storage overview, drop scenes, Wavey-style capes", List.of(
 					"Storage (DragSim page): a modern storage view with every page as a card, your inventory under them and a search box, plus a preview of each page when you hover it. Pick its colors from any menu theme or Clear, set panel and backdrop opacity, rarity backgrounds, and the Akali artwork with Firestarter (ported from Endsight)",
 					"Inventory preview: your inventory on screen, movable in Edit HUD",
