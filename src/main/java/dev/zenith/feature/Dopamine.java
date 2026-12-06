@@ -91,6 +91,10 @@ public final class Dopamine {
 		pose.popMatrix();
 	}
 
+	/** How many game sounds have been swapped for the ding (for the test). */
+	public static int replaced;
+	public static float lastPitch;
+
 	/** True while Zenith plays its own replacement, so it isn't replaced again. */
 	private static boolean ours;
 
@@ -116,6 +120,8 @@ public final class Dopamine {
 		int semis = Math.floorMod(s.getIdentifier().toString().hashCode(), 13) - 6;
 		float pitch = Math.clamp(base * (float) Math.pow(2, semis / 12.0) * c.dopaminePitch / 100f, 0.5f, 2f);
 		float volume = Math.clamp(vol, 0.2f, 1f) * c.dopamineVolume / 100f;
+		replaced++;
+		lastPitch = pitch;
 		ours = true;
 		try {
 			if (c.dopamineSound == 5) dev.zenith.core.Meow.play(volume, pitch);

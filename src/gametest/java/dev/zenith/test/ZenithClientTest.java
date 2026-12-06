@@ -329,6 +329,21 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(40);
 			context.takeScreenshot("dopamine-dvd");
+			context.runOnClient(mc -> {
+				Config.get().dopamineAllSounds = true;
+				var sm = mc.getSoundManager();
+				float[] p = new float[3];
+				sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1f));
+				p[0] = dev.zenith.feature.Dopamine.lastPitch;
+				sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.PLAYER_HURT, 1f));
+				p[1] = dev.zenith.feature.Dopamine.lastPitch;
+				sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.ZOMBIE_AMBIENT, 1f));
+				p[2] = dev.zenith.feature.Dopamine.lastPitch;
+				int before = dev.zenith.feature.Dopamine.replaced;
+				sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forMusic(net.minecraft.sounds.SoundEvents.MUSIC_DISC_CAT.value()));
+				System.out.println("DOPATEST replaced=" + dev.zenith.feature.Dopamine.replaced + " pitches=" + p[0] + "," + p[1] + "," + p[2]
+						+ " musicLeftAlone=" + (dev.zenith.feature.Dopamine.replaced == before) + " (want 3 replaced, 3 pitches, music left alone)");
+			});
 			context.runOnClient(mc -> Config.get().dopamine = false);
 			for (var k : dev.zenith.feature.fun.Jumpscare.Kind.values()) {
 				context.runOnClient(mc -> dev.zenith.feature.fun.Jumpscare.scare(k));
