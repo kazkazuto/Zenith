@@ -4,3 +4,4 @@
 - **Storage view**: themes show their full animated backdrop and moving effects, the same as the menu.
 - **Storage view**: the inventory grid and its label show again.
 - **Drop scenes**: a toggle for each scene, and the preview shows each drop as it really looks (Phoenix pet head, dragon egg, heart of the sea, stick) in its rarity color.
+- **Advent tracker**: the background check runs mid-fight too, and area abilities like Wither Impact count every kill in the blast.

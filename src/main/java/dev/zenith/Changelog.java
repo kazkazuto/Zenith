@@ -15,6 +15,7 @@ public final class Changelog {
 					"Storage view: themes now show their full animated backdrop and moving effects, the same as the menu (rainbow waves, galaxy, ocean and so on)",
 					"Storage view: the inventory grid and its label show again",
 					"Drop scenes: a toggle for each one (Necron's Handle, Phoenix, Golden Egg, Void Core), and the preview shows each drop as it really looks (the Phoenix pet's head, the dragon egg, the heart of the sea and the stick, in their rarity colors)",
+					"Advent tracker: the background /advent check also runs while you fight, and area abilities like Hyperion's Wither Impact count their kills (the blast follows where you teleport, and \"Your ... hit N enemies\" sets how many it can count)",
 					"Ahri 1 and Akali 1 are now HD: twice the detail in every look, and Akali plays every frame of its clip so it moves smoothly instead of in half steps"
 			)),
 			new Release("2.8.0", "Special cape looks, rarity marks, damage numbers, drop previews", List.of(
