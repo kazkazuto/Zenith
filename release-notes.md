@@ -3,3 +3,4 @@
 - **Ahri 1** and **Akali 1** are now HD: twice the detail in every look (Blurred, Zoomed, Upright), and Akali plays every frame of its clip, so it moves smoothly.
 - **Storage view**: themes show their full animated backdrop and moving effects, the same as the menu.
 - **Storage view**: the inventory grid and its label show again.
+- **Drop scenes**: a toggle for each scene, and the preview shows each drop as it really looks (Phoenix pet head, dragon egg, heart of the sea, stick) in its rarity color.

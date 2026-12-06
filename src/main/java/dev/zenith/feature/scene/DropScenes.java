@@ -28,7 +28,15 @@ public final class DropScenes {
 
 	/** Whether this drop has a scene (and scenes are on). */
 	public static boolean has(String itemName) {
-		return Config.get().dropScenes && DropScene.pick(itemName) != null;
+		Config c = Config.get();
+		DropScene.Theme th = DropScene.pick(itemName);
+		if (!c.dropScenes || th == null) return false;
+		return switch (th.kind()) {
+			case NECRON -> c.sceneNecron;
+			case PHOENIX -> c.scenePhoenix;
+			case EGG -> c.sceneEgg;
+			case VOID -> c.sceneVoid;
+		};
 	}
 
 	/** Starts the scene for a drop; {@code landed} gives the item once it's in your inventory. */

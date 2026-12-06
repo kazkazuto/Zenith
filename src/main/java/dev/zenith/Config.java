@@ -188,6 +188,7 @@ public final class Config {
 	public boolean autoGgStaffDrops = false, autoGgStaffPresents = false;
 	/** Full-screen scenes for Necron's Handle, Phoenix, Golden Egg and Void Core drops, and their sounds. */
 	public boolean dropScenes = true;
+	public boolean sceneNecron = true, scenePhoenix = true, sceneEgg = true, sceneVoid = true;
 	/** Storage preview and overview (ported from Endsight), and the inventory preview. */
 	public boolean storagePreview = true, storageCapture = true, storageCounts = true, storageOverview = true;
 	public int storageDelay = 200;

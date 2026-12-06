@@ -279,6 +279,18 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("storage-picker");
+			for (int sc = 0; sc < 4; sc++) {
+				final int k = sc;
+				context.runOnClient(mc -> {
+					mc.setScreen(null);
+					String[] names = {"Necron's Handle", "Phoenix", "Golden Egg", "Void Core"};
+					net.minecraft.world.item.ItemStack st = dev.zenith.ui.DropPreviewScreen.stand(k);
+					dev.zenith.feature.scene.DropScenes.preview("RNGESUS", names[k], () -> st);
+				});
+				context.waitTicks(36);
+				context.takeScreenshot("scene-" + k);
+				context.runOnClient(mc -> dev.zenith.feature.scene.DropScenes.stop());
+			}
 			context.runOnClient(mc -> {
 				Config.get().headPet = "sleepy:cat_calico";
 				Config.get().headPetSize = 100;
