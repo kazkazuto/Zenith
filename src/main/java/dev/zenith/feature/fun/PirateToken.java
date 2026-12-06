@@ -43,7 +43,7 @@ public final class PirateToken {
 
 	public static void init() {
 		dev.zenith.feature.Advent.onKill(e -> {
-			if (Config.get().pirateToken && RANDOM.nextInt(ODDS) == 0) Minecraft.getInstance().execute(PirateToken::find);
+			if (Config.get().pirateToken && RANDOM.nextInt(DevHour.odds()) == 0) Minecraft.getInstance().execute(PirateToken::find);
 		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Zenith.ID, "pirate_token"), (g, d) -> draw(g));
 		// Fetch the animation ahead of time once the feature is on, so it's ready the moment you find one.
@@ -90,7 +90,7 @@ public final class PirateToken {
 				new Sfx.Cue(5_600, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 0.6f)));
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null)
-			mc.player.sendSystemMessage(Component.literal("§6§l✦ PIRATE TOKEN! §r§eYou found a §6§lPirate Token§r§e! §7(1 in 137,500)"));
+			mc.player.sendSystemMessage(Component.literal("§6§l✦ PIRATE TOKEN! §r§eYou found a §6§lPirate Token§r§e! §7(1 in " + String.format("%,d", DevHour.odds()) + (DevHour.active() ? ", dev hour " + DevHour.boostLabel(DevHour.boost()) : "") + ")"));
 	}
 
 	public static void stop() {
@@ -235,7 +235,7 @@ public final class PirateToken {
 			pose.popMatrix();
 			float b = clamp01((t - 1_400) / 300f) * out;
 			Draw.textCentered(g, font, "You found treasure!", cx, ty + 30, Anim.withAlpha(0xFFFFFFFF, b));
-			Draw.textCentered(g, font, "1 in 137,500", cx, ty + 42, Anim.withAlpha(0xFFFFD34D, b));
+			Draw.textCentered(g, font, "1 in " + String.format("%,d", DevHour.odds()), cx, ty + 42, Anim.withAlpha(0xFFFFD34D, b));
 		}
 	}
 

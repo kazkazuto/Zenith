@@ -223,6 +223,12 @@ public final class Config {
 	public boolean pirateToken = false;
 	/** Use the fan-made reveal animation (downloaded) instead of the drawn one. */
 	public boolean pirateTokenAnimation = true;
+	/** Dev hour: the gold pop-up when it starts, and the badge while it's on. */
+	public boolean devHourPopup = true, devHourBadge = true;
+	/** Staff's dev hour settings, kept for next time: off/always/timed, the boost, start time (HH:MM) and length in minutes. */
+	public String devHourMode = "timed", devHourStart = "now";
+	public double devHourBoost = 2;
+	public int devHourMinutes = 60;
 	/** Jumpscares: a 1 in jumpscareOdds chance every second, from the kinds switched on. */
 	public boolean jumpscares = false;
 	public int jumpscareOdds = 10_000;

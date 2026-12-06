@@ -7,3 +7,5 @@
 - **Advent tracker**: the background check runs mid-fight too, and area abilities like Wither Impact count every kill in the blast.
 - **Meow mode**: celebrations, high fives and Zenith's sounds meow, and fireworks burst into cat faces. Every sound picker has a Meow choice too.
 - **Jokes** (Fun): **Pirate token**, a 1 in 137,500 chance on every kill for a gold coin to burst onto your screen with a fanfare; **Jumpscares**, a 1 in N chance each second (you pick N) of a creeper, enderman, ghast, warden or spider lunging at you.
+- **Pirate token**: the fan-made reveal animation with its own sound (downloads once; a toggle switches back to the drawn one).
+- **Dev hour**: staff can boost everyone's pirate token odds (1.5x to 100x), always on or for a set time, with a gold pop-up and a badge showing the time left (∞ when always on).

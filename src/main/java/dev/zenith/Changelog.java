@@ -18,6 +18,8 @@ public final class Changelog {
 					"Advent tracker: the background /advent check also runs while you fight, and area abilities like Hyperion's Wither Impact count their kills (the blast follows where you teleport, and \"Your ... hit N enemies\" sets how many it can count)",
 					"Meow mode (Auto GG and Social pages): celebrations, high fives, hugs and Zenith's other sounds meow instead, and the celebration fireworks burst into cat faces. Every sound picker (drop alerts, dopamine, menu sounds) also has a Meow choice",
 					"Jokes page (Fun): Pirate token, a 1 in 137,500 chance on every kill for a gold coin to burst onto your screen with a fanfare and a chat line; and Jumpscares, a 1 in N chance every second (you set N) of a creeper, enderman, ghast, warden or spider lunging at you with its scream. Both have previews",
+					"Dev hour (Jokes page): staff can boost everyone's pirate token odds (1.5x up to 100x), always on or for a set time; a gold pop-up announces it and a badge shows the boost and time left (∞ when always on)",
+					"Pirate token: the fan-made reveal animation with its own sound (downloads once), with a toggle to use the drawn one",
 					"Ahri 1 and Akali 1 are now HD: twice the detail in every look, and Akali plays every frame of its clip so it moves smoothly instead of in half steps"
 			)),
 			new Release("2.8.0", "Special cape looks, rarity marks, damage numbers, drop previews", List.of(

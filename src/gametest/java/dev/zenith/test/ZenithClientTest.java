@@ -316,6 +316,13 @@ public class ZenithClientTest implements FabricClientGameTest {
 				dev.zenith.feature.fun.PirateToken.fixedT = -1;
 				dev.zenith.feature.fun.PirateToken.stop();
 			});
+			context.runOnClient(mc -> {
+				Config.get().devHourBoost = 5;
+				Config.get().devHourMode = "timed";
+				dev.zenith.feature.fun.DevHour.announce();
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("devhour-popup");
 			for (var k : dev.zenith.feature.fun.Jumpscare.Kind.values()) {
 				context.runOnClient(mc -> dev.zenith.feature.fun.Jumpscare.scare(k));
 				context.waitTicks(6);

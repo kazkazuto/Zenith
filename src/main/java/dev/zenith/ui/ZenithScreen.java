@@ -1752,6 +1752,12 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "pirateanim", "Reveal animation", "The fan-made reveal animation with its own sound (downloads once, about 12 MB). Off uses Zenith's drawn coin and fanfare. Fan content, not official and not endorsed by Epic.", c.pirateTokenAnimation, v -> c.pirateTokenAnimation = v);
 		y = buttonRow(g, x, y, w, "piratetry", "Preview", "Plays the pirate token over the game. Esc goes back to the menu.", "Preview",
 				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.PirateToken.find(), dev.zenith.feature.fun.PirateToken::stop)));
+		y = section(g, x, y, "Dev hour");
+		y = infoRow(g, x, y, w, "devnow", dev.zenith.feature.fun.DevHour.active() ? "On now: " + dev.zenith.feature.fun.DevHour.boostLabel(dev.zenith.feature.fun.DevHour.boost()) + ", " + dev.zenith.feature.fun.DevHour.left() + (dev.zenith.feature.fun.DevHour.left().equals("∞") ? "" : " left") : "Off right now",
+				"While dev hour is on, the pirate token is boosted for every Zenith user: now 1 in " + String.format("%,d", dev.zenith.feature.fun.DevHour.odds()) + ".");
+		y = toggleRow(g, x, y, w, "devpop", "Pop-up when it starts", "A gold banner sliding down with the boost and how long it lasts, and a line in chat.", c.devHourPopup, v -> c.devHourPopup = v);
+		y = toggleRow(g, x, y, w, "devbadge", "Badge while it's on", "A small gold badge at the top of the screen with the boost and the time left (∞ when it has no end).", c.devHourBadge, v -> c.devHourBadge = v);
+		if (dev.zenith.core.Staff.is()) y = devHourControls(g, x, y, w);
 		y = section(g, x, y, "Jumpscares");
 		y = toggleRow(g, x, y, w, "scares", "Jumpscares", "Every second there's a small chance a mob's face lunges at your screen with its scream. Only you see and hear it.", c.jumpscares, v -> c.jumpscares = v);
 		if (c.jumpscares) {
@@ -1766,6 +1772,47 @@ public final class ZenithScreen extends Screen {
 		y = buttonRow(g, x, y, w, "scaretry", "Try one", "Plays a random jumpscare over the game (from those switched on). Esc goes back to the menu.", "Scare me",
 				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.Jumpscare.scare(null), dev.zenith.feature.fun.Jumpscare::stop)));
 		return y;
+	}
+
+	private static final double[] DEV_BOOSTS = {1.5, 2, 3, 5, 10, 25, 50, 100};
+	private static String devStatus = "";
+
+	/** Staff: turn dev hour on for everyone, always or for a set time, with a boost. */
+	private int devHourControls(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = noteRow(g, x, y, w, "Staff: this changes dev hour for every Zenith user.");
+		String[] modes = {"Off", "Timed", "Always on"};
+		String[] keys = {"off", "timed", "always"};
+		int sel = Math.max(0, java.util.Arrays.asList(keys).indexOf(c.devHourMode));
+		y = segmentRow(g, x, y, w, "devmode", "Mode", "Timed starts at the time you set and ends after the length; Always on runs until you turn it off.", modes, sel, i -> c.devHourMode = keys[i]);
+		int bi = 0;
+		for (int i = 0; i < DEV_BOOSTS.length; i++) if (Math.abs(DEV_BOOSTS[i] - c.devHourBoost) < 0.01) bi = i;
+		final int cur = bi;
+		y = choiceRow(g, x, y, w, "devboost", "Boost", "How much better the pirate token odds get: 1 in " + String.format("%,d", dev.zenith.feature.fun.DevHour.odds(c.devHourBoost)) + " instead of 1 in 137,500.",
+				dev.zenith.feature.fun.DevHour.boostLabel(c.devHourBoost) + "  (1 in " + String.format("%,d", dev.zenith.feature.fun.DevHour.odds(c.devHourBoost)) + ")",
+				step -> c.devHourBoost = DEV_BOOSTS[Math.floorMod(cur + step, DEV_BOOSTS.length)]);
+		if (c.devHourMode.equals("timed")) {
+			y = stringRow(g, x, y, w, "devstart", "Starts at", "Your time, as 24-hour HH:MM (e.g. 20:00), or now. A time already past today means tomorrow.", () -> c.devHourStart, v -> c.devHourStart = v, 8, "now");
+			y = sliderRow(g, x, y, w, "devlen", "Lasts", "How long it runs.", c.devHourMinutes, 15, 480, v -> v >= 60 ? (v / 60) + "h " + (v % 60) + "m" : v + "m", v -> c.devHourMinutes = v / 5 * 5);
+		}
+		y = buttonRow(g, x, y, w, "devapply", "Apply for everyone", devStatus.isEmpty() ? "Sends it to the Zenith server; everyone gets it within half a minute." : devStatus, "Apply", () -> {
+			long now = System.currentTimeMillis(), start = now;
+			String st = c.devHourStart == null ? "now" : c.devHourStart.trim();
+			if (!st.isEmpty() && !st.equalsIgnoreCase("now")) {
+				try {
+					java.time.LocalTime lt = java.time.LocalTime.parse(st.length() == 4 ? "0" + st : st);
+					java.time.ZonedDateTime z = java.time.ZonedDateTime.now().with(lt);
+					if (z.toInstant().toEpochMilli() < now) z = z.plusDays(1);
+					start = z.toInstant().toEpochMilli();
+				} catch (Exception e) {
+					devStatus = "Starts at should look like 20:00, or now";
+					return;
+				}
+			}
+			devStatus = "Sending…";
+			dev.zenith.feature.fun.DevHour.set(c.devHourMode, c.devHourBoost, start, start + c.devHourMinutes * 60_000L, msg -> devStatus = msg);
+		});
+		return buttonRow(g, x, y, w, "devpreview", "Preview the pop-up", "Shows the gold banner on your screen only.", "Show", dev.zenith.feature.fun.DevHour::announce);
 	}
 
 	private int itemsPage(GuiGraphicsExtractor g, int x, int y, int w) {
