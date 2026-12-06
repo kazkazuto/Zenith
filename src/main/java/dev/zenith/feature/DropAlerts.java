@@ -74,7 +74,8 @@ public final class DropAlerts extends Feature {
 	private final BoolSetting popup = add(new BoolSetting("popup", "Pop-up", "The drop big in the middle of the screen on the totem animation, with its tier and name above, as the server shows its biggest drops.", true));
 	private final ChoiceSetting<From> popupFrom = add(new ChoiceSetting<>("popupFrom", "Pop up from", "The lowest announcement tier that pops up. The server pops up its biggest drops itself; this covers the rest.", From.RARE));
 	private final ChoiceSetting<ServerPopUp> serverPopUp = add(new ChoiceSetting<>("serverPopUp", "Server's pop-up", "When the server shows its own pop-up for a drop: Keep shows the server's and no Zenith one; Replace hides the server's and shows Zenith's.", ServerPopUp.KEEP));
-	private final ActionSetting preview = add(new ActionSetting("preview", "Preview", "Shows the flash and pop-up for each rarity in turn, so you know them before you see one.", "Show next", this::preview));
+	private final ActionSetting preview = add(new ActionSetting("preview", "Preview", "Closes the menu and shows the flash and pop-up over the game. Right-click for the next rarity, left-click to see it again, Esc to come back.", "Preview",
+			() -> net.minecraft.client.Minecraft.getInstance().setScreen(new dev.zenith.ui.DropPreviewScreen(net.minecraft.client.Minecraft.getInstance().screen, dev.zenith.ui.DropPreviewScreen.Kind.POPUP))));
 
 	/** The flash: when it began (-1 for none), its colour, and whether it cycles the rainbow. */
 	private long flashedAt = -1;
@@ -267,9 +268,31 @@ public final class DropAlerts extends Feature {
 		popUntil = now + POPUP_MS;
 	}
 
-	/** The Preview button: the next rarity's flash and pop-up, the last being an RNGESUS drop's rainbow. */
+	/** The preview: the next rarity's flash and pop-up, the last being an RNGESUS drop's rainbow. Returns its name. */
+	public static String previewNext() {
+		if (INSTANCE == null) return "";
+		INSTANCE.previewed = (INSTANCE.previewed + 1) % PREVIEWS.size();
+		INSTANCE.preview();
+		return PREVIEWS.get(INSTANCE.previewed)[0];
+	}
+
+	/** The same rarity's preview again. */
+	public static String previewAgain() {
+		if (INSTANCE == null) return "";
+		if (INSTANCE.previewed < 0) INSTANCE.previewed = 0;
+		INSTANCE.preview();
+		return PREVIEWS.get(INSTANCE.previewed)[0];
+	}
+
+	/** Leaving the preview: the flash and words come down, and the next preview starts from the first rarity. */
+	public static void stopPreview() {
+		if (INSTANCE == null) return;
+		INSTANCE.previewed = -1;
+		INSTANCE.flashedAt = -1;
+		INSTANCE.poppedAt = -1;
+	}
+
 	private void preview() {
-		previewed = (previewed + 1) % PREVIEWS.size();
 		String[] p = PREVIEWS.get(previewed);
 		boolean big = previewed == PREVIEWS.size() - 1;
 		int colour = colour(p[1]);
@@ -277,7 +300,6 @@ public final class DropAlerts extends Feature {
 		landing.cancel(); // a drop still on its way would take the preview's animation over
 		popUp(big ? "RNGESUS DROP" : p[0].toUpperCase(Locale.ROOT) + " DROP", big ? "A core, a scroll" : "A " + p[0] + " drop", colour, big,
 				new ItemStack(big ? net.minecraft.world.item.Items.NETHER_STAR : net.minecraft.world.item.Items.DIAMOND));
-		Toasts.show("§7Preview: §f" + p[0] + (big ? " §7(rainbow)" : ""), colour);
 	}
 
 	/**

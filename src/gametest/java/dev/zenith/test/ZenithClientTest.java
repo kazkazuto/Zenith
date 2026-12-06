@@ -230,6 +230,9 @@ public class ZenithClientTest implements FabricClientGameTest {
 						var f = ZenithScreen.class.getDeclaredField("page");
 						f.setAccessible(true);
 						f.set(null, Enum.valueOf((Class) f.getType(), "SPECIALCAPES"));
+						var sc0 = ZenithScreen.class.getDeclaredField("scroll");
+						sc0.setAccessible(true);
+						sc0.set(null, 0f);
 						var scr = new ZenithScreen();
 						var p = ZenithScreen.class.getDeclaredField("capePreviewId");
 						p.setAccessible(true);
@@ -247,6 +250,9 @@ public class ZenithClientTest implements FabricClientGameTest {
 					var f = ZenithScreen.class.getDeclaredField("page");
 					f.setAccessible(true);
 					f.set(null, Enum.valueOf((Class) f.getType(), "STORAGE"));
+					var sc0 = ZenithScreen.class.getDeclaredField("scroll");
+					sc0.setAccessible(true);
+					sc0.set(null, 270f);
 					var scr = new ZenithScreen();
 					var d = ZenithScreen.class.getDeclaredField("storageDrop");
 					d.setAccessible(true);

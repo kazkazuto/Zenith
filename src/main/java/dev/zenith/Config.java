@@ -216,6 +216,8 @@ public final class Config {
 	public boolean autoGgAdventSkipCommon = true;
 	/** Advent calendar quest tracker. */
 	public boolean adventTracker = true;
+	public boolean adventSync = true;
+	public int adventSyncSecs = 60;
 	public boolean adventHud = true;
 	public boolean adventHideDone = true;
 	public boolean adventHideDoneQuests = false;

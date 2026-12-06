@@ -219,11 +219,17 @@ public final class Advent {
 	}
 
 	private static void read(AbstractContainerScreen<?> screen) {
-		List<Slot> slots = screen.getMenu().slots;
+		List<ItemStack> items = new ArrayList<>();
+		for (Slot sl : screen.getMenu().slots) items.add(sl.getItem());
+		read(items);
+	}
+
+	/** Reads the calendar's own slots (everything but your 36 inventory slots at the end). */
+	private static void read(List<ItemStack> slots) {
 		int own = slots.size() - 36;
 		boolean any = false;
 		for (int i = 0; i < own; i++) {
-			ItemStack stack = slots.get(i).getItem();
+			ItemStack stack = slots.get(i);
 			if (stack.isEmpty()) continue;
 			String name = Text.plain(stack.getHoverName()).trim();
 			List<String> lore = lore(stack);
@@ -366,6 +372,50 @@ public final class Advent {
 		return "";
 	}
 
+	// ------------------------------------------------------------------ silent sync
+
+	/** When we last asked the server for the calendar without showing it (-1 for not waiting), and its window. */
+	private static long syncAskedAt = -1, lastSync, killSince = -1;
+	private static int syncWindow = -1;
+
+	/** Now and then (and soon after kills), asks for /advent in the background and reads the exact numbers without opening it. */
+	private static void syncTick(Minecraft mc, long now) {
+		Config c = Config.get();
+		if (syncAskedAt > 0 && now - syncAskedAt > 4000) { syncAskedAt = -1; syncWindow = -1; }
+		if (!c.adventSync || syncAskedAt > 0 || mc.screen != null || mc.getConnection() == null || dev.zenith.core.Area.server() == null) return;
+		if (mc.player.isUsingItem() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown()) return;
+		long every = Math.max(15, c.adventSyncSecs) * 1000L;
+		boolean afterKills = killSince > 0 && now - killSince > 6000 && now - lastSync > 15_000;
+		if (!afterKills && now - lastSync < every) return;
+		lastSync = now;
+		killSince = -1;
+		syncAskedAt = now;
+		mc.getConnection().sendCommand("advent");
+	}
+
+	/** A window is opening; true to keep it hidden, when it's the calendar we asked for in the background. */
+	public static boolean syncOpen(int containerId, Component title) {
+		if (syncAskedAt < 0 || Util.getMillis() - syncAskedAt > 4000) return false;
+		if (!Text.plain(title).toLowerCase(Locale.ROOT).contains("advent")) return false;
+		syncWindow = containerId;
+		return true;
+	}
+
+	/** The hidden calendar's items: read them, close it on the server, and keep it all off screen. */
+	public static boolean syncContent(int containerId, List<ItemStack> items) {
+		if (containerId != syncWindow || syncWindow < 0) return false;
+		read(items);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.getConnection() != null) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(containerId));
+		syncWindow = -1;
+		syncAskedAt = -1;
+		return true;
+	}
+
+	public static boolean syncSlot(int containerId) {
+		return syncWindow >= 0 && containerId == syncWindow;
+	}
+
 	private static void tick(Minecraft mc) {
 		long now = Util.getMillis();
 		hurtByMe.values().removeIf(t -> now - t > HURT_MS);
@@ -373,6 +423,7 @@ public final class Advent {
 		counted.values().removeIf(t -> now - t > 15_000);
 		if (dirty && now - savedAt > 3000) save();
 		if (mc.level == null || mc.player == null || !active()) return;
+		syncTick(mc, now);
 		strikes.removeIf(st -> now - st.at > STRIKE_MS || st.credits <= 0);
 		arrows.values().removeIf(st -> now - st.at > STRIKE_MS);
 		arrowWas.keySet().retainAll(arrows.keySet());
@@ -449,6 +500,7 @@ public final class Advent {
 		if (isBoss(name)) return; // bosses count from their DOWN! box
 		if (name.toLowerCase(Locale.ROOT).contains("zealot")) lastZealotKill = Util.getMillis();
 		event(name, false);
+		if (killSince < 0) killSince = Util.getMillis();
 	}
 
 	private static boolean hasAbility(Player player) {
