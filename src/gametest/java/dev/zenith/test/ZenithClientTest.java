@@ -395,6 +395,70 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(60);
 			context.takeScreenshot("aura");
+			// Arcade
+			context.runOnClient(mc -> mc.setScreen(new dev.zenith.arcade.ArcadeScreen(null)));
+			context.waitTicks(30);
+			context.takeScreenshot("arcade-hub");
+			String[] games = {"snake", "2048", "flappy", "wordle", "garden", "clicker"};
+			for (String gid : games) {
+				context.runOnClient(mc -> {
+					var scr = new dev.zenith.arcade.ArcadeScreen(null);
+					mc.setScreen(scr);
+					scr.start(gid);
+					var gm = scr.game();
+					switch (gid) {
+						case "snake" -> gm.key(262);
+						case "2048" -> {
+							for (int k : new int[]{262, 264, 263, 264, 262, 265, 264, 262}) gm.key(k);
+						}
+						case "flappy" -> gm.key(32);
+						case "wordle" -> {
+							gm.key(258);
+							for (String wd : new String[]{"crane", "plots"}) {
+								for (char ch : wd.toCharArray()) gm.chr(ch);
+								gm.key(257);
+							}
+							for (char ch : "mig".toCharArray()) gm.chr(ch);
+						}
+						case "garden" -> ((dev.zenith.arcade.GardenGame) gm).demo();
+						case "clicker" -> {
+							var d = dev.zenith.arcade.ArcadeData.get().clicker;
+							d.blocks = 123456;
+							d.total = 6_000_000;
+							d.owned.put("villager", 12);
+							d.owned.put("golem", 5);
+							d.owned.put("cart", 2);
+						}
+						default -> {
+						}
+					}
+				});
+				context.waitTicks(gid.equals("garden") ? 70 : gid.equals("wordle") ? 50 : 30);
+				context.takeScreenshot("arcade-" + gid);
+				if (gid.equals("snake")) {
+					context.runOnClient(mc -> {
+						var gm = ((dev.zenith.arcade.ArcadeScreen) mc.screen).game();
+						gm.key(264);
+					});
+					context.waitTicks(30);
+					context.takeScreenshot("arcade-snake2");
+				}
+				if (gid.equals("clicker")) {
+					context.runOnClient(mc -> {
+						var scr = (dev.zenith.arcade.ArcadeScreen) mc.screen;
+						var gm = scr.game();
+						// switch to the casino tab and spin
+						gm.click(scr.width - 86 + 30, 22 + 4 + 8, 0);
+						dev.zenith.arcade.ArcadeData.get().clicker.reels = 5;
+						gm.key(32);
+					});
+					context.waitTicks(14);
+					context.takeScreenshot("arcade-casino-spin");
+					context.waitTicks(50);
+					context.takeScreenshot("arcade-casino");
+				}
+			}
+			context.runOnClient(mc -> mc.setScreen(null));
 
 			context.runOnClient(mc -> Config.get().dopamine = false);
 			for (var k : dev.zenith.feature.fun.Jumpscare.Kind.values()) {

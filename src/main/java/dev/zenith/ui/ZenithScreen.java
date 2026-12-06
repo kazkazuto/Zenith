@@ -990,6 +990,9 @@ public final class ZenithScreen extends Screen {
 	private int collectiblesPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		boolean got = dev.zenith.feature.Cosmetics.unlocked("pirate");
+		y = section(g, x, y, "Arcade");
+		y = buttonRow(g, x, y, w, "arcade", "Zenith Arcade", "Garden Defense, Block Clicker with its casino, Snake, 2048: Ores, Flappy Phantom and Wordle. Also /z arcade.", "Play",
+				() -> minecraft.setScreen(new dev.zenith.arcade.ArcadeScreen(this)));
 		y = section(g, x, y, "Pirate token");
 		y = infoRow(g, x, y, w, "colpirate", got ? "Unlocked: yours to keep" : "🔒 Locked",
 				got ? "You found a pirate token. Switch each reward on or off; they stay yours forever."

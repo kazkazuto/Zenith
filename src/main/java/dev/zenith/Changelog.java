@@ -25,6 +25,7 @@ public final class Changelog {
 					"Dopamine mode like the original: Every sound turns every game sound into the ding, each at its own higher or lower pitch, and a Bouncing box saying Dopamine drifts around the screen like the old DVD logo, changing color on every bounce (both toggles)",
 					"Cosmetics: the capes pages now sit under Cosmetics, with a new Collectibles page for things you earn and keep forever. Finding a pirate token unlocks a shining gold name, a golden aura, a golden trail and three pirate capes (Royal Cape, Gilded, Dragon Scale), each switchable on or off and seen by other Zenith users",
 					"Cape preview no longer jitters: it waves gently so you can see the cloth move, or hangs still with Still preview",
+					"Zenith Arcade (Fun → Jokes, or /z arcade): Garden Defense (a lane defense game with blocky plants against Minecraft mobs, levels and endless), Block Clicker (mine blocks, buy pickaxes and miners, climb the ores, golden ore frenzies) with a Block Casino slot machine (3 to 5 reels, your bet), Snake, 2048: Ores, Flappy Phantom and Wordle (daily word with streaks, or practice)",
 					"Ahri 1 and Akali 1 are now HD: twice the detail in every look, and Akali plays every frame of its clip so it moves smoothly instead of in half steps"
 			)),
 			new Release("2.8.0", "Special cape looks, rarity marks, damage numbers, drop previews", List.of(
