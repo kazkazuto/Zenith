@@ -348,6 +348,11 @@ public class ZenithClientTest implements FabricClientGameTest {
 			for (String th : new String[]{"RAINBOW", "VALENTINES", "MENU"}) {
 				context.runOnClient(mc -> {
 					Config.get().storageTheme = th;
+					Config.get().storagePreview = true;
+					Config.get().storageOverview = true;
+					Config.get().dopamine = false;
+					mc.options.guiScale().set(1);
+					mc.resizeGui();
 					var menu = net.minecraft.world.inventory.ChestMenu.sixRows(1, mc.player.getInventory());
 					mc.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, mc.player.getInventory(),
 							net.minecraft.network.chat.Component.literal("Storage")));
@@ -358,7 +363,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				context.waitTicks(20);
 				context.takeScreenshot("storage-theme-" + th.toLowerCase());
 			}
-			context.runOnClient(mc -> mc.setScreen(null));
+			context.runOnClient(mc -> { mc.setScreen(null); mc.options.guiScale().set(2); mc.resizeGui(); });
 			// Collectibles: the pirate set unlocked, the pirate capes on the preview (recorded frame by frame), the aura in the world.
 			context.runOnClient(mc -> {
 				Config.get().dopamine = false;
