@@ -55,6 +55,17 @@ abstract class ClientPacketListenerMixin {
 		if (dev.zenith.feature.Advent.syncSlot(packet.getContainerId())) ci.cancel();
 	}
 
+	/** Sounds the server plays while the hidden /advent check opens (the menu's opening sound) stay silent. */
+	@Inject(method = "handleSoundEvent", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread", shift = At.Shift.AFTER), cancellable = true)
+	private void zenith$adventSound(net.minecraft.network.protocol.game.ClientboundSoundPacket packet, CallbackInfo ci) {
+		if (dev.zenith.feature.Advent.syncMuting()) ci.cancel();
+	}
+
+	@Inject(method = "handleSoundEntityEvent", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread", shift = At.Shift.AFTER), cancellable = true)
+	private void zenith$adventEntitySound(net.minecraft.network.protocol.game.ClientboundSoundEntityPacket packet, CallbackInfo ci) {
+		if (dev.zenith.feature.Advent.syncMuting()) ci.cancel();
+	}
+
 	@Inject(method = "handleSetTime", at = @At("TAIL"))
 	private void zenith$onSetTime(ClientboundSetTimePacket packet, CallbackInfo ci) {
 		ServerStats.onTimePacket();

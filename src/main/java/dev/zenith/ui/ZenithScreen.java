@@ -1351,11 +1351,12 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Dopamine mode");
 		y = toggleRow(g, x, y, w, "dopamine", "Dopamine mode", "A satisfying ding every time you click or swing, like the joke feature from the old 1.8.9 clients. Only you hear it.", c.dopamine, v -> c.dopamine = v);
 		if (c.dopamine) {
+			y = toggleRow(g, x, y, w, "dopmeow", "Meow dopamine", "A meow on every click instead of the ding.", c.dopamineSound == 5, v -> c.dopamineSound = v ? 5 : 0);
 			y = choiceRow(g, x, y, w, "dopsound", "Sound", "Which sound plays.", dev.zenith.feature.Dopamine.name(c.dopamineSound), step -> {
 				c.dopamineSound = Math.floorMod(c.dopamineSound + step, dev.zenith.feature.Dopamine.SOUNDS);
 				dev.zenith.feature.Dopamine.ding();
 			});
-			y = sliderRow(g, x, y, w, "dopvol", "Volume", "How loud the ding is.", c.dopamineVolume, 10, 100, "%", v -> c.dopamineVolume = v);
+			y = sliderRow(g, x, y, w, "dopvol", "Volume", c.dopamineSound == 5 ? "How loud the meow is. Over 100% is louder than the game normally allows." : "How loud the ding is.", Math.min(c.dopamineVolume, c.dopamineSound == 5 ? 300 : 100), 10, c.dopamineSound == 5 ? 300 : 100, "%", v -> c.dopamineVolume = v);
 			y = sliderRow(g, x, y, w, "doppitch", "Pitch", "Higher is more shrill.", c.dopaminePitch, 50, 200, "%", v -> c.dopaminePitch = v);
 			y = toggleRow(g, x, y, w, "dopleft", "On left click", "Ding when you attack or break.", c.dopamineLeft, v -> c.dopamineLeft = v);
 			y = toggleRow(g, x, y, w, "dopright", "On right click", "Ding when you use or place.", c.dopamineRight, v -> c.dopamineRight = v);
@@ -1757,7 +1758,7 @@ public final class ZenithScreen extends Screen {
 				"While dev hour is on, the pirate token is boosted for every Zenith user: now 1 in " + String.format("%,d", dev.zenith.feature.fun.DevHour.odds()) + ".");
 		y = toggleRow(g, x, y, w, "devpop", "Pop-up when it starts", "A gold banner sliding down with the boost and how long it lasts, and a line in chat.", c.devHourPopup, v -> c.devHourPopup = v);
 		y = toggleRow(g, x, y, w, "devbadge", "Badge while it's on", "A small gold badge at the top of the screen with the boost and the time left (∞ when it has no end).", c.devHourBadge, v -> c.devHourBadge = v);
-		if (dev.zenith.core.Staff.is()) y = devHourControls(g, x, y, w);
+		if (minecraft.getUser() != null && "dragsim".equalsIgnoreCase(minecraft.getUser().getName())) y = devHourControls(g, x, y, w);
 		y = section(g, x, y, "Jumpscares");
 		y = toggleRow(g, x, y, w, "scares", "Jumpscares", "Every second there's a small chance a mob's face lunges at your screen with its scream. Only you see and hear it.", c.jumpscares, v -> c.jumpscares = v);
 		if (c.jumpscares) {
@@ -1780,7 +1781,7 @@ public final class ZenithScreen extends Screen {
 	/** Staff: turn dev hour on for everyone, always or for a set time, with a boost. */
 	private int devHourControls(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		y = noteRow(g, x, y, w, "Staff: this changes dev hour for every Zenith user.");
+		y = noteRow(g, x, y, w, "Only you (dragsim) can change dev hour. It changes it for every Zenith user.");
 		String[] modes = {"Off", "Timed", "Always on"};
 		String[] keys = {"off", "timed", "always"};
 		int sel = Math.max(0, java.util.Arrays.asList(keys).indexOf(c.devHourMode));

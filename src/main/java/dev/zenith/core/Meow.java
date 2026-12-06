@@ -23,8 +23,15 @@ public final class Meow {
 		play(volume, 0.9f + RANDOM.nextFloat() * 0.3f);
 	}
 
+	/**
+	 * A meow at {@code volume} (1 is normal). The game won't play one sound louder than full, so above 1 the meow is
+	 * played as two or three copies at once, which adds up to a louder one.
+	 */
 	public static void play(float volume, float pitch) {
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SOUND, pitch, volume));
+		var sm = Minecraft.getInstance().getSoundManager();
+		int copies = Math.max(1, Math.min(3, (int) Math.ceil(volume)));
+		float each = Math.min(1f, volume / copies);
+		for (int i = 0; i < copies; i++) sm.play(SimpleSoundInstance.forUI(SOUND, pitch, each));
 	}
 
 	/** Plays {@code normal} as usual, or a meow in Meow mode. */

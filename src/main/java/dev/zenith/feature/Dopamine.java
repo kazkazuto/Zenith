@@ -43,7 +43,12 @@ public final class Dopamine {
 	/** One ding with the current settings (also the preview in the menu). */
 	public static void ding() {
 		Config c = Config.get();
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound(), c.dopaminePitch / 100f, c.dopamineVolume / 100f));
+		if (c.dopamineSound == 5) {
+			// Meow dopamine: a meow on every click, at any loudness up to 300%.
+			dev.zenith.core.Meow.play(c.dopamineVolume / 100f, c.dopaminePitch / 100f * (0.9f + (float) Math.random() * 0.25f));
+			return;
+		}
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound(), c.dopaminePitch / 100f, Math.min(1f, c.dopamineVolume / 100f)));
 	}
 
 	private static void tick(Minecraft mc) {

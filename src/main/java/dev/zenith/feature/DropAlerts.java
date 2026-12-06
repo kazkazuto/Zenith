@@ -13,6 +13,7 @@ import dev.zenith.ui.Toasts;
 import dev.zenith.setting.ActionSetting;
 import dev.zenith.setting.BoolSetting;
 import dev.zenith.setting.ChoiceSetting;
+import dev.zenith.setting.IntSetting;
 import dev.zenith.setting.TextSetting;
 import dev.zenith.ui.Anim;
 import dev.zenith.ui.Draw;
@@ -69,6 +70,7 @@ public final class DropAlerts extends Feature {
 	private final TextSetting names = add(new TextSetting("names", "Always alert for", "Items that always alert and pop up, however they're announced, separated by commas. Part of a name is enough: core matches every core.", "", 200));
 	private final TextSetting ignore = add(new TextSetting("ignore", "Never alert for", "Items that never alert or pop up, however they're announced, separated by commas. Each in full: Summoning Eye.", "", 200));
 	private final ChoiceSetting<Sound> sound = add(new ChoiceSetting<>("sound", "Sound", "Played when a drop alerts.", Sound.LEVEL_UP));
+	private final IntSetting meowVolume = add(new IntSetting("meowVolume", "Meow volume", "How loud the meow is when Sound is Meow. Over 100% plays it louder than the game normally allows.", 100, 10, 300, "%"));
 	private final BoolSetting flash = add(new BoolSetting("flash", "Flash", "A flash over the screen in the drop's rarity color; rainbow for an RNGESUS drop.", true));
 	private final BoolSetting toast = add(new BoolSetting("toast", "Toast", "The drop's name, as a toast at the top of the screen.", true));
 	private final BoolSetting popup = add(new BoolSetting("popup", "Pop-up", "The drop big in the middle of the screen on the totem animation, with its tier and name above, as the server shows its biggest drops.", true));
@@ -204,7 +206,8 @@ public final class DropAlerts extends Feature {
 			case MEOW -> dev.zenith.core.Meow.SOUND;
 			case NONE -> null;
 		};
-		if (s != null && mc.player != null) mc.player.playSound(s, 1f, 1f);
+		if (sound.get() == Sound.MEOW) dev.zenith.core.Meow.play(meowVolume.get() / 100f);
+		else if (s != null && mc.player != null) mc.player.playSound(s, 1f, 1f);
 		if (flash.on()) flash(colour, big);
 	}
 
