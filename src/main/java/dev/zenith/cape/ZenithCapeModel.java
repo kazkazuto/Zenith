@@ -53,11 +53,20 @@ public final class ZenithCapeModel {
 		root.translateAndRotate(pose);
 		body.translateAndRotate(pose);
 		cape.translateAndRotate(pose);
-		float time = (Util.getMillis() % 1_000_000L) / 1000f + state.id * 0.37f;
+		float time = (Capes.now(state.id) % 1_000_000L) / 1000f + state.id * 0.37f;
 		float flap = state.capeFlap * (float) (Math.PI / 180);
 		float moving = Math.min(1f, Math.abs(state.capeFlap) / 25f);
 		float len = (longShape ? LONG_LEN : CLASSIC_LEN) * length;
-		float[][] chain = sim ? WaveyCloth.chain(state.id, Math.max(6, Math.round(len)) + 1) : null;
+		float[][] chain = !sim ? null : state.id == Capes.PREVIEW_ID
+				? (dev.zenith.Config.get().capePreviewStill ? null : WaveyCloth.previewChain(Math.max(6, Math.round(len)) + 1, time))
+				: WaveyCloth.chain(state.id, Math.max(6, Math.round(len)) + 1);
+		if (sim && chain == null && state.id == Capes.PREVIEW_ID) {
+			// Still preview: hang it straight down, no cloth movement at all.
+			final float[][] still = WaveyCloth.previewStill(Math.max(6, Math.round(len)) + 1);
+			collector.submitCustomGeometry(pose, type, (p, vc) -> build(p, vc, light, longShape, length, false, time, 0f, 0f, still));
+			pose.popPose();
+			return;
+		}
 		if (sim && chain == null) {
 			// Not in the world (the inventory or a preview): hang it the old way.
 			pose.popPose();

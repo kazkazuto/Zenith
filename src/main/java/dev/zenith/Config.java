@@ -219,8 +219,23 @@ public final class Config {
 	public boolean adventTracker = true;
 	/** Meow mode: celebrations and Zenith's fixed sounds meow, and fireworks burst into cat faces. */
 	public boolean meowMode = false;
+	/** Collectibles you've unlocked for good ("pirate" from a pirate token), and the cosmetics you've switched off. */
+	public java.util.List<String> unlocks = new java.util.ArrayList<>(), cosmeticsOff = new java.util.ArrayList<>();
+	/** The menu's cape preview hangs still instead of gently waving. */
+	public boolean capePreviewStill = false;
+	/** Dopamine: every game sound becomes the ding (each at its own pitch), and the bouncing Dopamine box. */
+	public boolean dopamineAllSounds = true, dopamineDvd = true;
+	public int dopamineDvdSpeed = 100;
 	/** Pirate token: a 1 in 137,500 chance on every kill. */
 	public boolean pirateToken = false;
+	/** Use the fan-made reveal animation (downloaded) instead of the drawn one. */
+	public boolean pirateTokenAnimation = true;
+	/** Dev hour: the gold pop-up when it starts, and the badge while it's on. */
+	public boolean devHourPopup = true, devHourBadge = true;
+	/** Staff's dev hour settings, kept for next time: off/always/timed, the boost, start time (HH:MM) and length in minutes. */
+	public String devHourMode = "timed", devHourStart = "now";
+	public double devHourBoost = 2;
+	public int devHourMinutes = 60;
 	/** Jumpscares: a 1 in jumpscareOdds chance every second, from the kinds switched on. */
 	public boolean jumpscares = false;
 	public int jumpscareOdds = 10_000;

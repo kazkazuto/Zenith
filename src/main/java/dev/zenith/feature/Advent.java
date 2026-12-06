@@ -437,7 +437,17 @@ public final class Advent {
 		if (mc.getConnection() != null) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClosePacket(containerId));
 		syncWindow = -1;
 		syncAskedAt = -1;
+		syncClosedAt = Util.getMillis();
 		return true;
+	}
+
+	/** When the hidden calendar was last closed, so sounds the server plays for opening it can be kept quiet. */
+	private static long syncClosedAt = -1;
+
+	/** True while a sound from the server would give away the hidden /advent check (opening it, or just after). */
+	public static boolean syncMuting() {
+		long now = Util.getMillis();
+		return syncAskedAt > 0 && now - syncAskedAt < 4000 || syncClosedAt > 0 && now - syncClosedAt < 800;
 	}
 
 	public static boolean syncSlot(int containerId) {

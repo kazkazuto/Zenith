@@ -49,7 +49,7 @@ import java.util.function.IntConsumer;
 public final class ZenithScreen extends Screen {
 	/** The sidebar's sections; each holds a few pages and opens to show them. */
 	private enum Group {
-		NONE(""), GENERAL("General"), CHAT("Chat"), SOCIAL("Fun"), SKYBLOCK("DragSim"), VISUALS("Visuals"), STAFF("Staff"), CAPES("Capes");
+		NONE(""), GENERAL("General"), CHAT("Chat"), SOCIAL("Fun"), SKYBLOCK("DragSim"), VISUALS("Visuals"), STAFF("Staff"), CAPES("Cosmetics");
 
 		final String title;
 
@@ -82,6 +82,7 @@ public final class ZenithScreen extends Screen {
 		UPDATES("updates", "Updates", "Update notices and how often to be reminded.", Group.GENERAL),
 		CAPES("capes", "Zenith Capes", "Animated capes made for Zenith. Pick a shape and a design and see it on the preview. Other Zenith users see yours.", Group.CAPES),
 		SPECIALCAPES("specialcapes", "Special Capes", "Capes from clips and art, each fitting Classic and Long flowing.", Group.CAPES),
+		COLLECTIBLES("collectibles", "Collectibles", "Cosmetics you earn and keep forever: a gold name, a golden aura and trail and the pirate capes from finding a pirate token. Switch each on or off.", Group.CAPES),
 		STAFF("staff", "Staff", "Tools for DragSim staff: freecam, fly speed, check timers, vanish status and automatic macro checks.", Group.STAFF),
 		ESP("esp", "Player ESP", "Outline players through walls. /esp <name> adds one, /esp all highlights everyone, /esp off clears it.", Group.STAFF),
 		FREECAM("freecam", "Freecam", "Fly the camera away from your body. Nothing you click, use or drop reaches the world while it's on.", Group.STAFF),
@@ -559,6 +560,7 @@ public final class ZenithScreen extends Screen {
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
 			case JOKES -> c.pirateToken || c.jumpscares;
+			case COLLECTIBLES -> !c.unlocks.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
 			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
@@ -654,6 +656,7 @@ public final class ZenithScreen extends Screen {
 			case MENUTHEME -> menuThemePage(g, x, y, w);
 			case CAPES -> capesPage(g, x, y, w, false);
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
+			case COLLECTIBLES -> collectiblesPage(g, x, y, w);
 			case COMMANDS -> commandsPage(g, x, y, w);
 			case PETS -> petsPage(g, x, y, w);
 			case JOKES -> jokesPage(g, x, y, w);
@@ -975,15 +978,43 @@ public final class ZenithScreen extends Screen {
 		}
 		y = toggleRow(g, x, y, w, "capephys", "Cloth movement", "The cape swings and ripples as you move. Off keeps it hanging still.", c.capePhysics, v -> c.capePhysics = v);
 		if (c.capePhysics) y = sliderRow(g, x, y, w, "capewave", "Waviness", "How much the cloth ripples and flutters. 100 is very wavy, like real cloth in the wind.", c.capeWave, 0, 100, "", v -> c.capeWave = v);
+		y = toggleRow(g, x, y, w, "capestill", "Still preview", "The preview's cape hangs still. Off, it waves gently so you can see how the cloth moves (your own cape in game still follows Cloth movement).", c.capePreviewStill, v -> c.capePreviewStill = v);
 		y = toggleRow(g, x, y, w, "capeothers", "See other players' capes", "Show the capes other Zenith users picked. They see yours too.", c.seeOtherCapes, v -> c.seeOtherCapes = v);
 
+		return y;
+	}
+
+	/** The capes the cape page shows instead of its usual list (the Collectibles page's pirate capes), or null. */
+	private java.util.List<dev.zenith.cape.Capes.Entry> capeList;
+
+	private int collectiblesPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		boolean got = dev.zenith.feature.Cosmetics.unlocked("pirate");
+		y = section(g, x, y, "Arcade");
+		y = buttonRow(g, x, y, w, "arcade", "Zenith Arcade", "Garden Defense, Block Clicker with its casino, Snake, 2048: Ores, Flappy Phantom and Wordle. Also /z arcade.", "Play",
+				() -> minecraft.setScreen(new dev.zenith.arcade.ArcadeScreen(this)));
+		y = section(g, x, y, "Pirate token");
+		y = infoRow(g, x, y, w, "colpirate", got ? "Unlocked: yours to keep" : "🔒 Locked",
+				got ? "You found a pirate token. Switch each reward on or off; they stay yours forever."
+						: "Find a pirate token to unlock these for good: turn the Pirate token on in Fun → Jokes, then every kill has a 1 in " + String.format("%,d", dev.zenith.feature.fun.DevHour.odds()) + " chance.");
+		for (dev.zenith.feature.Cosmetics.Item it : dev.zenith.feature.Cosmetics.ITEMS) {
+			if (!it.unlock().equals("pirate")) continue;
+			if (got) y = toggleRow(g, x, y, w, "col" + it.key(), it.name(), it.description(), dev.zenith.feature.Cosmetics.on(it.key()), v -> dev.zenith.feature.Cosmetics.set(it.key(), v));
+			else y = infoRow(g, x, y, w, "col" + it.key(), "🔒 " + it.name(), it.description());
+		}
+		capeList = dev.zenith.cape.Capes.collectibleCapes("pirate");
+		try {
+			if (!capeList.isEmpty()) y = capesPage(g, x, y, w, false);
+		} finally {
+			capeList = null;
+		}
 		return y;
 	}
 
 	private int capesPage(GuiGraphicsExtractor g, int x, int y, int w, boolean special) {
 		Config c = Config.get();
 		nextNew = pageFresh;
-		java.util.List<dev.zenith.cape.Capes.Entry> list = special ? dev.zenith.cape.Capes.specialCapes() : dev.zenith.cape.Capes.zenithCapes();
+		java.util.List<dev.zenith.cape.Capes.Entry> list = capeList != null ? capeList : special ? dev.zenith.cape.Capes.specialCapes() : dev.zenith.cape.Capes.zenithCapes();
 		String mine = capePicked();
 		String base = mine.isEmpty() ? "" : dev.zenith.cape.Capes.baseOf(mine);
 		if (!searching()) {
@@ -1038,13 +1069,16 @@ public final class ZenithScreen extends Screen {
 						vx += vw + 4;
 					}
 				}
-				String label = wearing ? "Take off" : "Wear this";
+				dev.zenith.cape.Capes.Entry se = dev.zenith.cape.Capes.find(dev.zenith.cape.Capes.baseOf(shown));
+				boolean locked = se != null && se.unlock() != null && !dev.zenith.feature.Cosmetics.unlocked(se.unlock());
+				String label = locked ? "Locked" : wearing ? "Take off" : "Wear this";
 				int bw = font.width(label) + 20, bx = x + w - bw - 10, by = y + ph - 24;
 				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, by, bw, 16);
 				Draw.round(g, bx, by, bw, 16, 5, wearing ? (over ? Theme.FIELD_HOVER : Theme.FIELD) : Theme.accent(bx, by));
 				Draw.textCentered(g, font, label, bx + bw / 2, by + 4, wearing ? Theme.TEXT : 0xFFFFFFFF);
 				final String target = shown;
 				hits.add(new Hit(bx, by, bw, 16, true, b -> {
+					if (locked) return;
 					if (wearing) c.capeId = "";
 					else c.capeId = target;
 				}));
@@ -1052,7 +1086,7 @@ public final class ZenithScreen extends Screen {
 			y += ph + GAP;
 		}
 
-		y = section(g, x, y, special ? "Special capes" : "Zenith capes");
+		y = section(g, x, y, capeList != null ? "Pirate capes" : special ? "Special capes" : "Zenith capes");
 		if (list.isEmpty()) {
 			y = infoRow(g, x, y, w, "capesnone", "Nothing here yet", special ? "Special capes download from the Zenith server when you're online." : "Capes will appear here.");
 			return capeLook(g, x, y, w);
@@ -1077,7 +1111,7 @@ public final class ZenithScreen extends Screen {
 				dev.zenith.cape.CapeThumb.draw(g, e.id(), tx + 6, ty + 6, 24, ch - 12);
 				Draw.text(g, font, Draw.fit(font, e.name(), cw - 42), tx + 36, ty + 8, Theme.TEXT);
 				int ly = ty + 20;
-				for (String line : wrap(picked ? "Wearing" : e.blurb(), cw - 42, 2)) {
+				for (String line : wrap(picked ? "Wearing" : e.unlock() != null && !dev.zenith.feature.Cosmetics.unlocked(e.unlock()) ? "🔒 Locked" : e.blurb(), cw - 42, 2)) {
 					Draw.text(g, font, line, tx + 36, ly, picked ? Theme.accent(tx, ty) : Theme.MUTED);
 					ly += 10;
 				}
@@ -1351,11 +1385,15 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Dopamine mode");
 		y = toggleRow(g, x, y, w, "dopamine", "Dopamine mode", "A satisfying ding every time you click or swing, like the joke feature from the old 1.8.9 clients. Only you hear it.", c.dopamine, v -> c.dopamine = v);
 		if (c.dopamine) {
+			y = toggleRow(g, x, y, w, "dopall", "Every sound", "Like the original: every sound the game plays (hits, footsteps, menus, mobs...) becomes the ding instead, each at its own pitch, higher or lower depending on the sound. Music and rain stay as they are.", c.dopamineAllSounds, v -> c.dopamineAllSounds = v);
+			y = toggleRow(g, x, y, w, "dopdvd", "Bouncing box", "A square saying Dopamine bounces around your screen like the old DVD logo, changing color every time it hits an edge.", c.dopamineDvd, v -> c.dopamineDvd = v);
+			if (c.dopamineDvd) y = sliderRow(g, x, y, w, "dopdvdspeed", "Box speed", "How fast it drifts.", c.dopamineDvdSpeed, 25, 300, "%", v -> c.dopamineDvdSpeed = v);
+			y = toggleRow(g, x, y, w, "dopmeow", "Meow dopamine", "A meow on every click instead of the ding.", c.dopamineSound == 5, v -> c.dopamineSound = v ? 5 : 0);
 			y = choiceRow(g, x, y, w, "dopsound", "Sound", "Which sound plays.", dev.zenith.feature.Dopamine.name(c.dopamineSound), step -> {
 				c.dopamineSound = Math.floorMod(c.dopamineSound + step, dev.zenith.feature.Dopamine.SOUNDS);
 				dev.zenith.feature.Dopamine.ding();
 			});
-			y = sliderRow(g, x, y, w, "dopvol", "Volume", "How loud the ding is.", c.dopamineVolume, 10, 100, "%", v -> c.dopamineVolume = v);
+			y = sliderRow(g, x, y, w, "dopvol", "Volume", c.dopamineSound == 5 ? "How loud the meow is. Over 100% is louder than the game normally allows." : "How loud the ding is.", Math.min(c.dopamineVolume, c.dopamineSound == 5 ? 300 : 100), 10, c.dopamineSound == 5 ? 300 : 100, "%", v -> c.dopamineVolume = v);
 			y = sliderRow(g, x, y, w, "doppitch", "Pitch", "Higher is more shrill.", c.dopaminePitch, 50, 200, "%", v -> c.dopaminePitch = v);
 			y = toggleRow(g, x, y, w, "dopleft", "On left click", "Ding when you attack or break.", c.dopamineLeft, v -> c.dopamineLeft = v);
 			y = toggleRow(g, x, y, w, "dopright", "On right click", "Ding when you use or place.", c.dopamineRight, v -> c.dopamineRight = v);
@@ -1749,8 +1787,15 @@ public final class ZenithScreen extends Screen {
 		Config c = Config.get();
 		y = section(g, x, y, "Pirate token");
 		y = toggleRow(g, x, y, w, "pirate", "Pirate token", "Every mob you kill has a 1 in 137,500 chance to find a pirate token: a gold coin bursts onto your screen in a beam of light with a fanfare, and a line in chat. Only you see it.", c.pirateToken, v -> c.pirateToken = v);
+		y = toggleRow(g, x, y, w, "pirateanim", "Reveal animation", "The fan-made reveal animation with its own sound (downloads once, about 12 MB). Off uses Zenith's drawn coin and fanfare. Fan content, not official and not endorsed by Epic.", c.pirateTokenAnimation, v -> c.pirateTokenAnimation = v);
 		y = buttonRow(g, x, y, w, "piratetry", "Preview", "Plays the pirate token over the game. Esc goes back to the menu.", "Preview",
 				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.PirateToken.find(), dev.zenith.feature.fun.PirateToken::stop)));
+		y = section(g, x, y, "Dev hour");
+		y = infoRow(g, x, y, w, "devnow", dev.zenith.feature.fun.DevHour.active() ? "On now: " + dev.zenith.feature.fun.DevHour.boostLabel(dev.zenith.feature.fun.DevHour.boost()) + ", " + dev.zenith.feature.fun.DevHour.left() + (dev.zenith.feature.fun.DevHour.left().equals("∞") ? "" : " left") : "Off right now",
+				"While dev hour is on, the pirate token is boosted for every Zenith user: now 1 in " + String.format("%,d", dev.zenith.feature.fun.DevHour.odds()) + ".");
+		y = toggleRow(g, x, y, w, "devpop", "Pop-up when it starts", "A gold banner sliding down with the boost and how long it lasts, and a line in chat.", c.devHourPopup, v -> c.devHourPopup = v);
+		y = toggleRow(g, x, y, w, "devbadge", "Badge while it's on", "A small gold badge at the top of the screen with the boost and the time left (∞ when it has no end).", c.devHourBadge, v -> c.devHourBadge = v);
+		if (minecraft.getUser() != null && "dragsim".equalsIgnoreCase(minecraft.getUser().getName())) y = devHourControls(g, x, y, w);
 		y = section(g, x, y, "Jumpscares");
 		y = toggleRow(g, x, y, w, "scares", "Jumpscares", "Every second there's a small chance a mob's face lunges at your screen with its scream. Only you see and hear it.", c.jumpscares, v -> c.jumpscares = v);
 		if (c.jumpscares) {
@@ -1765,6 +1810,47 @@ public final class ZenithScreen extends Screen {
 		y = buttonRow(g, x, y, w, "scaretry", "Try one", "Plays a random jumpscare over the game (from those switched on). Esc goes back to the menu.", "Scare me",
 				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.Jumpscare.scare(null), dev.zenith.feature.fun.Jumpscare::stop)));
 		return y;
+	}
+
+	private static final double[] DEV_BOOSTS = {1.5, 2, 3, 5, 10, 25, 50, 100};
+	private static String devStatus = "";
+
+	/** Staff: turn dev hour on for everyone, always or for a set time, with a boost. */
+	private int devHourControls(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = noteRow(g, x, y, w, "Only you (dragsim) can change dev hour. It changes it for every Zenith user.");
+		String[] modes = {"Off", "Timed", "Always on"};
+		String[] keys = {"off", "timed", "always"};
+		int sel = Math.max(0, java.util.Arrays.asList(keys).indexOf(c.devHourMode));
+		y = segmentRow(g, x, y, w, "devmode", "Mode", "Timed starts at the time you set and ends after the length; Always on runs until you turn it off.", modes, sel, i -> c.devHourMode = keys[i]);
+		int bi = 0;
+		for (int i = 0; i < DEV_BOOSTS.length; i++) if (Math.abs(DEV_BOOSTS[i] - c.devHourBoost) < 0.01) bi = i;
+		final int cur = bi;
+		y = choiceRow(g, x, y, w, "devboost", "Boost", "How much better the pirate token odds get: 1 in " + String.format("%,d", dev.zenith.feature.fun.DevHour.odds(c.devHourBoost)) + " instead of 1 in 137,500.",
+				dev.zenith.feature.fun.DevHour.boostLabel(c.devHourBoost) + "  (1 in " + String.format("%,d", dev.zenith.feature.fun.DevHour.odds(c.devHourBoost)) + ")",
+				step -> c.devHourBoost = DEV_BOOSTS[Math.floorMod(cur + step, DEV_BOOSTS.length)]);
+		if (c.devHourMode.equals("timed")) {
+			y = stringRow(g, x, y, w, "devstart", "Starts at", "Your time, as 24-hour HH:MM (e.g. 20:00), or now. A time already past today means tomorrow.", () -> c.devHourStart, v -> c.devHourStart = v, 8, "now");
+			y = sliderRow(g, x, y, w, "devlen", "Lasts", "How long it runs.", c.devHourMinutes, 15, 480, v -> v >= 60 ? (v / 60) + "h " + (v % 60) + "m" : v + "m", v -> c.devHourMinutes = v / 5 * 5);
+		}
+		y = buttonRow(g, x, y, w, "devapply", "Apply for everyone", devStatus.isEmpty() ? "Sends it to the Zenith server; everyone gets it within half a minute." : devStatus, "Apply", () -> {
+			long now = System.currentTimeMillis(), start = now;
+			String st = c.devHourStart == null ? "now" : c.devHourStart.trim();
+			if (!st.isEmpty() && !st.equalsIgnoreCase("now")) {
+				try {
+					java.time.LocalTime lt = java.time.LocalTime.parse(st.length() == 4 ? "0" + st : st);
+					java.time.ZonedDateTime z = java.time.ZonedDateTime.now().with(lt);
+					if (z.toInstant().toEpochMilli() < now) z = z.plusDays(1);
+					start = z.toInstant().toEpochMilli();
+				} catch (Exception e) {
+					devStatus = "Starts at should look like 20:00, or now";
+					return;
+				}
+			}
+			devStatus = "Sending…";
+			dev.zenith.feature.fun.DevHour.set(c.devHourMode, c.devHourBoost, start, start + c.devHourMinutes * 60_000L, msg -> devStatus = msg);
+		});
+		return buttonRow(g, x, y, w, "devpreview", "Preview the pop-up", "Shows the gold banner on your screen only.", "Show", dev.zenith.feature.fun.DevHour::announce);
 	}
 
 	private int itemsPage(GuiGraphicsExtractor g, int x, int y, int w) {

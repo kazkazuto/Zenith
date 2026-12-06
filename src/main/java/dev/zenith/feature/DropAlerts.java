@@ -13,6 +13,7 @@ import dev.zenith.ui.Toasts;
 import dev.zenith.setting.ActionSetting;
 import dev.zenith.setting.BoolSetting;
 import dev.zenith.setting.ChoiceSetting;
+import dev.zenith.setting.IntSetting;
 import dev.zenith.setting.TextSetting;
 import dev.zenith.ui.Anim;
 import dev.zenith.ui.Draw;
@@ -56,6 +57,9 @@ public final class DropAlerts extends Feature {
 	/** What happens when the server shows its own pop-up: keep the server's, or put Zenith's in its place. */
 	public enum ServerPopUp {KEEP, REPLACE}
 
+	/** How the pop-up's words look: Zenith's outlined text, or Lines (the title in a shifting rainbow between two fading lines). */
+	public enum PopStyle {ZENITH, LINES}
+
 	/** How close together the server's pop-up and the drop's chat line land, either way round. */
 	private static final long SERVER_MS = 3000;
 
@@ -69,10 +73,12 @@ public final class DropAlerts extends Feature {
 	private final TextSetting names = add(new TextSetting("names", "Always alert for", "Items that always alert and pop up, however they're announced, separated by commas. Part of a name is enough: core matches every core.", "", 200));
 	private final TextSetting ignore = add(new TextSetting("ignore", "Never alert for", "Items that never alert or pop up, however they're announced, separated by commas. Each in full: Summoning Eye.", "", 200));
 	private final ChoiceSetting<Sound> sound = add(new ChoiceSetting<>("sound", "Sound", "Played when a drop alerts.", Sound.LEVEL_UP));
+	private final IntSetting meowVolume = add(new IntSetting("meowVolume", "Meow volume", "How loud the meow is when Sound is Meow. Over 100% plays it louder than the game normally allows.", 100, 10, 300, "%"));
 	private final BoolSetting flash = add(new BoolSetting("flash", "Flash", "A flash over the screen in the drop's rarity color; rainbow for an RNGESUS drop.", true));
 	private final BoolSetting toast = add(new BoolSetting("toast", "Toast", "The drop's name, as a toast at the top of the screen.", true));
 	private final BoolSetting popup = add(new BoolSetting("popup", "Pop-up", "The drop big in the middle of the screen on the totem animation, with its tier and name above, as the server shows its biggest drops.", true));
 	private final ChoiceSetting<From> popupFrom = add(new ChoiceSetting<>("popupFrom", "Pop up from", "The lowest announcement tier that pops up. The server pops up its biggest drops itself; this covers the rest.", From.RARE));
+	private final ChoiceSetting<PopStyle> popStyle = add(new ChoiceSetting<>("popStyle", "Pop-up style", "Zenith: the outlined words. Lines: the tier in a shifting rainbow between two fading lines with the item's name under it; with the server's own pop-up it keeps the server's item animation and swaps in these words.", PopStyle.ZENITH));
 	private final ChoiceSetting<ServerPopUp> serverPopUp = add(new ChoiceSetting<>("serverPopUp", "Server's pop-up", "When the server shows its own pop-up for a drop: Keep shows the server's and no Zenith one; Replace hides the server's and shows Zenith's.", ServerPopUp.KEEP));
 	private final ActionSetting preview = add(new ActionSetting("preview", "Preview", "Closes the menu and shows the flash and pop-up over the game. Right-click for the next rarity, left-click to see it again, Esc to come back.", "Preview",
 			() -> net.minecraft.client.Minecraft.getInstance().setScreen(new dev.zenith.ui.DropPreviewScreen(net.minecraft.client.Minecraft.getInstance().screen, dev.zenith.ui.DropPreviewScreen.Kind.POPUP))));
@@ -204,7 +210,8 @@ public final class DropAlerts extends Feature {
 			case MEOW -> dev.zenith.core.Meow.SOUND;
 			case NONE -> null;
 		};
-		if (s != null && mc.player != null) mc.player.playSound(s, 1f, 1f);
+		if (sound.get() == Sound.MEOW) dev.zenith.core.Meow.play(meowVolume.get() / 100f);
+		else if (s != null && mc.player != null) mc.player.playSound(s, 1f, 1f);
 		if (flash.on()) flash(colour, big);
 	}
 
@@ -285,6 +292,13 @@ public final class DropAlerts extends Feature {
 		return PREVIEWS.get(INSTANCE.previewed)[0];
 	}
 
+	/** For tests: the Lines style showing an RNGESUS drop. */
+	public static void testLines() {
+		if (INSTANCE == null) return;
+		INSTANCE.popStyle.set(PopStyle.LINES);
+		INSTANCE.popUp("RNGESUS DROP", "Magical Scroll", 0xFFF2E8C0, true, ItemStack.EMPTY);
+	}
+
 	/** Leaving the preview: the flash and words come down, and the next preview starts from the first rarity. */
 	public static void stopPreview() {
 		if (INSTANCE == null) return;
@@ -322,7 +336,43 @@ public final class DropAlerts extends Feature {
 	public static boolean textPopUp(Component text) {
 		DropAlerts d = INSTANCE;
 		if (d == null || text == null || !d.enabled() || !d.popup.on() || !serverFont(text)) return false;
+		if (d.popStyle.get() == PopStyle.LINES) {
+			// Lines style: the server's item animation stays, its words are swapped for ours, taken straight from its text.
+			d.serverWords(text);
+			return true;
+		}
 		return d.server();
+	}
+
+	/** The server's pop-up words (its title "RNGESUS DROP", its subtitle the item): shown in the Lines style. */
+	private void serverWords(Component text) {
+		String plain = net.minecraft.ChatFormatting.stripFormatting(text.getString()).replaceAll("[✦★]", "").trim();
+		if (plain.isEmpty()) return;
+		long now = Util.getMillis();
+		if (poppedAt < 0 || now - poppedAt > 1500) {
+			poppedAt = now;
+			popTier = "";
+			popName = "";
+			popColour = 0xFFF2E8C0;
+			popRainbow = false;
+		}
+		popUntil = now + POPUP_MS;
+		if (plain.toUpperCase(Locale.ROOT).endsWith("DROP") || plain.toUpperCase(Locale.ROOT).contains(" DROP")) {
+			popTier = plain.toUpperCase(Locale.ROOT);
+			popRainbow = popTier.contains("RNGESUS");
+			Integer c = firstColour(text);
+			if (c != null && !popRainbow) popColour = c | 0xFF000000;
+		} else {
+			popName = plain;
+			Integer c = firstColour(text);
+			if (c != null) nameColour = c | 0xFF000000;
+		}
+	}
+
+	private int nameColour = 0xFFF2E8C0;
+
+	private static Integer firstColour(Component text) {
+		return text.visit((style, part) -> style.getColor() != null && !part.isBlank() ? Optional.of(style.getColor().getValue()) : Optional.empty(), Style.EMPTY).orElse(null);
 	}
 
 	/** Whether any part of {@code text} is drawn in one of the server's drop fonts. */
@@ -392,6 +442,10 @@ public final class DropAlerts extends Feature {
 			poppedAt = -1;
 			return;
 		}
+		if (popStyle.get() == PopStyle.LINES) {
+			drawLines(g, now);
+			return;
+		}
 		float in = Anim.out((now - poppedAt) / 200f);
 		float out = Math.min(1f, (popUntil - now) / 400f);
 		int colour = popRainbow ? rainbow(now) : popColour;
@@ -413,6 +467,57 @@ public final class DropAlerts extends Feature {
 			pose.popMatrix();
 		} finally {
 			Draw.alpha = 1f;
+		}
+	}
+
+	/**
+	 * The Lines pop-up: the tier ("RNGESUS DROP") a third of the way down, each letter its own colour in a rainbow that
+	 * slides along, a thin line fading out to each side of it, and the item's name under it.
+	 */
+	private void drawLines(GuiGraphicsExtractor g, long now) {
+		var font = Minecraft.getInstance().font;
+		float in = Math.min(1f, (now - poppedAt) / 120f), out = Math.min(1f, (popUntil - now) / 300f);
+		float a = Math.min(in, out);
+		String tier = popTier.replaceAll("[✦★]", "").trim();
+		int cx = g.guiWidth() / 2, ty = Math.round(g.guiHeight() * 0.33f);
+		float ts = 1.6f;
+		var pose = g.pose();
+		if (!tier.isEmpty()) {
+			int tw = Math.round(font.width(tier) * ts);
+			// the lines, fading out away from the words
+			int gap = 10, len = Math.max(40, Math.round(tw * 0.75f)), ly = ty + Math.round(4 * ts);
+			for (int i = 0; i < len; i++) {
+				float k = i / (float) len;
+				int lc = popRainbow ? Theme.hsv(now / 2600f + 0.82f - k * 0.08f, 0.55f, 1f) : popColour;
+				int rc = popRainbow ? Theme.hsv(now / 2600f + 0.72f + k * 0.08f, 0.55f, 1f) : popColour;
+				float fade = (1 - k) * (1 - k);
+				Draw.rect(g, cx - tw / 2 - gap - i, ly, 1, 1, Anim.withAlpha(lc, a * fade));
+				Draw.rect(g, cx + tw / 2 + gap + i, ly, 1, 1, Anim.withAlpha(rc, a * fade));
+			}
+			pose.pushMatrix();
+			pose.translate(cx - tw / 2f, ty);
+			pose.scale(ts, ts);
+			int x = 0;
+			for (int i = 0; i < tier.length(); i++) {
+				String ch = tier.substring(i, i + 1);
+				int c = popRainbow ? Theme.hsv(now / 2600f + i * 0.045f, 0.62f, 1f) : popColour;
+				g.text(font, ch, x + 1, 1, Anim.withAlpha(0xFF2A2A2A, a * 0.8f), false);
+				g.text(font, ch, x, 0, Anim.withAlpha(c, a), false);
+				x += font.width(ch);
+			}
+			pose.popMatrix();
+		}
+		if (!popName.isEmpty()) {
+			String name = popName;
+			float ns = 1.35f;
+			int nw = Math.round(font.width(name) * ns);
+			int nc = popRainbow ? nameColour : (popColour == 0 ? nameColour : popColour);
+			pose.pushMatrix();
+			pose.translate(cx - nw / 2f, ty + 16 * ts / 1.6f + 4);
+			pose.scale(ns, ns);
+			g.text(font, name, 1, 1, Anim.withAlpha(0xFF2A2A2A, a * 0.8f), false);
+			g.text(font, name, 0, 0, Anim.withAlpha(nc, a), false);
+			pose.popMatrix();
 		}
 	}
 }

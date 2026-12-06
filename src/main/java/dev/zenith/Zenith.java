@@ -100,7 +100,7 @@ public final class Zenith implements ClientModInitializer {
 	private static boolean announced;
 
 	/** Set by /z and /z hud: the chat screen closes after a command runs, so these open on the next tick. */
-	private static boolean openMenu, openHud, openFriends;
+	private static boolean openMenu, openHud, openFriends, openArcade;
 
 	private static KeyMapping key(String name, int glfwKey) {
 		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key." + ID + "." + name, InputConstants.Type.KEYSYM, glfwKey, CATEGORY));
@@ -152,6 +152,8 @@ public final class Zenith implements ClientModInitializer {
 		dev.zenith.feature.DamageNumbers.init();
 		dev.zenith.feature.fun.PirateToken.init();
 		dev.zenith.feature.fun.Jumpscare.init();
+		dev.zenith.feature.fun.DevHour.init();
+		dev.zenith.feature.Cosmetics.init();
 		OffhandGuard.init();
 		QuickJoin.init();
 		StaffTools.init();
@@ -240,6 +242,10 @@ public final class Zenith implements ClientModInitializer {
 					openFriends = true;
 					return 1;
 				}))
+				.then(ClientCommands.literal("arcade").executes(c -> {
+					openArcade = true;
+					return 1;
+				}))
 				.then(ClientCommands.literal("answer")
 						.then(ClientCommands.literal("send").executes(c -> {
 							dev.zenith.feature.PublicChatGuard.answer(true);
@@ -289,6 +295,7 @@ public final class Zenith implements ClientModInitializer {
 		else if (a.equals("help")) help();
 		else if (a.equals("hud")) openHud = true;
 		else if (a.equals("friends")) openFriends = true;
+		else if (a.equals("arcade") || a.equals("games")) openArcade = true;
 		else if (a.equals("update")) dev.zenith.update.Updater.update();
 		else if (a.equals("update later")) dev.zenith.update.Updater.later();
 		else if (a.equals("update restart")) dev.zenith.update.Updater.restart();
@@ -342,6 +349,10 @@ public final class Zenith implements ClientModInitializer {
 		while (HIGH_FIVE_KEY.consumeClick()) Social.highFiveKey(mc);
 		while (FRIENDS_KEY.consumeClick()) if (mc.screen == null) dev.zenith.ui.FriendsScreen.open(Config.get().friendsStyle);
 		while (FRIENDS_PANEL_KEY.consumeClick()) if (mc.screen == null) dev.zenith.ui.FriendsScreen.open(Config.FriendsStyle.PANEL);
+		if (openArcade) {
+			openArcade = false;
+			dev.zenith.arcade.ArcadeScreen.open();
+		}
 		if (openFriends) {
 			openFriends = false;
 			dev.zenith.ui.FriendsScreen.open(Config.get().friendsStyle);

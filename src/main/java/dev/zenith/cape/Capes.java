@@ -17,6 +17,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.Util;
 
 import java.io.InputStream;
 import java.net.URI;
@@ -40,11 +41,20 @@ public final class Capes {
 	public static final String WORKER = "https://zenith.limmyxo1.workers.dev";
 	private static volatile String DATA = "https://raw.githubusercontent.com/kazkazuto/zenith-data/main/capes/";
 	public static final int PREVIEW_ID = -4242;
+	/** For recording previews: a fixed clock (ms) for the menu preview's cape instead of the real one (-1 for real time). */
+	public static long previewClock = -1;
+
+	static long now(int id) {
+		return id == PREVIEW_ID && previewClock >= 0 ? previewClock : Util.getMillis();
+	}
 	/** The capes that come inside the mod. */
 	private static final java.util.Set<String> BUNDLED = java.util.Set.of("ocean", "aurora", "lava", "prism", "galaxy", "sakura", "ember", "matrix");
 
 	/** One cape in the list. {@code variantOf} is set on variants (Centre/Upright), which show as chips under their cape. */
-	public record Entry(String id, String name, String blurb, boolean special, String file, String variantOf, String variantLabel, boolean exclusive) {
+	public record Entry(String id, String name, String blurb, boolean special, String file, String variantOf, String variantLabel, boolean exclusive, String unlock) {
+		public Entry(String id, String name, String blurb, boolean special, String file, String variantOf, String variantLabel, boolean exclusive) {
+			this(id, name, blurb, special, file, variantOf, variantLabel, exclusive, null);
+		}
 	}
 
 	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
@@ -82,11 +92,16 @@ public final class Capes {
 	}
 
 	public static List<Entry> zenithCapes() {
-		return catalog.stream().filter(e -> !e.special() && e.variantOf() == null).toList();
+		return catalog.stream().filter(e -> !e.special() && e.variantOf() == null && e.unlock() == null).toList();
 	}
 
 	public static List<Entry> specialCapes() {
-		return catalog.stream().filter(e -> e.special() && e.variantOf() == null).toList();
+		return catalog.stream().filter(e -> e.special() && e.variantOf() == null && e.unlock() == null).toList();
+	}
+
+	/** Capes you earn (a collectible set unlocks them): for the Collectibles page. */
+	public static List<Entry> collectibleCapes(String unlock) {
+		return catalog.stream().filter(e -> unlock.equals(e.unlock()) && e.variantOf() == null).toList();
 	}
 
 	public static List<Entry> variantsOf(String id) {
@@ -150,7 +165,7 @@ public final class Capes {
 				l.add(new Entry(id, str(o, "name").isEmpty() ? id : str(o, "name"), str(o, "blurb"), special,
 						!str(o, "hdFile").isEmpty() ? str(o, "hdFile") : str(o, "file").isEmpty() ? id + ".zcape" : str(o, "file"),
 						str(o, "variantOf").isEmpty() ? null : str(o, "variantOf"), str(o, "variantLabel"),
-						o.has("exclusive") && o.get("exclusive").getAsBoolean()));
+						o.has("exclusive") && o.get("exclusive").getAsBoolean(), str(o, "unlock").isEmpty() ? null : str(o, "unlock")));
 			}
 			catalog = List.copyOf(l);
 		} catch (Exception e) {
@@ -260,7 +275,7 @@ public final class Capes {
 			tex = new CapeTexture(longShape, source.width(), source.heightOf(longShape));
 			TEXTURES.put(key, tex);
 		}
-		tex.update(source, longShape);
+		tex.update(source, longShape, now(state.id));
 
 		pose.pushPose();
 		boolean armoured = state.chestEquipment != null && !state.chestEquipment.isEmpty();

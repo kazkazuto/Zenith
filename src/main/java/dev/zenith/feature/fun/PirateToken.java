@@ -27,6 +27,14 @@ public final class PirateToken {
 	private static final Random RANDOM = new Random();
 	private static final Sfx SFX = new Sfx();
 	private static long startedAt = -1;
+	/** The fan-made reveal animation (downloaded once), and whether this showing uses it. */
+	private static final FxVideo VIDEO = new FxVideo("pirate_token_v1.zip", 960, 540, 30);
+	private static final net.minecraft.sounds.SoundEvent VIDEO_SOUND = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Zenith.ID, "pirate_token"));
+	private static boolean video;
+	private static net.minecraft.client.resources.sounds.SoundInstance playing;
+	/** For recording a preview: a fixed time into the animation instead of the clock (-1 to use the clock). */
+	public static long fixedT = -1;
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Zenith.ID, "textures/gui/pirate_token.png");
 	/** Each sparkle: x (0-1), speed, phase, size. */
 	private static final float[][] SPARKS = new float[70][4];
 
@@ -35,9 +43,17 @@ public final class PirateToken {
 
 	public static void init() {
 		dev.zenith.feature.Advent.onKill(e -> {
-			if (Config.get().pirateToken && RANDOM.nextInt(ODDS) == 0) Minecraft.getInstance().execute(PirateToken::find);
+			if (Config.get().pirateToken && RANDOM.nextInt(DevHour.odds()) == 0) Minecraft.getInstance().execute(() -> {
+				find();
+				// The real thing: the pirate collectibles are yours for good.
+				dev.zenith.feature.Cosmetics.unlock("pirate");
+			});
 		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Zenith.ID, "pirate_token"), (g, d) -> draw(g));
+		// Fetch the animation ahead of time once the feature is on, so it's ready the moment you find one.
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (Config.get().pirateToken && Config.get().pirateTokenAnimation) VIDEO.ready();
+		});
 	}
 
 	/** Plays the whole thing now (the kill roll's win, or the menu's preview). */
@@ -50,8 +66,15 @@ public final class PirateToken {
 			s[2] = RANDOM.nextFloat();
 			s[3] = 1 + RANDOM.nextInt(3);
 		}
-		boolean meow = dev.zenith.core.Meow.mode();
-		SFX.start(now, List.of(
+		video = Config.get().pirateTokenAnimation && VIDEO.ready();
+		Minecraft mc0 = Minecraft.getInstance();
+		if (video) {
+			VIDEO.reset();
+			SFX.stop();
+			if (playing != null) mc0.getSoundManager().stop(playing);
+			playing = net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(VIDEO_SOUND, 1f, 1f);
+			mc0.getSoundManager().play(playing);
+		} else SFX.start(now, List.of(
 				new Sfx.Cue(0, SoundEvents.CHEST_OPEN, 0.8f, 1f),
 				new Sfx.Cue(0, SoundEvents.BEACON_ACTIVATE, 1.6f, 0.7f),
 				new Sfx.Cue(250, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 1f),
@@ -60,7 +83,7 @@ public final class PirateToken {
 				new Sfx.Cue(760, SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 1f),
 				new Sfx.Cue(900, SoundEvents.TOTEM_USE, 1.25f, 0.8f),
 				new Sfx.Cue(900, SoundEvents.ARMOR_EQUIP_GOLD.value(), 0.7f, 1f),
-				new Sfx.Cue(1_000, meow ? dev.zenith.core.Meow.SOUND : SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f),
+				new Sfx.Cue(1_000, dev.zenith.core.Meow.mode() ? dev.zenith.core.Meow.SOUND : SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f),
 				new Sfx.Cue(1_150, SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f, 0.8f),
 				new Sfx.Cue(1_300, SoundEvents.NOTE_BLOCK_BELL.value(), 1.26f, 0.8f),
 				new Sfx.Cue(1_450, SoundEvents.NOTE_BLOCK_BELL.value(), 1.5f, 0.8f),
@@ -71,16 +94,18 @@ public final class PirateToken {
 				new Sfx.Cue(5_600, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 0.6f)));
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null)
-			mc.player.sendSystemMessage(Component.literal("§6§l✦ PIRATE TOKEN! §r§eYou found a §6§lPirate Token§r§e! §7(1 in 137,500)"));
+			mc.player.sendSystemMessage(Component.literal("§6§l✦ PIRATE TOKEN! §r§eYou found a §6§lPirate Token§r§e! §7(1 in " + String.format("%,d", DevHour.odds()) + (DevHour.active() ? ", dev hour " + DevHour.boostLabel(DevHour.boost()) : "") + ")"));
 	}
 
 	public static void stop() {
 		startedAt = -1;
 		SFX.stop();
+		if (playing != null) Minecraft.getInstance().getSoundManager().stop(playing);
+		playing = null;
 	}
 
 	public static boolean showing() {
-		return startedAt >= 0 && Util.getMillis() - startedAt < LENGTH;
+		return startedAt >= 0 && Util.getMillis() - startedAt < (video ? VIDEO.lengthMs() : LENGTH);
 	}
 
 	private static float clamp01(float v) {
@@ -98,8 +123,18 @@ public final class PirateToken {
 
 	static void draw(GuiGraphicsExtractor g) {
 		if (startedAt < 0) return;
-		long now = Util.getMillis(), t = now - startedAt;
-		SFX.tick(now);
+		long now = Util.getMillis(), t = fixedT >= 0 ? fixedT : now - startedAt;
+		if (fixedT < 0) SFX.tick(now);
+		if (video) {
+			long len = VIDEO.lengthMs();
+			if (t >= len) {
+				startedAt = -1;
+				return;
+			}
+			int a = t > len - 500 ? Math.round(255 * (len - t) / 500f) : 255;
+			VIDEO.draw(g, t, a, fixedT >= 0);
+			return;
+		}
 		if (t >= LENGTH) {
 			startedAt = -1;
 			return;
@@ -154,7 +189,7 @@ public final class PirateToken {
 			}
 		}
 
-		coin(g, cx, coinY, radius, face, t, out);
+		token(g, cx, coinY, radius, face, t, out);
 
 		// A flash as it lands.
 		if (t > 880 && t < 1_250) {
@@ -204,7 +239,30 @@ public final class PirateToken {
 			pose.popMatrix();
 			float b = clamp01((t - 1_400) / 300f) * out;
 			Draw.textCentered(g, font, "You found treasure!", cx, ty + 30, Anim.withAlpha(0xFFFFFFFF, b));
-			Draw.textCentered(g, font, "1 in 137,500", cx, ty + 42, Anim.withAlpha(0xFFFFD34D, b));
+			Draw.textCentered(g, font, "1 in " + String.format("%,d", DevHour.odds()), cx, ty + 42, Anim.withAlpha(0xFFFFD34D, b));
+		}
+	}
+
+	/** The token picture, turned by {@code face} (squeezed edge-on, darker as it turns away), with a shine sweeping across now and then. */
+	private static void token(GuiGraphicsExtractor g, int cx, int cy, int r, float face, long t, float out) {
+		float squash = Math.max(0.06f, Math.abs(face));
+		int size = Math.round(r * 2.5f), w = Math.max(2, Math.round(size * squash));
+		float light = 0.55f + 0.45f * squash;
+		int c = (int) (light * 255);
+		int tint = Math.round(out * 255) << 24 | c << 16 | c << 8 | c;
+		g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, TEXTURE, cx - w / 2, cy - size / 2, 0f, 0f, w, size, 256, 256, 256, 256, tint);
+		if (t > 1_100) {
+			float s = ((t - 1_100) % 1_800) / 600f;
+			if (s < 1) {
+				// A streak of light crossing the gem in the middle.
+				int gr = Math.round(size * 0.24f * squash), sx = Math.round(cx - gr + s * gr * 2);
+				for (int dy = -Math.round(size * 0.24f); dy <= Math.round(size * 0.24f); dy++) {
+					float k = dy / (size * 0.24f);
+					int half = Math.round((float) Math.sqrt(Math.max(0, 1 - k * k)) * gr);
+					int x = sx + dy / 3;
+					if (x > cx - half && x < cx + half - 2) Draw.rect(g, x, cy + dy, 2, 1, Anim.withAlpha(0xFFFFFFFF, 0.45f * out));
+				}
+			}
 		}
 	}
 

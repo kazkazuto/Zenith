@@ -5,19 +5,28 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.8.1";
+	public static final String VERSION = "3.0.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
-			new Release("2.8.1", "HD Ahri and Akali capes", List.of(
+			new Release("3.0.0", "The big one: arcade, casino, pirate token, collectibles", List.of(
 					"Storage view: themes now show their full animated backdrop and moving effects, the same as the menu (rainbow waves, galaxy, ocean and so on)",
 					"Storage view: the inventory grid and its label show again",
 					"Drop scenes: a toggle for each one (Necron's Handle, Phoenix, Golden Egg, Void Core), and the preview shows each drop as it really looks (the Phoenix pet's head, the dragon egg, the heart of the sea and the stick, in their rarity colors)",
 					"Advent tracker: the background /advent check also runs while you fight, and area abilities like Hyperion's Wither Impact count their kills (the blast follows where you teleport, and \"Your ... hit N enemies\" sets how many it can count)",
 					"Meow mode (Auto GG and Social pages): celebrations, high fives, hugs and Zenith's other sounds meow instead, and the celebration fireworks burst into cat faces. Every sound picker (drop alerts, dopamine, menu sounds) also has a Meow choice",
 					"Jokes page (Fun): Pirate token, a 1 in 137,500 chance on every kill for a gold coin to burst onto your screen with a fanfare and a chat line; and Jumpscares, a 1 in N chance every second (you set N) of a creeper, enderman, ghast, warden or spider lunging at you with its scream. Both have previews",
+					"Dev hour (Jokes page): you (dragsim) can boost everyone's pirate token odds (1.5x up to 100x), always on or for a set time; a gold pop-up announces it and a badge shows the boost and time left (∞ when always on)",
+					"Pirate token: the fan-made reveal animation with its own sound (downloads once), with a toggle to use the drawn one",
+					"Meow volume slider for drop alerts (up to 300%), and Meow dopamine: a meow on every click, up to 300%",
+					"The background /advent check is now silent: the menu's opening sound no longer plays",
+					"Dopamine mode like the original: Every sound turns every game sound into the ding, each at its own higher or lower pitch, and a Bouncing box saying Dopamine drifts around the screen like the old DVD logo, changing color on every bounce (both toggles)",
+					"Cosmetics: the capes pages now sit under Cosmetics, with a new Collectibles page for things you earn and keep forever. Finding a pirate token unlocks a shining gold name, a golden aura, a golden trail and three pirate capes (Royal Cape, Gilded, Dragon Scale), each switchable on or off and seen by other Zenith users",
+					"Cape preview no longer jitters: it waves gently so you can see the cloth move, or hangs still with Still preview",
+					"Drop alerts: a new Lines pop-up style, the tier in a shifting rainbow (RNGESUS DROP) between two fading lines with the item under it; with the server's own pop-up it keeps the server's item animation and swaps in these words",
+					"Zenith Arcade (Fun → Jokes, or /z arcade): Garden Defense (a lane defense game with blocky plants against Minecraft mobs, levels and endless), Block Clicker (mine blocks, buy pickaxes and miners, climb the ores, golden ore frenzies) with a Block Casino slot machine (3 to 5 reels, your bet), Snake, 2048: Ores, Flappy Phantom and Wordle (daily word with streaks, or practice)",
 					"Ahri 1 and Akali 1 are now HD: twice the detail in every look, and Akali plays every frame of its clip so it moves smoothly instead of in half steps"
 			)),
 			new Release("2.8.0", "Special cape looks, rarity marks, damage numbers, drop previews", List.of(
