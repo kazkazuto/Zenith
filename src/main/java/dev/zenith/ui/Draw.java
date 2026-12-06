@@ -57,7 +57,40 @@ public final class Draw {
 	}
 
 	public static void circle(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
-		round(g, cx - r, cy - r, r * 2, r * 2, r, color);
+		// Small circles as rows; big ones (theme glows, planets) as one tinted picture of a disc. Drawn as rows, a big
+		// see-through circle is hundreds of overlapping strips, which the game has to sort into layers every frame.
+		if (r <= 8) {
+			round(g, cx - r, cy - r, r * 2, r * 2, r, color);
+			return;
+		}
+		int c = fade(color);
+		if ((c >>> 24) == 0) return;
+		g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, disc(), cx - r, cy - r, 0f, 0f, r * 2, r * 2, DISC, DISC, DISC, DISC, c);
+	}
+
+	private static final int DISC = 512;
+	private static net.minecraft.resources.Identifier discId;
+
+	/** A white disc filling a 512 square, made once. */
+	private static net.minecraft.resources.Identifier disc() {
+		if (discId == null) {
+			var tex = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "Zenith disc", DISC, DISC, false);
+			var img = tex.getPixels();
+			if (img != null) {
+				int[] px = new int[DISC * DISC];
+				double r = DISC / 2.0;
+				for (int y = 0; y < DISC; y++)
+					for (int x = 0; x < DISC; x++) {
+						double dx = x + 0.5 - r, dy = y + 0.5 - r;
+						px[y * DISC + x] = dx * dx + dy * dy <= r * r ? 0xFFFFFFFF : 0x00FFFFFF;
+					}
+				org.lwjgl.system.MemoryUtil.memIntBuffer(img.getPointer(), DISC * DISC).put(px);
+				tex.upload();
+			}
+			discId = net.minecraft.resources.Identifier.fromNamespaceAndPath("zenith", "disc");
+			net.minecraft.client.Minecraft.getInstance().getTextureManager().register(discId, tex);
+		}
+		return discId;
 	}
 
 	public static void text(GuiGraphicsExtractor g, Font font, String s, int x, int y, int color) {

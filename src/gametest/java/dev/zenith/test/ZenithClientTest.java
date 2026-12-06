@@ -384,7 +384,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				context.takeScreenshot("storage-theme-" + th.toLowerCase());
 			}
 			// Frame rate with the storage view open, per theme (the CI draws on the CPU, so compare the numbers, not their size).
-			for (String th : new String[]{"OFF", "RAINBOW", "OCEAN", "AURORA", "VALENTINES", "GALAXY", "OFF"}) {
+			for (String th : new String[]{"OFF", "GALAXY", "VALENTINES", "AURORA", "OCEAN", "RAINBOW", "SUNSET", "SAKURA", "EMBER", "FIRESTARTER", "CHRISTMAS", "HALLOWEEN", "SUMMER", "EASTER", "NEW_YEAR", "MIDNIGHT", "OFF"}) {
 				context.runOnClient(mc -> {
 					mc.options.framerateLimit().set(260);
 					mc.options.enableVsync().set(false);
