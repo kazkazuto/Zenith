@@ -161,7 +161,7 @@ public final class Fx {
 				p.vy += p.gravity * dt;
 				float a = Math.min(1f, p.life / p.max * 1.5f);
 				int c = p.rainbow ? rgb(p.x / 300f + p.y / 400f) : p.color;
-				if (p.text != null) text(g, p.text, p.x, p.y, 1f, Anim.withAlpha(c, a), 0, true);
+				if (p.text != null) Fx.text(g, p.text, p.x, p.y, 1f, Anim.withAlpha(c, a), 0, true);
 				else {
 					int s = Math.max(1, Math.round(p.size));
 					Draw.rect(g, Math.round(p.x - s / 2f), Math.round(p.y - s / 2f), s, s, Anim.withAlpha(c, a));
