@@ -64,10 +64,10 @@ public final class ZenithScreen extends Screen {
 		AUTOGG("autogg", "Auto GG", "Says GG in all chat when the server announces someone's rare drop. Only the server's own announcement counts, and staff drops are skipped.", Group.CHAT),
 		AUTOW("autow", "Auto W", "Says W in all chat when someone activates a live booster. Pick which boosters, and what to say.", Group.CHAT),
 		CHATTOOLS("chattools", "Chat Tools", "Emoji autocomplete, custom names for chosen players, and fake messages only you can see.", Group.CHAT),
-		SOCIAL("social", "Social", "Boop, hug, poke and slap people, high five other Zenith users, big heads and tiny players, and a ding on every click.", Group.SOCIAL),
+		SOCIAL("social", "Social", "Boop, hug, poke and slap people, high five other Zenith users, and Meow mode.", Group.SOCIAL),
 		FRIENDS("friends", "Friends List", "Your /f list as a menu: layouts, themes, sorting, keys, and what each friend shows.", Group.SOCIAL),
 		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
-		JOKES("jokes", "Jokes", "A one in 137,500 pirate token on every kill, and jumpscares now and then.", Group.SOCIAL),
+		JOKES("jokes", "Jokes", "Pirate tokens, jumpscares, dopamine and Meowmere mode, big heads and tiny players, and hidden armor.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
@@ -556,10 +556,10 @@ public final class ZenithScreen extends Screen {
 			case ITEMS -> c.rarityMarks || c.damageNumbers;
 			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
 			case STAFF -> StaffTools.vanished();
-			case SOCIAL -> c.autoBoopBack || c.highFive || c.playerSize != Config.PlayerSize.OFF || c.dopamine;
+			case SOCIAL -> c.autoBoopBack || c.highFive || c.meowMode;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
-			case JOKES -> c.pirateToken || c.jumpscares;
+			case JOKES -> c.pirateToken || c.jumpscares || c.dopamine || c.meowmere || c.playerSize != Config.PlayerSize.OFF || c.hideArmor != Config.ArmorHide.OFF;
 			case COLLECTIBLES -> !c.unlocks.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
@@ -1725,6 +1725,7 @@ public final class ZenithScreen extends Screen {
 	private static String storageThemeLabel(String v) {
 		if (v == null || v.equals("MENU")) return "Match menu";
 		if (v.equals("CLEAR")) return "Clear";
+		if (v.equals("NONE")) return "No theme";
 		String s = v.replace('_', ' ').toLowerCase(java.util.Locale.ROOT);
 		return Character.toUpperCase(s.charAt(0)) + s.substring(1);
 	}
@@ -1735,12 +1736,12 @@ public final class ZenithScreen extends Screen {
 	/** The storage colors, picked like the menu theme: Match menu, Clear, or a theme from the list (with swatches). */
 	private int storageThemePicker(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		if (hidden("Colors", "storage theme clear match menu colors")) return y;
+		if (hidden("Colors", "storage theme clear match menu no theme vanilla colors")) return y;
 		y = heading(g, x, y);
 		String cur = c.storageTheme == null ? "MENU" : c.storageTheme;
-		boolean themed = !cur.equals("MENU") && !cur.equals("CLEAR");
-		String[] labels = {"Match menu", "Clear", themed ? storageThemeLabel(cur).split(" \\(")[0] + " ▾" : "Themes ▾"};
-		boolean[] active = {cur.equals("MENU"), cur.equals("CLEAR"), themed};
+		boolean themed = !cur.equals("NONE") && !cur.equals("CLEAR");
+		String[] labels = {"No theme", "Clear", themed ? storageThemeLabel(cur).split(" \\(")[0] + " ▾" : "Themes ▾"};
+		boolean[] active = {cur.equals("NONE"), cur.equals("CLEAR"), themed};
 		int gap = 6, cw = (w - gap * 2) / 3, h = 24;
 		for (int i = 0; i < 3; i++) {
 			int cx = x + i * (cw + gap);
@@ -1750,38 +1751,42 @@ public final class ZenithScreen extends Screen {
 			Draw.textCentered(g, font, Draw.fit(font, labels[i], cw - 10), cx + cw / 2, y + 8, active[i] ? Theme.TEXT : Theme.MUTED);
 			int idx = i;
 			hits.add(new Hit(cx, y, cw, h, true, b -> {
-				if (idx == 0) { c.storageTheme = "MENU"; storageDrop = -1; }
+				if (idx == 0) { c.storageTheme = "NONE"; storageDrop = -1; }
 				else if (idx == 1) { c.storageTheme = "CLEAR"; storageDrop = -1; }
 				else storageDrop = storageDrop == 0 ? -1 : 0;
 			}));
 		}
 		y += h + GAP;
 		if (storageDrop == 0) {
-			MenuTheme[] list = MenuTheme.values();
+			// "Match menu" first, then every theme.
+			MenuTheme[] themes = MenuTheme.values();
+			int n = themes.length + 1;
 			int cols = 2, rh = 22, lw = (w - gap) / cols;
-			int rows = (list.length + cols - 1) / cols;
+			int rows = (n + cols - 1) / cols;
 			Draw.round(g, x, y - 2, w, rows * (rh + 4) + 6, 6, Theme.CARD);
-			for (int i = 0; i < list.length; i++) {
-				MenuTheme t = list[i];
+			for (int i = 0; i < n; i++) {
+				boolean match = i == 0;
+				MenuTheme t = match ? Theme.current() : themes[i - 1];
+				String value = match ? "MENU" : t.name();
 				int ix = x + 4 + (i % cols) * lw, iy = y + 2 + (i / cols) * (rh + 4), iw = lw - 8;
 				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, ix, iy, iw, rh);
-				boolean picked = cur.equals(t.name());
+				boolean picked = cur.equals(value);
 				// The swatch is the theme's own panel color and accent, so you can see how it looks.
 				int[] col = Theme.colorsFor(t);
 				Draw.round(g, ix, iy, iw, rh, 5, over ? col[4] : col[3]);
 				int[] sw = Theme.sample(t);
 				for (int k = 0; k < 14; k += 2) Draw.rect(g, ix + 6 + k, iy + 7, 2, 8, Anim.lerpColor(sw[0], sw[1], k / 14f));
-				Draw.text(g, font, themeName(t), ix + 26, iy + 7, picked ? col[8] : col[9]);
+				Draw.text(g, font, match ? "Match menu" : themeName(t), ix + 26, iy + 7, picked ? col[8] : col[9]);
 				if (picked) Draw.roundOutline(g, ix, iy, iw, rh, 5, Theme.accentFor(t, ix, iy));
-				if (over) tooltip = themeBlurb(t);
+				if (over) tooltip = match ? "Uses whatever theme the menu uses, and changes with it." : themeBlurb(t);
 				hits.add(new Hit(ix, iy, iw, rh, true, b -> {
-					c.storageTheme = t.name();
+					c.storageTheme = value;
 					storageDrop = -1;
 				}));
 			}
 			y += rows * (rh + 4) + 6;
 		}
-		return noteRow(g, x, y, w, cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
+		return noteRow(g, x, y, w, cur.equals("NONE") ? "No theme: the plain grey of Minecraft's own chests, no effects. The opacity sliders still work." : cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
 	}
 
 	private int jokesPage(GuiGraphicsExtractor g, int x, int y, int w) {
@@ -1810,6 +1815,16 @@ public final class ZenithScreen extends Screen {
 		}
 		y = buttonRow(g, x, y, w, "scaretry", "Try one", "Plays a random jumpscare over the game (from those switched on). Esc goes back to the menu.", "Scare me",
 				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.Jumpscare.scare(null), dev.zenith.feature.fun.Jumpscare::stop)));
+		y = funSections(g, x, y, w);
+		y = section(g, x, y, "Meowmere mode");
+		y = toggleRow(g, x, y, w, "meowmere", "Meowmere mode", "Dopamine mode, but meows: the game's sounds turn into meows, each at its own pitch, and clicks meow. Only you hear it.", c.meowmere, v -> c.meowmere = v);
+		if (c.meowmere) {
+			y = sliderRow(g, x, y, w, "meowstrength", "Strength", "How far it goes. Low: only a few kinds of sound meow, and only now and then. Full: every sound meows, every time.", c.meowmereStrength, 1, 100, "%", v -> c.meowmereStrength = v);
+			y = sliderRow(g, x, y, w, "meowmerevol", "Volume", "How loud the meows are. Over 100% is louder than the game normally allows.", c.meowmereVolume, 10, 300, "%", v -> c.meowmereVolume = v);
+			y = buttonRow(g, x, y, w, "meowmeretry", "Preview", "One meow at this volume.", "Meow", dev.zenith.feature.Meowmere::preview);
+			y = toggleRow(g, x, y, w, "meowdvd", "Bouncing cat", "A cat photo saying Meow bounces around your screen like the old DVD logo, its frame changing color every time it hits an edge.", c.meowmereDvd, v -> c.meowmereDvd = v);
+			if (c.meowmereDvd) y = sliderRow(g, x, y, w, "meowdvdspeed", "Cat speed", "How fast it drifts.", c.meowmereDvdSpeed, 25, 300, "%", v -> c.meowmereDvdSpeed = v);
+		}
 		return y;
 	}
 
@@ -2050,7 +2065,7 @@ public final class ZenithScreen extends Screen {
 				new String[]{"None", "0.5s", "1s", "1.5s", "2s", "2.5s", "3s"}, c.highFiveDelay, i -> c.highFiveDelay = i);
 		y = section(g, x, y, "Hugs, pokes and slaps");
 		y = noteRow(g, x, y, w, "Type /hug <name>, /poke <name> or /slap <name>. Zenith users who get one see a pop-up and hear a sound.");
-		return funSections(g, x, y, w);
+		return y;
 	}
 
 	/** The friends list's settings: which layout (with a sketch of each), its theme, and what it shows. */

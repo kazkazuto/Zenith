@@ -304,7 +304,17 @@ public final class LiveStorageView {
         return page >= 0 && l.visible(page) ? page : -1;
     }
 
+    /** Time spent building the storage view and its theme effects (read by the frame rate test). */
+    public static long statBuildNs, statFxNs, statFrames;
+
     public static void render(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mx, int my, float delta) {
+        long t0 = System.nanoTime();
+        renderView(screen, g, mx, my, delta);
+        statBuildNs += System.nanoTime() - t0;
+        statFrames++;
+    }
+
+    private static void renderView(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mx, int my, float delta) {
         Layout before = layout(screen);
         if (before != null) ease(before);
         prepare(screen);
@@ -340,15 +350,23 @@ public final class LiveStorageView {
         // The theme's moving bits in front (glitter, petals, sparks...), as on the menu.
         if (decorated()) {
             g.nextStratum();
-            dev.zenith.ui.ThemeFx.foreground(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+            long f0 = System.nanoTime();
+            fx(g, l, false);
+            statFxNs += System.nanoTime() - f0;
         }
         if (!StorageOverview.inTransit()) screen.extractCarriedItem(g, mx, my);
         screen.extractSnapbackItem(g);
         screen.extractTooltip(g, mx, my);
     }
 
+    private static void fx(GuiGraphicsExtractor g, Layout l, boolean back) {
+        // ThemeFx draws them at most menu-sized and stretches them, on every screen.
+        if (back) dev.zenith.ui.ThemeFx.backdrop(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+        else dev.zenith.ui.ThemeFx.foreground(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+    }
+
     private static boolean decorated() {
-        return !Theme.clear() && dev.zenith.Config.get().storageDecorations
+        return !Theme.clear() && !Theme.none() && dev.zenith.Config.get().storageDecorations
                 && !(dev.zenith.Config.get().storageAkali && Theme.theme() == dev.zenith.Config.MenuTheme.FIRESTARTER);
     }
 
@@ -369,14 +387,18 @@ public final class LiveStorageView {
         // A ring and a fill, as on the mod menu: see-through, a solid border would show through.
         // Surface rather than the menu's ground, which is the colour of the scrim behind it here.
         // The Akali artwork behind the panel, as the menu shows it with the Firestarter theme.
-        if (dev.zenith.Config.get().storageAkali && Theme.theme() == dev.zenith.Config.MenuTheme.FIRESTARTER && !Theme.clear())
+        if (dev.zenith.Config.get().storageAkali && Theme.theme() == dev.zenith.Config.MenuTheme.FIRESTARTER && !Theme.clear() && !Theme.none())
             dev.zenith.cape.ThemeVideo.akali().draw(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.RADIUS_LG, 0xFF777777);
         Draw.roundedRect(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.RADIUS_LG,
                 Draw.alpha(Theme.surface(), Theme.clear() ? .12f : dev.zenith.Config.get().storagePanelOpacity / 100f));
         Draw.roundedRing(g, l.panelX() - 1, l.panelY() - 1, l.panelWidth() + 2, l.panelHeight() + 2, Theme.RADIUS_LG + 1, Theme.line());
         // The theme's own decorations (snow, petals, embers...), moving, as in the menu.
         // The theme's own animated backdrop (rainbow waves, galaxy, ocean...), exactly as the menu draws it.
-        if (decorated()) dev.zenith.ui.ThemeFx.backdrop(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+        if (decorated()) {
+            long f0 = System.nanoTime();
+            fx(g, l, true);
+            statFxNs += System.nanoTime() - f0;
+        }
         int textX = l.panelX() + PAD + INSET;
         Draw.text(g, font, "Storage", textX, l.panelY() + 14, Theme.text());
         // The same words with a page open: a click changes the highlight and nothing else, and

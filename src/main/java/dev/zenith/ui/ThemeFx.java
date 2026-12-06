@@ -27,8 +27,39 @@ public final class ThemeFx {
 		backdrop(g, px, py, pw, ph, Theme.current());
 	}
 
+	/**
+	 * Every screen's effects are drawn at most menu-sized and stretched to fit. Their pieces grow with the panel (a
+	 * strip every few pixels across), so on a big panel, drawn pixel for pixel, they would cost many times the menu's.
+	 */
+	private static final int MAX_W = 640, MAX_H = 460;
+
+	private interface Fx {
+		void draw(int px, int py, int pw, int ph);
+	}
+
+	private static void capped(GuiGraphicsExtractor g, int px, int py, int pw, int ph, Fx fx) {
+		float k = Math.max(1f, Math.max(pw / (float) MAX_W, ph / (float) MAX_H));
+		if (k <= 1f) {
+			fx.draw(px, py, pw, ph);
+			return;
+		}
+		int w = Math.round(pw / k), h = Math.round(ph / k);
+		g.pose().pushMatrix();
+		g.pose().translate(px, py);
+		g.pose().scale(pw / (float) w, ph / (float) h);
+		try {
+			fx.draw(0, 0, w, h);
+		} finally {
+			g.pose().popMatrix();
+		}
+	}
+
 	public static void backdrop(GuiGraphicsExtractor g, int px, int py, int pw, int ph, MenuTheme t) {
 		if (!Config.get().themeDecorations) return;
+		capped(g, px, py, pw, ph, (x, y, w, h) -> backdropAt(g, x, y, w, h, t));
+	}
+
+	private static void backdropAt(GuiGraphicsExtractor g, int px, int py, int pw, int ph, MenuTheme t) {
 		g.enableScissor(px + INSET, py + INSET, px + pw - INSET, py + ph - INSET);
 		try {
 			long now = Util.getMillis();
@@ -63,6 +94,10 @@ public final class ThemeFx {
 
 	public static void foreground(GuiGraphicsExtractor g, int px, int py, int pw, int ph, MenuTheme t) {
 		if (!Config.get().themeDecorations) return;
+		capped(g, px, py, pw, ph, (x, y, w, h) -> foregroundAt(g, x, y, w, h, t));
+	}
+
+	private static void foregroundAt(GuiGraphicsExtractor g, int px, int py, int pw, int ph, MenuTheme t) {
 		g.enableScissor(px + INSET, py + INSET, px + pw - INSET, py + ph - INSET);
 		try {
 			long now = Util.getMillis();
@@ -146,6 +181,7 @@ public final class ThemeFx {
 
 	/** A dark silhouette: ridges of hills or mountains along the bottom. */
 	private static void ridge(GuiGraphicsExtractor g, int x0, int y0, int w, int h, float base, float amp, double f1, double f2, double phase, int color) {
+		g.nextStratum();
 		for (int x = 0; x < w; x += 2) {
 			double n = Math.sin(x * f1 + phase) * 0.6 + Math.sin(x * f2 + phase * 1.7) * 0.4;
 			int top = y0 + Math.round(h * base - (float) (n * amp));
@@ -236,6 +272,7 @@ public final class ThemeFx {
 		vgrad(g, px, py, pw, ph, 0xF0076084, 0xF0031D33);
 		// Beams of light slanting down from the surface.
 		for (int r = 0; r < 5; r++) {
+			g.nextStratum();
 			float sway = (float) Math.sin(now / 3200.0 + r * 1.4) * 16;
 			int baseX = px + Math.round(rnd(r, 3) * pw) + Math.round(sway);
 			for (int y = 0; y < ph; y += 4) {
@@ -268,6 +305,7 @@ public final class ThemeFx {
 		// Waves along the bottom.
 		for (int layer = 0; layer < 3; layer++) {
 			int[] cols = {0x40BFF3FF, 0x5030C0E0, 0x70106C94};
+			g.nextStratum();
 			for (int x = 0; x < pw; x += 2) {
 				int y = py + ph - 14 + layer * 4 + (int) Math.round(Math.sin(x / (22.0 + layer * 6) + now / (900.0 - layer * 180) + layer) * (3 - layer * 0.5));
 				Draw.rect(g, px + x, y, 2, py + ph - y, cols[layer]);
@@ -297,6 +335,7 @@ public final class ThemeFx {
 		// The sun, sliced into the retro stripes as it sets into the horizon.
 		int cx = px + Math.round(pw * 0.5f), r = Math.round(ph * 0.24f), cy = py + horizon - Math.round(r * 0.25f + 2 * (float) Math.sin(now / 3000.0));
 		glow(g, cx, cy, r * 2, 0xFFFF9A5C, 0.30f);
+		g.nextStratum();
 		for (int y = -r; y < r; y++) {
 			int sy = cy + y;
 			if (sy > py + horizon) break;
@@ -335,6 +374,8 @@ public final class ThemeFx {
 		vgrad(g, px, py, pw, ph, 0xF0030C1C, 0xF00A2230);
 		stars(g, px, py, pw, ph, now, 30, 0.2f, 0.8f);
 		for (int curtain = 0; curtain < 3; curtain++) {
+			// Each curtain on a fresh layer: overlapping the one before, its strips would each be sorted above it.
+			g.nextStratum();
 			for (int x = 0; x < pw; x += 3) {
 				double wave = Math.sin(x * 0.03 + now / (2100.0 + curtain * 600) + curtain * 2) * 14 + Math.sin(x * 0.011 - now / 3300.0 + curtain) * 18;
 				int top = py + Math.round(ph * (0.10f + 0.12f * curtain)) + (int) Math.round(wave);
@@ -450,6 +491,7 @@ public final class ThemeFx {
 
 	private static void rainbow(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now) {
 		vgrad(g, px, py, pw, ph, 0xF0120F22, 0xF01C1530);
+		g.nextStratum();
 		for (int x = 0; x < pw; x += 4) {
 			float hue = fract((x + now / 28f) / (pw * 0.9f));
 			int col = Theme.hsv(hue, 0.65f, 1f);
@@ -493,6 +535,7 @@ public final class ThemeFx {
 	 */
 	private static void fire(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now, boolean wrap) {
 		int[] layer = {0x70701030, 0x88C0204F, 0x99FF4F86, 0xA8FF8A3A, 0xB8FFD27A, 0xC8FFF1D0};
+		g.nextStratum();
 		for (int s = 0; s < pw; s += 2) {
 			float len = tongue(s, now, 1f);
 			flameBar(g, px + s, py + ph, 2, len, layer, 0);
@@ -503,6 +546,7 @@ public final class ThemeFx {
 			flameBar(g, px, py + s, 2, lenL * 0.8f, layer, 1);
 			flameBar(g, px + pw, py + s, 2, lenR * 0.8f, layer, 2);
 		}
+		g.nextStratum();
 		for (int s = 0; s < pw; s += 2) {
 			float len = tongue(s + 3000, now + 200, 0.4f);
 			flameBar(g, px + s, py, 2, len * 0.75f, layer, 3);
@@ -551,6 +595,7 @@ public final class ThemeFx {
 			}
 		}
 		// Snow on the ground.
+		g.nextStratum();
 		for (int x = 0; x < pw; x += 2) {
 			int h = 4 + (int) Math.round(Math.sin(x * 0.06) * 1.5 + Math.sin(x * 0.17) * 1);
 			Draw.rect(g, px + x, py + ph - h, 2, h, 0xC8F4FAFF);
@@ -639,6 +684,7 @@ public final class ThemeFx {
 			cloud(g, px + Math.round(t * (pw + 100)) - 50, py + 14 + c * 16, 7 + c, 0x50FFFFFF);
 		}
 		// Sea glitter and waves.
+		g.nextStratum();
 		for (int x = 0; x < pw; x += 2) {
 			double w = Math.sin(x / 16.0 + now / 700.0) * 2;
 			Draw.rect(g, px + x, py + horizon + (int) Math.round(w), 2, 1, 0x70FFFFFF);
@@ -676,6 +722,7 @@ public final class ThemeFx {
 		ridge(g, px, py, pw, ph, 0.88f, 8f, 0.022, 0.06, 0.8, 0xF02F7A4E);
 		ridge(g, px, py, pw, ph, 0.95f, 5f, 0.04, 0.09, 2.2, 0xF0248A55);
 		// Blades of grass swaying.
+		g.nextStratum();
 		for (int x = 3; x < pw; x += 5) {
 			int sway = (int) Math.round(Math.sin(now / 500.0 + x * 0.3) * 1.5);
 			Draw.rect(g, px + x + sway, py + ph - 12 - (x * 7 % 5), 1, 8, 0xFF3FB36A);
