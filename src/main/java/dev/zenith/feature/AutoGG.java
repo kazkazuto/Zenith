@@ -54,6 +54,7 @@ public final class AutoGG {
 			if (!c.autoGgAdvent || !m.matches() || commonPresent(m.group(3))) return;
 			present = true;
 		}
+		if (never(t)) return;
 		String rank = m.group(1) == null ? "" : m.group(1).trim().toUpperCase(Locale.ROOT);
 		String who = m.group(2), item = m.group(3);
 		var player = Minecraft.getInstance().player;
@@ -102,6 +103,16 @@ public final class AutoGG {
 	/** Lower case with runs of spaces made one, so "[Lvl 100]  Phoenix" still matches "[lvl 100] phoenix". */
 	private static String norm(String s) {
 		return s.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+	}
+
+	/** Whether the announcement has any of the Never GG words in it (item, player, mob, anything). */
+	static boolean never(String line) {
+		String l = norm(line);
+		for (String entry : Config.get().autoGgNever.split(",")) {
+			String e = norm(entry);
+			if (!e.isEmpty() && l.contains(e)) return true;
+		}
+		return false;
 	}
 
 	/** Whether a drop is on the super rare list, which always gets exactly "GG!". */

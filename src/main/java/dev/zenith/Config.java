@@ -255,6 +255,8 @@ public final class Config {
 	public boolean autoGgRandomOnce = true;
 	/** Drops that always get exactly "GG!", whatever else is set: comma separated, matched anywhere in the drop's name. */
 	public String autoGgSuperRare = "Necron's Handle, [Lvl 100] Phoenix";
+	/** Comma separated words: an announcement containing any of them never gets a GG (item, player, mob, anything in the line). */
+	public String autoGgNever = "";
 	public List<GgRule> autoGgRules = new ArrayList<>();
 
 	// Auto W (boosters)
@@ -569,6 +571,7 @@ public final class Config {
 		if (autoGgMessage == null || autoGgMessage.isBlank()) autoGgMessage = "GG!";
 		if (autoGgRules == null) autoGgRules = new ArrayList<>();
 		if (autoGgSuperRare == null) autoGgSuperRare = "";
+		if (autoGgNever == null) autoGgNever = "";
 		if (autoGgRandomMessages == null) autoGgRandomMessages = new ArrayList<>();
 		if (autoWMessage == null) autoWMessage = "W";
 		if (autoWRandomMessages == null) autoWRandomMessages = new ArrayList<>();

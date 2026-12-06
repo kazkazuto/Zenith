@@ -5,12 +5,16 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.0.0";
+	public static final String VERSION = "3.0.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.0.1", "Never GG list and a much smaller download", List.of(
+					"Auto GG: a Never GG list. Announcements with any of its words in them (an item, a player, a mob) never get a GG",
+					"The mod is about 80% smaller: the built-in animated capes download the first time you see them instead of coming inside the jar"
+			)),
 			new Release("3.0.0", "The big one: arcade, casino, pirate token, collectibles", List.of(
 					"Storage view: themes now show their full animated backdrop and moving effects, the same as the menu (rainbow waves, galaxy, ocean and so on)",
 					"Storage view: the inventory grid and its label show again",
