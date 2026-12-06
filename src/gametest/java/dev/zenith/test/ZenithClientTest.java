@@ -383,6 +383,18 @@ public class ZenithClientTest implements FabricClientGameTest {
 				context.waitTicks(20);
 				context.takeScreenshot("storage-theme-" + th.toLowerCase());
 			}
+			// Frame rate with the storage view open, per theme (the CI draws on the CPU, so compare the numbers, not their size).
+			for (String th : new String[]{"OFF", "RAINBOW", "OCEAN", "AURORA", "VALENTINES", "GALAXY", "OFF"}) {
+				context.runOnClient(mc -> {
+					mc.options.framerateLimit().set(260);
+					mc.options.enableVsync().set(false);
+					Config.get().storageDecorations = !th.equals("OFF");
+					Config.get().storageTheme = th.equals("OFF") ? "RAINBOW" : th;
+				});
+				context.waitTicks(70);
+				context.runOnClient(mc -> System.out.println("STORFPS " + th + " fps=" + mc.getFps()));
+			}
+			context.runOnClient(mc -> Config.get().storageDecorations = true);
 			context.runOnClient(mc -> { mc.setScreen(null); mc.options.guiScale().set(2); mc.resizeGui(); });
 			// Collectibles: the pirate set unlocked, the pirate capes on the preview (recorded frame by frame), the aura in the world.
 			context.runOnClient(mc -> {
