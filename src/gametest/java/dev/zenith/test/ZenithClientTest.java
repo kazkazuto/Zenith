@@ -351,19 +351,15 @@ public class ZenithClientTest implements FabricClientGameTest {
 					Config.get().meowmere = true;
 					Config.get().meowmereStrength = strength;
 					var sm = mc.getSoundManager();
-					var events = new net.minecraft.sounds.SoundEvent[]{net.minecraft.sounds.SoundEvents.PLAYER_HURT, net.minecraft.sounds.SoundEvents.ZOMBIE_AMBIENT,
-							net.minecraft.sounds.SoundEvents.SKELETON_AMBIENT, net.minecraft.sounds.SoundEvents.CHEST_OPEN, net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP,
-							net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG,
-							net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, net.minecraft.sounds.SoundEvents.CREEPER_PRIMED, net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,
-							net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundEvents.ARROW_SHOOT, net.minecraft.sounds.SoundEvents.ANVIL_LAND,
-							net.minecraft.sounds.SoundEvents.VILLAGER_AMBIENT, net.minecraft.sounds.SoundEvents.COW_AMBIENT, net.minecraft.sounds.SoundEvents.PIG_AMBIENT,
-							net.minecraft.sounds.SoundEvents.SHEEP_AMBIENT, net.minecraft.sounds.SoundEvents.WOLF_AMBIENT, net.minecraft.sounds.SoundEvents.BLAZE_SHOOT};
+					String[] ids = {"entity.player.hurt", "entity.zombie.ambient", "entity.skeleton.ambient", "block.chest.open", "entity.player.levelup", "entity.experience_orb.pickup", "entity.item.pickup", "entity.player.attack.strong", "entity.player.attack.sweep", "entity.creeper.primed", "entity.enderman.teleport", "entity.generic.explode", "entity.arrow.shoot", "block.anvil.land", "entity.villager.ambient", "entity.cow.ambient", "entity.pig.ambient", "entity.sheep.ambient", "entity.wolf.ambient", "entity.blaze.shoot"};
+					var events = new net.minecraft.sounds.SoundEvent[ids.length];
+					for (int q = 0; q < ids.length; q++) events[q] = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.withDefaultNamespace(ids[q]));
 					int before = dev.zenith.feature.Meowmere.replaced;
 					for (int round = 0; round < 5; round++)
 						for (var e : events) sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(e, 1f));
-					int got = dev.zenith.feature.Meowmere.replaced - before;
+					int meowed = dev.zenith.feature.Meowmere.replaced - before;
 					sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forMusic(net.minecraft.sounds.SoundEvents.MUSIC_DISC_CAT.value()));
-					System.out.println("MEOWTEST strength=" + strength + " meowed=" + got + "/100 musicLeftAlone=" + (dev.zenith.feature.Meowmere.replaced - before == got)
+					System.out.println("MEOWTEST strength=" + strength + " meowed=" + meowed + "/100 musicLeftAlone=" + (dev.zenith.feature.Meowmere.replaced - before == meowed)
 							+ " (want 100/100 at 100, a few at 15)");
 				});
 				context.waitTicks(5);
