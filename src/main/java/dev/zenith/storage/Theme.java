@@ -19,7 +19,7 @@ final class Theme {
 	/** Which theme's colors the storage view uses (null = follow the menu). */
 	static Config.MenuTheme theme() {
 		String s = Config.get().storageTheme;
-		if (s == null || s.isEmpty() || s.equals("MENU") || s.equals("CLEAR")) return dev.zenith.ui.Theme.current();
+		if (s == null || s.isEmpty() || s.equals("MENU") || s.equals("CLEAR") || s.equals("NONE")) return dev.zenith.ui.Theme.current();
 		try {
 			return Config.MenuTheme.valueOf(s);
 		} catch (IllegalArgumentException e) {
@@ -27,11 +27,21 @@ final class Theme {
 		}
 	}
 
+	/** No theme: the plain grey of Minecraft's own chests, no effects. */
+	static boolean none() {
+		return "NONE".equals(Config.get().storageTheme);
+	}
+
+	// Scrim, panel, sidebar, card, card hover, field, field hover, line, text, muted, faint, off, tooltip.
+	private static final int[] VANILLA = {0x99101010, 0xFFC6C6C6, 0xFFC6C6C6, 0xFF8B8B8B, 0xFF9E9E9E, 0xFFE0E0E0, 0xFFEBEBEB,
+			0xFF373737, 0xFF404040, 0xFF555555, 0xFF7A7A7A, 0xFF8B8B8B, 0xF0100010};
+
 	static boolean clear() {
 		return "CLEAR".equals(Config.get().storageTheme);
 	}
 
 	private static int[] c() {
+		if (none()) return VANILLA;
 		Config.MenuTheme t = theme();
 		long now = System.currentTimeMillis();
 		if (cache == null || t != cachedFor || now - cachedAt > 1000) {
@@ -83,6 +93,7 @@ final class Theme {
 	}
 
 	static int accent() {
+		if (none()) return 0xFF373737;
 		return dev.zenith.ui.Theme.accentFor(theme(), (int) (System.currentTimeMillis() / 8 % 400), 0);
 	}
 

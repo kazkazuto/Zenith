@@ -351,7 +351,7 @@ public final class LiveStorageView {
         if (decorated()) {
             g.nextStratum();
             long f0 = System.nanoTime();
-            dev.zenith.ui.ThemeFx.foreground(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+            fx(g, l, false);
             statFxNs += System.nanoTime() - f0;
         }
         if (!StorageOverview.inTransit()) screen.extractCarriedItem(g, mx, my);
@@ -359,8 +359,27 @@ public final class LiveStorageView {
         screen.extractTooltip(g, mx, my);
     }
 
+    /**
+     * The theme's effects, drawn at most menu-sized and stretched over the panel. On a big screen the storage panel is
+     * several times the menu's size, and the effects' pieces grow with it (a strip per few pixels across), so drawn
+     * pixel for pixel they cost many times what the menu's do.
+     */
+    private static void fx(GuiGraphicsExtractor g, Layout l, boolean back) {
+        float k = Math.max(1f, Math.max(l.panelWidth() / 640f, l.panelHeight() / 460f));
+        int w = Math.round(l.panelWidth() / k), h = Math.round(l.panelHeight() / k);
+        g.pose().pushMatrix();
+        g.pose().translate(l.panelX(), l.panelY());
+        g.pose().scale(l.panelWidth() / (float) w, l.panelHeight() / (float) h);
+        try {
+            if (back) dev.zenith.ui.ThemeFx.backdrop(g, 0, 0, w, h, Theme.theme());
+            else dev.zenith.ui.ThemeFx.foreground(g, 0, 0, w, h, Theme.theme());
+        } finally {
+            g.pose().popMatrix();
+        }
+    }
+
     private static boolean decorated() {
-        return !Theme.clear() && dev.zenith.Config.get().storageDecorations
+        return !Theme.clear() && !Theme.none() && dev.zenith.Config.get().storageDecorations
                 && !(dev.zenith.Config.get().storageAkali && Theme.theme() == dev.zenith.Config.MenuTheme.FIRESTARTER);
     }
 
@@ -381,7 +400,7 @@ public final class LiveStorageView {
         // A ring and a fill, as on the mod menu: see-through, a solid border would show through.
         // Surface rather than the menu's ground, which is the colour of the scrim behind it here.
         // The Akali artwork behind the panel, as the menu shows it with the Firestarter theme.
-        if (dev.zenith.Config.get().storageAkali && Theme.theme() == dev.zenith.Config.MenuTheme.FIRESTARTER && !Theme.clear())
+        if (dev.zenith.Config.get().storageAkali && Theme.theme() == dev.zenith.Config.MenuTheme.FIRESTARTER && !Theme.clear() && !Theme.none())
             dev.zenith.cape.ThemeVideo.akali().draw(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.RADIUS_LG, 0xFF777777);
         Draw.roundedRect(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.RADIUS_LG,
                 Draw.alpha(Theme.surface(), Theme.clear() ? .12f : dev.zenith.Config.get().storagePanelOpacity / 100f));
@@ -390,7 +409,7 @@ public final class LiveStorageView {
         // The theme's own animated backdrop (rainbow waves, galaxy, ocean...), exactly as the menu draws it.
         if (decorated()) {
             long f0 = System.nanoTime();
-            dev.zenith.ui.ThemeFx.backdrop(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+            fx(g, l, true);
             statFxNs += System.nanoTime() - f0;
         }
         int textX = l.panelX() + PAD + INSET;

@@ -1725,6 +1725,7 @@ public final class ZenithScreen extends Screen {
 	private static String storageThemeLabel(String v) {
 		if (v == null || v.equals("MENU")) return "Match menu";
 		if (v.equals("CLEAR")) return "Clear";
+		if (v.equals("NONE")) return "No theme";
 		String s = v.replace('_', ' ').toLowerCase(java.util.Locale.ROOT);
 		return Character.toUpperCase(s.charAt(0)) + s.substring(1);
 	}
@@ -1735,12 +1736,12 @@ public final class ZenithScreen extends Screen {
 	/** The storage colors, picked like the menu theme: Match menu, Clear, or a theme from the list (with swatches). */
 	private int storageThemePicker(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		if (hidden("Colors", "storage theme clear match menu colors")) return y;
+		if (hidden("Colors", "storage theme clear match menu no theme vanilla colors")) return y;
 		y = heading(g, x, y);
 		String cur = c.storageTheme == null ? "MENU" : c.storageTheme;
-		boolean themed = !cur.equals("MENU") && !cur.equals("CLEAR");
-		String[] labels = {"Match menu", "Clear", themed ? storageThemeLabel(cur).split(" \\(")[0] + " ▾" : "Themes ▾"};
-		boolean[] active = {cur.equals("MENU"), cur.equals("CLEAR"), themed};
+		boolean themed = !cur.equals("NONE") && !cur.equals("CLEAR");
+		String[] labels = {"No theme", "Clear", themed ? storageThemeLabel(cur).split(" \\(")[0] + " ▾" : "Themes ▾"};
+		boolean[] active = {cur.equals("NONE"), cur.equals("CLEAR"), themed};
 		int gap = 6, cw = (w - gap * 2) / 3, h = 24;
 		for (int i = 0; i < 3; i++) {
 			int cx = x + i * (cw + gap);
@@ -1750,38 +1751,42 @@ public final class ZenithScreen extends Screen {
 			Draw.textCentered(g, font, Draw.fit(font, labels[i], cw - 10), cx + cw / 2, y + 8, active[i] ? Theme.TEXT : Theme.MUTED);
 			int idx = i;
 			hits.add(new Hit(cx, y, cw, h, true, b -> {
-				if (idx == 0) { c.storageTheme = "MENU"; storageDrop = -1; }
+				if (idx == 0) { c.storageTheme = "NONE"; storageDrop = -1; }
 				else if (idx == 1) { c.storageTheme = "CLEAR"; storageDrop = -1; }
 				else storageDrop = storageDrop == 0 ? -1 : 0;
 			}));
 		}
 		y += h + GAP;
 		if (storageDrop == 0) {
-			MenuTheme[] list = MenuTheme.values();
+			// "Match menu" first, then every theme.
+			MenuTheme[] themes = MenuTheme.values();
+			int n = themes.length + 1;
 			int cols = 2, rh = 22, lw = (w - gap) / cols;
-			int rows = (list.length + cols - 1) / cols;
+			int rows = (n + cols - 1) / cols;
 			Draw.round(g, x, y - 2, w, rows * (rh + 4) + 6, 6, Theme.CARD);
-			for (int i = 0; i < list.length; i++) {
-				MenuTheme t = list[i];
+			for (int i = 0; i < n; i++) {
+				boolean match = i == 0;
+				MenuTheme t = match ? Theme.current() : themes[i - 1];
+				String value = match ? "MENU" : t.name();
 				int ix = x + 4 + (i % cols) * lw, iy = y + 2 + (i / cols) * (rh + 4), iw = lw - 8;
 				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, ix, iy, iw, rh);
-				boolean picked = cur.equals(t.name());
+				boolean picked = cur.equals(value);
 				// The swatch is the theme's own panel color and accent, so you can see how it looks.
 				int[] col = Theme.colorsFor(t);
 				Draw.round(g, ix, iy, iw, rh, 5, over ? col[4] : col[3]);
 				int[] sw = Theme.sample(t);
 				for (int k = 0; k < 14; k += 2) Draw.rect(g, ix + 6 + k, iy + 7, 2, 8, Anim.lerpColor(sw[0], sw[1], k / 14f));
-				Draw.text(g, font, themeName(t), ix + 26, iy + 7, picked ? col[8] : col[9]);
+				Draw.text(g, font, match ? "Match menu" : themeName(t), ix + 26, iy + 7, picked ? col[8] : col[9]);
 				if (picked) Draw.roundOutline(g, ix, iy, iw, rh, 5, Theme.accentFor(t, ix, iy));
-				if (over) tooltip = themeBlurb(t);
+				if (over) tooltip = match ? "Uses whatever theme the menu uses, and changes with it." : themeBlurb(t);
 				hits.add(new Hit(ix, iy, iw, rh, true, b -> {
-					c.storageTheme = t.name();
+					c.storageTheme = value;
 					storageDrop = -1;
 				}));
 			}
 			y += rows * (rh + 4) + 6;
 		}
-		return noteRow(g, x, y, w, cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
+		return noteRow(g, x, y, w, cur.equals("NONE") ? "No theme: the plain grey of Minecraft's own chests, no effects. The opacity sliders still work." : cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
 	}
 
 	private int jokesPage(GuiGraphicsExtractor g, int x, int y, int w) {

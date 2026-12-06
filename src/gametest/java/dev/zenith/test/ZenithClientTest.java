@@ -359,7 +359,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				}
 			});
 			// The storage view with a theme of its own: the theme's animated backdrop must show behind the pages.
-			for (String th : new String[]{"RAINBOW", "VALENTINES", "MENU"}) {
+			for (String th : new String[]{"RAINBOW", "VALENTINES", "MENU", "NONE"}) {
 				context.runOnClient(mc -> {
 					Config.get().storageTheme = th;
 					Config.get().storagePreview = true;
