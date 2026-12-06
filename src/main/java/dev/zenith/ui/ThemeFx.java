@@ -236,6 +236,7 @@ public final class ThemeFx {
 		vgrad(g, px, py, pw, ph, 0xF0076084, 0xF0031D33);
 		// Beams of light slanting down from the surface.
 		for (int r = 0; r < 5; r++) {
+			g.nextStratum();
 			float sway = (float) Math.sin(now / 3200.0 + r * 1.4) * 16;
 			int baseX = px + Math.round(rnd(r, 3) * pw) + Math.round(sway);
 			for (int y = 0; y < ph; y += 4) {
@@ -335,6 +336,8 @@ public final class ThemeFx {
 		vgrad(g, px, py, pw, ph, 0xF0030C1C, 0xF00A2230);
 		stars(g, px, py, pw, ph, now, 30, 0.2f, 0.8f);
 		for (int curtain = 0; curtain < 3; curtain++) {
+			// Each curtain on a fresh layer: overlapping the one before, its strips would each be sorted above it.
+			g.nextStratum();
 			for (int x = 0; x < pw; x += 3) {
 				double wave = Math.sin(x * 0.03 + now / (2100.0 + curtain * 600) + curtain * 2) * 14 + Math.sin(x * 0.011 - now / 3300.0 + curtain) * 18;
 				int top = py + Math.round(ph * (0.10f + 0.12f * curtain)) + (int) Math.round(wave);
