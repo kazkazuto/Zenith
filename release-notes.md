@@ -11,3 +11,4 @@
 - **Dev hour**: dragsim can boost everyone's pirate token odds (1.5x to 100x), always on or for a set time, with a gold pop-up and a badge showing the time left (∞ when always on).
 - **Meow volume** slider for drop alerts (up to 300%), and **Meow dopamine**.
 - The background **/advent check** is silent now.
+- **Dopamine mode** like the original 1.8.9 one: every game sound becomes the ding at its own pitch, plus a bouncing DVD-style Dopamine box that changes color on each bounce (both toggles).

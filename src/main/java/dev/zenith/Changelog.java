@@ -22,6 +22,7 @@ public final class Changelog {
 					"Pirate token: the fan-made reveal animation with its own sound (downloads once), with a toggle to use the drawn one",
 					"Meow volume slider for drop alerts (up to 300%), and Meow dopamine: a meow on every click, up to 300%",
 					"The background /advent check is now silent: the menu's opening sound no longer plays",
+					"Dopamine mode like the original: Every sound turns every game sound into the ding, each at its own higher or lower pitch, and a Bouncing box saying Dopamine drifts around the screen like the old DVD logo, changing color on every bounce (both toggles)",
 					"Ahri 1 and Akali 1 are now HD: twice the detail in every look, and Akali plays every frame of its clip so it moves smoothly instead of in half steps"
 			)),
 			new Release("2.8.0", "Special cape looks, rarity marks, damage numbers, drop previews", List.of(

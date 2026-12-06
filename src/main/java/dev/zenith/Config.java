@@ -219,6 +219,9 @@ public final class Config {
 	public boolean adventTracker = true;
 	/** Meow mode: celebrations and Zenith's fixed sounds meow, and fireworks burst into cat faces. */
 	public boolean meowMode = false;
+	/** Dopamine: every game sound becomes the ding (each at its own pitch), and the bouncing Dopamine box. */
+	public boolean dopamineAllSounds = true, dopamineDvd = true;
+	public int dopamineDvdSpeed = 100;
 	/** Pirate token: a 1 in 137,500 chance on every kill. */
 	public boolean pirateToken = false;
 	/** Use the fan-made reveal animation (downloaded) instead of the drawn one. */

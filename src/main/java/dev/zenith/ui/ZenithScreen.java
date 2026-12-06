@@ -1351,6 +1351,9 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Dopamine mode");
 		y = toggleRow(g, x, y, w, "dopamine", "Dopamine mode", "A satisfying ding every time you click or swing, like the joke feature from the old 1.8.9 clients. Only you hear it.", c.dopamine, v -> c.dopamine = v);
 		if (c.dopamine) {
+			y = toggleRow(g, x, y, w, "dopall", "Every sound", "Like the original: every sound the game plays (hits, footsteps, menus, mobs...) becomes the ding instead, each at its own pitch, higher or lower depending on the sound. Music and rain stay as they are.", c.dopamineAllSounds, v -> c.dopamineAllSounds = v);
+			y = toggleRow(g, x, y, w, "dopdvd", "Bouncing box", "A square saying Dopamine bounces around your screen like the old DVD logo, changing color every time it hits an edge.", c.dopamineDvd, v -> c.dopamineDvd = v);
+			if (c.dopamineDvd) y = sliderRow(g, x, y, w, "dopdvdspeed", "Box speed", "How fast it drifts.", c.dopamineDvdSpeed, 25, 300, "%", v -> c.dopamineDvdSpeed = v);
 			y = toggleRow(g, x, y, w, "dopmeow", "Meow dopamine", "A meow on every click instead of the ding.", c.dopamineSound == 5, v -> c.dopamineSound = v ? 5 : 0);
 			y = choiceRow(g, x, y, w, "dopsound", "Sound", "Which sound plays.", dev.zenith.feature.Dopamine.name(c.dopamineSound), step -> {
 				c.dopamineSound = Math.floorMod(c.dopamineSound + step, dev.zenith.feature.Dopamine.SOUNDS);

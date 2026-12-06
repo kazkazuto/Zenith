@@ -323,6 +323,13 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("devhour-popup");
+			context.runOnClient(mc -> {
+				Config.get().dopamine = true;
+				Config.get().dopamineDvd = true;
+			});
+			context.waitTicks(40);
+			context.takeScreenshot("dopamine-dvd");
+			context.runOnClient(mc -> Config.get().dopamine = false);
 			for (var k : dev.zenith.feature.fun.Jumpscare.Kind.values()) {
 				context.runOnClient(mc -> dev.zenith.feature.fun.Jumpscare.scare(k));
 				context.waitTicks(6);

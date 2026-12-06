@@ -28,7 +28,8 @@
     "StorageBackdropMixin",
     "StorageChestBackgroundMixin",
     "StorageOverviewContainerMixin",
-    "TabNameMixin"
+    "TabNameMixin",
+    "DopamineSoundMixin"
   ],
   "injectors": {
     "defaultRequire": 1
