@@ -148,6 +148,8 @@ public final class Zenith implements ClientModInitializer {
 		dev.zenith.storage.StorageSearch.init();
 		dev.zenith.storage.StorageOverview.init();
 		dev.zenith.storage.InventoryPreview.init();
+		dev.zenith.feature.RarityMarks.init();
+		dev.zenith.feature.DamageNumbers.init();
 		OffhandGuard.init();
 		QuickJoin.init();
 		StaffTools.init();
@@ -207,8 +209,10 @@ public final class Zenith implements ClientModInitializer {
 		});
 
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(ID, "status"), (g, delta) -> {
+			// The storage view covers the screen: Zenith's on-screen panels stay out from over it.
+			boolean storage = dev.zenith.storage.StorageOverview.active(Minecraft.getInstance().screen);
 			dev.zenith.feature.Pets.draw(g);
-			Hud.drawAll(g);
+			if (!storage) Hud.drawAll(g);
 			Toasts.draw(g);
 			dev.zenith.ui.MessageToasts.drawHud(g);
 			dev.zenith.ui.Celebration.draw(g);

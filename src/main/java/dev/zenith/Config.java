@@ -196,6 +196,16 @@ public final class Config {
 	/** MENU (follow the menu theme), CLEAR, or a menu theme's name. */
 	public String storageTheme = "MENU";
 	public boolean storageAkali = true, storageRarity = true;
+	/** Rarity marks on slots: where, and which styles. */
+	public boolean rarityMarks = true, rarityHotbar = true, rarityScreens = true, rarityStorage = true, rarityPreview = true;
+	public boolean rarityLine = true, rarityBox = false, rarityFill = false, rarityGlow = true;
+	public int rarityFillOpacity = 25, rarityBoxOpacity = 80;
+	/** Floating damage numbers: how they show, and their colors. */
+	public boolean damageNumbers = false, damageCritsOnly = false, damageAnimated = true;
+	public dev.zenith.feature.DamageNumbers.Mode damageMode = dev.zenith.feature.DamageNumbers.Mode.COMPACT;
+	public dev.zenith.feature.DamageNumbers.Colors damageColors = dev.zenith.feature.DamageNumbers.Colors.SERVER;
+	public int damageColor = 0xFFD166, damageSpeed = 4;
+	public ArrayTheme damageTheme = ArrayTheme.GALAXY;
 	public boolean storageSearch = true, storageSearchInventory = true, storageMarkUnsearched = true;
 	public int storageOffsetX = 0, storageOffsetY = 0;
 	public boolean invPreview = false, invPreviewHotbar = true;
@@ -554,6 +564,9 @@ public final class Config {
 		if (playerSize == null) playerSize = PlayerSize.OFF;
 		if (sizeTarget == null) sizeTarget = SizeTarget.OTHERS;
 		if (hideArmor == null) hideArmor = ArmorHide.OFF;
+		if (damageMode == null) damageMode = dev.zenith.feature.DamageNumbers.Mode.COMPACT;
+		if (damageColors == null) damageColors = dev.zenith.feature.DamageNumbers.Colors.SERVER;
+		if (damageTheme == null) damageTheme = ArrayTheme.GALAXY;
 		capeWave = Math.clamp(capeWave, 0, 100);
 		bigHeadSize = Math.clamp(bigHeadSize, 15, 40);
 		tinySize = Math.clamp(tinySize, 20, 90);

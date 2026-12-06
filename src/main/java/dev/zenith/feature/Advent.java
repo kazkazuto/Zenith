@@ -316,7 +316,19 @@ public final class Advent {
 		if (reversed(tag)) tag = new StringBuilder(tag).reverse().toString();
 		String s = LEVEL.matcher(tag).replaceAll(" ");
 		s = s.replaceAll("[^A-Za-z' ]", " ").replaceAll("\\s+", " ").trim();
+		// In the Rift only the name itself is backwards ("[Lv55] rednefeD naidisbO 10000/10000").
+		String back = new StringBuilder(s).reverse().toString();
+		if (!known(s) && (known(back) || dev.zenith.core.Area.place() == dev.zenith.core.Area.Place.RIFT)) return back;
 		return s;
+	}
+
+	private static final String[] KNOWN = {"zealot", "bruiser", "enderman", "watcher", "obsidian defender", "warden", "endstone protector", "dragon", "voidling", "seraph"};
+
+	/** Whether a cleaned name is one of the End's mobs (forwards). */
+	private static boolean known(String name) {
+		String l = name.toLowerCase(Locale.ROOT);
+		for (String k : KNOWN) if (l.contains(k)) return true;
+		return false;
 	}
 
 	/** Whether a name tag is written backwards: a level bracket the wrong way round, or a known mob name reversed. */
@@ -332,14 +344,25 @@ public final class Advent {
 
 	private static String mobName(Entity e) {
 		String n = clean(Entities.name(e));
-		if (!n.isEmpty()) return n;
+		if (!n.isEmpty() && !n.equalsIgnoreCase("Dinnerbone")) return n;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return "";
 		for (Entity t : mc.level.getEntities(e, e.getBoundingBox().inflate(0.6, 1.5, 0.6))) {
 			if (t instanceof LivingEntity && !(t instanceof ArmorStand)) continue;
 			String s = clean(Entities.name(t));
-			if (!s.isEmpty()) return s;
+			if (!s.isEmpty() && !s.equalsIgnoreCase("Dinnerbone")) return s;
 		}
+		return byLook(e);
+	}
+
+	/**
+	 * A mob whose name tag came off (it happens in the Rift), told by what it is: wither skeletons are Obsidian
+	 * Defenders, skeletons are Watchers and endermen are Zealots.
+	 */
+	private static String byLook(Entity e) {
+		if (e instanceof net.minecraft.world.entity.monster.skeleton.WitherSkeleton) return "Obsidian Defender";
+		if (e instanceof net.minecraft.world.entity.monster.skeleton.Skeleton) return "Watcher";
+		if (e instanceof net.minecraft.world.entity.monster.EnderMan) return "Zealot";
 		return "";
 	}
 

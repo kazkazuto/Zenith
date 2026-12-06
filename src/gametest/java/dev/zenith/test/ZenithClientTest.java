@@ -26,7 +26,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			for (var q : t.quests) b.append(" | ").append(q.name).append(" ").append(q.cur).append("/").append(q.target).append(" -> ").append(dev.zenith.feature.Advent.target(q.name));
 			b.append(" || clean=").append(dev.zenith.feature.Advent.clean("[Lv55] Zealot Bruiser 13000/13000❤"));
 			b.append(" || rift=").append(dev.zenith.feature.Advent.clean("❤0003/0003 tolaeZ ]55vL["));
-			b.append(" || rift2=").append(dev.zenith.feature.Advent.clean("rednefeD naidisbO"));
+			b.append(" || rift2=").append(dev.zenith.feature.Advent.clean("[Lv55] rednefeD naidisbO 10000/10000"));
 			org.slf4j.LoggerFactory.getLogger("ZenithTest").info(b.toString());
 		}
 		try (TestSingleplayerContext sp = context.worldBuilder().create()) {

@@ -12,3 +12,6 @@ mutable	field	net/minecraft/world/inventory/Slot	y	I
 accessible	method	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	extractTooltip	(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V
 # Drop scenes draw their item through the GUI render state.
 accessible	field	net/minecraft/client/gui/GuiGraphicsExtractor	guiRenderState	Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+# Damage numbers rewrite or hide the server's floating damage text, on this client only.
+accessible	field	net/minecraft/world/entity/Display$TextDisplay	DATA_TEXT_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;
+accessible	field	net/minecraft/world/entity/Display	DATA_VIEW_RANGE_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;
