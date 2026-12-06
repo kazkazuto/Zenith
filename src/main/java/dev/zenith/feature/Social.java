@@ -126,6 +126,10 @@ public final class Social {
 		Toasts.show("§f" + who + " §7" + a.received, a.color);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
+		if (dev.zenith.core.Meow.mode()) {
+			dev.zenith.core.Meow.play(1f);
+			return;
+		}
 		switch (a) {
 			case HUG -> mc.player.playSound(SoundEvents.CAT_PURR_BABY.value(), 1f, 1f);
 			case POKE -> mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 1.8f);
@@ -181,7 +185,7 @@ public final class Social {
 	private static void celebrate(String who) {
 		Toasts.show("§eo/\\o §7High five with §f" + who + "§7!", 0xFFFFC53D);
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null) mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.4f);
+		dev.zenith.core.Meow.orPlay(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.4f);
 		confetti();
 	}
 

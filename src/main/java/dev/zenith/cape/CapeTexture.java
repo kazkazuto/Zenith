@@ -18,9 +18,9 @@ final class CapeTexture {
 	private CapeSource lastSource;
 	long lastUsed;
 
-	CapeTexture(boolean longShape) {
-		w = CapeSource.WIDTH;
-		h = CapeSource.height(longShape);
+	CapeTexture(boolean longShape, int w, int h) {
+		this.w = w;
+		this.h = h;
 		id = Identifier.fromNamespaceAndPath("zenith", "cape/" + (longShape ? "long" : "classic") + (counter++));
 		texture = new DynamicTexture(() -> "Zenith cape", w, h, true);
 		Minecraft.getInstance().getTextureManager().register(id, texture);
@@ -38,7 +38,7 @@ final class CapeTexture {
 		lastSource = source;
 		int[] px = source.frame(longShape, frame);
 		NativeImage image = texture.getPixels();
-		if (image == null) return;
+		if (image == null || px.length < w * h) return;
 		MemoryUtil.memIntBuffer(image.getPointer(), w * h).put(px, 0, w * h);
 		texture.upload();
 	}

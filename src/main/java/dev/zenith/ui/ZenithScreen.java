@@ -67,6 +67,7 @@ public final class ZenithScreen extends Screen {
 		SOCIAL("social", "Social", "Boop, hug, poke and slap people, high five other Zenith users, big heads and tiny players, and a ding on every click.", Group.SOCIAL),
 		FRIENDS("friends", "Friends List", "Your /f list as a menu: layouts, themes, sorting, keys, and what each friend shows.", Group.SOCIAL),
 		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
+		JOKES("jokes", "Jokes", "A one in 137,500 pirate token on every kill, and jumpscares now and then.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
@@ -557,6 +558,7 @@ public final class ZenithScreen extends Screen {
 			case SOCIAL -> c.autoBoopBack || c.highFive || c.playerSize != Config.PlayerSize.OFF || c.dopamine;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
+			case JOKES -> c.pirateToken || c.jumpscares;
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
 			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
@@ -632,6 +634,12 @@ public final class ZenithScreen extends Screen {
 				yy = section(g, x, yy, "Drop scenes");
 				yy = toggleRow(g, x, yy, w, "dropscenes", "Drop scenes", "Necron's Handle, Phoenix, Golden Egg and Void Core drops play a full-screen scene: the world dims, light gathers behind the item and it lands on the beat. The HUD hides while it plays.", c.dropScenes, v -> c.dropScenes = v);
 				if (c.dropScenes) yy = toggleRow(g, x, yy, w, "dropscenesnd", "Scene sounds", "Each scene's own sounds, timed to the animation.", c.dropSceneSounds, v -> c.dropSceneSounds = v);
+				if (c.dropScenes) {
+					yy = toggleRow(g, x, yy, w, "scnecron", "Necron's Handle scene", "Play the scene for Necron's Handle drops.", c.sceneNecron, v -> c.sceneNecron = v);
+					yy = toggleRow(g, x, yy, w, "scphoenix", "Phoenix scene", "Play the scene for Phoenix pet drops.", c.scenePhoenix, v -> c.scenePhoenix = v);
+					yy = toggleRow(g, x, yy, w, "scegg", "Golden Egg scene", "Play the scene for Golden Egg drops.", c.sceneEgg, v -> c.sceneEgg = v);
+					yy = toggleRow(g, x, yy, w, "scvoid", "Void Core scene", "Play the scene for Void Core drops.", c.sceneVoid, v -> c.sceneVoid = v);
+				}
 				yy = buttonRow(g, x, yy, w, "dropscenepv", "Preview scenes", "Closes the menu and plays a scene over the game. Right-click for the next one, left-click to replay, Esc to come back.", "Preview",
 						() -> minecraft.setScreen(new DropPreviewScreen(this, DropPreviewScreen.Kind.SCENE)));
 				yield yy;
@@ -648,6 +656,7 @@ public final class ZenithScreen extends Screen {
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
 			case COMMANDS -> commandsPage(g, x, y, w);
 			case PETS -> petsPage(g, x, y, w);
+			case JOKES -> jokesPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
 			case ADVENT -> adventPage(g, x, y, w);
@@ -1618,6 +1627,8 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "ggparty", "Drop celebration", "Fireworks and confetti on your screen when Auto GG answers a super rare drop.", c.dropCelebration, v -> c.dropCelebration = v);
 		if (c.dropCelebration) y = toggleRow(g, x, y, w, "ggpartyall", "Celebrate every drop", "Fireworks and confetti for every drop Auto GG answers, advent presents included, not only super rare ones.", c.dropCelebrationAll, v -> c.dropCelebrationAll = v);
+		y = toggleRow(g, x, y, w, "meowgg", "Meow mode", "Celebrations, high fives, hugs and Zenith's other built-in sounds meow (Minecraft's cat sound) instead, and fireworks burst into cat faces. Sound pickers also have a Meow choice of their own.", c.meowMode, v -> c.meowMode = v);
+		y = buttonRow(g, x, y, w, "meowggtry", "Try the celebration", "Plays the drop celebration now, as it looks with your settings.", "Play", dev.zenith.ui.Celebration::start);
 		y = toggleRow(g, x, y, w, "ggadvent", "Advent calendar presents", "Also say it when someone opens an advent calendar present (\"❄ ADVENT CALENDAR ❄ … opened a present and found …\").", c.autoGgAdvent, v -> c.autoGgAdvent = v);
 		if (c.autoGgAdvent) {
 			y = toggleRow(g, x, y, w, "ggadvref", "Skip refined items", "No GG for presents with \"refined\" in the name; they aren't rare.", c.autoGgAdventSkipRefined, v -> c.autoGgAdventSkipRefined = v);
@@ -1734,6 +1745,28 @@ public final class ZenithScreen extends Screen {
 		return noteRow(g, x, y, w, cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
 	}
 
+	private int jokesPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Pirate token");
+		y = toggleRow(g, x, y, w, "pirate", "Pirate token", "Every mob you kill has a 1 in 137,500 chance to find a pirate token: a gold coin bursts onto your screen in a beam of light with a fanfare, and a line in chat. Only you see it.", c.pirateToken, v -> c.pirateToken = v);
+		y = buttonRow(g, x, y, w, "piratetry", "Preview", "Plays the pirate token over the game. Esc goes back to the menu.", "Preview",
+				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.PirateToken.find(), dev.zenith.feature.fun.PirateToken::stop)));
+		y = section(g, x, y, "Jumpscares");
+		y = toggleRow(g, x, y, w, "scares", "Jumpscares", "Every second there's a small chance a mob's face lunges at your screen with its scream. Only you see and hear it.", c.jumpscares, v -> c.jumpscares = v);
+		if (c.jumpscares) {
+			y = sliderRow(g, x, y, w, "scareodds", "Chance each second", "1 in this many, each second. 10,000 is about once every three hours of play; 100 is about once every two minutes.",
+					c.jumpscareOdds, 100, 100_000, v -> "1 in " + String.format("%,d", v), v -> c.jumpscareOdds = v);
+			y = toggleRow(g, x, y, w, "scarecreeper", "Creeper", "Hisses, flashes and blows up in your face.", c.scareCreeper, v -> c.scareCreeper = v);
+			y = toggleRow(g, x, y, w, "scareender", "Enderman", "Stares and screams.", c.scareEnderman, v -> c.scareEnderman = v);
+			y = toggleRow(g, x, y, w, "scareghast", "Ghast", "Screams with its mouth open.", c.scareGhast, v -> c.scareGhast = v);
+			y = toggleRow(g, x, y, w, "scarewarden", "Warden", "Roars, then the sonic boom.", c.scareWarden, v -> c.scareWarden = v);
+			y = toggleRow(g, x, y, w, "scarespider", "Spider", "Red eyes and hissing.", c.scareSpider, v -> c.scareSpider = v);
+		}
+		y = buttonRow(g, x, y, w, "scaretry", "Try one", "Plays a random jumpscare over the game (from those switched on). Esc goes back to the menu.", "Scare me",
+				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.Jumpscare.scare(null), dev.zenith.feature.fun.Jumpscare::stop)));
+		return y;
+	}
+
 	private int itemsPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Rarity marks");
@@ -1824,7 +1857,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "advon", "Advent quest tracker", "Reads each present's quests when you open the advent calendar, then counts your kills (mobs you hurt that die near you) and boss kills from their DOWN! message. Opening the calendar again puts the server's exact numbers back.", c.adventTracker, v -> c.adventTracker = v);
 		if (!c.adventTracker) return y;
 		y = toggleRow(g, x, y, w, "advhud", "Show on screen", "A list of the quests you're tracking. Move it in Edit HUD.", c.adventHud, v -> c.adventHud = v);
-		y = toggleRow(g, x, y, w, "advsync", "Keep numbers exact", "Quietly checks /advent in the background (it never opens on screen) and puts the server's exact numbers back, so kills a Hyperion or Death Bow blast missed still count. Checks a few seconds after you kill something and every so often, never while a menu is open or you're clicking.", c.adventSync, v -> c.adventSync = v);
+		y = toggleRow(g, x, y, w, "advsync", "Keep numbers exact", "Quietly checks /advent in the background (it never opens on screen) and puts the server's exact numbers back, so kills a Hyperion or Death Bow blast missed still count. Checks a few seconds after you kill something and every so often, even mid-fight, but never while a menu of yours is open.", c.adventSync, v -> c.adventSync = v);
 		if (c.adventSync) y = sliderRow(g, x, y, w, "advsyncs", "Check every", "Seconds between background checks when you haven't killed anything.", c.adventSyncSecs, 15, 300, "s", v -> c.adventSyncSecs = v);
 		y = toggleRow(g, x, y, w, "advhidedone", "Hide finished presents", "Presents whose quests are all done (or that you've claimed) leave the list.", c.adventHideDone, v -> c.adventHideDone = v);
 		y = toggleRow(g, x, y, w, "advhideq", "Hide finished quests", "Only quests still to do are listed.", c.adventHideDoneQuests, v -> c.adventHideDoneQuests = v);
@@ -1921,6 +1954,7 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "boopback", "Auto boop back", "When someone boops you, boop them back. Never someone you booped in the last minute, so two Zenith users can't boop each other forever.",
 				c.autoBoopBack, v -> c.autoBoopBack = v);
+		y = toggleRow(g, x, y, w, "meowsocial", "Meow mode", "Celebrations, high fives, hugs and Zenith's other built-in sounds meow (Minecraft's cat sound) instead, and fireworks burst into cat faces. Sound pickers also have a Meow choice of their own.", c.meowMode, v -> c.meowMode = v);
 		y = toggleRow(g, x, y, w, "highfive", "High fives", "Look at a player and press the key below. If they have Zenith and press theirs within 10 seconds, you both get confetti. It's sent as /msg \"o/ High five!\".",
 				c.highFive, v -> c.highFive = v);
 		y = keyRow(g, x, y, w, "highfivekey", "High five key", "Offer a high five to the player you're looking at, or answer one.", Zenith.HIGH_FIVE_KEY, !c.highFive);

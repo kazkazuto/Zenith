@@ -184,7 +184,7 @@ public final class StaffChecks {
 
 	private static void ding(float pitch) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null) mc.player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 1f, pitch);
+		dev.zenith.core.Meow.orPlay(SoundEvents.NOTE_BLOCK_BELL.value(), 1f, pitch);
 	}
 
 	/** Rows to show now: running checks, and lifted ones for a few seconds after. Forgets older ones. */

@@ -148,7 +148,7 @@ public final class Capes {
 				if (id.isEmpty() || find(id) != null && l.stream().anyMatch(e -> e.id().equals(id))) continue;
 				boolean special = !"zenith".equals(str(o, "group"));
 				l.add(new Entry(id, str(o, "name").isEmpty() ? id : str(o, "name"), str(o, "blurb"), special,
-						str(o, "file").isEmpty() ? id + ".zcape" : str(o, "file"),
+						!str(o, "hdFile").isEmpty() ? str(o, "hdFile") : str(o, "file").isEmpty() ? id + ".zcape" : str(o, "file"),
 						str(o, "variantOf").isEmpty() ? null : str(o, "variantOf"), str(o, "variantLabel"),
 						o.has("exclusive") && o.get("exclusive").getAsBoolean()));
 			}
@@ -254,10 +254,10 @@ public final class Capes {
 		boolean longShape = state.id == PREVIEW_ID ? previewLong : (isMe(state) ? c.capeLong : sharedLong);
 		float length = state.id == PREVIEW_ID || isMe(state) ? lengthFor(longShape) / 100f : 1f;
 		boolean physics = state.id == PREVIEW_ID ? previewPhysics : (isMe(state) ? c.capePhysics : true);
-		String key = id + (source instanceof ArmorSource a ? ":" + a.key : "") + (longShape ? ":L" : ":C");
+		String key = id + (source instanceof ArmorSource a ? ":" + a.key : "") + (longShape ? ":L" : ":C") + source.width();
 		CapeTexture tex = TEXTURES.get(key);
 		if (tex == null) {
-			tex = new CapeTexture(longShape);
+			tex = new CapeTexture(longShape, source.width(), source.heightOf(longShape));
 			TEXTURES.put(key, tex);
 		}
 		tex.update(source, longShape);

@@ -125,14 +125,21 @@ public final class Advent {
 			this.credits = credits;
 		}
 
+		/** How long after it a death still counts: longer for abilities, whose blasts land a moment later and whose victims fade out after. */
+		long window = STRIKE_MS;
+
 		boolean explains(Vec3 p, long now) {
-			return credits > 0 && now - at <= STRIKE_MS && distance(p, a, b) <= radius;
+			return credits > 0 && now - at <= window && distance(p, a, b) <= radius;
 		}
 	}
 
 	private static final long STRIKE_MS = 1_500;
 	private static final List<Strike> strikes = new ArrayList<>();
 	private static Strike lastCast;
+	/** Where you were when you used an ability, to follow you for a moment (teleport abilities blast where you arrive). */
+	private static Vec3 castFrom;
+	private static long castAt = -1;
+	private static final Pattern ABILITY_HIT = Pattern.compile("^Your (.+?) hit ([\\d,]+) enem(?:y|ies)");
 	private static final Map<Integer, Strike> arrows = new HashMap<>();
 	private static final Map<Integer, Vec3> arrowWas = new HashMap<>();
 	private static final Set<Integer> spentArrows = new HashSet<>();
@@ -182,15 +189,19 @@ public final class Advent {
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (level.isClientSide() && mob(entity)) {
 				hurt(entity);
-				if (active()) strikes.add(new Strike(Util.getMillis(), entity.position(), entity.position(), 4, 3));
+				if (tracking()) strikes.add(new Strike(Util.getMillis(), entity.position(), entity.position(), 4, 3));
 			}
 			return InteractionResult.PASS;
 		});
 		UseItemCallback.EVENT.register((player, level, hand) -> {
-			if (level.isClientSide() && active() && hasAbility(player)) {
+			if (level.isClientSide() && tracking() && hasAbility(player)) {
 				Vec3 eye = player.getEyePosition();
-				lastCast = new Strike(Util.getMillis(), eye, player.pick(30, 1f, false).getLocation(), 5, 6);
+				// Along where you looked (scythe beams, Implosion) and wide (Wither Impact blows up around where you land).
+				lastCast = new Strike(Util.getMillis(), eye, player.pick(30, 1f, false).getLocation(), 7, 12);
+				lastCast.window = 3_000;
 				strikes.add(lastCast);
+				castFrom = player.position();
+				castAt = Util.getMillis();
 			}
 			return InteractionResult.PASS;
 		});
@@ -310,10 +321,22 @@ public final class Advent {
 	}
 
 	private static void hurt(Entity e) {
-		if (!active()) return;
+		if (!tracking()) return;
 		hurtByMe.put(e.getId(), Util.getMillis());
 		String n = mobName(e);
 		if (!n.isEmpty()) names.put(e.getId(), n);
+	}
+
+	/** Kills are watched while advent quests need them, or while something else listens for your kills (the pirate token). */
+	private static boolean tracking() {
+		return active() || !KILL_LISTENERS.isEmpty() && Config.get().pirateToken;
+	}
+
+	private static final java.util.List<java.util.function.Consumer<Entity>> KILL_LISTENERS = new java.util.ArrayList<>();
+
+	/** Called for every mob Zenith counts as killed by you (melee, arrows and abilities alike). */
+	public static void onKill(java.util.function.Consumer<Entity> listener) {
+		KILL_LISTENERS.add(listener);
 	}
 
 	private static boolean active() {
@@ -389,7 +412,6 @@ public final class Advent {
 		Config c = Config.get();
 		if (syncAskedAt > 0 && now - syncAskedAt > 4000) { syncAskedAt = -1; syncWindow = -1; }
 		if (!c.adventSync || syncAskedAt > 0 || mc.screen != null || mc.getConnection() == null || dev.zenith.core.Area.server() == null) return;
-		if (mc.player.isUsingItem() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown()) return;
 		long every = Math.max(15, c.adventSyncSecs) * 1000L;
 		boolean afterKills = killSince > 0 && now - killSince > 6000 && now - lastSync > 15_000;
 		if (!afterKills && now - lastSync < every) return;
@@ -428,9 +450,19 @@ public final class Advent {
 		names.keySet().retainAll(hurtByMe.keySet());
 		counted.values().removeIf(t -> now - t > 15_000);
 		if (dirty && now - savedAt > 3000) save();
-		if (mc.level == null || mc.player == null || !active()) return;
-		syncTick(mc, now);
-		strikes.removeIf(st -> now - st.at > STRIKE_MS || st.credits <= 0);
+		if (mc.level == null || mc.player == null || !tracking()) return;
+		if (active()) syncTick(mc, now);
+		strikes.removeIf(st -> now - st.at > st.window || st.credits <= 0);
+		// For half a second after an ability, the blast area follows you, from where you cast it to where you are now.
+		if (castAt > 0 && now - castAt < 500 && castFrom != null) {
+			Vec3 here = mc.player.position();
+			if (here.distanceToSqr(castFrom) > 1) {
+				Strike follow = new Strike(now, castFrom, here, 7, 12);
+				follow.window = 3_000;
+				strikes.add(follow);
+				castFrom = here;
+			}
+		}
 		arrows.values().removeIf(st -> now - st.at > STRIKE_MS);
 		arrowWas.keySet().retainAll(arrows.keySet());
 		if (arrows.isEmpty()) spentArrows.clear();
@@ -479,7 +511,7 @@ public final class Advent {
 
 	/** Your arrows and other shots, each remembered as the stretch it covered last tick (they vanish when they hit). */
 	private static void trackArrows(Minecraft mc, long now) {
-		if (!active()) return;
+		if (!tracking()) return;
 		for (Entity e : mc.level.entitiesForRendering()) {
 			if (!(e instanceof Projectile shot) || shot.getOwner() != mc.player) continue;
 			int id = e.getId();
@@ -499,6 +531,7 @@ public final class Advent {
 		if (counted.containsKey(id)) return;
 		counted.put(id, Util.getMillis());
 		hurtByMe.remove(id);
+		for (var l : KILL_LISTENERS) l.accept(e);
 		String name = names.getOrDefault(id, nearNames.getOrDefault(id, mobName(e)));
 		names.remove(id);
 		nearNames.remove(id);
@@ -524,7 +557,16 @@ public final class Advent {
 		String t = text.trim();
 		if (t.startsWith("This ability is on cooldown")) {
 			if (lastCast != null && Util.getMillis() - lastCast.at < 400) lastCast.credits = 0;
+			castAt = -1;
 			return;
+		}
+		// "Your Implosion hit 7 enemies for ..." says how many the blast reached: that many may die from it.
+		Matcher hitM = ABILITY_HIT.matcher(t);
+		if (hitM.find() && lastCast != null && Util.getMillis() - lastCast.at < 2_000) {
+			try {
+				lastCast.credits = Math.max(lastCast.credits, Integer.parseInt(hitM.group(2).replace(",", "")));
+			} catch (NumberFormatException ignored) {
+			}
 		}
 		Matcher m = DOWN.matcher(t);
 		if (m.find()) {
@@ -610,7 +652,7 @@ public final class Advent {
 		if (c.adventConfetti) {
 			dev.zenith.feature.Social.confetti();
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.7f, 1.6f);
+			dev.zenith.core.Meow.orPlay(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.7f, 1.6f);
 		}
 	}
 

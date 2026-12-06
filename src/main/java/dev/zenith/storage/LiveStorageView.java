@@ -314,6 +314,8 @@ public final class LiveStorageView {
         g.nextStratum();
         int open = openPage(screen);
         drawChrome(screen, g, l, mx, my, delta);
+        g.nextStratum();
+        drawInventory(g, mc.font, l);
         g.enableScissor(l.panelX(), l.top(), l.right(), l.viewBottom());
         drawPages(screen, g, l, open, liveRows, mx, my);
         if (!clipped.isEmpty()) {
@@ -335,9 +337,19 @@ public final class LiveStorageView {
         }
         // On the way to a page nothing can be on the cursor: changing pages is refused while
         // carrying, and the Storage menu only ever hands over the glass pane just clicked.
+        // The theme's moving bits in front (glitter, petals, sparks...), as on the menu.
+        if (decorated()) {
+            g.nextStratum();
+            dev.zenith.ui.ThemeFx.foreground(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
+        }
         if (!StorageOverview.inTransit()) screen.extractCarriedItem(g, mx, my);
         screen.extractSnapbackItem(g);
         screen.extractTooltip(g, mx, my);
+    }
+
+    private static boolean decorated() {
+        return !Theme.clear() && dev.zenith.Config.get().storageDecorations
+                && !(dev.zenith.Config.get().storageAkali && Theme.theme() == dev.zenith.Config.MenuTheme.FIRESTARTER);
     }
 
     /** A thin bar beside the pages showing where you are, when they don't all fit. */
@@ -363,11 +375,8 @@ public final class LiveStorageView {
                 Draw.alpha(Theme.surface(), Theme.clear() ? .12f : dev.zenith.Config.get().storagePanelOpacity / 100f));
         Draw.roundedRing(g, l.panelX() - 1, l.panelY() - 1, l.panelWidth() + 2, l.panelHeight() + 2, Theme.RADIUS_LG + 1, Theme.line());
         // The theme's own decorations (snow, petals, embers...), moving, as in the menu.
-        if (!Theme.clear() && dev.zenith.Config.get().storageDecorations) {
-            dev.zenith.Config.MenuTheme t = Theme.theme();
-            if (t == dev.zenith.Config.MenuTheme.CHRISTMAS) dev.zenith.ui.Theme.snowAlways(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight());
-            dev.zenith.ui.Theme.decorationsFor(t, g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight());
-        }
+        // The theme's own animated backdrop (rainbow waves, galaxy, ocean...), exactly as the menu draws it.
+        if (decorated()) dev.zenith.ui.ThemeFx.backdrop(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.theme());
         int textX = l.panelX() + PAD + INSET;
         Draw.text(g, font, "Storage", textX, l.panelY() + 14, Theme.text());
         // The same words with a page open: a click changes the highlight and nothing else, and
@@ -398,9 +407,6 @@ public final class LiveStorageView {
         boolean searching = !query.isBlank(), carrying = !screen.getMenu().getCarried().isEmpty();
         // A highlighted page in the Storage menu has no slots here yet: its saved items stand in.
         boolean slots = StoragePreview.currentPage(screen) >= 0;
-        g.nextStratum();
-        drawInventory(g, font, l);
-
         int total = Math.max(pageTotal(screen), open + 1);
         boolean inView = my >= l.top() && my < l.viewBottom();
         for (int other = 0; other < total; other++) {

@@ -20,6 +20,7 @@ public final class MenuSounds {
 			case BELL -> "Bell";
 			case CHIME -> "Chime";
 			case BUBBLE -> "Bubble";
+			case MEOW -> "Meow";
 		};
 	}
 
@@ -38,6 +39,10 @@ public final class MenuSounds {
 	public static void play(Config.MenuSound s, float pitch) {
 		Config c = Config.get();
 		if (s == Config.MenuSound.NONE || c.menuSoundVolume <= 0) return;
+		if (s == Config.MenuSound.MEOW) {
+			dev.zenith.core.Meow.play(c.menuSoundVolume / 100f, pitch);
+			return;
+		}
 		SoundEvent e = switch (s) {
 			case CLICK -> SoundEvents.UI_BUTTON_CLICK.value();
 			case TICK -> SoundEvents.NOTE_BLOCK_HAT.value();

@@ -5,12 +5,21 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "2.8.0";
+	public static final String VERSION = "2.8.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("2.8.1", "HD Ahri and Akali capes", List.of(
+					"Storage view: themes now show their full animated backdrop and moving effects, the same as the menu (rainbow waves, galaxy, ocean and so on)",
+					"Storage view: the inventory grid and its label show again",
+					"Drop scenes: a toggle for each one (Necron's Handle, Phoenix, Golden Egg, Void Core), and the preview shows each drop as it really looks (the Phoenix pet's head, the dragon egg, the heart of the sea and the stick, in their rarity colors)",
+					"Advent tracker: the background /advent check also runs while you fight, and area abilities like Hyperion's Wither Impact count their kills (the blast follows where you teleport, and \"Your ... hit N enemies\" sets how many it can count)",
+					"Meow mode (Auto GG and Social pages): celebrations, high fives, hugs and Zenith's other sounds meow instead, and the celebration fireworks burst into cat faces. Every sound picker (drop alerts, dopamine, menu sounds) also has a Meow choice",
+					"Jokes page (Fun): Pirate token, a 1 in 137,500 chance on every kill for a gold coin to burst onto your screen with a fanfare and a chat line; and Jumpscares, a 1 in N chance every second (you set N) of a creeper, enderman, ghast, warden or spider lunging at you with its scream. Both have previews",
+					"Ahri 1 and Akali 1 are now HD: twice the detail in every look, and Akali plays every frame of its clip so it moves smoothly instead of in half steps"
+			)),
 			new Release("2.8.0", "Special cape looks, rarity marks, damage numbers, drop previews", List.of(
 					"Special capes: every one comes in three looks, Blurred (the whole clip over a blurred fill), Zoomed (the clip filling the cape) and Upright (turned on its side). Their cards show the whole clip instead of a zoomed-in strip",
 					"Rarity marks (Items & Damage page): rarity colors on items in your hotbar, menus, storage and previews, as a line, a box, a filled slot (opacity slider) or a glow (from Lazarus, plus more styles)",

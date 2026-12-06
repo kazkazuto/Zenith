@@ -51,7 +51,7 @@ public final class CapeThumb {
 			t.frame = f;
 			t.source = src;
 			int[] px = src.frame(false, f);
-			int[] out = shrink(px, CapeSource.WIDTH, CapeSource.height(false), TW, TH);
+			int[] out = shrink(px, src.width(), src.heightOf(false), TW, TH);
 			NativeImage image = t.texture.getPixels();
 			if (image != null) {
 				MemoryUtil.memIntBuffer(image.getPointer(), TW * TH).put(out);
@@ -142,7 +142,7 @@ public final class CapeThumb {
 			t.source = src;
 			backdropId = capeId;
 			int[] px = src.frame(false, f);
-			int[] out = shrink(px, CapeSource.WIDTH, CapeSource.height(false), BW, BH);
+			int[] out = shrink(px, src.width(), src.heightOf(false), BW, BH);
 			NativeImage image = t.texture.getPixels();
 			if (image != null) {
 				MemoryUtil.memIntBuffer(image.getPointer(), BW * BH).put(out);

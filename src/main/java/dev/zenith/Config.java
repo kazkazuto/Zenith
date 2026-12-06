@@ -33,7 +33,7 @@ public final class Config {
 
 	public enum MenuFont {DEFAULT, POPPINS, VARELA, UBUNTU, FIRA, AUDIOWIDE}
 
-	public enum MenuSound {NONE, CLICK, TICK, POP, BELL, CHIME, BUBBLE}
+	public enum MenuSound {NONE, CLICK, TICK, POP, BELL, CHIME, BUBBLE, MEOW}
 
 	/** How the menu opens. */
 	public enum MenuAnimation {NONE, FADE, SLIDE, ZOOM, BOUNCE}
@@ -188,6 +188,7 @@ public final class Config {
 	public boolean autoGgStaffDrops = false, autoGgStaffPresents = false;
 	/** Full-screen scenes for Necron's Handle, Phoenix, Golden Egg and Void Core drops, and their sounds. */
 	public boolean dropScenes = true;
+	public boolean sceneNecron = true, scenePhoenix = true, sceneEgg = true, sceneVoid = true;
 	/** Storage preview and overview (ported from Endsight), and the inventory preview. */
 	public boolean storagePreview = true, storageCapture = true, storageCounts = true, storageOverview = true;
 	public int storageDelay = 200;
@@ -216,6 +217,14 @@ public final class Config {
 	public boolean autoGgAdventSkipCommon = true;
 	/** Advent calendar quest tracker. */
 	public boolean adventTracker = true;
+	/** Meow mode: celebrations and Zenith's fixed sounds meow, and fireworks burst into cat faces. */
+	public boolean meowMode = false;
+	/** Pirate token: a 1 in 137,500 chance on every kill. */
+	public boolean pirateToken = false;
+	/** Jumpscares: a 1 in jumpscareOdds chance every second, from the kinds switched on. */
+	public boolean jumpscares = false;
+	public int jumpscareOdds = 10_000;
+	public boolean scareCreeper = true, scareEnderman = true, scareGhast = true, scareWarden = true, scareSpider = true;
 	public boolean adventSync = true;
 	public int adventSyncSecs = 60;
 	public boolean adventHud = true;

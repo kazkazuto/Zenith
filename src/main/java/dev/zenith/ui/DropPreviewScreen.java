@@ -52,14 +52,51 @@ public final class DropPreviewScreen extends Screen {
 			return;
 		}
 		String[] s = SCENES[index];
-		ItemStack stack = new ItemStack(switch (index) {
-			case 0 -> Items.BONE;
-			case 1 -> Items.BLAZE_POWDER;
-			case 2 -> Items.EGG;
-			default -> Items.ENDER_EYE;
-		});
+		ItemStack stack = stand(index);
 		DropScenes.preview(s[1], s[0], () -> stack);
 		label = s[0];
+	}
+
+	/** The phoenix pet's head texture, as the server's Phoenix pet item shows it. */
+	private static final String PHOENIX_TEXTURE = "eyJ0ZXh0dXJlcyI6IHsiU0tJTiI6IHsidXJsIjogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjNhYWY3YjFhNzc4OTQ5Njk2Y2I5OWQ0ZjA0YWQxYWE1MThjZWVlMjU2YzcyZTVlZDY1YmZhNWMyZDg4ZDllIn19fQ==";
+
+	/** What each drop looks like on the server: the item, its name in its rarity's color, and the rarity line. */
+	public static ItemStack stand(int i) {
+		ItemStack st;
+		String name, rarity;
+		int color;
+		switch (i) {
+			case 0 -> { st = new ItemStack(Items.STICK); name = "Necron's Handle"; rarity = "EPIC"; color = 0xAA00AA; }
+			case 1 -> { st = phoenixHead(); name = "[Lvl 1] Phoenix"; rarity = "LEGENDARY PET"; color = 0xFFAA00; }
+			case 2 -> { st = new ItemStack(Items.DRAGON_EGG); name = "Golden Egg"; rarity = "MYTHIC"; color = 0xFF55FF; }
+			default -> { st = new ItemStack(Items.HEART_OF_THE_SEA); name = "Void Core"; rarity = "DIVINE"; color = 0x55FFFF; }
+		}
+		st.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+				Component.literal(name).withStyle(sty -> sty.withColor(color).withItalic(false)));
+		st.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(
+				Component.literal(rarity).withStyle(sty -> sty.withColor(color).withBold(true).withItalic(false)))));
+		return st;
+	}
+
+	private static ItemStack phoenixHead() {
+		ItemStack st = new ItemStack(Items.PLAYER_HEAD);
+		try {
+			com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+			com.google.gson.JsonArray id = new com.google.gson.JsonArray();
+			for (int v : new int[]{0x5A3F1C20, 0x6E8B4D11, 0x9C2A7F03, 0x4B61D9E5}) id.add(v);
+			o.add("id", id);
+			o.addProperty("name", "Phoenix");
+			com.google.gson.JsonArray props = new com.google.gson.JsonArray();
+			com.google.gson.JsonObject t = new com.google.gson.JsonObject();
+			t.addProperty("name", "textures");
+			t.addProperty("value", PHOENIX_TEXTURE);
+			props.add(t);
+			o.add("properties", props);
+			net.minecraft.world.item.component.ResolvableProfile.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, o).result()
+					.ifPresent(pr -> st.set(net.minecraft.core.component.DataComponents.PROFILE, pr));
+		} catch (Exception ignored) {
+		}
+		return st;
 	}
 
 	@Override
