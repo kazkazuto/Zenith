@@ -237,6 +237,9 @@ public class ZenithClientTest implements FabricClientGameTest {
 						var p = ZenithScreen.class.getDeclaredField("capePreviewId");
 						p.setAccessible(true);
 						p.set(scr, sc[0]);
+						var yaw = ZenithScreen.class.getDeclaredField("previewYaw");
+						yaw.setAccessible(true);
+						if (yaw.getType() == float.class) yaw.setFloat(java.lang.reflect.Modifier.isStatic(yaw.getModifiers()) ? null : scr, 160f);
 						mc.setScreen(scr);
 					} catch (Exception e) {
 						throw new RuntimeException(e);
@@ -247,12 +250,24 @@ public class ZenithClientTest implements FabricClientGameTest {
 			}
 			context.runOnClient(mc -> {
 				try {
+					var sc0 = ZenithScreen.class.getDeclaredField("scroll");
+					sc0.setAccessible(true);
+					sc0.set(null, 200f);
+					mc.setScreen(new ZenithScreen());
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(30);
+			context.takeScreenshot("special-cards");
+			context.runOnClient(mc -> {
+				try {
 					var f = ZenithScreen.class.getDeclaredField("page");
 					f.setAccessible(true);
 					f.set(null, Enum.valueOf((Class) f.getType(), "STORAGE"));
 					var sc0 = ZenithScreen.class.getDeclaredField("scroll");
 					sc0.setAccessible(true);
-					sc0.set(null, 270f);
+					sc0.set(null, 560f);
 					var scr = new ZenithScreen();
 					var d = ZenithScreen.class.getDeclaredField("storageDrop");
 					d.setAccessible(true);
