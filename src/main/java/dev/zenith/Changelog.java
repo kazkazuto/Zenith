@@ -12,6 +12,8 @@ public final class Changelog {
 
 	public static final List<Release> RELEASES = List.of(
 			new Release("2.8.1", "HD Ahri and Akali capes", List.of(
+					"Storage view: themes now show their full animated backdrop and moving effects, the same as the menu (rainbow waves, galaxy, ocean and so on)",
+					"Storage view: the inventory grid and its label show again",
 					"Ahri 1 and Akali 1 are now HD: twice the detail in every look, and Akali plays every frame of its clip so it moves smoothly instead of in half steps"
 			)),
 			new Release("2.8.0", "Special cape looks, rarity marks, damage numbers, drop previews", List.of(
