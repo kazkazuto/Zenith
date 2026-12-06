@@ -362,7 +362,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(30);
 			context.takeScreenshot("collectibles-top");
-			for (String cape : new String[]{"pirate_hoard", "pirate_molten", "pirate_map"}) {
+			for (String cape : new String[]{"pirate_hoard", "pirate_gilded", "pirate_dragon"}) {
 				context.runOnClient(mc -> {
 					try {
 						var sc0 = ZenithScreen.class.getDeclaredField("scroll");
