@@ -33,7 +33,8 @@ final class Theme {
 	}
 
 	// Scrim, panel, sidebar, card, card hover, field, field hover, line, text, muted, faint, off, tooltip.
-	private static final int[] VANILLA = {0x99101010, 0xFFC6C6C6, 0xFFC6C6C6, 0xFF8B8B8B, 0xFF9E9E9E, 0xFFE0E0E0, 0xFFEBEBEB,
+	// The dark wash behind the panel and the grey panel itself, as behind and on a chest.
+	private static final int[] VANILLA = {0x99101010, 0xFF101010, 0xFFC6C6C6, 0xFFC6C6C6, 0xFFD4D4D4, 0xFFE0E0E0, 0xFFEBEBEB,
 			0xFF373737, 0xFF404040, 0xFF555555, 0xFF7A7A7A, 0xFF8B8B8B, 0xF0100010};
 
 	static boolean clear() {
