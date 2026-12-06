@@ -5,12 +5,19 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.0.1";
+	public static final String VERSION = "3.1.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.1.0", "Meowmere mode, smoother themes, No theme for storage", List.of(
+					"Meowmere mode (Fun → Jokes): dopamine mode with meows. Game sounds turn into meows at their own pitches and clicks meow, with a Strength slider from a stray meow now and then to every sound meowing",
+					"Meowmere mode: a bouncing cat saying Meow, like the old DVD logo, its frame changing color on each bounce (a toggle)",
+					"Dopamine mode, Player size and Hide armor moved to Fun → Jokes",
+					"Themes run much faster everywhere: in the storage view, the menu and the friends screens. The storage view no longer drops your frame rate with a theme on",
+					"Storage view: a No theme choice, the plain grey look of Minecraft's own chests (the opacity sliders still work). Match menu is now the first entry in the Themes list"
+			)),
 			new Release("3.0.1", "Never GG list and a much smaller download", List.of(
 					"Auto GG: a Never GG list. Announcements with any of its words in them (an item, a player, a mob) never get a GG",
 					"The mod is about 80% smaller: the built-in animated capes download the first time you see them instead of coming inside the jar"

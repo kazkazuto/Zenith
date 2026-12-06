@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class DopamineSoundMixin {
 	@Inject(method = "play", at = @At("HEAD"), cancellable = true)
 	private void zenith$dopamine(SoundInstance sound, CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
-		if (dev.zenith.feature.Dopamine.replace(sound)) cir.setReturnValue(SoundEngine.PlayResult.STARTED);
+		if (dev.zenith.feature.Meowmere.replace(sound) || dev.zenith.feature.Dopamine.replace(sound)) cir.setReturnValue(SoundEngine.PlayResult.STARTED);
 	}
 }

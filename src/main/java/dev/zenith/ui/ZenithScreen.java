@@ -64,10 +64,10 @@ public final class ZenithScreen extends Screen {
 		AUTOGG("autogg", "Auto GG", "Says GG in all chat when the server announces someone's rare drop. Only the server's own announcement counts, and staff drops are skipped.", Group.CHAT),
 		AUTOW("autow", "Auto W", "Says W in all chat when someone activates a live booster. Pick which boosters, and what to say.", Group.CHAT),
 		CHATTOOLS("chattools", "Chat Tools", "Emoji autocomplete, custom names for chosen players, and fake messages only you can see.", Group.CHAT),
-		SOCIAL("social", "Social", "Boop, hug, poke and slap people, high five other Zenith users, big heads and tiny players, and a ding on every click.", Group.SOCIAL),
+		SOCIAL("social", "Social", "Boop, hug, poke and slap people, high five other Zenith users, and Meow mode.", Group.SOCIAL),
 		FRIENDS("friends", "Friends List", "Your /f list as a menu: layouts, themes, sorting, keys, and what each friend shows.", Group.SOCIAL),
 		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
-		JOKES("jokes", "Jokes", "A one in 137,500 pirate token on every kill, and jumpscares now and then.", Group.SOCIAL),
+		JOKES("jokes", "Jokes", "Pirate tokens, jumpscares, dopamine and Meowmere mode, big heads and tiny players, and hidden armor.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
@@ -556,10 +556,10 @@ public final class ZenithScreen extends Screen {
 			case ITEMS -> c.rarityMarks || c.damageNumbers;
 			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
 			case STAFF -> StaffTools.vanished();
-			case SOCIAL -> c.autoBoopBack || c.highFive || c.playerSize != Config.PlayerSize.OFF || c.dopamine;
+			case SOCIAL -> c.autoBoopBack || c.highFive || c.meowMode;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
-			case JOKES -> c.pirateToken || c.jumpscares;
+			case JOKES -> c.pirateToken || c.jumpscares || c.dopamine || c.meowmere || c.playerSize != Config.PlayerSize.OFF || c.hideArmor != Config.ArmorHide.OFF;
 			case COLLECTIBLES -> !c.unlocks.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case FRIENDS -> false;
@@ -1815,6 +1815,16 @@ public final class ZenithScreen extends Screen {
 		}
 		y = buttonRow(g, x, y, w, "scaretry", "Try one", "Plays a random jumpscare over the game (from those switched on). Esc goes back to the menu.", "Scare me",
 				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.Jumpscare.scare(null), dev.zenith.feature.fun.Jumpscare::stop)));
+		y = funSections(g, x, y, w);
+		y = section(g, x, y, "Meowmere mode");
+		y = toggleRow(g, x, y, w, "meowmere", "Meowmere mode", "Dopamine mode, but meows: the game's sounds turn into meows, each at its own pitch, and clicks meow. Only you hear it.", c.meowmere, v -> c.meowmere = v);
+		if (c.meowmere) {
+			y = sliderRow(g, x, y, w, "meowstrength", "Strength", "How far it goes. Low: only a few kinds of sound meow, and only now and then. Full: every sound meows, every time.", c.meowmereStrength, 1, 100, "%", v -> c.meowmereStrength = v);
+			y = sliderRow(g, x, y, w, "meowmerevol", "Volume", "How loud the meows are. Over 100% is louder than the game normally allows.", c.meowmereVolume, 10, 300, "%", v -> c.meowmereVolume = v);
+			y = buttonRow(g, x, y, w, "meowmeretry", "Preview", "One meow at this volume.", "Meow", dev.zenith.feature.Meowmere::preview);
+			y = toggleRow(g, x, y, w, "meowdvd", "Bouncing cat", "A cat photo saying Meow bounces around your screen like the old DVD logo, its frame changing color every time it hits an edge.", c.meowmereDvd, v -> c.meowmereDvd = v);
+			if (c.meowmereDvd) y = sliderRow(g, x, y, w, "meowdvdspeed", "Cat speed", "How fast it drifts.", c.meowmereDvdSpeed, 25, 300, "%", v -> c.meowmereDvdSpeed = v);
+		}
 		return y;
 	}
 
@@ -2055,7 +2065,7 @@ public final class ZenithScreen extends Screen {
 				new String[]{"None", "0.5s", "1s", "1.5s", "2s", "2.5s", "3s"}, c.highFiveDelay, i -> c.highFiveDelay = i);
 		y = section(g, x, y, "Hugs, pokes and slaps");
 		y = noteRow(g, x, y, w, "Type /hug <name>, /poke <name> or /slap <name>. Zenith users who get one see a pop-up and hear a sound.");
-		return funSections(g, x, y, w);
+		return y;
 	}
 
 	/** The friends list's settings: which layout (with a sketch of each), its theme, and what it shows. */

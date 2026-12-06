@@ -226,6 +226,9 @@ public final class Config {
 	/** Dopamine: every game sound becomes the ding (each at its own pitch), and the bouncing Dopamine box. */
 	public boolean dopamineAllSounds = true, dopamineDvd = true;
 	public int dopamineDvdSpeed = 100;
+	/** Meowmere mode: dopamine with meows. Strength 1-100: how many kinds of sound meow and how often. */
+	public boolean meowmere = false, meowmereDvd = true;
+	public int meowmereStrength = 50, meowmereVolume = 100, meowmereDvdSpeed = 100;
 	/** Pirate token: a 1 in 137,500 chance on every kill. */
 	public boolean pirateToken = false;
 	/** Use the fan-made reveal animation (downloaded) instead of the drawn one. */

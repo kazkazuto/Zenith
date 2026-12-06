@@ -344,6 +344,40 @@ public class ZenithClientTest implements FabricClientGameTest {
 				System.out.println("DOPATEST replaced=" + dev.zenith.feature.Dopamine.replaced + " pitches=" + p[0] + "," + p[1] + "," + p[2]
 						+ " musicLeftAlone=" + (dev.zenith.feature.Dopamine.replaced == before) + " (want 3 replaced, 3 pitches, music left alone)");
 			});
+			// Meowmere: at full strength every sound meows, at low strength only some kinds do; music is left alone.
+			for (int strength : new int[]{100, 15}) {
+				context.runOnClient(mc -> {
+					Config.get().dopamine = false;
+					Config.get().meowmere = true;
+					Config.get().meowmereStrength = strength;
+					var sm = mc.getSoundManager();
+					var events = new net.minecraft.sounds.SoundEvent[]{net.minecraft.sounds.SoundEvents.PLAYER_HURT, net.minecraft.sounds.SoundEvents.ZOMBIE_AMBIENT,
+							net.minecraft.sounds.SoundEvents.SKELETON_AMBIENT, net.minecraft.sounds.SoundEvents.CHEST_OPEN, net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP,
+							net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG,
+							net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, net.minecraft.sounds.SoundEvents.CREEPER_PRIMED, net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,
+							net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), net.minecraft.sounds.SoundEvents.ARROW_SHOOT, net.minecraft.sounds.SoundEvents.ANVIL_LAND,
+							net.minecraft.sounds.SoundEvents.VILLAGER_AMBIENT, net.minecraft.sounds.SoundEvents.COW_AMBIENT, net.minecraft.sounds.SoundEvents.PIG_AMBIENT,
+							net.minecraft.sounds.SoundEvents.SHEEP_AMBIENT, net.minecraft.sounds.SoundEvents.WOLF_AMBIENT, net.minecraft.sounds.SoundEvents.BLAZE_SHOOT};
+					int before = dev.zenith.feature.Meowmere.replaced;
+					for (int round = 0; round < 5; round++)
+						for (var e : events) sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(e, 1f));
+					int got = dev.zenith.feature.Meowmere.replaced - before;
+					sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forMusic(net.minecraft.sounds.SoundEvents.MUSIC_DISC_CAT.value()));
+					System.out.println("MEOWTEST strength=" + strength + " meowed=" + got + "/100 musicLeftAlone=" + (dev.zenith.feature.Meowmere.replaced - before == got)
+							+ " (want 100/100 at 100, a few at 15)");
+				});
+				context.waitTicks(5);
+			}
+			context.runOnClient(mc -> {
+				Config.get().meowmereStrength = 50;
+				Config.get().meowmereDvd = true;
+			});
+			context.waitTicks(40);
+			context.takeScreenshot("meowmere-cat");
+			context.runOnClient(mc -> {
+				Config.get().meowmere = false;
+				mc.getSoundManager().stop();
+			});
 			// Never GG: an announcement with a listed word is skipped, others still match.
 			context.runOnClient(mc -> {
 				try {
