@@ -43,69 +43,89 @@ public final class LiveStorageView {
 
     private record Point(int x, int y) {}
     /**
-     * @param below  the inventory has a row of its own under the pages, otherwise it takes the last card
-     * @param arrows there are more pages than cards
+     * The pages scroll inside a window (top to top + viewHeight) on the panel: the ender chest alone in the middle
+     * of the first row, then five pages a row (PV 1-5, 6-10...). The inventory sits fixed under the window.
+     * {@code scroll} is how far the pages are scrolled, in pixels.
      */
-    record Layout(int cell, int cardWidth, int cardHeight, int cols, int rows, int left, int top, boolean below, boolean arrows,
-                  int panelX, int panelY, int panelWidth, int panelHeight) {
-        int capacity() { return cols * rows; }
-        int pageCapacity() { return below ? capacity() : capacity() - 1; }
-        int x(int index) { return left + index % cols * (cardWidth + GAP); }
-        int y(int index) { return top + index / cols * (cardHeight + GAP); }
+    record Layout(int cell, int cardWidth, int cardHeight, int firstHeight, int cols, int rows, int left, int top, int viewHeight,
+                  int contentHeight, int scroll, int panelX, int panelY, int panelWidth, int panelHeight) {
+        int col(int page) { return page == 0 ? cols / 2 : (page - 1) % cols; }
+        int row(int page) { return page == 0 ? 0 : 1 + (page - 1) / cols; }
+        int rowY(int row) { return row == 0 ? 0 : firstHeight + GAP + (row - 1) * (cardHeight + GAP); }
+        int x(int page) { return left + col(page) * (cardWidth + GAP); }
+        int y(int page) { return top - scroll + rowY(row(page)); }
+        int height(int page) { return page == 0 ? firstHeight : cardHeight; }
+        int viewBottom() { return top + viewHeight; }
+        boolean visible(int page) { int y = y(page); return y < viewBottom() && y + height(page) > top; }
+        int maxScroll() { return Math.max(0, contentHeight - viewHeight); }
         int inventoryHeight() { return GRID + 4 * cell + 4 + 1; }
-        int inventoryX() { return below ? panelX + (panelWidth - cardWidth) / 2 : x(capacity() - 1); }
-        int inventoryY() { return below ? top + rows * (cardHeight + GAP) - GAP + BELOW : y(capacity() - 1); }
+        int inventoryX() { return panelX + (panelWidth - cardWidth) / 2; }
+        int inventoryY() { return viewBottom() + BELOW; }
         int right() { return panelX + panelWidth; }
         private boolean inline() { return panelWidth >= INLINE_PANEL; }
         int searchX() { return right() - PAD - SEARCH_W; }
         int searchY() { return panelY + (inline() ? 14 : 20); }
         int vanillaRight() { return inline() ? searchX() - 12 : right() - PAD; }
         int vanillaY() { return panelY + (inline() ? 20 : 8); }
-        int arrowY() { return panelY + panelHeight - BOTTOM - 10; }
     }
 
+    /** Where the pages are scrolled to (static so it survives the menu reopening for each page), and where they're drawn now, easing toward it. */
+    private static float scrollTarget, scrollShown;
+    private static long scrolledAt;
+
     /**
-     * Everything sits on one panel centred in the window, with the pages over the inventory
-     * the way every chest in the game is laid out. The grid used to centre on the window with
-     * the inventory in whatever was left, which left a quarter of the screen empty and the
-     * title and search far from what they belong to, and Fear found that awkward in both of
-     * the positions it had.
-     *
-     * Rows and columns stop at what the pages need. A third row of nothing would push the
-     * inventory away from the cards, and 1080p at GUI 2 has room for one.
-     *
-     * Null means the window is too small for this view at all. That answer does not depend on
-     * {@code pages}, so active() can ask per slot without counting them.
+     * One panel centred in the window: the page window on top, scrolling smoothly, and the inventory under it.
+     * Null means the window is too small for this view at all.
      */
-    static Layout layout(int width, int height, int contentRows, int pages) {
+    static Layout layout(int width, int height, int contentRows, int pages, int enderRows) {
         int cell = width < 354 ? 16 : 18;
         int cardWidth = 9 * cell + 4;
         int cardHeight = GRID + Math.max(5, contentRows) * cell + 5;
+        int firstHeight = GRID + Math.max(3, enderRows) * cell + 5;
         int inventory = GRID + 4 * cell + 5;
-        int fitCols = Math.clamp((width - 2 * EDGE + GAP) / (cardWidth + GAP), 1, MAX_COLS);
-        int room = height - 2 * EDGE - HEAD - BOTTOM + GAP;
-        int fitGrid = Math.max(0, (room - FOOT) / (cardHeight + GAP));
-        int fitBelow = Math.max(0, (room - BELOW - inventory) / (cardHeight + GAP));
-        if (fitCols * fitGrid < 2) return null;
-        // Under the pages wherever that leaves a real wall of them. Below that the inventory
-        // takes the grid's last card, which costs a page but stays put, and the pages must not
-        // shrink to make room for it.
-        boolean below = fitBelow >= 2 || fitBelow == 1 && pages <= fitCols;
-        int cards = below ? pages : pages + 1;
-        int cols = Math.min(fitCols, Math.max(3, cards));
-        int rows = Math.clamp((cards + cols - 1) / cols, 1, below ? fitBelow : fitGrid);
-        boolean arrows = cards > cols * rows;
+        int cols = Math.clamp((width - 2 * EDGE + GAP) / (cardWidth + GAP), 1, MAX_COLS);
+        int room = height - 2 * EDGE - HEAD - BOTTOM - BELOW - inventory;
+        if (room < Math.min(cardHeight, 90)) return null;
+        int rows = 1 + Math.max(0, (pages - 1 + cols - 1) / cols);
+        int contentHeight = (rows == 1 ? firstHeight : firstHeight + GAP + (rows - 1) * (cardHeight + GAP) - GAP);
+        int viewHeight = Math.min(room, contentHeight);
         int gridWidth = cols * cardWidth + (cols - 1) * GAP;
-        int gridHeight = rows * (cardHeight + GAP) - GAP;
-        int panelWidth = Math.min(width - 2 * EDGE, Math.max(gridWidth + 2 * PAD, MIN_PANEL));
-        int panelHeight = HEAD + gridHeight + (below ? BELOW + inventory : arrows ? FOOT : 0) + BOTTOM;
+        int panelWidth = Math.min(width - 2 * EDGE, Math.max(gridWidth + 2 * PAD + 6, MIN_PANEL));
+        int panelHeight = HEAD + viewHeight + BELOW + inventory + BOTTOM;
         int panelY = Math.max(EDGE, (height - panelHeight) / 2);
-        return new Layout(cell, cardWidth, cardHeight, cols, rows, (width - gridWidth) / 2, panelY + HEAD, below, arrows,
-                (width - panelWidth) / 2, panelY, panelWidth, panelHeight);
+        int max = Math.max(0, contentHeight - viewHeight);
+        int scroll = Math.round(Math.clamp(scrollShown, 0, max));
+        return new Layout(cell, cardWidth, cardHeight, firstHeight, cols, rows, (width - gridWidth) / 2, panelY + HEAD, viewHeight,
+                contentHeight, scroll, (width - panelWidth) / 2, panelY, panelWidth, panelHeight);
+    }
+
+    /** Eases the shown scroll toward where the wheel put it, by time, so it glides at any frame rate. */
+    private static void ease(Layout l) {
+        long now = System.nanoTime();
+        float dt = scrolledAt == 0 ? 0f : Math.min(0.1f, (now - scrolledAt) / 1e9f);
+        scrolledAt = now;
+        scrollTarget = Math.clamp(scrollTarget, 0, l.maxScroll());
+        float k = 1f - (float) Math.exp(-dt * 16f);
+        scrollShown += (scrollTarget - scrollShown) * k;
+        if (Math.abs(scrollTarget - scrollShown) < 0.3f) scrollShown = scrollTarget;
+    }
+
+    /** The mouse wheel: a smooth scroll of the pages. */
+    static void scroll(AbstractContainerScreen<?> screen, double dy) {
+        Layout l = layout(screen);
+        if (l == null) return;
+        scrollTarget = Math.clamp(scrollTarget - (float) dy * 34f, 0, l.maxScroll());
     }
 
     static Layout layout(AbstractContainerScreen<?> screen) {
-        return layout(screen.width, screen.height, liveRows(screen), pageTotal(screen));
+        return layout(screen.width, screen.height, liveRows(screen), pageTotal(screen), enderRows(screen));
+    }
+
+    /** The ender chest card's rows: the live ones while it's open, else its saved ones. */
+    private static int enderRows(AbstractContainerScreen<?> screen) {
+        if (StoragePreview.currentPage(screen) == 0) return liveRows(screen);
+        PageSnapshot snap = StoragePreview.snapshots().get(0);
+        return snap == null ? 3 : Math.clamp(snap.rows() - 1, 1, 6);
     }
 
     static int playerCell(int inventoryIndex) {
@@ -133,7 +153,7 @@ public final class LiveStorageView {
     public static boolean active(Screen screen) {
         return screen instanceof AbstractContainerScreen<?> container && StoragePreview.overviewEnabled()
                 && !StorageOverview.vanillaView() && (StoragePreview.currentPage(container) >= 0 || StoragePreview.isRoot(container))
-                && layout(screen.width, screen.height, liveRows(container), 1) != null;
+                && layout(screen.width, screen.height, liveRows(container), 1, 3) != null;
     }
 
     static void init(AbstractContainerScreen<?> screen) {
@@ -184,14 +204,22 @@ public final class LiveStorageView {
             for (Slot slot : screen.getMenu().slots) originals.put(slot, new Point(slot.x, slot.y));
             screen.hoveredSlot = null;
         }
-        // Not every frame: that would undo scrolling away from the open page. A resize counts,
-        // because a small window has room for one page and it had better be that one.
-        if (arrived || l.pageCapacity() != shownCapacity) {
-            shownCapacity = l.pageCapacity();
+        // Arriving on a page that's out of view scrolls it into view (not every frame, or you could never scroll away).
+        if (arrived) {
             int shown = openPage(screen);
-            if (shown >= 0) firstPage = reveal(firstPage, shown, shownCapacity);
+            if (shown >= 0) {
+                int y = l.rowY(l.row(shown)), h = l.height(shown);
+                if (y < scrollTarget) scrollTarget = y;
+                else if (y + h > scrollTarget + l.viewHeight()) scrollTarget = y + h - l.viewHeight();
+                scrollTarget = Math.clamp(scrollTarget, 0, l.maxScroll());
+                scrollShown = scrollTarget;
+                l = layout(screen);
+            }
         }
-        int card = liveCard(screen, l);
+        int card = StoragePreview.currentPage(screen);
+        clipped.clear();
+        viewTop = l.top();
+        viewBottom = l.viewBottom();
         screen.leftPos = 0; screen.topPos = 0;
         // The overview background is inside the menu. Clicking a cached page or gap
         // must never be interpreted as vanilla's drop-carried-stack outside click.
@@ -211,11 +239,22 @@ public final class LiveStorageView {
             }
             int cell = pageCell(ordinal++, size);
             if (cell < 0 || card < 0) continue;
-            slot.x = l.x(card) + INSET + 1 + cell % 9 * l.cell();
-            slot.y = l.y(card) + GRID + 1 + cell / 9 * l.cell();
+            int x = l.x(card) + INSET + 1 + cell % 9 * l.cell();
+            int y = l.y(card) + GRID + 1 + cell / 9 * l.cell();
+            if (y >= l.top() && y + 16 <= l.viewBottom()) {
+                slot.x = x;
+                slot.y = y;
+            } else if (y + 16 > l.top() && y < l.viewBottom()) {
+                // Half out of the window: drawn cut off by hand, and not clickable until it's in.
+                clipped.add(new Clipped(slot, x, y));
+            }
         }
         StorageSearch.suspend();
     }
+
+    private record Clipped(Slot slot, int x, int y) {}
+    private static final java.util.List<Clipped> clipped = new java.util.ArrayList<>();
+    private static int viewTop, viewBottom = Integer.MAX_VALUE;
 
     public static void restore(AbstractContainerScreen<?> screen) {
         if (owner != screen) return;
@@ -229,6 +268,7 @@ public final class LiveStorageView {
 
     /** Compact 16px cells cannot use vanilla's overlapping 18px padded hit areas. */
     public static boolean slotHovered(Slot slot, double x, double y) {
+        if (owner != null && slot.container != Minecraft.getInstance().player.getInventory() && (y < viewTop || y >= viewBottom)) return false;
         return slot.x >= 0 && slot.y >= 0 && within(x, y, slot.x, slot.y, 16, 16);
     }
 
@@ -258,18 +298,15 @@ public final class LiveStorageView {
         return page >= 0 ? page : StorageOverview.transitPage();
     }
 
-    private static int clampFirst(int total, Layout l) {
-        firstPage = clamp(firstPage, total, l.pageCapacity());
-        return firstPage;
-    }
-
-    /** Which card the open page is on, or -1 while it is scrolled out of view. */
+    /** The open page, or -1 while it is scrolled out of view. */
     private static int liveCard(AbstractContainerScreen<?> screen, Layout l) {
-        int card = StoragePreview.currentPage(screen) - clampFirst(pageTotal(screen), l);
-        return card >= 0 && card < l.pageCapacity() ? card : -1;
+        int page = StoragePreview.currentPage(screen);
+        return page >= 0 && l.visible(page) ? page : -1;
     }
 
     public static void render(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mx, int my, float delta) {
+        Layout before = layout(screen);
+        if (before != null) ease(before);
         prepare(screen);
         int liveRows = liveRows(screen);
         Layout l = layout(screen);
@@ -277,7 +314,14 @@ public final class LiveStorageView {
         g.nextStratum();
         int open = openPage(screen);
         drawChrome(screen, g, l, mx, my, delta);
+        g.enableScissor(l.panelX(), l.top(), l.right(), l.viewBottom());
         drawPages(screen, g, l, open, liveRows, mx, my);
+        if (!clipped.isEmpty()) {
+            g.nextStratum();
+            for (Clipped c : clipped) if (!c.slot().getItem().isEmpty()) item(g, mc.font, c.slot().getItem(), c.x(), c.y());
+        }
+        g.disableScissor();
+        drawScrollbar(g, l);
 
         // These native passes preserve quick-craft previews, cursor stacks, tooltips
         // and snapback animations instead of simulating container interactions.
@@ -294,6 +338,16 @@ public final class LiveStorageView {
         if (!StorageOverview.inTransit()) screen.extractCarriedItem(g, mx, my);
         screen.extractSnapbackItem(g);
         screen.extractTooltip(g, mx, my);
+    }
+
+    /** A thin bar beside the pages showing where you are, when they don't all fit. */
+    private static void drawScrollbar(GuiGraphicsExtractor g, Layout l) {
+        if (l.maxScroll() <= 0) return;
+        int x = l.right() - 6, h = l.viewHeight();
+        int bar = Math.max(18, h * h / l.contentHeight());
+        int y = l.top() + Math.round((h - bar) * (l.scroll() / (float) l.maxScroll()));
+        Draw.roundedRect(g, x, l.top(), 3, h, 1, Draw.alpha(Theme.text(), .08f));
+        Draw.roundedRect(g, x, y, 3, bar, 1, Draw.alpha(Theme.accent(), .8f));
     }
 
     private static void drawChrome(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, Layout l, int mx, int my, float delta) {
@@ -327,10 +381,6 @@ public final class LiveStorageView {
         }
         Draw.textRight(g, font, "Vanilla view", l.vanillaRight(), l.vanillaY(),
                 within(mx, my, l.vanillaRight() - 84, l.vanillaY() - 4, 84, 16) ? Theme.accent() : Theme.muted());
-        if (l.arrows()) {
-            Draw.text(g, font, "<", l.panelX() + PAD, l.arrowY(), Theme.text());
-            Draw.textRight(g, font, ">", l.right() - PAD, l.arrowY(), Theme.text());
-        }
     }
 
     /**
@@ -351,9 +401,11 @@ public final class LiveStorageView {
         g.nextStratum();
         drawInventory(g, font, l);
 
-        int total = Math.max(pageTotal(screen), open + 1), first = clampFirst(total, l);
-        for (int index = 0; index < l.pageCapacity() && first + index < total; index++) {
-            int other = first + index;
+        int total = Math.max(pageTotal(screen), open + 1);
+        boolean inView = my >= l.top() && my < l.viewBottom();
+        for (int other = 0; other < total; other++) {
+            if (!l.visible(other)) continue;
+            int index = other;
             String title = other == 0 ? "Ender Chest" : "PV " + other;
             g.nextStratum();
             PageSnapshot snapshot = StoragePreview.snapshots().get(other);
@@ -362,7 +414,7 @@ public final class LiveStorageView {
             int matches = found.cardinality();
             boolean highlighted = other == open;
             int colour = highlighted ? Theme.accent() : matches > 0 ? Theme.obs()
-                    : within(mx, my, l.x(index), l.y(index), l.cardWidth(), l.cardHeight()) ? Theme.accent() : Theme.text();
+                    : inView && within(mx, my, l.x(index), l.y(index), l.cardWidth(), l.height(index)) ? Theme.accent() : Theme.text();
             if (highlighted && slots) {
                 drawFrame(g, title, l, index, liveRows, true, colour);
                 drawStatus(g, font, l, index, other, matches);
@@ -370,7 +422,7 @@ public final class LiveStorageView {
             }
             // By the card's height and not the open page's rows: opening the three-row ender
             // chest was cutting every other page down to three rows.
-            int rows = snapshot == null ? 5 : Math.max(1, Math.min(Math.max(5, liveRows), snapshot.rows() - 1));
+            int rows = snapshot == null ? (other == 0 ? 3 : 5) : Math.max(1, Math.min(other == 0 ? 6 : Math.max(5, liveRows), snapshot.rows() - 1));
             drawFrame(g, title, l, index, rows, highlighted, colour);
             drawStatus(g, font, l, index, other, matches);
             if (snapshot == null) {
@@ -388,7 +440,7 @@ public final class LiveStorageView {
                 if (found.get(cell + 9)) outline(g, x - 1, y - 1, l.cell(), l.cell(), Theme.obs());
                 // Keeps the page's layout while making its hits the first thing the eye finds.
                 else if (searching) Draw.rect(g, x, y, 16, 16, Draw.alpha(Theme.bg(), .72f));
-                if (!carrying && within(mx, my, x, y, 16, 16)) g.setTooltipForNextFrame(font, stack, mx, my);
+                if (!carrying && inView && within(mx, my, x, y, 16, 16)) g.setTooltipForNextFrame(font, stack, mx, my);
             }
         }
     }
@@ -435,8 +487,8 @@ public final class LiveStorageView {
         int x = l.x(index), y = l.y(index);
         var font = Minecraft.getInstance().font;
         if (live) {
-            Draw.rect(g, x - 2, y - 2, l.cardWidth() + 4, l.cardHeight() + 4, Draw.alpha(Theme.accent(), .07f));
-            outline(g, x - 2, y - 2, l.cardWidth() + 4, l.cardHeight() + 4, Theme.accent());
+            Draw.rect(g, x - 2, y - 2, l.cardWidth() + 4, l.height(index) + 4, Draw.alpha(Theme.accent(), .07f));
+            outline(g, x - 2, y - 2, l.cardWidth() + 4, l.height(index) + 4, Theme.accent());
         }
         Draw.text(g, font, title, x + INSET, y + 3, colour);
         grid(g, x + INSET, y + GRID, rows, l.cell());
@@ -457,7 +509,7 @@ public final class LiveStorageView {
 
     private static boolean nativeArea(AbstractContainerScreen<?> screen, Layout l, double x, double y) {
         int card = liveCard(screen, l);
-        return card >= 0 && within(x, y, l.x(card) + INSET, l.y(card) + GRID, 9 * l.cell(), liveRows(screen) * l.cell())
+        return card >= 0 && y >= l.top() && y < l.viewBottom() && within(x, y, l.x(card) + INSET, l.y(card) + GRID, 9 * l.cell(), liveRows(screen) * l.cell())
                 || within(x, y, l.inventoryX() + INSET, l.inventoryY() + GRID, 9 * l.cell(), 4 * l.cell() + 4);
     }
 
@@ -474,13 +526,12 @@ public final class LiveStorageView {
             if (canNavigate(screen)) StorageOverview.showVanilla(screen);
             return true;
         }
-        if (l.arrows() && within(x, y, l.panelX() + PAD - 6, l.arrowY() - 5, 25, 18)) { move(screen, -1); return true; }
-        if (l.arrows() && within(x, y, l.right() - PAD - 19, l.arrowY() - 5, 25, 18)) { move(screen, 1); return true; }
-        int open = openPage(screen), total = pageTotal(screen), first = clampFirst(total, l);
-        for (int i = 0; i < l.pageCapacity() && first + i < total; i++)
-            if (first + i != open && within(x, y, l.x(i), l.y(i), l.cardWidth(), l.cardHeight())) {
+        if (y < l.top() || y >= l.viewBottom()) return true;
+        int open = openPage(screen), total = pageTotal(screen), first = 0;
+        for (int i = 0; i < total; i++)
+            if (i != open && l.visible(i) && within(x, y, l.x(i), l.y(i), l.cardWidth(), l.height(i))) {
                 PageSnapshot snapshot = StoragePreview.snapshots().get(first + i);
-                int cell = snapshot == null ? -1 : cellAt(l, i, Math.min(Math.max(5, liveRows(screen)), snapshot.rows() - 1), x, y);
+                int cell = snapshot == null ? -1 : cellAt(l, i, Math.min(i == 0 ? 6 : Math.max(5, liveRows(screen)), snapshot.rows() - 1), x, y);
                 boolean free = screen.getMenu().getCarried().isEmpty();
                 // The click was on a stack, not on a page: it should land there, as if the page had
                 // been open already. Fear clicked items on closed pages and had to click them twice.
@@ -516,12 +567,11 @@ public final class LiveStorageView {
         if (!canNavigate(screen)) return;
         Layout l = layout(screen);
         int total = pageTotal(screen);
-        if (l.pageCapacity() == 1) {
+        if (false) {
             int next = StoragePreview.currentPage(screen) + direction;
             if (next >= 0 && next < total) navigate(screen, next);
         } else {
-            firstPage += direction * l.pageCapacity();
-            clampFirst(total, l);
+            scrollTarget = Math.clamp(scrollTarget + direction * (l.viewHeight() - 20), 0, l.maxScroll());
         }
     }
 

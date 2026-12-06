@@ -7,5 +7,6 @@
 - **Advent tracker**: *Keep numbers exact* quietly checks /advent in the background so Hyperion and Death Bow kills that were missed still count.
 - **Advent quest complete**: confetti and a pop-up (*❄ Advent quest complete: Zealot kills (Day 4)*) when a quest reaches its goal, each with its own toggle.
 - **Advent tracker in the Rift**: only the name is backwards; Watchers (skeletons) and Obsidian Defenders (wither skeletons) are recognized even when their tag comes loose.
+- **Storage** scrolls smoothly instead of jumping a page of cards at a time; the ender chest sits alone in the middle of the top row with PV 1-5, 6-10 and so on below.
 - **Storage**: theme picker with swatches like the menu theme, moving theme decorations on the panel, no chest window behind it, and the Zenith HUD stays behind it.
 - **Session time** no longer goes negative.

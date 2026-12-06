@@ -368,7 +368,7 @@ public final class StorageOverview {
 
     private static boolean scroll(AbstractContainerScreen<?> screen, double dy) {
         if (!LiveStorageView.active(screen)) return false;
-        if (dy != 0) LiveStorageView.move(screen, dy > 0 ? -1 : 1);
+        if (dy != 0) LiveStorageView.scroll(screen, dy);
         return true;
     }
 

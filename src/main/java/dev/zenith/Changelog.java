@@ -19,6 +19,7 @@ public final class Changelog {
 					"Advent tracker: confetti and a pop-up (❄ Advent quest complete: Zealot kills (Day 4)) when a quest reaches its goal, each with its own toggle",
 					"Advent tracker: Keep numbers exact quietly checks /advent in the background (never on screen) so kills a Hyperion or Death Bow blast missed still count",
 					"Advent tracker in the Rift: only the mob's name is backwards, and Watchers (skeletons) and Obsidian Defenders (wither skeletons) are recognized even when their name tag comes loose",
+					"Storage view scrolls smoothly (no more jumping a screen at a time), with the ender chest on its own in the middle of the top row and PV 1-5, 6-10 and so on under it",
 					"Storage: pick its colors like the menu theme, with a list of themes and swatches; the theme's moving decorations show on the panel; the chest window behind it is gone and the Zenith HUD stays behind it",
 					"Session time no longer shows negative numbers"
 			)),
