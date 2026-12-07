@@ -437,6 +437,7 @@ public final class FriendsScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
+		anim.frame();
 		hits.clear();
 		tooltip = null;
 		this.mouseX = mouseX;

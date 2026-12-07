@@ -645,6 +645,9 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.runOnClient(mc -> mc.setScreen(new dev.zenith.ui.FriendsSettingsScreen(null)));
 			context.waitTicks(15);
 			context.takeScreenshot("friends-settings");
+			context.runOnClient(mc -> mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, 0, -30));
+			context.waitTicks(15);
+			context.takeScreenshot("friends-settings-scrolled");
 			context.runOnClient(mc -> mc.setScreen(new dev.zenith.ui.HudEditorScreen(null)));
 			context.waitTicks(10);
 			context.takeScreenshot("hud-editor-devhour");
