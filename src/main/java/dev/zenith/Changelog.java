@@ -5,12 +5,15 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.2.1";
+	public static final String VERSION = "3.2.2";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.2.2", "Disable off hand", List.of(
+					"Block off-hand placement is now Disable off hand: the off hand does nothing at all (no placing, no using items like books or food, no clicking blocks or mobs), and it never swings or dips on your screen, so it can't cut off your main hand's attack swing"
+			)),
 			new Release("3.2.1", "Darker storage, pure black menus", List.of(
 					"Storage view: a Darkness slider for No theme, from a dark mode pack's greys to pure black, with the slot lines always visible",
 					"Storage view: Clear has no border any more",

@@ -405,7 +405,9 @@ public class ZenithClientTest implements FabricClientGameTest {
 				boolean offSwung = p.swinging;
 				p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
 				p.swing(net.minecraft.world.InteractionHand.OFF_HAND);
-				System.out.println("OFFHANDTEST offSwung=" + offSwung + " arm=" + p.swingingArm + " (want false MAIN_HAND)");
+				var offUse = net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.invoker().interact(p, mc.level, net.minecraft.world.InteractionHand.OFF_HAND);
+				var mainUse = net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.invoker().interact(p, mc.level, net.minecraft.world.InteractionHand.MAIN_HAND);
+				System.out.println("OFFHANDTEST offSwung=" + offSwung + " arm=" + p.swingingArm + " offUse=" + offUse + " mainUse=" + mainUse + " (want false MAIN_HAND Fail Pass)");
 				Config.get().offhandBlock = false;
 			});
 			// Never GG: an announcement with a listed word is skipped, others still match.

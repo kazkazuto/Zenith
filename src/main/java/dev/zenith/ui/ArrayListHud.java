@@ -50,7 +50,7 @@ public final class ArrayListHud implements Hud.Element {
 				() -> c.espAll ? "All" : String.valueOf(c.espTargets.size())));
 		out.add(new Module("vanish", "Vanish", true, StaffTools::vanished, () -> ""));
 		out.add(new Module("fly", "Fly Speed", true, FlySpeed::boosted, () -> trim(FlySpeed.multiplier()) + "x"));
-		out.add(new Module("offhand", "Off-hand Block", false, () -> c.offhandBlock, () -> c.offhandEverything ? "All" : ""));
+		out.add(new Module("offhand", "Off-hand Off", false, () -> c.offhandBlock, () -> ""));
 		out.add(new Module("autogg", "Auto GG", false, () -> c.autoGgEnabled, () -> c.autoGgRandom ? "Random" : ""));
 		out.add(new Module("autow", "Auto W", false, () -> c.autoWEnabled, () -> c.autoWRandom ? "Random" : ""));
 		out.add(new Module("chatcmds", "Chat Commands", false, () -> c.chatCommandsEnabled, () -> ""));
