@@ -432,7 +432,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				}
 			});
 			// The storage view with a theme of its own: the theme's animated backdrop must show behind the pages.
-			for (String th : new String[]{"RAINBOW", "VALENTINES", "MENU", "NONE"}) {
+			for (String th : new String[]{"RAINBOW", "VALENTINES", "ELYSIA", "CHRISTMAS", "MENU", "NONE"}) {
 				context.runOnClient(mc -> {
 					Config.get().storageTheme = th;
 					Config.get().storageNoneDark = 100;
@@ -458,7 +458,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 				context.takeScreenshot("storage-theme-" + th.toLowerCase());
 			}
 			// Frame rate with the storage view open, per theme (the CI draws on the CPU, so compare the numbers, not their size).
-			for (String th : new String[]{"OFF", "GALAXY", "VALENTINES", "AURORA", "OCEAN", "RAINBOW", "SUNSET", "SAKURA", "EMBER", "FIRESTARTER", "CHRISTMAS", "HALLOWEEN", "SUMMER", "EASTER", "NEW_YEAR", "MIDNIGHT", "OFF"}) {
+			for (String th : new String[]{"OFF", "GALAXY", "VALENTINES", "AURORA", "OCEAN", "RAINBOW", "SUNSET", "SAKURA", "EMBER", "FIRESTARTER", "CHRISTMAS", "HALLOWEEN", "SUMMER", "EASTER", "NEW_YEAR", "MIDNIGHT", "ELYSIA", "OFF"}) {
 				context.runOnClient(mc -> {
 					mc.options.framerateLimit().set(260);
 					mc.options.enableVsync().set(false);
@@ -478,8 +478,8 @@ public class ZenithClientTest implements FabricClientGameTest {
 				}
 				context.runOnClient(mc -> {
 					long n = Math.max(1, dev.zenith.storage.LiveStorageView.statFrames);
-					System.out.printf("STORFPS %s fps=%d frame=%.2fms build=%.3fms fx=%.3fms frames=%d%n", th, mc.getFps(), ft[0] / 1e6 / ft[1],
-							dev.zenith.storage.LiveStorageView.statBuildNs / 1e6 / n, dev.zenith.storage.LiveStorageView.statFxNs / 1e6 / n, n);
+					System.out.println(String.format("STORFPS %s fps=%d frame=%.2fms build=%.3fms fx=%.3fms frames=%d", th, mc.getFps(), ft[0] / 1e6 / ft[1],
+							dev.zenith.storage.LiveStorageView.statBuildNs / 1e6 / n, dev.zenith.storage.LiveStorageView.statFxNs / 1e6 / n, n));
 				});
 			}
 			context.runOnClient(mc -> Config.get().storageDecorations = true);

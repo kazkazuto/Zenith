@@ -542,7 +542,7 @@ public final class ThemeFx {
 			pose.translate(300, 178);
 			pose.scale(1.5f, 0.8f);
 			pose.rotate((float) (now / 120000.0 * Math.PI * 2));
-			ThemeArt.picture(g, "galaxy_spiral", 360, 360, -180, -180, 360, 360, 1f);
+			ThemeArt.picture(g, "galaxy_spiral", 360, 360, -180, -180, 360, 360, 0.72f);
 			pose.popMatrix();
 			g.nextStratum();
 			twinkles(g, 0, 0, ThemeArt.W, ThemeArt.H, now, 120, 3);
@@ -892,7 +892,7 @@ public final class ThemeFx {
 		String[] lines = {"HAPPY NEW YEAR", year};
 		java.util.List<Float> out = new java.util.ArrayList<>();
 		float cell = Math.max(2, Math.min(4, (int) (pw * 0.62f / 83)));
-		float top = ph * 0.12f;
+		float top = ph * 0.24f;
 		for (int l = 0; l < 2; l++) {
 			float c = l == 0 ? cell : cell + 1;
 			String text = lines[l];
@@ -973,11 +973,11 @@ public final class ThemeFx {
 			g.nextStratum();
 			for (int x = 0; x < pw; x += 2) {
 				double ph1 = x * 0.028 + now / (900.0 + r * 300) + r * 2.4;
-				int y = py + ph - 14 - r * 3 + (int) Math.round(Math.sin(ph1) * 6);
+				int y = py + ph - 8 - r * 2 + (int) Math.round(Math.sin(ph1) * 3);
 				// The ribbon is wide where it faces you and thin where it turns: its width follows the twist.
 				float face = (float) Math.cos(ph1 * 0.5 + now / 1600.0);
 				int w = 1 + Math.round(Math.abs(face) * 3);
-				Draw.rect(g, px + x, y - w / 2, 2, w, a(cols[r][face > 0 ? 0 : 1], 0.55f));
+				Draw.rect(g, px + x, y - w / 2, 2, w, a(cols[r][face > 0 ? 0 : 1], 0.45f));
 				if (face > 0.8f) Draw.rect(g, px + x, y - w / 2, 2, 1, a(0xFFFFFFFF, 0.35f));
 			}
 		}

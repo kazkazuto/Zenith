@@ -1334,19 +1334,19 @@ public final class ZenithScreen extends Screen {
 	private static String themeBlurb(MenuTheme t) {
 		return switch (t) {
 			case DEFAULT -> "The original dark blue-gray.";
-			case CHRISTMAS -> "Pine green and red, with fairy lights, snow and holly.";
-			case MIDNIGHT -> "Pure black, for the darkest look.";
+			case CHRISTMAS -> "A snowy night: one big tree with ornaments, twinkling lights and a star, presents, snowmen and a cosy cabin.";
+			case MIDNIGHT -> "Pure black, with a sky full of twinkling stars.";
 			case CUSTOM -> "Built from a color you pick below.";
-			case HALLOWEEN -> "Deep purple and orange, with bats, a cobweb and pumpkins.";
-			case VALENTINES -> "Rose and pink, with hearts floating up.";
-			case SUMMER -> "Ocean blue and sunshine, with a turning sun and waves.";
-			case EASTER -> "Soft lavender and pastels, with eggs and flowers.";
-			case NEW_YEAR -> "Midnight and gold, with fireworks and sparkles.";
-			case GALAXY -> "Deep purple and violet, with twinkling stars.";
-			case OCEAN -> "Deep blue and cyan, with bubbles rising.";
+			case HALLOWEEN -> "A haunted house under the full moon, a graveyard, flickering jack-o'-lanterns and bats flitting across.";
+			case VALENTINES -> "Rose and pink: heart garlands, love letters, roses, chocolates and heart balloons drifting up.";
+			case SUMMER -> "A beach running into the sea: a palm, a parasol, a sandcastle, a bobbing floatie and a bouncing beach ball.";
+			case EASTER -> "Big painted eggs in the grass under a bright sun, and now and then the golden egg rolls by.";
+			case NEW_YEAR -> "A city skyline and fireworks that spell out Happy New Year.";
+			case GALAXY -> "The Milky Way turning slowly, stars twinkling, comets and shooting stars.";
+			case OCEAN -> "Under the sea: a shipwreck and treasure, kelp and coral, fish, a shark and a whale swimming by.";
 			case SUNSET -> "Rose, orange and gold, with drifting sparks.";
-			case AURORA -> "Green, teal and violet, with ribbons of light.";
-			case SAKURA -> "Cherry blossom pinks, with petals falling.";
+			case AURORA -> "The northern lights rippling over snowy peaks, pines and a frozen lake.";
+			case SAKURA -> "A blossoming branch at dusk, a pagoda in the mist and petals falling.";
 			case EMBER -> "Red, orange and gold, with sparks rising from coals.";
 			case RAINBOW -> "Every color flowing through the accents.";
 			case FIRESTARTER -> "Black and red with flames licking up from the bottom, drifting sparks, a flickering fire logo and an animated fire-colored accent. Shows the Akali artwork if you have it.";
