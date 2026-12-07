@@ -1152,7 +1152,8 @@ public final class ZenithScreen extends Screen {
 		if (c.menuTheme == MenuTheme.CUSTOM) {
 			y = sliderRow(g, x, y, w, "chue", "Hue", "Which color: red, through the rainbow, back to red.", c.customHue, 0, 360, "°", v -> c.customHue = v);
 			y = sliderRow(g, x, y, w, "csat", "Saturation", "How strong the color is. 0 is gray.", c.customSat, 0, 100, "%", v -> c.customSat = v);
-			y = sliderRow(g, x, y, w, "cbright", "Brightness", "How bright the menu's surfaces are.", c.customBright, 0, 100, "%", v -> c.customBright = v);
+			y = toggleRow(g, x, y, w, "cblack", "Pure black", "Black surfaces instead of tinted ones. Hue and saturation still color the accent (the highlights and switches).", c.customBlack, v -> c.customBlack = v);
+			if (!c.customBlack) y = sliderRow(g, x, y, w, "cbright", "Brightness", "How bright the menu's surfaces are.", c.customBright, 0, 100, "%", v -> c.customBright = v);
 			int base = Theme.hsv(c.customHue / 360f, c.customSat / 100f, Math.max(0.15f, c.customBright / 100f));
 			if (!searching()) {
 			Draw.round(g, x, y, w, 20, R, Theme.CARD);
@@ -1843,6 +1844,8 @@ public final class ZenithScreen extends Screen {
 			}
 			y += rows * (rh + 4) + 6;
 		}
+		if (cur.equals("NONE")) y = sliderRow(g, x, y, w, "stdark", "Darkness", "How dark No theme is: 0% is a dark mode pack's greys, 100% is pure black. The slot lines stay visible either way.",
+				c.storageNoneDark, 0, 100, "%", v -> c.storageNoneDark = v);
 		return noteRow(g, x, y, w, cur.equals("NONE") ? "No theme: Minecraft's own chest look in dark greys, like a dark mode resource pack, with no effects. The opacity sliders still work." : cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
 	}
 

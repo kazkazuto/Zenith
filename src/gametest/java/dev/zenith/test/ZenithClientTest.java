@@ -415,6 +415,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			for (String th : new String[]{"RAINBOW", "VALENTINES", "MENU", "NONE"}) {
 				context.runOnClient(mc -> {
 					Config.get().storageTheme = th;
+					Config.get().storageNoneDark = 100;
 					Config.get().storagePreview = true;
 					Config.get().storageOverview = true;
 					Config.get().dopamine = false;
@@ -686,6 +687,18 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(25);
 			context.takeScreenshot("menu-social");
+			context.runOnClient(mc -> {
+				Config.get().menuTheme = Config.MenuTheme.CUSTOM;
+				Config.get().customBlack = true;
+				dev.zenith.ui.Theme.refresh();
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("menu-custom-black");
+			context.runOnClient(mc -> {
+				Config.get().customBlack = false;
+				Config.get().menuTheme = Config.MenuTheme.DEFAULT;
+				dev.zenith.ui.Theme.refresh();
+			});
 			context.runOnClient(mc -> {
 				try {
 					var f = ZenithScreen.class.getDeclaredField("page");

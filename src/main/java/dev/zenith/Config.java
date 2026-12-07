@@ -472,6 +472,10 @@ public final class Config {
 	public MenuTheme menuTheme = MenuTheme.DEFAULT;
 	/** The Custom theme's colour: hue 0-360, saturation and brightness 0-100. */
 	public int customHue = 265, customSat = 45, customBright = 55;
+	/** Custom theme with pure black surfaces (the hue then only colours the accent). */
+	public boolean customBlack = false;
+	/** Storage view, No theme: 0 the dark mode pack's greys, 100 pure black. */
+	public int storageNoneDark = 50;
 	public boolean themeDecorations = true;
 	/** Christmas through December and Halloween through October, whatever theme is picked. */
 	public boolean seasonalTheme = false;
@@ -555,6 +559,7 @@ public final class Config {
 		customHue = Math.clamp(customHue, 0, 360);
 		customSat = Math.clamp(customSat, 0, 100);
 		customBright = Math.clamp(customBright, 0, 100);
+		storageNoneDark = Math.clamp(storageNoneDark, 0, 100);
 		if (menuTheme == null) menuTheme = MenuTheme.DEFAULT;
 		if (menuAnimation == null) menuAnimation = MenuAnimation.ZOOM;
 		if (favorites == null) favorites = new java.util.LinkedHashSet<>();
