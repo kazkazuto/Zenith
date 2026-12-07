@@ -5,12 +5,16 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.4.0";
+	public static final String VERSION = "3.4.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.4.1", "Fixes", List.of(
+					"Christmas theme: the big tree is drawn in full again (half of it was missing)",
+					"Media player: album covers no longer fail with \"does not contain a method named 'Dispose'\" on Windows"
+			)),
 			new Release("3.4.0", "Theme overhaul, Elysia", List.of(
 					"Every theme redrawn as a detailed animated scene, and no more big glowing circles. Default is a plain color now",
 					"Sakura: a blossoming branch from the top right at dusk, a pagoda in the mist and petals falling from the branch",
