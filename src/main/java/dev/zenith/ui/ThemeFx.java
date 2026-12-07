@@ -959,10 +959,15 @@ public final class ThemeFx {
 
 	private static void elysia(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now) {
 		Config c = Config.get();
+		// Each group on a layer of its own: pieces overlapping within one layer are slow to sort.
 		if (c.elysiaRibbons) ribbons(g, px, py, pw, ph, now);
+		g.nextStratum();
 		if (c.elysiaPetals) rosePetals(g, px, py, pw, ph, now);
+		g.nextStratum();
 		if (c.elysiaHearts) crystalHearts(g, px, py, pw, ph, now);
+		g.nextStratum();
 		if (c.elysiaSparkles) sparklesAndNotes(g, px, py, pw, ph, now);
+		g.nextStratum();
 		if (c.elysiaFrame) goldenFrame(g, px, py, pw, ph, now);
 	}
 
@@ -971,14 +976,13 @@ public final class ThemeFx {
 		int[][] cols = {{0xFFFF8FC8, 0xFFFFD0EA}, {0xFFC9A0FF, 0xFFEBD9FF}};
 		for (int r = 0; r < 2; r++) {
 			g.nextStratum();
-			for (int x = 0; x < pw; x += 2) {
+			for (int x = 0; x < pw; x += 3) {
 				double ph1 = x * 0.028 + now / (900.0 + r * 300) + r * 2.4;
 				int y = py + ph - 8 - r * 2 + (int) Math.round(Math.sin(ph1) * 3);
 				// The ribbon is wide where it faces you and thin where it turns: its width follows the twist.
 				float face = (float) Math.cos(ph1 * 0.5 + now / 1600.0);
 				int w = 1 + Math.round(Math.abs(face) * 3);
-				Draw.rect(g, px + x, y - w / 2, 2, w, a(cols[r][face > 0 ? 0 : 1], 0.45f));
-				if (face > 0.8f) Draw.rect(g, px + x, y - w / 2, 2, 1, a(0xFFFFFFFF, 0.35f));
+				Draw.rect(g, px + x, y - w / 2, 3, w, a(cols[r][face > 0.8f ? 1 : face > 0 ? 0 : 1], 0.45f));
 			}
 		}
 	}
@@ -1007,8 +1011,7 @@ public final class ThemeFx {
 			float al = 0.75f * Math.min(1f, Math.min(t * 5, (1 - t) * 4));
 			int s = i % 3 == 0 ? 2 : 1;
 			int col = i % 2 == 0 ? 0xFFFF9ED2 : 0xFFD8B0FF;
-			heartPx(g, x, y, s, a(Anim.lerpColor(col, 0xFF000000, 0.35f), al));
-			heartPx(g, x, y - s / 2, s, a(col, al * 0.8f));
+			heartPx(g, x, y, s, a(col, al * 0.85f));
 			// A facet glint that blinks as it turns.
 			float glint = (float) Math.max(0, Math.sin(now / 500.0 + i * 2));
 			px(g, x - 2 * s, y - 2 * s, s, a(0xFFFFFFFF, al * (0.4f + 0.6f * glint)));
@@ -1052,11 +1055,14 @@ public final class ThemeFx {
 			int ox = right ? px + pw - 6 : px + 5, oy = bottom ? py + ph - 6 : py + 5;
 			int sx = right ? -1 : 1, sy = bottom ? -1 : 1;
 			// Two arms along the edges, tapering, with a little curl at each end.
-			for (int k = 0; k < 34; k++) {
-				int thick = k < 12 ? 2 : 1;
-				int col = a(k % 9 == 0 ? light : gold, 0.9f - k * 0.015f);
-				Draw.rect(g, ox + sx * k, sy > 0 ? oy : oy - thick + 1, 1, thick, col);
-				Draw.rect(g, sx > 0 ? ox : ox - thick + 1, oy + sy * k, thick, 1, col);
+			int nearX = sx > 0 ? ox : ox - 11, farX = sx > 0 ? ox + 12 : ox - 33, nearY = sy > 0 ? oy : oy - 11, farY = sy > 0 ? oy + 12 : oy - 33;
+			Draw.rect(g, nearX, sy > 0 ? oy : oy - 1, 12, 2, a(gold, 0.9f));
+			Draw.rect(g, farX, oy, 22, 1, a(gold, 0.65f));
+			Draw.rect(g, sx > 0 ? ox : ox - 1, nearY, 2, 12, a(gold, 0.9f));
+			Draw.rect(g, ox, farY, 1, 22, a(gold, 0.65f));
+			for (int k = 9; k < 34; k += 9) {
+				px(g, ox + sx * k, oy, 1, a(light, 0.9f));
+				px(g, ox, oy + sy * k, 1, a(light, 0.9f));
 			}
 			int[][] curl = {{34, 1}, {35, 2}, {35, 3}, {34, 4}, {33, 4}, {32, 3}};
 			for (int[] p : curl) {
