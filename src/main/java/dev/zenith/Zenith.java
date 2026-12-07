@@ -220,6 +220,7 @@ public final class Zenith implements ClientModInitializer {
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(ID, "status"), (g, delta) -> {
 			// The storage view covers the screen: Zenith's on-screen panels stay out from over it.
 			boolean storage = dev.zenith.storage.StorageOverview.active(Minecraft.getInstance().screen);
+			dev.zenith.feature.SeeThrough.crosshair(g);
 			dev.zenith.feature.Pets.draw(g);
 			if (!storage) Hud.drawAll(g);
 			Toasts.draw(g);
