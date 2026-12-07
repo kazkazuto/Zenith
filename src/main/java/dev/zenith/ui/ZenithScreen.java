@@ -331,7 +331,10 @@ public final class ZenithScreen extends Screen {
 			Draw.rect(g, px + SIDEBAR, py, 1, ph, Theme.LINE);
 			Draw.roundOutline(g, px, py, pw, ph, R + 2, 0x30FFFFFF);
 			// A thin accent line along the top, which shows off a rainbow nicely.
-			if (Theme.current() != MenuTheme.FIRESTARTER) for (int i = 0; i < pw - 16; i += 4) Draw.rect(g, px + 8 + i, py, Math.min(4, pw - 16 - i), 1, Theme.accent(px + 8 + i, py));
+			if (Theme.current() != MenuTheme.FIRESTARTER) {
+				if (Config.get().accentMode == Config.AccentMode.RAINBOW) rainbowBorder(g);
+				else for (int i = 0; i < pw - 16; i += 4) Draw.rect(g, px + 8 + i, py, Math.min(4, pw - 16 - i), 1, Theme.accent(px + 8 + i, py));
+			}
 			Theme.snow(g, px + SIDEBAR, py, pw - SIDEBAR, ph);
 			sidebar(g);
 			content(g);
@@ -534,6 +537,30 @@ public final class ZenithScreen extends Screen {
 		Draw.textCentered(g, font, Draw.fit(font, label, w - 6), x + w / 2, y + 5, glow || hover ? 0xFFFFFFFF : Theme.MUTED);
 		if (hover) tooltip = tip;
 		hits.add(new Hit(x, y, w, h, false, b -> press.run()));
+	}
+
+	/** With the rainbow accent: the rainbow runs all the way round the menu's edge, round the corners too. */
+	private void rainbowBorder(GuiGraphicsExtractor g) {
+		int r = R + 2;
+		for (int i = r; i < pw - r; i += 3) {
+			int w = Math.min(3, pw - r - i);
+			Draw.rect(g, px + i, py, w, 1, Theme.accent(px + i, py));
+			Draw.rect(g, px + i, py + ph - 1, w, 1, Theme.accent(px + i, py + ph));
+		}
+		for (int j = r; j < ph - r; j += 3) {
+			int h = Math.min(3, ph - r - j);
+			Draw.rect(g, px, py + j, 1, h, Theme.accent(px, py + j));
+			Draw.rect(g, px + pw - 1, py + j, 1, h, Theme.accent(px + pw, py + j));
+		}
+		// The four corners, a pixel at a time along the curve.
+		for (int k = 0; k <= 16; k++) {
+			double a = Math.PI / 2 * k / 16;
+			int dx = (int) Math.round(r - r * Math.cos(a)), dy = (int) Math.round(r - r * Math.sin(a));
+			Draw.rect(g, px + dx, py + dy, 1, 1, Theme.accent(px + dx, py + dy));
+			Draw.rect(g, px + pw - 1 - dx, py + dy, 1, 1, Theme.accent(px + pw - dx, py + dy));
+			Draw.rect(g, px + dx, py + ph - 1 - dy, 1, 1, Theme.accent(px + dx, py + ph - dy));
+			Draw.rect(g, px + pw - 1 - dx, py + ph - 1 - dy, 1, 1, Theme.accent(px + pw - dx, py + ph - dy));
+		}
 	}
 
 	private void toggleFavorite(String toggleId) {
@@ -2730,24 +2757,53 @@ public final class ZenithScreen extends Screen {
 		return y + c.h + GAP;
 	}
 
+	/**
+	 * A colour picked on one slider: white at the left end, every hue across the middle, black at the right end. The
+	 * slider keeps 0 to 1000; the knob sits where the current colour is (or its nearest hue).
+	 */
 	private int colorRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, int[] palette, int current, IntConsumer set) {
 		if (hidden(label, description)) return y;
 		y = heading(g, x, y);
-		int step = 16, total = palette.length * step;
-		Card c = card(g, id, x, y, w, label, description, total, false, 0);
-		int sx = x + w - 12 - total + 8, cy = y + c.h / 2;
-		for (int i = 0; i < palette.length; i++) {
-			int col = palette[i] | 0xFF000000;
-			int cx = sx + i * step;
-			boolean chosen = (current | 0xFF000000) == col;
-			boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, cx - 7, cy - 7, 14, 14);
-			float ring = anim.to(id + "sw" + i, chosen ? 1f : hover ? 0.5f : 0f, 18f);
-			if (ring > 0.01f) Draw.circle(g, cx, cy, 7, Anim.withAlpha(0xFFFFFFFF, ring));
-			Draw.circle(g, cx, cy, 6, 0xFF101219);
-			Draw.circle(g, cx, cy, 5, col);
-			hits.add(new Hit(cx - 7, cy - 7, 14, 14, true, b -> set.accept(col)));
-		}
+		int trackW = Math.clamp(w / 3, 110, 170);
+		Card c = card(g, id, x, y, w, label, description, trackW + 34, false, 0);
+		int tx = x + w - 14 - trackW, ty = y + c.h / 2 - 3;
+		boolean active = dragging != null && dragging.id.equals(id);
+		// The strip, a pixel column at a time.
+		for (int i = 0; i < trackW; i += 2) Draw.rect(g, tx + i, ty, Math.min(2, trackW - i), 7, slideColor(i * 1000 / Math.max(1, trackW - 1)));
+		Draw.roundOutline(g, tx - 1, ty - 1, trackW + 2, 9, 2, 0x40FFFFFF);
+		int value = slidePlace(current | 0xFF000000);
+		float t = anim.to(id + "val", value / 1000f, 24f);
+		int kx = tx + Math.round((trackW - 1) * t);
+		float grow = anim.to(id + "knob", c.hover > 0.5f || active);
+		Draw.circle(g, kx, ty + 3, 5 + Math.round(grow), 0xFFFFFFFF);
+		Draw.circle(g, kx, ty + 3, 3 + Math.round(grow), current | 0xFF000000);
+		// The colour itself, as a swatch beside the slider.
+		Draw.round(g, tx - 22, ty - 2, 14, 11, 3, 0x60FFFFFF);
+		Draw.round(g, tx - 21, ty - 1, 12, 9, 3, current | 0xFF000000);
+		hits.add(new Hit(tx - 6, y + 4, trackW + 12, c.h - 8, true, b -> {
+			dragging = new Slider(id, tx, trackW, 0, 1000, v -> set.accept(slideColor(v)));
+			dragging.at(mouseX);
+		}));
 		return y + c.h + GAP;
+	}
+
+	/** The colour at a place (0 to 1000) on the colour slider: white, then the hues, then black. */
+	private static int slideColor(int v) {
+		float p = v / 1000f;
+		if (p < 0.05f) return 0xFFFFFFFF;
+		if (p > 0.95f) return 0xFF000000;
+		if (p < 0.10f) return Anim.lerpColor(0xFFFFFFFF, Theme.hsv(0f, 0.72f, 1f), (p - 0.05f) / 0.05f);
+		if (p > 0.90f) return Anim.lerpColor(Theme.hsv(0.999f, 0.72f, 1f), 0xFF000000, (p - 0.90f) / 0.05f);
+		return Theme.hsv((p - 0.10f) / 0.80f, 0.72f, 1f);
+	}
+
+	/** Where a colour sits on the colour slider: white, black, or its hue. */
+	private static int slidePlace(int color) {
+		int r = color >> 16 & 0xFF, gr = color >> 8 & 0xFF, b = color & 0xFF;
+		int mx = Math.max(r, Math.max(gr, b)), mn = Math.min(r, Math.min(gr, b));
+		if (mx - mn < 24) return mx > 128 ? 0 : 1000;
+		float[] hsv = java.awt.Color.RGBtoHSB(r, gr, b, null);
+		return Math.round((0.10f + hsv[0] * 0.80f) * 1000);
 	}
 
 	/** A ported feature's text setting: its label and description, with a full-width box to type in underneath. */
