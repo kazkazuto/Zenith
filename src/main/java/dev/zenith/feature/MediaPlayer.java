@@ -341,11 +341,11 @@ public final class MediaPlayer {
 		}
 
 		public float defaultX() {
-			return 0.006f;
+			return 0.77f;
 		}
 
 		public float defaultY() {
-			return 0.55f;
+			return 0.42f;
 		}
 
 		public int[] size(boolean sample) {
