@@ -642,6 +642,24 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(15);
 			context.takeScreenshot("zfriends-chat");
+			context.runOnClient(mc -> mc.setScreen(new dev.zenith.ui.FriendsSettingsScreen(null)));
+			context.waitTicks(15);
+			context.takeScreenshot("friends-settings");
+			context.runOnClient(mc -> mc.setScreen(new dev.zenith.ui.HudEditorScreen(null)));
+			context.waitTicks(10);
+			context.takeScreenshot("hud-editor-devhour");
+			context.runOnClient(mc -> {
+				try {
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "SOCIAL"));
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				mc.setScreen(new ZenithScreen());
+			});
+			context.waitTicks(25);
+			context.takeScreenshot("menu-social");
 			context.runOnClient(mc -> {
 				Config.get().zenithFriends = false;
 				mc.setScreen(null);

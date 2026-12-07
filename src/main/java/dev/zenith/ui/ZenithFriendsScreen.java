@@ -111,17 +111,9 @@ public final class ZenithFriendsScreen extends Screen {
 		right(g, px + leftW + 10, py + 8, pw - leftW - 18, ph - 16);
 	}
 
-	/** The two tabs above a friends panel: the server's friend list and Zenith friends. */
+	/** The tabs above a friends panel: the server's friend list, Zenith friends and the list's settings. */
 	private void tabs(GuiGraphicsExtractor g, net.minecraft.client.gui.Font f, int x, int y, int mx, int my, List<Hit> list, boolean active) {
-		int unread = ZenithFriends.unreadTotal() + ZenithFriends.incoming().size();
-		String a = "Server friends", b = "Zenith friends" + (unread > 0 ? " (" + unread + ")" : "");
-		int aw = f.width(a) + 16, bw = f.width(b) + 16;
-		Draw.round(g, x, y, aw, 15, 7, Draw.inside(mx, my, x, y, aw, 15) ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.07f) : FriendsScreen.cardColor());
-		Draw.text(g, f, a, x + 8, y + 4, Theme.MUTED);
-		list.add(new Hit(x, y, aw, 15, k -> dev.zenith.ui.FriendsScreen.open(Config.get().friendsStyle)));
-		int bx = x + aw + 4;
-		Draw.round(g, bx, y, bw, 15, 7, accent(bx, y));
-		Draw.text(g, f, b, bx + 8, y + 4, 0xFF111111);
+		FriendsSettingsScreen.tabs(g, f, x, y, mx, my, 1, (hx, hy, hw, hh, a) -> list.add(new Hit(hx, hy, hw, hh, k -> a.run())));
 	}
 
 	private void intro(GuiGraphicsExtractor g) {

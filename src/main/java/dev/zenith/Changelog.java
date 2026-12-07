@@ -5,12 +5,18 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.1.0";
+	public static final String VERSION = "3.1.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.1.1", "Arcade page, friends settings tab, movable dev hour badge", List.of(
+					"Fun → Arcade: the Zenith Arcade has its own page now (it was under Collectibles)",
+					"Your friends list moved to Fun → Social, at the top: the Friends list button, Zenith friends, /f list opens the menu, and the layout previews",
+					"The friends list has a Settings tab beside Server friends and Zenith friends: its theme, keys, sorting, what each friend shows and message pop-ups",
+					"The dev hour badge can be moved and resized in the HUD editor"
+			)),
 			new Release("3.1.0", "Meowmere mode, smoother themes, No theme for storage", List.of(
 					"Meowmere mode (Fun → Jokes): dopamine mode with meows. Game sounds turn into meows at their own pitches and clicks meow, with a Strength slider from a stray meow now and then to every sound meowing",
 					"Meowmere mode: a bouncing cat saying Meow, like the old DVD logo, its frame changing color on each bounce (a toggle)",
