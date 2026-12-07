@@ -476,6 +476,8 @@ public final class Config {
 	public MenuAnimation menuAnimation = MenuAnimation.ZOOM;
 	/** Menu pages starred as favourites, by id. */
 	public Set<String> favorites = new java.util.LinkedHashSet<>();
+	/** Starred toggles (by row id): the Favorites page shows just these, each unfoldable to its own settings. */
+	public Set<String> favoriteToggles = new java.util.LinkedHashSet<>();
 	// Info HUD elements
 	public boolean hudPing = false;
 	/** How often the ping is measured, in tenths of a second (0.5s to 5s). */
@@ -554,6 +556,7 @@ public final class Config {
 		if (menuTheme == null) menuTheme = MenuTheme.DEFAULT;
 		if (menuAnimation == null) menuAnimation = MenuAnimation.ZOOM;
 		if (favorites == null) favorites = new java.util.LinkedHashSet<>();
+		if (favoriteToggles == null) favoriteToggles = new java.util.LinkedHashSet<>();
 		if (commandBinds == null) commandBinds = new ArrayList<>();
 		if (aliases == null) aliases = new ArrayList<>();
 		customNameSpeed = Math.clamp(customNameSpeed, 1, 10);

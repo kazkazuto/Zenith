@@ -59,7 +59,7 @@ public final class ZenithScreen extends Screen {
 	}
 
 	private enum Page {
-		FAVORITES("favorites", "Favorites", "Your starred pages, all on one page. Star a page with the ☆ next to its name.", Group.NONE),
+		FAVORITES("favorites", "Favorites", "Your starred features, all in one place. Star any toggle with its ☆; unfold one with ▸ to change its settings here.", Group.NONE),
 		CHAT("chat", "Chat Commands", "Commands anyone can type in chat with a ! in front, answered by you automatically. Hover a command to see what it does.", Group.CHAT),
 		AUTOGG("autogg", "Auto GG", "Says GG in all chat when the server announces someone's rare drop. Only the server's own announcement counts, and staff drops are skipped.", Group.CHAT),
 		AUTOW("autow", "Auto W", "Says W in all chat when someone activates a live booster. Pick which boosters, and what to say.", Group.CHAT),
@@ -156,8 +156,15 @@ public final class ZenithScreen extends Screen {
 	private String pendingHeader;
 	private int matches;
 	private boolean searching() {
-		return !search.isBlank();
+		return favMode || !search.isBlank();
 	}
+
+	/** While drawing the Favorites page: only starred toggles show, and the rows after an unfolded one, up to its section's end. */
+	private boolean favMode;
+	/** The starred toggle whose settings are being shown below it, while drawing Favorites. */
+	private String favGroup;
+	/** Starred toggles unfolded on the Favorites page; folded again when you leave it. */
+	private final java.util.Set<String> unfolded = new java.util.HashSet<>();
 
 	private Slider dragging;
 	/** The cape preview stays still until you drag it round; this is its turn in degrees, kept between openings. */
@@ -214,6 +221,7 @@ public final class ZenithScreen extends Screen {
 		if (p == Page.FREECAM) p = Page.STAFF;
 		if (p.group == Group.STAFF && !Staff.is()) p = Page.CLICKER;
 		boolean samePage = p == page;
+		if (p != Page.FAVORITES) unfolded.clear();
 		page = p;
 		if (p.group != Group.NONE) open = p.group;
 		pageFresh = Changelog.isNew(p.id);
@@ -459,8 +467,6 @@ public final class ZenithScreen extends Screen {
 		boolean dot = p != Page.FAVORITES && p != Page.WHATSNEW;
 		if (dot) Draw.circle(g, x + 9, y + h / 2, 2, stateColor(p));
 		int tx = x + (dot ? 16 : 8);
-		boolean starrable = p != Page.FAVORITES && p != Page.WHATSNEW;
-		boolean fav = Config.get().favorites.contains(p.id);
 		boolean fresh = p != page && Changelog.isNew(p.id);
 		String title = Draw.fit(font, (p == Page.FAVORITES ? "★ " : "") + p.title, x + w - tx - (fresh ? 26 : 0) - 14);
 		Draw.text(g, font, title, tx, y + (h - 8) / 2, Anim.lerpColor(Theme.MUTED, Theme.TEXT, Math.max(sel, hov)));
@@ -473,11 +479,6 @@ public final class ZenithScreen extends Screen {
 				show(target);
 			}
 		}));
-		if (starrable && (fav || hover)) {
-			boolean overStar = hover && Draw.inside(mouseX, mouseY, x + w - 14, y, 14, h);
-			Draw.text(g, font, fav ? "★" : "☆", x + w - 12, y + (h - 8) / 2, fav ? Theme.accent(x + w, y) : overStar ? Theme.TEXT : Theme.FAINT);
-			if (clickable) hits.add(new Hit(x + w - 14, y, 14, h, false, b -> toggleFavorite(target)));
-		}
 		return y + h + 2;
 	}
 
@@ -526,9 +527,9 @@ public final class ZenithScreen extends Screen {
 		hits.add(new Hit(x, y, w, h, false, b -> press.run()));
 	}
 
-	private void toggleFavorite(Page p) {
-		var favs = Config.get().favorites;
-		if (!favs.remove(p.id)) favs.add(p.id);
+	private void toggleFavorite(String toggleId) {
+		var favs = Config.get().favoriteToggles;
+		if (!favs.remove(toggleId)) favs.add(toggleId);
 		Config.save();
 	}
 
@@ -578,15 +579,6 @@ public final class ZenithScreen extends Screen {
 		String description = searching() ? "Settings from every page that match \"" + search.trim() + "\"." : page.description;
 		Draw.textScaled(g, font, title, x, py + 14, 1.5f, Theme.TEXT);
 		int titleEnd = x + Math.round(font.width(title) * 1.5f);
-		if (!searching() && page != Page.FAVORITES && page != Page.WHATSNEW) {
-			boolean fav = Config.get().favorites.contains(page.id);
-			boolean over = Draw.inside(mouseX, mouseY, titleEnd + 5, py + 13, 12, 14);
-			Draw.textScaled(g, font, fav ? "★" : "☆", titleEnd + 6, py + 15, 1.2f, fav ? Theme.accent(titleEnd, py) : over ? Theme.TEXT : Theme.FAINT);
-			if (over) tooltip = fav ? "Remove from favorites" : "Add to favorites";
-			Page here = page;
-			hits.add(new Hit(titleEnd + 5, py + 13, 12, 14, false, b -> toggleFavorite(here)));
-			titleEnd += 18;
-		}
 		if (pageFresh && !searching()) newPill(g, titleEnd + 7, py + 16);
 		List<String> desc = Draw.wrap(font, description, w);
 		int dy = py + 32;
@@ -720,33 +712,35 @@ public final class ZenithScreen extends Screen {
 	}
 
 	private int favoritesPage(GuiGraphicsExtractor g, int x, int y, int w) {
-		List<Page> favs = new ArrayList<>();
-		for (Page p : visiblePages()) if (Config.get().favorites.contains(p.id) && p != Page.FAVORITES) favs.add(p);
-		if (favs.isEmpty()) {
+		if (Config.get().favoriteToggles.isEmpty()) {
 			Draw.round(g, x, y, w, 48, R, Theme.CARD);
 			Draw.textCentered(g, font, "No favorites yet", x + w / 2, y + 12, Theme.MUTED);
-			Draw.textCentered(g, font, Draw.fit(font, "Hover a page in the sidebar and click its ☆, or the ☆ by a page's title", w - 20), x + w / 2, y + 27, Theme.FAINT);
+			Draw.textCentered(g, font, Draw.fit(font, "Click the ☆ beside any feature's switch to star it", w - 20), x + w / 2, y + 27, Theme.FAINT);
 			return y + 48 + GAP;
 		}
+		// Each page drawn with only its starred toggles showing (and an unfolded one's settings), under the page's name.
 		boolean fresh = pageFresh;
 		pageFresh = false;
-		for (Page p : favs) {
-			// The page's name, with a link to open it.
-			Draw.textScaled(g, font, p.title, x + 2, y + 4, 1.2f, Theme.TEXT);
-			int lx = x + 2 + Math.round(font.width(p.title) * 1.2f) + 8;
-			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, lx, y + 4, font.width("Open ›") + 2, 10);
-			Draw.text(g, font, "Open ›", lx, y + 6, over ? Theme.accent(lx, y) : Theme.FAINT);
-			hits.add(new Hit(lx, y + 4, font.width("Open ›") + 2, 10, true, b -> show(p)));
-			y += 20;
-			y = render(p, g, x, y, w);
-			y += 8;
+		favMode = true;
+		try {
+			for (Page p : visiblePages()) {
+				if (p == Page.FAVORITES || p == Page.WHATSNEW) continue;
+				pendingHeader = p.title;
+				favGroup = null;
+				y = render(p, g, x, y, w);
+			}
+		} finally {
+			favMode = false;
+			favGroup = null;
+			pendingHeader = null;
+			pageFresh = fresh;
 		}
-		pageFresh = fresh;
 		return y;
 	}
 
 	/** While searching: whether a row is hidden, because neither its name nor its description holds the search. */
 	private boolean hidden(String label, String description) {
+		if (favMode) return favGroup == null;
 		if (!searching()) return false;
 		String q = search.trim().toLowerCase(java.util.Locale.ROOT);
 		boolean match = label.toLowerCase(java.util.Locale.ROOT).contains(q) || description != null && description.toLowerCase(java.util.Locale.ROOT).contains(q);
@@ -2468,6 +2462,10 @@ public final class ZenithScreen extends Screen {
 	// ------------------------------------------------------------------ rows
 
 	private int section(GuiGraphicsExtractor g, int x, int y, String label) {
+		if (favMode) {
+			favGroup = null;
+			return y;
+		}
 		if (searching()) {
 			sectionMatch = label.toLowerCase(java.util.Locale.ROOT).contains(search.trim().toLowerCase(java.util.Locale.ROOT));
 			return sectionMatch ? heading(g, x, y) : y;
@@ -2515,14 +2513,36 @@ public final class ZenithScreen extends Screen {
 	}
 
 	private int toggleRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, boolean value, Consumer<Boolean> set) {
-		if (hidden(label, description)) return y;
+		boolean starred = Config.get().favoriteToggles.contains(id);
+		boolean main = favMode && starred;
+		if (main) favGroup = unfolded.contains(id) ? id : null;
+		else if (hidden(label, description)) return y;
 		y = heading(g, x, y);
-		Card c = card(g, id, x, y, w, label, description, 24, false, 0);
+		Card c = card(g, id, x, y, w, label, description, main ? 64 : 44, false, 0);
 		Draw.toggle(g, x + w - 34, y + c.h / 2 - 5, anim.to(id + "on", value), c.hover);
 		hits.add(new Hit(x, y, w, c.h, true, b -> {
 			MenuSounds.toggle();
 			set.accept(!value);
 		}));
+		// The star: adds the feature to Favorites (shown on hover, always once starred).
+		int sx = x + w - 52, sy = y + c.h / 2 - 5;
+		boolean overStar = inView(mouseY) && Draw.inside(mouseX, mouseY, sx - 3, sy - 3, 14, 15);
+		if (starred || c.hover > 0.05f) {
+			Draw.text(g, font, starred ? "★" : "☆", sx, sy + 1, starred ? Theme.accent(sx, sy) : overStar ? Theme.TEXT : Anim.withAlpha(Theme.FAINT, Math.max(c.hover, 0.4f)));
+			if (overStar) tooltip = starred ? "Remove from favorites" : "Add to favorites";
+			hits.add(new Hit(sx - 3, sy - 3, 14, 15, true, b -> toggleFavorite(id)));
+		}
+		// On Favorites: unfold the feature's own settings right here.
+		if (main) {
+			boolean open = unfolded.contains(id);
+			int ux = sx - 18;
+			boolean overU = inView(mouseY) && Draw.inside(mouseX, mouseY, ux - 3, sy - 3, 14, 15);
+			Draw.text(g, font, open ? "▾" : "▸", ux, sy + 1, overU ? Theme.TEXT : Theme.MUTED);
+			if (overU) tooltip = open ? "Fold its settings" : "Show its settings";
+			hits.add(new Hit(ux - 3, sy - 3, 14, 15, true, b -> {
+				if (!unfolded.remove(id)) unfolded.add(id);
+			}));
+		}
 		return y + c.h + GAP;
 	}
 

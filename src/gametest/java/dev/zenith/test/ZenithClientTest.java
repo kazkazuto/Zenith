@@ -679,6 +679,33 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.runOnClient(mc -> mc.screen.mouseScrolled(mc.screen.width * 0.7, mc.screen.height / 2.0, 0, -100));
 			context.waitTicks(25);
 			context.takeScreenshot("menu-arraylist-chips");
+			// Favorites: starred toggles only, one of them unfolded to its settings.
+			context.runOnClient(mc -> {
+				try {
+					Config.get().favoriteToggles.clear();
+					Config.get().favoriteToggles.addAll(java.util.List.of("meowmere", "highfive", "al", "fc"));
+					Config.get().meowmere = true;
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "FAVORITES"));
+					ZenithScreen z = new ZenithScreen();
+					var u = ZenithScreen.class.getDeclaredField("unfolded");
+					u.setAccessible(true);
+					((java.util.Set<String>) u.get(z)).add("meowmere");
+					mc.setScreen(z);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(25);
+			context.takeScreenshot("menu-favorites");
+			context.runOnClient(mc -> mc.screen.mouseScrolled(mc.screen.width * 0.7, mc.screen.height / 2.0, 0, -6));
+			context.waitTicks(20);
+			context.takeScreenshot("menu-favorites-scrolled");
+			context.runOnClient(mc -> {
+				Config.get().meowmere = false;
+				Config.get().favoriteToggles.clear();
+			});
 			context.runOnClient(mc -> {
 				Config.get().zenithFriends = false;
 				mc.setScreen(null);
