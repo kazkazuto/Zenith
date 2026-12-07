@@ -318,7 +318,12 @@ public final class ZenithScreen extends Screen {
 			g.enableScissor(px, py, px + SIDEBAR, py + ph);
 			Draw.round(g, px, py, SIDEBAR + R + 4, ph, R + 2, sideCol);
 			g.disableScissor();
-			for (int i = 0; i < 12; i++) Draw.rect(g, px + 1, py + 10 + i * 4, SIDEBAR - 1, 4, Math.max(0, 10 - i) << 24 | 0xFFFFFF);
+			// A faint sheen fading down from the very top (it started 10 pixels down, which left a darker strip above it).
+			for (int i = 0; i < 14; i++) {
+				int top = i == 0 ? py + 2 : py + i * 4, bottom = py + (i + 1) * 4;
+				int inset = i == 0 ? R : 1;
+				Draw.rect(g, px + inset, top, SIDEBAR - inset, bottom - top, Math.max(0, 11 - i) << 24 | 0xFFFFFF);
+			}
 			if (Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt && !akaliVideo) {
 				int aw = SIDEBAR - 6, ah = Math.min(ph - 8, Math.round(aw * 1.6f));
 				dev.zenith.cape.CapeThumb.backdrop(g, "akali_1", px + 3, py + ph - ah - 3, aw, ah, 0x58);
