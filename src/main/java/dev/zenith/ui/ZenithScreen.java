@@ -2078,7 +2078,7 @@ public final class ZenithScreen extends Screen {
 		Config c = Config.get();
 		y = section(g, x, y, "Friends list");
 		nextNew = pageFresh;
-		y = buttonRow(g, x, y, w, "fropen", "Friends list", "Your /f list as a menu: grouped by rank, with skin heads, where everyone is, and buttons to message, invite, boop or remove. /z friends opens it too. Its settings (theme, keys, sorting and more) are in its Settings tab.",
+		y = buttonRow(g, x, y, w, "fropen", "Friends list", "Your /f list as a menu, grouped by rank, with buttons to message, invite, boop or remove. Its theme, keys and sorting are in its Settings tab.",
 				"Open", () -> minecraft.setScreen(new FriendsScreen(this, c.friendsStyle, false)));
 		y = toggleRow(g, x, y, w, "zfon", "Zenith friends", "Private chat with other Zenith users, sent through Zenith and never the Minecraft server.", c.zenithFriends, v -> c.zenithFriends = v);
 		y = toggleRow(g, x, y, w, "frcmd", "/f list opens the menu", "Typing /f list opens the friends menu instead of printing the list in chat.",
