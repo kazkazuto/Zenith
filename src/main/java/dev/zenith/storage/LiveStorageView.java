@@ -391,7 +391,9 @@ public final class LiveStorageView {
             dev.zenith.cape.ThemeVideo.akali().draw(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.RADIUS_LG, 0xFF777777);
         Draw.roundedRect(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.RADIUS_LG,
                 Draw.alpha(Theme.surface(), Theme.clear() ? .12f : dev.zenith.Config.get().storagePanelOpacity / 100f));
-        Draw.roundedRing(g, l.panelX() - 1, l.panelY() - 1, l.panelWidth() + 2, l.panelHeight() + 2, Theme.RADIUS_LG + 1, Theme.line());
+        // Clear has no border: only the frames and text, the game showing through all round.
+        if (!Theme.clear())
+            Draw.roundedRing(g, l.panelX() - 1, l.panelY() - 1, l.panelWidth() + 2, l.panelHeight() + 2, Theme.RADIUS_LG + 1, Theme.line());
         // The theme's own decorations (snow, petals, embers...), moving, as in the menu.
         // The theme's own animated backdrop (rainbow waves, galaxy, ocean...), exactly as the menu draws it.
         if (decorated()) {
