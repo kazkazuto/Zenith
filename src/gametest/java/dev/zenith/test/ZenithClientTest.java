@@ -727,6 +727,14 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.runOnClient(mc -> mc.screen.mouseScrolled(mc.screen.width * 0.7, mc.screen.height / 2.0, 0, -6));
 			context.waitTicks(20);
 			context.takeScreenshot("menu-favorites-scrolled");
+			// With a star on nothing that exists, Favorites must be empty: anything drawn is a leak.
+			context.runOnClient(mc -> {
+				Config.get().favoriteToggles.clear();
+				Config.get().favoriteToggles.add("nothing-here");
+				mc.setScreen(new ZenithScreen());
+			});
+			context.waitTicks(15);
+			context.takeScreenshot("menu-favorites-leaks");
 			context.runOnClient(mc -> {
 				Config.get().meowmere = false;
 				Config.get().favoriteToggles.clear();

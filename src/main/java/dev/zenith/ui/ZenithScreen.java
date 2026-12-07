@@ -1585,7 +1585,8 @@ public final class ZenithScreen extends Screen {
 		// Three tabs that drop down to a list of pets. Opening a tab never changes which pet you have.
 		int mineTab = c.headPet.isEmpty() ? 0 : dev.zenith.feature.HeadPets.tabOf(c.headPet);
 		int gap = 6, cw = (w - gap * 2) / 3, h = 24;
-		for (int i = 0; i < 3; i++) {
+		boolean tabs = !favMode || favGroup != null;
+		for (int i = 0; tabs && i < 3; i++) {
 			int cx = x + i * (cw + gap);
 			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, y, cw, h);
 			boolean open = petDrop == i;
@@ -1596,8 +1597,8 @@ public final class ZenithScreen extends Screen {
 			int idx = i;
 			hits.add(new Hit(cx, y, cw, h, true, b -> petDrop = petDrop == idx ? -1 : idx));
 		}
-		y += h + GAP;
-		if (petDrop >= 0) {
+		if (tabs) y += h + GAP;
+		if (tabs && petDrop >= 0) {
 			java.util.List<String> list = dev.zenith.feature.HeadPets.options(petDrop);
 			if (list.isEmpty()) {
 				y = noteRow(g, x, y, w, "No skins yet. Add skins in the floating pet's pets folder or the shared list and they show up here.");
