@@ -312,8 +312,11 @@ public final class ZenithScreen extends Screen {
 				Theme.FIELD_HOVER = Theme.FIELD_HOVER & 0xFFFFFF | 0xC0000000;
 			}
 			int sideCol = akaliVideo ? 0x99000000 : scenic ? 0x88000000 : Theme.SIDEBAR;
-			Draw.round(g, px, py, SIDEBAR, ph, R + 2, sideCol);
-			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, sideCol);
+			// One shape with square right corners: a wider rounded box cut at the divider. (A rounded box with a strip laid
+			// over its right edge drew that strip twice, a dark band when the sidebar is see-through.)
+			g.enableScissor(px, py, px + SIDEBAR, py + ph);
+			Draw.round(g, px, py, SIDEBAR + R + 4, ph, R + 2, sideCol);
+			g.disableScissor();
 			for (int i = 0; i < 12; i++) Draw.rect(g, px + 1, py + 10 + i * 4, SIDEBAR - 1, 4, Math.max(0, 10 - i) << 24 | 0xFFFFFF);
 			if (Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt && !akaliVideo) {
 				int aw = SIDEBAR - 6, ah = Math.min(ph - 8, Math.round(aw * 1.6f));
