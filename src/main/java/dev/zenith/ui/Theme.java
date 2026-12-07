@@ -132,6 +132,13 @@ public final class Theme {
 			case FIRESTARTER -> fromBase(hsv(0.02f, 0.92f, 0.80f), 0.10f);
 			case CUSTOM -> {
 				int base = hsv(c.customHue / 360f, c.customSat / 100f, Math.max(0.15f, c.customBright / 100f));
+				// Pure black: black surfaces with just enough steps between them to tell a card from the panel; the
+				// colour you picked stays on the accent.
+				if (c.customBlack) {
+					set(0x99000000, 0xF5000000, 0xFF000000, 0xFF0D0D0D, 0xFF161616, 0xFF141414, 0xFF1D1D1D, 0xFF242424,
+							0xFFECEEF4, 0xFF9DA3B4, 0xFF636A7E, 0xFF2A2A2A, 0xF7000000);
+					break;
+				}
 				set(0x99000000, mix(base, 0.16f, 0xF2), mix(base, 0.10f, 0xFF), mix(base, 0.24f, 0xFF), mix(base, 0.30f, 0xFF),
 						mix(base, 0.34f, 0xFF), mix(base, 0.42f, 0xFF), mix(base, 0.28f, 0xFF),
 						0xFFECEEF4, 0xFF9DA3B4, 0xFF636A7E, mix(base, 0.40f, 0xFF), mix(base, 0.08f, 0xF5));

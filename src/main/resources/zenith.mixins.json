@@ -10,8 +10,10 @@
     "ChatScreenAccess",
     "ClientPacketListenerMixin",
     "ContainerScreenAccess",
+    "DopamineSoundMixin",
     "DropSceneHudMixin",
     "EntityMixin",
+    "FreecamCullMixin",
     "FullbrightMixin",
     "GameRendererMixin",
     "GuiMixin",
@@ -28,8 +30,7 @@
     "StorageBackdropMixin",
     "StorageChestBackgroundMixin",
     "StorageOverviewContainerMixin",
-    "TabNameMixin",
-    "DopamineSoundMixin"
+    "TabNameMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,10 +1,6 @@
-## Zenith 3.2.0
+## Zenith 3.2.1
 
-- **Favorites**: star any feature's switch with its ☆ instead of whole pages. The Favorites page shows only the features you starred, and ▸ unfolds a feature's own settings right there for a quick change; they fold again when you leave Favorites.
-- **Mei Mei**: Meowmere mode's bouncing cat can now be Mei Mei (Picture: Cat or Mei Mei).
-- **Meowmere mode** now sits right under Dopamine mode in Fun → Jokes.
-- **Array list**: 17 more features it can show (Dopamine, Meowmere, Meow Mode, Hide Armor, Pirate Token, Jumpscares, Storage View, Inventory Preview, Advent Tracker, Rarity Marks, Damage Numbers, Scroll Lock, Zenith Friends, Head Pet and more), picked from compact buttons with Show all and Hide all instead of a long list.
-- **Storage view**: No theme is dark now, in the greys of a dark mode resource pack.
-- **Friends list**: the list and its Settings tab scroll again, so nothing is cut off.
-- **Advent tracker**: the silent check never opens the calendar while a sign is open, or right after one.
-- **Advent tracker**: a Warden kill no longer counts twice, and a quest only completes (confetti and pop-up) once the server says it's done, so it can't celebrate early and then jump back.
+- **Storage view**: a **Darkness** slider for No theme, from a dark mode pack's greys at 0% to pure black at 100%. The slot lines stay visible at any darkness.
+- **Storage view**: Clear no longer has a border around the panel.
+- **Custom menu theme**: a **Pure black** switch for black surfaces. Your hue and saturation still color the highlights and switches.
+- **Menu**: fixed a dark band beside the categories on see-through themes like Christmas and Ocean.

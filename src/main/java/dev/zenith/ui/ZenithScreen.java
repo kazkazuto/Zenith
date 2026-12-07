@@ -312,8 +312,11 @@ public final class ZenithScreen extends Screen {
 				Theme.FIELD_HOVER = Theme.FIELD_HOVER & 0xFFFFFF | 0xC0000000;
 			}
 			int sideCol = akaliVideo ? 0x99000000 : scenic ? 0x88000000 : Theme.SIDEBAR;
-			Draw.round(g, px, py, SIDEBAR, ph, R + 2, sideCol);
-			Draw.rect(g, px + SIDEBAR - R - 2, py, R + 2, ph, sideCol);
+			// One shape with square right corners: a wider rounded box cut at the divider. (A rounded box with a strip laid
+			// over its right edge drew that strip twice, a dark band when the sidebar is see-through.)
+			g.enableScissor(px, py, px + SIDEBAR, py + ph);
+			Draw.round(g, px, py, SIDEBAR + R + 4, ph, R + 2, sideCol);
+			g.disableScissor();
 			for (int i = 0; i < 12; i++) Draw.rect(g, px + 1, py + 10 + i * 4, SIDEBAR - 1, 4, Math.max(0, 10 - i) << 24 | 0xFFFFFF);
 			if (Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt && !akaliVideo) {
 				int aw = SIDEBAR - 6, ah = Math.min(ph - 8, Math.round(aw * 1.6f));
@@ -1149,7 +1152,8 @@ public final class ZenithScreen extends Screen {
 		if (c.menuTheme == MenuTheme.CUSTOM) {
 			y = sliderRow(g, x, y, w, "chue", "Hue", "Which color: red, through the rainbow, back to red.", c.customHue, 0, 360, "°", v -> c.customHue = v);
 			y = sliderRow(g, x, y, w, "csat", "Saturation", "How strong the color is. 0 is gray.", c.customSat, 0, 100, "%", v -> c.customSat = v);
-			y = sliderRow(g, x, y, w, "cbright", "Brightness", "How bright the menu's surfaces are.", c.customBright, 0, 100, "%", v -> c.customBright = v);
+			y = toggleRow(g, x, y, w, "cblack", "Pure black", "Black surfaces instead of tinted ones. Hue and saturation still color the accent (the highlights and switches).", c.customBlack, v -> c.customBlack = v);
+			if (!c.customBlack) y = sliderRow(g, x, y, w, "cbright", "Brightness", "How bright the menu's surfaces are.", c.customBright, 0, 100, "%", v -> c.customBright = v);
 			int base = Theme.hsv(c.customHue / 360f, c.customSat / 100f, Math.max(0.15f, c.customBright / 100f));
 			if (!searching()) {
 			Draw.round(g, x, y, w, 20, R, Theme.CARD);
@@ -1840,6 +1844,8 @@ public final class ZenithScreen extends Screen {
 			}
 			y += rows * (rh + 4) + 6;
 		}
+		if (cur.equals("NONE")) y = sliderRow(g, x, y, w, "stdark", "Darkness", "How dark No theme is: 0% is a dark mode pack's greys, 100% is pure black. The slot lines stay visible either way.",
+				c.storageNoneDark, 0, 100, "%", v -> c.storageNoneDark = v);
 		return noteRow(g, x, y, w, cur.equals("NONE") ? "No theme: Minecraft's own chest look in dark greys, like a dark mode resource pack, with no effects. The opacity sliders still work." : cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
 	}
 
