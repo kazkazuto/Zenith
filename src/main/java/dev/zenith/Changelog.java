@@ -5,12 +5,16 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.4.1";
+	public static final String VERSION = "3.5.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.5.0", "Wither spawn sound, bold crosshair", List.of(
+					"Wither spawn sound (Visuals → Display): swap the wither's roar for a bell, chime, amethyst, level up, beacon, pling, harp, meow or silence, with a volume slider. Changing it plays a preview",
+					"See-through window: a Bold crosshair option, a thick white crosshair with a dark edge that's easy to spot while the window is faded"
+			)),
 			new Release("3.4.1", "Fixes", List.of(
 					"Christmas theme: the big tree is drawn in full again (half of it was missing)",
 					"Media player: album covers no longer fail with \"does not contain a method named 'Dispose'\" on Windows"
@@ -349,7 +353,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("menutheme", "media", "whatsnew", "updates");
+	public static final Set<String> NEW_PAGES = Set.of("appearance", "whatsnew", "updates");
 
 	private Changelog() {
 	}
