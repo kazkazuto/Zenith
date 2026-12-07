@@ -17,9 +17,9 @@ abstract class GameRendererMixin {
 		if (DropAlerts.itemPopUp(stack)) ci.cancel();
 	}
 
-	/** No hand or held item while a drop scene plays. */
+	/** No hand or held item while a drop scene plays, or in freecam (as in spectator mode). */
 	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
 	private void zenith$noHandInScene(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-		if (dev.zenith.feature.scene.DropScenes.showing()) ci.cancel();
+		if (dev.zenith.feature.scene.DropScenes.showing() || dev.zenith.feature.Freecam.active()) ci.cancel();
 	}
 }
