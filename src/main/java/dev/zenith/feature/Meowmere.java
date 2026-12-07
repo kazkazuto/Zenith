@@ -16,6 +16,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class Meowmere {
 	private static final Identifier CAT = Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "textures/gui/meow_cat.png");
+	private static final Identifier MEI_MEI = Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "textures/gui/meow_meimei.png");
 	private static final java.util.Random RANDOM = new java.util.Random();
 	private static boolean leftDown, rightDown, ours;
 
@@ -135,13 +136,14 @@ public final class Meowmere {
 		}
 		int x = Math.round(dvdX), y = Math.round(dvdY), b = Math.max(2, size / 20);
 		dev.zenith.ui.Draw.rect(g, x, y, size, size, dvdColor);
-		g.blit(RenderPipelines.GUI_TEXTURED, CAT, x + b, y + b, 0f, 0f, size - 2 * b, size - 2 * b, 128, 128, 128, 128);
+		boolean mei = c.meowmerePicture == 1;
+		g.blit(RenderPipelines.GUI_TEXTURED, mei ? MEI_MEI : CAT, x + b, y + b, 0f, 0f, size - 2 * b, size - 2 * b, 128, 128, 128, 128);
 		var font = mc.font;
 		String t = "Meow";
 		float sc = Math.max(0.6f, size * 0.55f / font.width(t));
 		var pose = g.pose();
 		pose.pushMatrix();
-		pose.translate(x + size / 2f, y + size - b - 10 * sc);
+		pose.translate(x + size / 2f, mei ? y + b + 3 * sc : y + size - b - 10 * sc);
 		pose.scale(sc, sc);
 		int tx = -font.width(t) / 2;
 		dev.zenith.ui.Draw.text(g, font, t, tx + 1, 1, 0xFF000000);

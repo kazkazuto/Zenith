@@ -1348,15 +1348,59 @@ public final class ZenithScreen extends Screen {
 		y = buttonRow(g, x, y, w, "aledit", "Position and size", "Drag it anywhere; scroll over it to make it bigger or smaller. On the right half of the screen it lines up on the right.",
 				"Edit HUD", () -> minecraft.setScreen(new HudEditorScreen(this)));
 		y = section(g, x, y, "Shown in the list");
-		for (ArrayListHud.Module m : ArrayListHud.modules()) {
-			if (m.staffOnly() && !Staff.is()) continue;
-			String id = m.id();
-			y = toggleRow(g, x, y, w, "alm" + id, m.name(), "Show " + m.name() + " in the list while it's on.", c.arrayModules.contains(id), v -> {
-				if (v) c.arrayModules.add(id);
-				else c.arrayModules.remove(id);
-			});
+		java.util.List<ArrayListHud.Module> mods = new ArrayList<>();
+		for (ArrayListHud.Module m : ArrayListHud.modules()) if (!m.staffOnly() || Staff.is()) mods.add(m);
+		if (searching()) {
+			// Searching: one row each, so a feature can be found by name.
+			for (ArrayListHud.Module m : mods) {
+				String id = m.id();
+				y = toggleRow(g, x, y, w, "alm" + id, m.name(), "Show " + m.name() + " in the list while it's on.", c.arrayModules.contains(id), v -> {
+					if (v) c.arrayModules.add(id);
+					else c.arrayModules.remove(id);
+				});
+			}
+			return y;
 		}
-		return y;
+		// Every feature as a chip, many to a row: click one to show it in the list (lit) or not.
+		y = noteRow(g, x, y, w, "Click a feature to show it in the list (lit up) or hide it. A dot means it's on right now.");
+		int gap = 4, ch = 16, cx = x, rowY = y;
+		for (String[] b : new String[][]{{"Show all", "all"}, {"Hide all", "none"}}) {
+			int bw = font.width(b[0]) + 16;
+			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, rowY, bw, ch);
+			Draw.round(g, cx, rowY, bw, ch, 8, over ? Theme.FIELD_HOVER : Theme.FIELD);
+			Draw.text(g, font, b[0], cx + 8, rowY + 4, Theme.MUTED);
+			hits.add(new Hit(cx, rowY, bw, ch, true, k -> {
+				if (b[1].equals("all")) for (ArrayListHud.Module m : mods) c.arrayModules.add(m.id());
+				else c.arrayModules.clear();
+			}));
+			cx += bw + gap;
+		}
+		cx = x;
+		rowY += ch + gap + 2;
+		for (ArrayListHud.Module m : mods) {
+			String id = m.id();
+			boolean shown = c.arrayModules.contains(id), live = m.on().getAsBoolean();
+			int cw = font.width(m.name()) + 18 + (live ? 6 : 0);
+			if (cx + cw > x + w) {
+				cx = x;
+				rowY += ch + gap;
+			}
+			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, rowY, cw, ch);
+			int acc = ArrayListHud.color(c.arrayTheme, (cx - x) * 0.004f, cx, rowY);
+			Draw.round(g, cx, rowY, cw, ch, 8, shown ? Anim.withAlpha(acc, over ? 0.45f : 0.32f) : over ? Theme.CARD_HOVER : Theme.CARD);
+			if (shown) Draw.roundOutline(g, cx, rowY, cw, ch, 8, acc);
+			int tx = cx + 9;
+			if (live) {
+				Draw.rect(g, tx, rowY + 7, 3, 3, Theme.GOOD);
+				tx += 6;
+			}
+			Draw.text(g, font, m.name(), tx, rowY + 4, shown ? Theme.TEXT : Theme.FAINT);
+			hits.add(new Hit(cx, rowY, cw, ch, true, k -> {
+				if (!c.arrayModules.add(id)) c.arrayModules.remove(id);
+			}));
+			cx += cw + gap;
+		}
+		return rowY + ch + GAP;
 	}
 
 	/** Breaks text into at most {@code max} lines of at most {@code width} pixels, ending the last with "..." if it still doesn't fit. */
@@ -1400,6 +1444,18 @@ public final class ZenithScreen extends Screen {
 			y = sliderRow(g, x, y, w, "doppitch", "Pitch", "Higher is more shrill.", c.dopaminePitch, 50, 200, "%", v -> c.dopaminePitch = v);
 			y = toggleRow(g, x, y, w, "dopleft", "On left click", "Ding when you attack or break.", c.dopamineLeft, v -> c.dopamineLeft = v);
 			y = toggleRow(g, x, y, w, "dopright", "On right click", "Ding when you use or place.", c.dopamineRight, v -> c.dopamineRight = v);
+		}
+		y = section(g, x, y, "Meowmere mode");
+		y = toggleRow(g, x, y, w, "meowmere", "Meowmere mode", "Dopamine mode, but meows: the game's sounds turn into meows, each at its own pitch, and clicks meow. Only you hear it.", c.meowmere, v -> c.meowmere = v);
+		if (c.meowmere) {
+			y = sliderRow(g, x, y, w, "meowstrength", "Strength", "How far it goes. Low: only a few kinds of sound meow, and only now and then. Full: every sound meows, every time.", c.meowmereStrength, 1, 100, "%", v -> c.meowmereStrength = v);
+			y = sliderRow(g, x, y, w, "meowmerevol", "Volume", "How loud the meows are. Over 100% is louder than the game normally allows.", c.meowmereVolume, 10, 300, "%", v -> c.meowmereVolume = v);
+			y = buttonRow(g, x, y, w, "meowmeretry", "Preview", "One meow at this volume.", "Meow", dev.zenith.feature.Meowmere::preview);
+			y = toggleRow(g, x, y, w, "meowdvd", "Bouncing cat", "A cat photo saying Meow bounces around your screen like the old DVD logo, its frame changing color every time it hits an edge.", c.meowmereDvd, v -> c.meowmereDvd = v);
+			if (c.meowmereDvd) {
+				y = segmentRow(g, x, y, w, "meowpic", "Picture", "Which cat bounces around.", new String[]{"Cat", "Mei Mei"}, Math.clamp(c.meowmerePicture, 0, 1), i -> c.meowmerePicture = i);
+				y = sliderRow(g, x, y, w, "meowdvdspeed", "Cat speed", "How fast it drifts.", c.meowmereDvdSpeed, 25, 300, "%", v -> c.meowmereDvdSpeed = v);
+			}
 		}
 		y = section(g, x, y, "Player size");
 		nextNew = pageFresh;
@@ -1789,7 +1845,7 @@ public final class ZenithScreen extends Screen {
 			}
 			y += rows * (rh + 4) + 6;
 		}
-		return noteRow(g, x, y, w, cur.equals("NONE") ? "No theme: the plain grey of Minecraft's own chests, no effects. The opacity sliders still work." : cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
+		return noteRow(g, x, y, w, cur.equals("NONE") ? "No theme: Minecraft's own chest look in dark greys, like a dark mode resource pack, with no effects. The opacity sliders still work." : cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
 	}
 
 	private int jokesPage(GuiGraphicsExtractor g, int x, int y, int w) {
@@ -1818,17 +1874,7 @@ public final class ZenithScreen extends Screen {
 		}
 		y = buttonRow(g, x, y, w, "scaretry", "Try one", "Plays a random jumpscare over the game (from those switched on). Esc goes back to the menu.", "Scare me",
 				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.Jumpscare.scare(null), dev.zenith.feature.fun.Jumpscare::stop)));
-		y = funSections(g, x, y, w);
-		y = section(g, x, y, "Meowmere mode");
-		y = toggleRow(g, x, y, w, "meowmere", "Meowmere mode", "Dopamine mode, but meows: the game's sounds turn into meows, each at its own pitch, and clicks meow. Only you hear it.", c.meowmere, v -> c.meowmere = v);
-		if (c.meowmere) {
-			y = sliderRow(g, x, y, w, "meowstrength", "Strength", "How far it goes. Low: only a few kinds of sound meow, and only now and then. Full: every sound meows, every time.", c.meowmereStrength, 1, 100, "%", v -> c.meowmereStrength = v);
-			y = sliderRow(g, x, y, w, "meowmerevol", "Volume", "How loud the meows are. Over 100% is louder than the game normally allows.", c.meowmereVolume, 10, 300, "%", v -> c.meowmereVolume = v);
-			y = buttonRow(g, x, y, w, "meowmeretry", "Preview", "One meow at this volume.", "Meow", dev.zenith.feature.Meowmere::preview);
-			y = toggleRow(g, x, y, w, "meowdvd", "Bouncing cat", "A cat photo saying Meow bounces around your screen like the old DVD logo, its frame changing color every time it hits an edge.", c.meowmereDvd, v -> c.meowmereDvd = v);
-			if (c.meowmereDvd) y = sliderRow(g, x, y, w, "meowdvdspeed", "Cat speed", "How fast it drifts.", c.meowmereDvdSpeed, 25, 300, "%", v -> c.meowmereDvdSpeed = v);
-		}
-		return y;
+		return funSections(g, x, y, w);
 	}
 
 	private static final double[] DEV_BOOSTS = {1.5, 2, 3, 5, 10, 25, 50, 100};

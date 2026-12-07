@@ -367,6 +367,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.runOnClient(mc -> {
 				Config.get().meowmereStrength = 50;
 				Config.get().meowmereDvd = true;
+				Config.get().meowmerePicture = 1;
 			});
 			context.waitTicks(40);
 			context.takeScreenshot("meowmere-cat");
@@ -663,6 +664,21 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(25);
 			context.takeScreenshot("menu-social");
+			context.runOnClient(mc -> {
+				try {
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "ARRAYLIST"));
+					Config.get().arrayList = true;
+					mc.setScreen(new ZenithScreen());
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(10);
+			context.runOnClient(mc -> mc.screen.mouseScrolled(mc.screen.width * 0.7, mc.screen.height / 2.0, 0, -100));
+			context.waitTicks(25);
+			context.takeScreenshot("menu-arraylist-chips");
 			context.runOnClient(mc -> {
 				Config.get().zenithFriends = false;
 				mc.setScreen(null);

@@ -229,6 +229,8 @@ public final class Config {
 	/** Meowmere mode: dopamine with meows. Strength 1-100: how many kinds of sound meow and how often. */
 	public boolean meowmere = false, meowmereDvd = true;
 	public int meowmereStrength = 50, meowmereVolume = 100, meowmereDvdSpeed = 100;
+	/** The bouncing cat's picture: 0 the cat photo, 1 Mei Mei. */
+	public int meowmerePicture = 0;
 	/** Pirate token: a 1 in 137,500 chance on every kill. */
 	public boolean pirateToken = false;
 	/** Use the fan-made reveal animation (downloaded) instead of the drawn one. */

@@ -67,6 +67,25 @@ public final class ArrayListHud implements Hud.Element {
 		}));
 		out.add(new Module("fullbright", "Fullbright", false, () -> c.fullbright, () -> c.fullbrightLevel + "%"));
 		out.add(new Module("pet", "Pet", false, () -> c.petEnabled, dev.zenith.feature.Pets::label));
+		out.add(new Module("headpet", "Head Pet", false, () -> c.headPet != null && !c.headPet.isEmpty(), () -> ""));
+		out.add(new Module("dopamine", "Dopamine", false, () -> c.dopamine, () -> c.dopamineAllSounds ? "All" : ""));
+		out.add(new Module("meowmere", "Meowmere", false, () -> c.meowmere, () -> c.meowmereStrength + "%"));
+		out.add(new Module("meowmode", "Meow Mode", false, () -> c.meowMode, () -> ""));
+		out.add(new Module("hidearmor", "Hide Armor", false, () -> c.hideArmor != Config.ArmorHide.OFF, () -> switch (c.hideArmor) {
+			case ME -> "Me";
+			case OTHERS -> "Others";
+			case EVERYONE -> "All";
+			case OFF -> "";
+		}));
+		out.add(new Module("pirate", "Pirate Token", false, () -> c.pirateToken, () -> dev.zenith.feature.fun.DevHour.active() ? dev.zenith.feature.fun.DevHour.boostLabel(dev.zenith.feature.fun.DevHour.boost()) : ""));
+		out.add(new Module("jumpscares", "Jumpscares", false, () -> c.jumpscares, () -> "1/" + c.jumpscareOdds));
+		out.add(new Module("storage", "Storage View", false, () -> c.storagePreview, () -> ""));
+		out.add(new Module("invpreview", "Inventory Preview", false, () -> c.invPreview, () -> ""));
+		out.add(new Module("advent", "Advent Tracker", false, () -> c.adventTracker, () -> ""));
+		out.add(new Module("rarity", "Rarity Marks", false, () -> c.rarityMarks, () -> ""));
+		out.add(new Module("damage", "Damage Numbers", false, () -> c.damageNumbers, () -> ""));
+		out.add(new Module("scrolllock", "Scroll Lock", false, () -> c.hotbarScrollLock, () -> ""));
+		out.add(new Module("zfriends", "Zenith Friends", false, () -> c.zenithFriends, () -> ""));
 		for (Feature f : Features.all()) out.add(new Module("f." + f.id, f.name, false, f::enabled, () -> ""));
 		return out;
 	}
