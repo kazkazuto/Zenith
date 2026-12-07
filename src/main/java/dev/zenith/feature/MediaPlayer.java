@@ -424,7 +424,11 @@ public final class MediaPlayer {
 						Draw.rect(g, x + k + (k == 0 ? 3 : 0), y + 2, k == 0 ? 1 : Math.min(4, W - k - (k + 4 >= W ? 3 : 0)), H - 4, Anim.withAlpha(col, 0.16f * op));
 					}
 				}
-				case 2 -> Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFFFFFFFF, 0.10f * op + 0.02f));
+				case 2 -> {
+					// Smoky glass: see-through, but dark enough for white text over a bright sky, with a light sheen on top.
+					Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFF14141C, 0.42f * op + 0.08f));
+					for (int k = 0; k < 6; k++) Draw.rect(g, x + 4, y + 1 + k, W - 8, 1, Anim.withAlpha(0xFFFFFFFF, 0.10f - k * 0.016f));
+				}
 				default -> Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFF0C0C12, op));
 			}
 			if (c.mediaOutline) {
