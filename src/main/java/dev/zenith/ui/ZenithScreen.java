@@ -79,6 +79,7 @@ public final class ZenithScreen extends Screen {
 		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colors, the opening animation, search and the menu key.", Group.VISUALS),
 		ITEMS("items", "Items & Damage", "Rarity marks on item slots (lines, boxes, fills and glows) and the floating damage numbers: shortened, crits only, hidden, or recolored.", Group.VISUALS),
 		APPEARANCE("appearance", "Display", "Fullbright and the HUD labels.", Group.VISUALS),
+		MEDIA("media", "Media Player", "What's playing on Spotify, YouTube or any other app, on your HUD with its cover, a progress bar and buttons.", Group.VISUALS),
 		UPDATES("updates", "Updates", "Update notices and how often to be reminded.", Group.GENERAL),
 		CAPES("capes", "Zenith Capes", "Animated capes made for Zenith. Pick a shape and a design and see it on the preview. Other Zenith users see yours.", Group.CAPES),
 		SPECIALCAPES("specialcapes", "Special Capes", "Capes from clips and art, each fitting Classic and Long flowing.", Group.CAPES),
@@ -567,6 +568,7 @@ public final class ZenithScreen extends Screen {
 			case COLLECTIBLES -> !c.unlocks.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case ARCADE -> false;
+			case MEDIA -> c.mediaPlayer;
 			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
 			case FAVORITES, APPEARANCE, MENUTHEME, WHATSNEW, UPDATES -> false;
 		};
@@ -648,6 +650,7 @@ public final class ZenithScreen extends Screen {
 			case CHATTOOLS -> chatToolsPage(g, x, y, w);
 			case SOCIAL -> socialPage(g, x, y, w);
 			case ARCADE -> arcadePage(g, x, y, w);
+			case MEDIA -> mediaPage(g, x, y, w);
 			case MENUTHEME -> menuThemePage(g, x, y, w);
 			case CAPES -> capesPage(g, x, y, w, false);
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
@@ -983,6 +986,27 @@ public final class ZenithScreen extends Screen {
 
 	/** The capes the cape page shows instead of its usual list (the Collectibles page's pirate capes), or null. */
 	private java.util.List<dev.zenith.cape.Capes.Entry> capeList;
+
+	private int mediaPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Media player");
+		y = toggleRow(g, x, y, w, "media", "Media player", "Shows the song or video playing on your computer (Spotify, YouTube in a browser, or any app in your system's media controls) with its cover, a progress bar, and previous, play/pause and next buttons. Move and resize it with Edit HUD.",
+				c.mediaPlayer, v -> c.mediaPlayer = v);
+		if (c.mediaPlayer) {
+			var t = dev.zenith.feature.MediaPlayer.track();
+			y = noteRow(g, x, y, w, (t == null ? "Nothing playing right now. " : "Now playing: " + t.title() + (t.artist().isEmpty() ? "" : " – " + t.artist()) + ". ")
+					+ dev.zenith.feature.MediaPlayer.status() + " Open chat to click its buttons.");
+			y = toggleRow(g, x, y, w, "mediaart", "Cover", "The album cover or video thumbnail beside the title.", c.mediaArt, v -> c.mediaArt = v);
+			y = toggleRow(g, x, y, w, "mediaapp", "App name", "Which app it's playing in (Spotify, Chrome…).", c.mediaShowApp, v -> c.mediaShowApp = v);
+			y = toggleRow(g, x, y, w, "mediapaused", "Hide when paused", "Only show it while something is playing.", c.mediaHidePaused, v -> c.mediaHidePaused = v);
+			y = sliderRow(g, x, y, w, "mediaopacity", "Background", "How solid its background is.", c.mediaOpacity, 0, 100, "%", v -> c.mediaOpacity = v);
+			y = section(g, x, y, "Keys");
+			y = keyRow(g, x, y, w, "mediakeytoggle", "Play / pause", "Plays or pauses what's playing, without leaving the game.", Zenith.MEDIA_TOGGLE_KEY, false);
+			y = keyRow(g, x, y, w, "mediakeynext", "Next", "Skips to the next song or video.", Zenith.MEDIA_NEXT_KEY, false);
+			y = keyRow(g, x, y, w, "mediakeyprev", "Previous", "Goes back to the previous one.", Zenith.MEDIA_PREV_KEY, false);
+		}
+		return y;
+	}
 
 	private int arcadePage(GuiGraphicsExtractor g, int x, int y, int w) {
 		y = section(g, x, y, "Arcade");

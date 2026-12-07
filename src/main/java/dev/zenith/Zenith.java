@@ -67,6 +67,9 @@ public final class Zenith implements ClientModInitializer {
 	public static final KeyMapping LEFT_KEY = key("clickerLeft", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping RIGHT_KEY = key("clickerRight", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping OFFHAND_KEY = key("offhand", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping MEDIA_TOGGLE_KEY = key("media_toggle", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping MEDIA_NEXT_KEY = key("media_next", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping MEDIA_PREV_KEY = key("media_prev", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping HIGH_FIVE_KEY = key("highFive", GLFW.GLFW_KEY_H);
 	public static final KeyMapping ATTACK_KEY = key("attack", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping USE_KEY = key("use", InputConstants.UNKNOWN.getValue());
@@ -156,6 +159,7 @@ public final class Zenith implements ClientModInitializer {
 		dev.zenith.feature.fun.DevHour.init();
 		dev.zenith.feature.Cosmetics.init();
 		OffhandGuard.init();
+		dev.zenith.feature.MediaPlayer.init();
 		QuickJoin.init();
 		StaffTools.init();
 		dev.zenith.feature.StaffChecks.init();
@@ -347,6 +351,9 @@ public final class Zenith implements ClientModInitializer {
 			mc.setScreen(new HudEditorScreen(null));
 		}
 		while (OFFHAND_KEY.consumeClick()) OffhandGuard.toggle();
+		while (MEDIA_TOGGLE_KEY.consumeClick()) dev.zenith.feature.MediaPlayer.command("toggle");
+		while (MEDIA_NEXT_KEY.consumeClick()) dev.zenith.feature.MediaPlayer.command("next");
+		while (MEDIA_PREV_KEY.consumeClick()) dev.zenith.feature.MediaPlayer.command("prev");
 		while (HIGH_FIVE_KEY.consumeClick()) Social.highFiveKey(mc);
 		while (FRIENDS_KEY.consumeClick()) if (mc.screen == null) dev.zenith.ui.FriendsScreen.open(Config.get().friendsStyle);
 		while (FRIENDS_PANEL_KEY.consumeClick()) if (mc.screen == null) dev.zenith.ui.FriendsScreen.open(Config.FriendsStyle.PANEL);

@@ -1,0 +1,447 @@
+package dev.zenith.feature;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.zenith.Config;
+import dev.zenith.ui.Anim;
+import dev.zenith.ui.Draw;
+import dev.zenith.ui.Hud;
+import dev.zenith.ui.Theme;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+
+/**
+ * A media player on the HUD, like Lunar's: the song or video playing on your computer (Spotify, YouTube in a browser,
+ * or anything else that shows in the system's media controls), its cover, a progress bar, and previous, play/pause and
+ * next buttons. The buttons can be clicked while chat is open, and have keys of their own.
+ *
+ * Windows: a small PowerShell helper reads Windows' own media controls (the ones in its volume pop-up).
+ * macOS: AppleScript asks Spotify or Music. Linux: playerctl.
+ */
+public final class MediaPlayer {
+	/** What's playing; null when nothing is. */
+	public record Track(String title, String artist, String app, boolean playing, long pos, long dur, String art, boolean canPrev, boolean canNext, long at) {
+		/** Where it is now, counting on from when it was read while it plays. */
+		long now() {
+			long p = playing ? pos + (Util.getMillis() - at) : pos;
+			return dur > 0 ? Math.min(p, dur) : p;
+		}
+	}
+
+	private static volatile Track track;
+	private static volatile String status = "";
+	private static Process helper;
+	private static Writer helperIn;
+	private static Thread poller;
+	private static volatile boolean running;
+	private static String artLoaded = "";
+	private static Identifier artId;
+	private static final Identifier ART = Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "media_art");
+	private static final String OS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+
+	private MediaPlayer() {
+	}
+
+	public static void init() {
+		Hud.register(new Widget());
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			boolean want = Config.get().mediaPlayer;
+			if (want && !running) start();
+			else if (!want && running) stop();
+		});
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> stop());
+		// The buttons work while chat is open (the mouse is free then).
+		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			if (!(screen instanceof ChatScreen)) return;
+			ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> !click(click.x(), click.y(), s.width, s.height));
+		});
+	}
+
+	public static Track track() {
+		return track;
+	}
+
+	/** A short note for the menu: what it's reading from, or why it can't. */
+	public static String status() {
+		return status;
+	}
+
+	// ------------------------------------------------------------------ reading what's playing
+
+	private static synchronized void start() {
+		running = true;
+		status = "Starting…";
+		if (OS.contains("win")) startWindows();
+		else {
+			poller = new Thread(MediaPlayer::pollLoop, "Zenith media");
+			poller.setDaemon(true);
+			poller.start();
+		}
+	}
+
+	private static synchronized void stop() {
+		running = false;
+		track = null;
+		if (helper != null) {
+			helper.destroy();
+			helper = null;
+			helperIn = null;
+		}
+		if (poller != null) {
+			poller.interrupt();
+			poller = null;
+		}
+	}
+
+	private static void startWindows() {
+		try {
+			Path script = Files.createTempFile("zenith-media", ".ps1");
+			try (var in = MediaPlayer.class.getResourceAsStream("/assets/zenith/media/smtc.ps1")) {
+				Files.write(script, in.readAllBytes());
+			}
+			script.toFile().deleteOnExit();
+			helper = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script.toString())
+					.redirectErrorStream(false).start();
+			helperIn = new OutputStreamWriter(helper.getOutputStream(), StandardCharsets.UTF_8);
+			Process p = helper;
+			Thread reader = new Thread(() -> {
+				try (var r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+					String line;
+					while ((line = r.readLine()) != null) {
+						if (!line.startsWith("{")) continue;
+						read(JsonParser.parseString(line).getAsJsonObject());
+					}
+				} catch (Exception ignored) {
+				}
+				if (running && helper == p) {
+					status = "The Windows media reader stopped; switch the player off and on to restart it.";
+					track = null;
+				}
+			}, "Zenith media");
+			reader.setDaemon(true);
+			reader.start();
+			// Its errors go nowhere, but must be read so it never blocks.
+			Thread err = new Thread(() -> {
+				try {
+					p.getErrorStream().transferTo(java.io.OutputStream.nullOutputStream());
+				} catch (Exception ignored) {
+				}
+			}, "Zenith media errors");
+			err.setDaemon(true);
+			err.start();
+			status = "Reading Windows' media controls (Spotify, browsers and other apps).";
+		} catch (Exception e) {
+			status = "Couldn't start the Windows media reader: " + e.getMessage();
+		}
+	}
+
+	private static void read(JsonObject o) {
+		if (o.has("none")) {
+			track = null;
+			return;
+		}
+		String title = str(o, "title");
+		if (title.isEmpty()) {
+			track = null;
+			return;
+		}
+		track = new Track(title, str(o, "artist"), str(o, "app"), o.has("playing") && o.get("playing").getAsBoolean(),
+				o.has("pos") ? o.get("pos").getAsLong() : 0, o.has("dur") ? o.get("dur").getAsLong() : 0, str(o, "art"),
+				!o.has("canPrev") || o.get("canPrev").getAsBoolean(), !o.has("canNext") || o.get("canNext").getAsBoolean(), Util.getMillis());
+	}
+
+	private static String str(JsonObject o, String k) {
+		return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : "";
+	}
+
+	/** macOS and Linux: ask every second. */
+	private static void pollLoop() {
+		status = OS.contains("mac") ? "Reading Spotify or Music." : "Reading media players through playerctl.";
+		while (running) {
+			try {
+				Track t = OS.contains("mac") ? pollMac() : pollLinux();
+				track = t;
+				Thread.sleep(1000);
+			} catch (InterruptedException e) {
+				return;
+			} catch (Exception e) {
+				track = null;
+				try {
+					Thread.sleep(3000);
+				} catch (InterruptedException ie) {
+					return;
+				}
+			}
+		}
+	}
+
+	private static String run(String... cmd) throws Exception {
+		Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+		String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+		p.waitFor();
+		return out;
+	}
+
+	private static Track pollMac() throws Exception {
+		for (String app : new String[]{"Spotify", "Music"}) {
+			String script = "if application \"" + app + "\" is running then tell application \"" + app + "\" to return (name of current track) & \"\\t\" & (artist of current track) & \"\\t\" & (player state as string) & \"\\t\" & (player position) & \"\\t\" & (duration of current track)";
+			String out = run("osascript", "-e", script);
+			String[] f = out.split("\t");
+			if (f.length < 5 || f[0].isBlank()) continue;
+			double dur = parse(f[4]);
+			if (app.equals("Spotify")) dur /= 1000.0;
+			return new Track(f[0], f[1], app, f[2].contains("playing"), (long) (parse(f[3]) * 1000), (long) (dur * 1000), "", true, true, Util.getMillis());
+		}
+		return null;
+	}
+
+	private static Track pollLinux() throws Exception {
+		String out = run("playerctl", "metadata", "--format", "{{title}}\t{{artist}}\t{{status}}\t{{position}}\t{{mpris:length}}\t{{playerName}}");
+		String[] f = out.split("\t");
+		if (f.length < 6 || f[0].isBlank() || out.startsWith("No players")) return null;
+		return new Track(f[0], f[1], f[5], f[2].equalsIgnoreCase("Playing"), (long) (parse(f[3]) / 1000), (long) (parse(f[4]) / 1000), "", true, true, Util.getMillis());
+	}
+
+	private static double parse(String s) {
+		try {
+			return Double.parseDouble(s.trim().replace(',', '.'));
+		} catch (Exception e) {
+			return 0;
+		}
+	}
+
+	// ------------------------------------------------------------------ controls
+
+	/** "toggle", "next" or "prev". */
+	public static void command(String what) {
+		Track t = track;
+		if (t != null && what.equals("toggle"))
+			track = new Track(t.title, t.artist, t.app, !t.playing, t.now(), t.dur, t.art, t.canPrev, t.canNext, Util.getMillis());
+		Util.ioPool().execute(() -> {
+			try {
+				if (helperIn != null) {
+					synchronized (MediaPlayer.class) {
+						helperIn.write(what + "\n");
+						helperIn.flush();
+					}
+				} else if (OS.contains("mac")) {
+					String app = t != null && t.app.equals("Music") ? "Music" : "Spotify";
+					String verb = switch (what) {
+						case "next" -> "next track";
+						case "prev" -> "previous track";
+						default -> "playpause";
+					};
+					run("osascript", "-e", "tell application \"" + app + "\" to " + verb);
+				} else if (!OS.contains("win")) {
+					run("playerctl", switch (what) {
+						case "next" -> "next";
+						case "prev" -> "previous";
+						default -> "play-pause";
+					});
+				}
+			} catch (Exception ignored) {
+			}
+		});
+	}
+
+	// ------------------------------------------------------------------ the widget
+
+	private static final int W = 190, H = 50, ART_SIZE = 38;
+
+	/** Chat open: a click on one of the widget's buttons. Returns true when it was one. */
+	private static boolean click(double mx, double my, int sw, int sh) {
+		if (!Config.get().mediaPlayer || track == null) return false;
+		Hud.Element e = null;
+		for (Hud.Element el : Hud.elements()) if (el.id().equals("media")) e = el;
+		if (e == null) return false;
+		int[] b = Hud.box(e, false, sw, sh);
+		if (b == null) return false;
+		float sc = Hud.scale(e);
+		double lx = (mx - b[0]) / sc, ly = (my - b[1]) / sc;
+		for (int i = 0; i < 3; i++) {
+			int[] r = button(i);
+			if (lx >= r[0] && lx < r[0] + r[2] && ly >= r[1] && ly < r[1] + r[3]) {
+				command(i == 0 ? "prev" : i == 1 ? "toggle" : "next");
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Button i's box inside the widget: previous, play/pause, next. */
+	private static int[] button(int i) {
+		int x0 = textX();
+		return new int[]{x0 - 2 + i * 16, 27, 14, 12};
+	}
+
+	private static int textX() {
+		return Config.get().mediaArt ? 8 + ART_SIZE : 8;
+	}
+
+	private static String time(long ms) {
+		long s = Math.max(0, ms / 1000);
+		return s >= 3600 ? String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String.format("%d:%02d", s / 60, s % 60);
+	}
+
+	private static String appName(String app) {
+		String a = app.toLowerCase(Locale.ROOT);
+		if (a.contains("spotify")) return "Spotify";
+		if (a.contains("chrome")) return "Chrome";
+		if (a.contains("msedge") || a.contains("edge")) return "Edge";
+		if (a.contains("firefox")) return "Firefox";
+		if (a.contains("opera")) return "Opera";
+		if (a.contains("brave")) return "Brave";
+		if (a.contains("music")) return "Music";
+		int dot = app.lastIndexOf('.');
+		String n = dot >= 0 && dot < app.length() - 1 ? app.substring(dot + 1) : app;
+		return n.endsWith(".exe") ? n.substring(0, n.length() - 4) : n.length() > 14 ? n.substring(0, 14) : n;
+	}
+
+	/** Loads a new cover into a texture (on the render thread). */
+	private static Identifier art(String path) {
+		if (path == null || path.isEmpty()) return null;
+		if (path.equals(artLoaded)) return artId;
+		artLoaded = path;
+		artId = null;
+		try (var in = Files.newInputStream(Path.of(path))) {
+			var img = com.mojang.blaze3d.platform.NativeImage.read(in);
+			var tex = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "Zenith media art", img);
+			Minecraft.getInstance().getTextureManager().register(ART, tex);
+			artId = ART;
+		} catch (Exception ignored) {
+		}
+		return artId;
+	}
+
+	private static final class Widget implements Hud.Element {
+		public String id() {
+			return "media";
+		}
+
+		public String name() {
+			return "Media player";
+		}
+
+		public float defaultX() {
+			return 0.77f;
+		}
+
+		public float defaultY() {
+			return 0.42f;
+		}
+
+		public int[] size(boolean sample) {
+			Config c = Config.get();
+			if (sample) return new int[]{W, H};
+			if (!c.mediaPlayer || track == null || Minecraft.getInstance().options.hideGui) return null;
+			if (c.mediaHidePaused && !track.playing) return null;
+			return new int[]{W, H};
+		}
+
+		public void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
+			Config c = Config.get();
+			Track t = sample && track == null ? new Track("Song title", "Artist", "Spotify", true, 83_000, 211_000, "", true, true, Util.getMillis()) : track;
+			if (t == null) return;
+			Font font = Minecraft.getInstance().font;
+			int acc = Theme.accent(x, y);
+			Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFF0C0C12, c.mediaOpacity / 100f));
+			// The cover (or a note where there's none).
+			int tx = x + textX(), tw = W - textX() - 8;
+			if (c.mediaArt) {
+				Identifier id = sample ? null : art(t.art);
+				if (id != null) g.blit(RenderPipelines.GUI_TEXTURED, id, x + 6, y + 6, 0f, 0f, ART_SIZE, ART_SIZE, 96, 96, 96, 96);
+				else {
+					Draw.round(g, x + 6, y + 6, ART_SIZE, ART_SIZE, 5, Anim.withAlpha(acc, 0.25f));
+					Draw.textCentered(g, font, "♪", x + 6 + ART_SIZE / 2, y + 6 + ART_SIZE / 2 - 4, acc);
+				}
+			}
+			Draw.text(g, font, Draw.fit(font, t.title, tw), tx, y + 6, Theme.TEXT);
+			String sub = t.artist.isEmpty() ? appName(t.app) : t.artist;
+			Draw.text(g, font, Draw.fit(font, sub, tw), tx, y + 17, Theme.MUTED);
+			// Previous, play/pause, next.
+			boolean chat = Minecraft.getInstance().screen instanceof ChatScreen;
+			double mx = Minecraft.getInstance().mouseHandler.xpos() * g.guiWidth() / Math.max(1, Minecraft.getInstance().getWindow().getScreenWidth());
+			double my = Minecraft.getInstance().mouseHandler.ypos() * g.guiHeight() / Math.max(1, Minecraft.getInstance().getWindow().getScreenHeight());
+			for (int i = 0; i < 3; i++) {
+				int[] r = button(i);
+				int bx = x + r[0], by = y + r[1];
+				boolean enabled = i == 1 || (i == 0 ? t.canPrev : t.canNext);
+				boolean over = chat && local(mx, my, bx, by, r[2], r[3], g);
+				if (over && enabled) Draw.round(g, bx, by, r[2], r[3], 3, 0x30FFFFFF);
+				int col = !enabled ? Theme.FAINT : over ? acc : Theme.TEXT;
+				icon(g, i == 1 ? (t.playing ? 3 : 1) : i == 0 ? 0 : 2, bx + r[2] / 2, by + r[3] / 2, col);
+			}
+			if (c.mediaShowApp) {
+				String app = appName(t.app);
+				Draw.text(g, font, app, x + W - 8 - font.width(app), y + 29, Theme.FAINT);
+			}
+			// Progress.
+			long now = t.now();
+			int bx = tx, bw = tw, by = y + H - 7;
+			if (t.dur > 0) {
+				String a = time(now), b = time(t.dur);
+				float k = Math.clamp(now / (float) t.dur, 0f, 1f);
+				int timesW = font.width(a) + font.width(b) + 8;
+				Draw.textScaled(g, font, a, bx, by - 3, 0.75f, Theme.FAINT);
+				Draw.textScaled(g, font, b, bx + bw - Math.round(font.width(b) * 0.75f), by - 3, 0.75f, Theme.FAINT);
+				int px = bx + Math.round(font.width(a) * 0.75f) + 4, pw = bw - Math.round(timesW * 0.75f) - 4;
+				Draw.round(g, px, by - 1, pw, 3, 1, 0x40FFFFFF);
+				Draw.round(g, px, by - 1, Math.max(3, Math.round(pw * k)), 3, 1, acc);
+			}
+		}
+
+		/** Whether the mouse (in GUI pixels) is over a box drawn at (x, y) inside the scaled widget. */
+		private boolean local(double mx, double my, int x, int y, int w, int h, GuiGraphicsExtractor g) {
+			var m = new org.joml.Matrix3x2f(g.pose());
+			var p = m.transformPosition(new org.joml.Vector2f(x, y));
+			var q = m.transformPosition(new org.joml.Vector2f(x + w, y + h));
+			return mx >= p.x && mx < q.x && my >= p.y && my < q.y;
+		}
+	}
+
+	/** 0 previous, 1 play, 2 next, 3 pause: small shapes centered on (cx, cy). */
+	private static void icon(GuiGraphicsExtractor g, int kind, int cx, int cy, int col) {
+		switch (kind) {
+			case 1 -> triangle(g, cx - 2, cy, 5, true, col);
+			case 3 -> {
+				Draw.rect(g, cx - 3, cy - 3, 2, 7, col);
+				Draw.rect(g, cx + 1, cy - 3, 2, 7, col);
+			}
+			case 2 -> {
+				triangle(g, cx - 3, cy, 4, true, col);
+				Draw.rect(g, cx + 2, cy - 3, 1, 7, col);
+			}
+			default -> {
+				Draw.rect(g, cx - 3, cy - 3, 1, 7, col);
+				triangle(g, cx + 2, cy, 4, false, col);
+			}
+		}
+	}
+
+	/** A pixel triangle pointing right (or left), its flat side at x0, size columns wide. */
+	private static void triangle(GuiGraphicsExtractor g, int x0, int cy, int size, boolean right, int col) {
+		for (int i = 0; i < size; i++) {
+			int half = size - 1 - i;
+			int x = right ? x0 + i : x0 - i;
+			Draw.rect(g, x, cy - half, 1, half * 2 + 1, col);
+		}
+	}
+}

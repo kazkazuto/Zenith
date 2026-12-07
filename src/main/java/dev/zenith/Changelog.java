@@ -5,12 +5,15 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.2.2";
+	public static final String VERSION = "3.3.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.3.0", "Media player", List.of(
+					"Media player (Visuals → Media Player): what's playing on Spotify, YouTube or any app in your system's media controls, on your HUD with its cover, a progress bar and previous, play/pause and next buttons. Click them with chat open, or set keys for them. Move and resize it with Edit HUD"
+			)),
 			new Release("3.2.2", "Disable off hand", List.of(
 					"Block off-hand placement is now Disable off hand: the off hand does nothing at all (no placing, no using items like books or food, no clicking blocks or mobs), and it never swings or dips on your screen, so it can't cut off your main hand's attack swing"
 			)),
