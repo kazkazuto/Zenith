@@ -18,8 +18,7 @@ public final class Changelog {
 					"Array list: 17 more features it can show, picked from compact buttons (with Show all and Hide all) instead of a long list",
 					"Storage view: No theme is dark now, in the greys of a dark mode resource pack",
 					"Friends list and its Settings tab scroll again, so nothing is cut off",
-					"Advent tracker: the silent check never opens the calendar while a sign is open, or just after",
-					"Staff: a Nick status on screen while you're /nick'd, showing who you're nicked as in the rank's color (movable in Edit HUD)"
+					"Advent tracker: the silent check never opens the calendar while a sign is open, or just after"
 			)),
 			new Release("3.1.1", "Arcade page, friends settings tab, movable dev hour badge", List.of(
 					"Fun → Arcade: the Zenith Arcade has its own page now (it was under Collectibles)",
