@@ -7,3 +7,4 @@
 - **Storage view**: No theme is dark now, in the greys of a dark mode resource pack.
 - **Friends list**: the list and its Settings tab scroll again, so nothing is cut off.
 - **Advent tracker**: the silent check never opens the calendar while a sign is open, or right after one.
+- **Advent tracker**: a Warden kill no longer counts twice, and a quest only completes (confetti and pop-up) once the server says it's done, so it can't celebrate early and then jump back.

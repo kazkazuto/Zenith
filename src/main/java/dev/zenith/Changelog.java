@@ -18,7 +18,8 @@ public final class Changelog {
 					"Array list: 17 more features it can show, picked from compact buttons (with Show all and Hide all) instead of a long list",
 					"Storage view: No theme is dark now, in the greys of a dark mode resource pack",
 					"Friends list and its Settings tab scroll again, so nothing is cut off",
-					"Advent tracker: the silent check never opens the calendar while a sign is open, or just after"
+					"Advent tracker: the silent check never opens the calendar while a sign is open, or just after",
+					"Advent tracker: a Warden kill no longer counts twice, and a quest only completes (confetti and pop-up) when the server says it's done, so it never celebrates early and jumps back"
 			)),
 			new Release("3.1.1", "Arcade page, friends settings tab, movable dev hour badge", List.of(
 					"Fun → Arcade: the Zenith Arcade has its own page now (it was under Collectibles)",

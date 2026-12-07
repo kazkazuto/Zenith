@@ -387,6 +387,16 @@ public class ZenithClientTest implements FabricClientGameTest {
 					throw new RuntimeException(e);
 				}
 			});
+			context.runOnClient(mc -> {
+				try {
+					var f = Class.forName("dev.zenith.feature.Advent").getDeclaredField("QUEST_DONE");
+					f.setAccessible(true);
+					var m = ((java.util.regex.Pattern) f.get(null)).matcher("❄ Advent quest complete: Wardens slain (Day 3)");
+					System.out.println("QUESTDONETEST " + (m.find() ? m.group(1) + "|" + m.group(2) : "no") + " (want Wardens slain|3)");
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
 			// Never GG: an announcement with a listed word is skipped, others still match.
 			context.runOnClient(mc -> {
 				try {
