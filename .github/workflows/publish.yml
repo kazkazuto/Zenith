@@ -60,3 +60,9 @@ jobs:
           NOTES=release-notes.md
           [ -f "$NOTES" ] || { echo "Zenith $VERSION" > /tmp/notes.md; NOTES=/tmp/notes.md; }
           gh release create "v$VERSION" "$JAR" "$JAR.sha256" --target "$GITHUB_SHA" --title "Zenith $VERSION" --notes-file "$NOTES" --latest
+
+  # The changelog and the download link to Discord (needs the two webhook secrets; skipped without them).
+  announce:
+    needs: publish
+    uses: ./.github/workflows/announce.yml
+    secrets: inherit

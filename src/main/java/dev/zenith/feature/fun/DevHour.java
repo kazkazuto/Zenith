@@ -47,6 +47,7 @@ public final class DevHour {
 	}
 
 	public static void init() {
+		dev.zenith.ui.Hud.register(new Badge());
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			long now = Util.getMillis();
 			if (now - lastPoll > POLL_MS && !polling) {
@@ -196,7 +197,38 @@ public final class DevHour {
 			if (t > POPUP_MS || !on && !preview) popupAt = -1;
 			else popup(g, font, w, t);
 		}
-		if (on && Config.get().devHourBadge && popupAt < 0) badge(g, font, w, now);
+	}
+
+	/** The badge as a HUD element, so it can be moved and resized in the HUD editor. */
+	private static final class Badge implements dev.zenith.ui.Hud.Element {
+		public String id() {
+			return "devhour";
+		}
+
+		public String name() {
+			return "Dev hour badge";
+		}
+
+		public float defaultX() {
+			return 0.43f;
+		}
+
+		public float defaultY() {
+			return 0.008f;
+		}
+
+		private static String text(boolean sample) {
+			return sample && !active() ? "✦ DEV HOUR 5x  ∞" : "✦ DEV HOUR " + boostLabel(boost()) + "  " + left();
+		}
+
+		public int[] size(boolean sample) {
+			boolean show = sample || active() && Config.get().devHourBadge && popupAt < 0 && !Minecraft.getInstance().options.hideGui;
+			return show ? new int[]{Minecraft.getInstance().font.width(text(sample)) + 14, 15} : null;
+		}
+
+		public void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
+			badge(g, Minecraft.getInstance().font, x, y, text(sample), Util.getMillis());
+		}
 	}
 
 	/** The big gold banner sliding down from the top. */
@@ -233,14 +265,13 @@ public final class DevHour {
 		Draw.textCentered(g, font, time, w / 2, y + 44, Anim.withAlpha(0xFF6B3A00, a));
 	}
 
-	/** The small badge that stays while it's on. */
-	private static void badge(GuiGraphicsExtractor g, Font font, int w, long now) {
-		String text = "✦ DEV HOUR " + boostLabel(boost()) + "  " + left();
-		int tw = font.width(text) + 12, x = (w - tw) / 2, y = 4;
+	/** The small badge that stays while it's on, its top left at (x, y). */
+	private static void badge(GuiGraphicsExtractor g, Font font, int x, int y, String text, long now) {
+		int tw = font.width(text) + 12;
 		float pulse = 0.75f + 0.25f * (float) Math.sin(now / 400.0);
-		Draw.round(g, x - 1, y - 1, tw + 2, 15, 5, Anim.withAlpha(0xFF7A4A06, 0.9f));
-		Draw.round(g, x, y, tw, 13, 4, Anim.lerpColor(0xFFD48A12, 0xFFFFC94A, pulse));
-		Draw.textCentered(g, font, text, w / 2, y + 3, 0xFF3A1F00);
+		Draw.round(g, x, y, tw + 2, 15, 5, Anim.withAlpha(0xFF7A4A06, 0.9f));
+		Draw.round(g, x + 1, y + 1, tw, 13, 4, Anim.lerpColor(0xFFD48A12, 0xFFFFC94A, pulse));
+		Draw.textCentered(g, font, text, x + 1 + tw / 2, y + 4, 0xFF3A1F00);
 	}
 
 	private static float outBack(float t) {

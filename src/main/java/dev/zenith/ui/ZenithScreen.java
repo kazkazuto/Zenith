@@ -64,8 +64,8 @@ public final class ZenithScreen extends Screen {
 		AUTOGG("autogg", "Auto GG", "Says GG in all chat when the server announces someone's rare drop. Only the server's own announcement counts, and staff drops are skipped.", Group.CHAT),
 		AUTOW("autow", "Auto W", "Says W in all chat when someone activates a live booster. Pick which boosters, and what to say.", Group.CHAT),
 		CHATTOOLS("chattools", "Chat Tools", "Emoji autocomplete, custom names for chosen players, and fake messages only you can see.", Group.CHAT),
-		SOCIAL("social", "Social", "Boop, hug, poke and slap people, high five other Zenith users, and Meow mode.", Group.SOCIAL),
-		FRIENDS("friends", "Friends List", "Your /f list as a menu: layouts, themes, sorting, keys, and what each friend shows.", Group.SOCIAL),
+		SOCIAL("social", "Social", "Your friends list and Zenith friends, boop, hug, poke and slap people, high five other Zenith users, and Meow mode.", Group.SOCIAL),
+		ARCADE("arcade", "Arcade", "Garden Defense, Block Clicker with its casino, Snake, 2048: Ores, Flappy Phantom and Wordle.", Group.SOCIAL),
 		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
 		JOKES("jokes", "Jokes", "Pirate tokens, jumpscares, dopamine and Meowmere mode, big heads and tiny players, and hidden armor.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
@@ -562,7 +562,7 @@ public final class ZenithScreen extends Screen {
 			case JOKES -> c.pirateToken || c.jumpscares || c.dopamine || c.meowmere || c.playerSize != Config.PlayerSize.OFF || c.hideArmor != Config.ArmorHide.OFF;
 			case COLLECTIBLES -> !c.unlocks.isEmpty();
 			case ARRAYLIST -> c.arrayList;
-			case FRIENDS -> false;
+			case ARCADE -> false;
 			case CAPES, SPECIALCAPES -> dev.zenith.cape.Capes.mine() != null;
 			case FAVORITES, APPEARANCE, MENUTHEME, WHATSNEW, UPDATES -> false;
 		};
@@ -652,7 +652,7 @@ public final class ZenithScreen extends Screen {
 			case AUTOW -> autoWPage(g, x, y, w);
 			case CHATTOOLS -> chatToolsPage(g, x, y, w);
 			case SOCIAL -> socialPage(g, x, y, w);
-			case FRIENDS -> friendsSettings(g, x, y, w);
+			case ARCADE -> arcadePage(g, x, y, w);
 			case MENUTHEME -> menuThemePage(g, x, y, w);
 			case CAPES -> capesPage(g, x, y, w, false);
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
@@ -987,12 +987,15 @@ public final class ZenithScreen extends Screen {
 	/** The capes the cape page shows instead of its usual list (the Collectibles page's pirate capes), or null. */
 	private java.util.List<dev.zenith.cape.Capes.Entry> capeList;
 
+	private int arcadePage(GuiGraphicsExtractor g, int x, int y, int w) {
+		y = section(g, x, y, "Arcade");
+		return buttonRow(g, x, y, w, "arcade", "Zenith Arcade", "Garden Defense, Block Clicker with its casino, Snake, 2048: Ores, Flappy Phantom and Wordle. Also /z arcade.", "Play",
+				() -> minecraft.setScreen(new dev.zenith.arcade.ArcadeScreen(this)));
+	}
+
 	private int collectiblesPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		boolean got = dev.zenith.feature.Cosmetics.unlocked("pirate");
-		y = section(g, x, y, "Arcade");
-		y = buttonRow(g, x, y, w, "arcade", "Zenith Arcade", "Garden Defense, Block Clicker with its casino, Snake, 2048: Ores, Flappy Phantom and Wordle. Also /z arcade.", "Play",
-				() -> minecraft.setScreen(new dev.zenith.arcade.ArcadeScreen(this)));
 		y = section(g, x, y, "Pirate token");
 		y = infoRow(g, x, y, w, "colpirate", got ? "Unlocked: yours to keep" : "🔒 Locked",
 				got ? "You found a pirate token. Switch each reward on or off; they stay yours forever."
@@ -2053,6 +2056,8 @@ public final class ZenithScreen extends Screen {
 
 	private int socialPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
+		y = friendsSection(g, x, y, w);
+		y = section(g, x, y, "Boops and high fives");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "boopback", "Auto boop back", "When someone boops you, boop them back. Never someone you booped in the last minute, so two Zenith users can't boop each other forever.",
 				c.autoBoopBack, v -> c.autoBoopBack = v);
@@ -2069,16 +2074,15 @@ public final class ZenithScreen extends Screen {
 	}
 
 	/** The friends list's settings: which layout (with a sketch of each), its theme, and what it shows. */
-	private int friendsSettings(GuiGraphicsExtractor g, int x, int y, int w) {
+	private int friendsSection(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Friends list");
 		nextNew = pageFresh;
-		y = toggleRow(g, x, y, w, "frcmd", "/f list opens this menu", "Typing /f list opens the friends menu instead of printing the list in chat.",
-				c.friendListOpensMenu, v -> c.friendListOpensMenu = v);
-		y = toggleRow(g, x, y, w, "zfon", "Zenith friends", "Private chat with other Zenith users, sent through Zenith and never the Minecraft server.", c.zenithFriends, v -> c.zenithFriends = v);
-		y = toggleRow(g, x, y, w, "zftoast", "Message pop-ups", "A card in the bottom right when a Zenith friend messages you. Click it to reply when your mouse is free.", c.friendMessageToasts, v -> c.friendMessageToasts = v);
-		y = buttonRow(g, x, y, w, "fropen", "Friends list", "Your /f list as a menu: grouped by rank, with skin heads, where everyone is, and buttons to message, invite, boop or remove. /z friends opens it too.",
+		y = buttonRow(g, x, y, w, "fropen", "Friends list", "Your /f list as a menu, grouped by rank, with buttons to message, invite, boop or remove. Its theme, keys and sorting are in its Settings tab.",
 				"Open", () -> minecraft.setScreen(new FriendsScreen(this, c.friendsStyle, false)));
+		y = toggleRow(g, x, y, w, "zfon", "Zenith friends", "Private chat with other Zenith users, sent through Zenith and never the Minecraft server.", c.zenithFriends, v -> c.zenithFriends = v);
+		y = toggleRow(g, x, y, w, "frcmd", "/f list opens the menu", "Typing /f list opens the friends menu instead of printing the list in chat.",
+				c.friendListOpensMenu, v -> c.friendListOpensMenu = v);
 		if (!searching()) {
 			Config.FriendsStyle[] styles = Config.FriendsStyle.values();
 			String[] names = {"List", "Grid", "Side panel"};
@@ -2105,23 +2109,6 @@ public final class ZenithScreen extends Screen {
 			}
 			y += ch + GAP;
 		}
-		Config.FriendsTheme[] themes = Config.FriendsTheme.values();
-		y = choiceRow(g, x, y, w, "frtheme", "Theme", "The friends list's colors and its moving background: falling petals, stars, bubbles, embers, snow and more. Click to change; right-click to go back.",
-				friendsThemeName(c.friendsTheme), step -> c.friendsTheme = themes[Math.floorMod(c.friendsTheme.ordinal() + step, themes.length)]);
-		y = keyRow(g, x, y, w, "frkey", "Friends key", "Opens the friends list in the layout picked above.", Zenith.FRIENDS_KEY, false);
-		y = keyRow(g, x, y, w, "frpanelkey", "Quick panel key", "Slides the side panel in over the game, whichever layout is picked above.", Zenith.FRIENDS_PANEL_KEY, false);
-		y = segmentRow(g, x, y, w, "frsort", "Sort", "How friends are ordered (online first either way). Rank goes from OWNER down to no rank.",
-				new String[]{"Rank", "Name", "Place"}, c.friendsSort.ordinal(), i -> c.friendsSort = Config.FriendsSort.values()[i]);
-		y = toggleRow(g, x, y, w, "frgroup", "Group by rank", "Online friends under a heading for each rank.", c.friendsGroupByRank, v -> c.friendsGroupByRank = v);
-		y = toggleRow(g, x, y, w, "frhide", "Hide offline", "Only show who's online. There's a button for this in the list too.", c.friendsHideOffline, v -> c.friendsHideOffline = v);
-		y = toggleRow(g, x, y, w, "frfold", "Fold offline friends", "Offline friends start folded under one heading you can click open.", c.friendsOfflineFolded, v -> c.friendsOfflineFolded = v);
-		y = toggleRow(g, x, y, w, "frloc", "Where they are", "Show where each friend is: the Village, the End, rift-1…", c.friendsShowLocation, v -> c.friendsShowLocation = v);
-		y = toggleRow(g, x, y, w, "frrank", "Ranks", "Show ranks like [DRAGON] in their colors.", c.friendsShowRank, v -> c.friendsShowRank = v);
-		y = toggleRow(g, x, y, w, "frcustom", "Custom names", "Show players' custom (rainbow) names, as in chat.", c.friendsCustomNames, v -> c.friendsCustomNames = v);
-		y = toggleRow(g, x, y, w, "friron", "Ironman icon", "Show ♲ by players on an Ironman profile.", c.friendsShowIronman, v -> c.friendsShowIronman = v);
-		y = toggleRow(g, x, y, w, "frzenith", "Zenith icon", "Show the Zenith icon by friends known to use Zenith: anyone in the custom names list, or who's sent you a Zenith hug, poke, slap or high five.",
-				c.friendsShowZenith, v -> c.friendsShowZenith = v);
-		y = segmentRow(g, x, y, w, "frside", "Panel side", "Which side the side panel slides in from.", new String[]{"Left", "Right"}, c.friendsPanelRight ? 1 : 0, i -> c.friendsPanelRight = i == 1);
 		return y;
 	}
 
