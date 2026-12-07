@@ -78,7 +78,7 @@ public final class ZenithScreen extends Screen {
 		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, colored by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
 		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colors, the opening animation, search and the menu key.", Group.VISUALS),
 		ITEMS("items", "Items & Damage", "Rarity marks on item slots (lines, boxes, fills and glows) and the floating damage numbers: shortened, crits only, hidden, or recolored.", Group.VISUALS),
-		APPEARANCE("appearance", "Display", "Fullbright and the HUD labels.", Group.VISUALS),
+		APPEARANCE("appearance", "Display", "Fullbright, the wither spawn sound and the HUD labels.", Group.VISUALS),
 		MEDIA("media", "Media Player", "What's playing on Spotify, YouTube or any other app, on your HUD with its cover, a progress bar and buttons.", Group.VISUALS),
 		UPDATES("updates", "Updates", "Update notices and how often to be reminded.", Group.GENERAL),
 		CAPES("capes", "Zenith Capes", "Animated capes made for Zenith. Pick a shape and a design and see it on the preview. Other Zenith users see yours.", Group.CAPES),
@@ -954,6 +954,14 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "discordrpc", "Discord activity", "Tells the Discord app you're playing Minecraft, even when it doesn't spot the game by itself. That also lets Discord offer the game for Go Live.", c.discordPresence, v -> c.discordPresence = v);
 		if (c.discordPresence) y = toggleRow(g, x, y, w, "discordsrv", "Show DragSim in activity", "Shows Playing on DragSim under the game name when you're on DragSim; other servers show as Multiplayer.", c.discordShowServer, v -> c.discordShowServer = v);
 		y = toggleRow(g, x, y, w, "borderless", "Borderless fullscreen", "Covers the screen with a borderless window instead of true fullscreen, so Discord and other apps can capture the game for screen sharing. Leave game fullscreen off (F11) when using it.", c.borderless, v -> c.borderless = v);
+		y = section(g, x, y, "Wither spawn sound");
+		y = choiceRow(g, x, y, w, "withersound", "Sound", "What plays when a wither spawns, instead of its loud roar. Changing it plays a preview.",
+				dev.zenith.feature.WitherSound.label(c.witherSound), d -> {
+					c.witherSound = Math.floorMod(c.witherSound + d, dev.zenith.feature.WitherSound.NAMES.length);
+					dev.zenith.feature.WitherSound.play(c.witherSound, c.witherVolume / 100f);
+				});
+		if (c.witherSound != dev.zenith.feature.WitherSound.NAMES.length - 1)
+			y = sliderRow(g, x, y, w, "withervol", "Volume", "How loud the wither spawn sound is. 0 mutes it.", c.witherVolume, 0, 100, "%", v -> c.witherVolume = v);
 		y = section(g, x, y, "Fullbright");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "fullbright", "Fullbright", "See clearly in the dark: caves, night and dungeons all look lit. Your video settings aren't changed.",

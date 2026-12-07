@@ -424,6 +424,8 @@ public final class Config {
 	public MenuSound menuSoundToggle = MenuSound.NONE;
 	public MenuSound menuSoundCategory = MenuSound.NONE;
 	public int menuSoundVolume = 60;
+	/** The wither spawn sound: 0 its own roar, else one of WitherSound.NAMES; and how loud, 0-100. */
+	public int witherSound = 0, witherVolume = 100;
 	public boolean akaliArt = true;
 	/** See-through window: the Minecraft window fades so you can watch something behind it. */
 	public boolean seeThrough = false;
@@ -644,6 +646,8 @@ public final class Config {
 		if (adventRunEnd == null || adventRunEnd.equals("> EXTRA STATS <,Team Score:")) adventRunEnd = "Dungeon Cleared!";
 		gradientSpeed = Math.clamp(gradientSpeed, 1, 10);
 		menuSoundVolume = Math.max(0, Math.min(100, menuSoundVolume));
+		witherSound = Math.floorMod(witherSound, dev.zenith.feature.WitherSound.NAMES.length);
+		witherVolume = Math.max(0, Math.min(100, witherVolume));
 		capeLengthPct = Math.max(25, Math.min(100, capeLengthPct));
 		capeLengthPctLong = Math.max(25, Math.min(100, capeLengthPctLong));
 		petSize = Math.clamp(petSize, 50, 200);

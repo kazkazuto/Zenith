@@ -183,6 +183,18 @@ public class ZenithClientTest implements FabricClientGameTest {
 					throw new RuntimeException(e);
 				}
 			});
+			context.runOnClient(mc -> {
+				var roar = net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.withDefaultNamespace("entity.wither.spawn")), 1f);
+				Config.get().witherSound = 0;
+				Config.get().witherVolume = 100;
+				boolean kept = dev.zenith.feature.WitherSound.replace(roar);
+				Config.get().witherSound = 1;
+				Config.get().witherVolume = 40;
+				boolean swapped = dev.zenith.feature.WitherSound.replace(roar);
+				Config.get().witherSound = 0;
+				Config.get().witherVolume = 100;
+				System.out.println("WITHERTEST kept=" + kept + " swapped=" + swapped + " (want false true)");
+			});
 			System.out.println("SCROLLTEST up@0=" + got[0] + " down=" + got[1] + " down@8=" + got[2] + " unlockedWrap=" + got[3] + " (want 0 1 8 0)");
 			for (String theme : new String[]{"DEFAULT", "SAKURA", "AURORA", "RAINBOW", "GALAXY", "OCEAN", "MIDNIGHT", "NEW_YEAR", "NY_FORMING", "EASTER", "VALENTINES", "SUMMER",
 					"HALLOWEEN", "CHRISTMAS", "SUNSET", "EMBER", "CUSTOM", "FIRESTARTER", "ELYSIA", "ELYSIA_ELF", "ELYSIA_PLAIN"}) {
