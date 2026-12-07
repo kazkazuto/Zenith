@@ -437,6 +437,9 @@ public final class Config {
 	/** A Discord application id to show instead of the built-in one. */
 	public String discordAppId = "";
 	/** Dopamine mode: a ding on every click or swing. */
+	/** The media player on the HUD (what's playing on Spotify, YouTube and so on, with buttons). */
+	public boolean mediaPlayer = false, mediaArt = true, mediaShowApp = true, mediaHidePaused = false;
+	public int mediaOpacity = 80;
 	public boolean dopamine = false;
 	public int dopamineSound = 0;
 	public int dopamineVolume = 100;

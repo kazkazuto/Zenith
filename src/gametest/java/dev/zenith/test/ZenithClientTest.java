@@ -700,6 +700,9 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(25);
 			context.takeScreenshot("menu-social");
+			context.runOnClient(mc -> mc.setScreen(new dev.zenith.ui.HudEditorScreen(null)));
+			context.waitTicks(10);
+			context.takeScreenshot("hud-editor-media");
 			context.runOnClient(mc -> {
 				Config.get().menuTheme = Config.MenuTheme.CUSTOM;
 				Config.get().customBlack = true;

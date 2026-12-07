@@ -42,3 +42,27 @@ jobs:
             build/run/clientGameTest/logs/latest.log
             build/run/clientGameTest/crash-reports
           if-no-files-found: warn
+
+  # The Windows media helper: it must start, answer with JSON, take a command and quit when the mod closes its input.
+  media-helper:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the helper
+        shell: powershell
+        run: |
+          $psi = New-Object System.Diagnostics.ProcessStartInfo 'powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File src\main\resources\assets\zenith\media\smtc.ps1'
+          $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
+          $p = [System.Diagnostics.Process]::Start($psi)
+          $first = $p.StandardOutput.ReadLine()
+          "first: $first"
+          $p.StandardInput.WriteLine('toggle'); $p.StandardInput.Flush()
+          Start-Sleep -Seconds 2
+          $second = $p.StandardOutput.ReadLine()
+          "second: $second"
+          $p.StandardInput.Close()
+          if (-not $p.WaitForExit(15000)) { $p.Kill(); throw 'the helper did not quit when its input closed' }
+          $err = $p.StandardError.ReadToEnd()
+          "stderr: $err"
+          if ($first -notmatch '^\{') { throw 'the helper did not answer with JSON' }
+          "exit code: $($p.ExitCode)"
