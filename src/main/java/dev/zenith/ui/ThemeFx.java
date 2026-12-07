@@ -641,7 +641,7 @@ public final class ThemeFx {
 				float speed = 40f + k * 9f;
 				float off = ((now / speed) * (k % 2 == 0 ? 1 : -1)) % ThemeArt.W;
 				if (off < 0) off += ThemeArt.W;
-				float y = 25 + k * 18 + (float) Math.sin(now / (2600.0 + k * 310) + k) * 6;
+				float y = 55 + k * 17 + (float) Math.sin(now / (2600.0 + k * 310) + k) * 6;
 				float al = 0.75f + 0.25f * (float) Math.sin(now / (1900.0 + k * 230) + k * 1.7);
 				ThemeArt.sprite(g, "rainbow_ribbons", 600, 630, 0, k * 90, 600, 90, off - ThemeArt.W, y, 1f, al);
 				ThemeArt.sprite(g, "rainbow_ribbons", 600, 630, 0, k * 90, 600, 90, off, y, 1f, al);
