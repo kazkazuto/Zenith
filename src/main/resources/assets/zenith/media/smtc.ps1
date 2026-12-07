@@ -36,13 +36,22 @@ $artError = ''
 # Covers left from an earlier game.
 Get-ChildItem $dir -Filter 'art-*.png' -ErrorAction SilentlyContinue | Remove-Item -ErrorAction SilentlyContinue
 
+# Windows' own objects (streams, readers) often come through as plain COM objects with no Dispose method, so closing
+# them must never stop the cover from being read.
+function Close-Quietly($o) {
+	if ($null -eq $o) { return }
+	try { $o.Dispose(); return } catch {}
+	try { $o.Close() } catch {}
+	try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($o) } catch {}
+}
+
 # The cover's bytes: through .NET's stream bridge, or (if that's missing) Windows' own DataReader.
 function Read-Bytes($stream) {
 	try {
 		$net = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
 		$ms = New-Object System.IO.MemoryStream
 		$net.CopyTo($ms)
-		$net.Dispose()
+		Close-Quietly $net
 		if ($ms.Length -gt 0) { return $ms.ToArray() }
 	} catch { $script:artError = 'stream: ' + $_.Exception.Message }
 	$size = [uint32]$stream.Size
@@ -51,7 +60,7 @@ function Read-Bytes($stream) {
 	$null = Await ($reader.LoadAsync($size)) ([uint32])
 	$bytes = New-Object byte[] $size
 	$reader.ReadBytes($bytes)
-	$reader.Dispose()
+	Close-Quietly $reader
 	return $bytes
 }
 
@@ -63,7 +72,7 @@ function Save-Art($ref) {
 		$stream = Await ($ref.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
 		if ($null -eq $stream) { $script:artError = 'cover did not open'; return '' }
 		$bytes = Read-Bytes $stream
-		$stream.Dispose()
+		Close-Quietly $stream
 		if ($null -eq $bytes -or $bytes.Length -eq 0) { $script:artError = 'cover was empty'; return '' }
 		$img = [System.Drawing.Image]::FromStream((New-Object System.IO.MemoryStream (, $bytes)))
 		$side = [Math]::Min($img.Width, $img.Height)
