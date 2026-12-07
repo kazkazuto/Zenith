@@ -1,0 +1,57 @@
+# Posts the newest release to Discord: the changelog to one channel and the download link to another.
+# Runs by itself after each release (publish.yml), and can be run by hand from the Actions tab to post it again.
+# The webhook addresses are repository secrets, never in the code: DISCORD_CHANGELOG_WEBHOOK and DISCORD_RELEASES_WEBHOOK.
+name: Announce
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      DISCORD_CHANGELOG_WEBHOOK:
+        required: false
+      DISCORD_RELEASES_WEBHOOK:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post to Discord
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGELOG_HOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
+          RELEASES_HOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+        run: |
+          gh release view -R "$GITHUB_REPOSITORY" --json tagName,name,body,url > rel.json
+          NAME=$(jq -r .name rel.json)
+          URL=$(jq -r .url rel.json)
+          echo "Newest release: $NAME ($URL)"
+          post() {
+            code=$(curl -s -o /tmp/out.txt -w '%{http_code}' -H 'Content-Type: application/json' -d @"$2" "$1?wait=true")
+            echo "Discord answered $code"
+            [ "$code" -lt 300 ] || { cat /tmp/out.txt; exit 1; }
+          }
+          if [ -n "$CHANGELOG_HOOK" ]; then
+            # The notes without their "## Zenith x.y.z" heading, which becomes the embed's title.
+            jq -n --slurpfile r rel.json '{
+              username: "Zenith",
+              embeds: [{
+                title: $r[0].name,
+                url: $r[0].url,
+                color: 9067519,
+                description: ($r[0].body | sub("^## [^\n]*\n+"; "") | .[0:4000])
+              }]
+            }' > changelog.json
+            post "$CHANGELOG_HOOK" changelog.json
+          else
+            echo "No DISCORD_CHANGELOG_WEBHOOK secret; skipping the changelog."
+          fi
+          if [ -n "$RELEASES_HOOK" ]; then
+            jq -n --arg name "$NAME" --arg url "$URL" '{username: "Zenith", content: ("**" + $name + "** is out: " + $url)}' > release.json
+            post "$RELEASES_HOOK" release.json
+          else
+            echo "No DISCORD_RELEASES_WEBHOOK secret; skipping the release link."
+          fi
