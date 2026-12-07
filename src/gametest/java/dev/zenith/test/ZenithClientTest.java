@@ -185,7 +185,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			System.out.println("SCROLLTEST up@0=" + got[0] + " down=" + got[1] + " down@8=" + got[2] + " unlockedWrap=" + got[3] + " (want 0 1 8 0)");
 			for (String theme : new String[]{"DEFAULT", "SAKURA", "AURORA", "RAINBOW", "GALAXY", "OCEAN", "MIDNIGHT", "NEW_YEAR", "NY_FORMING", "EASTER", "VALENTINES", "SUMMER",
-					"HALLOWEEN", "CHRISTMAS", "SUNSET", "EMBER", "CUSTOM", "FIRESTARTER"}) {
+					"HALLOWEEN", "CHRISTMAS", "SUNSET", "EMBER", "CUSTOM", "FIRESTARTER", "ELYSIA", "ELYSIA_ELF", "ELYSIA_PLAIN"}) {
 				context.runOnClient(mc -> {
 					try {
 						var f = ZenithScreen.class.getDeclaredField("page");
@@ -194,13 +194,16 @@ public class ZenithClientTest implements FabricClientGameTest {
 					} catch (Exception e) {
 						throw new RuntimeException(e);
 					}
-					Config.get().menuTheme = Config.MenuTheme.valueOf(theme.equals("NY_FORMING") ? "NEW_YEAR" : theme);
+					Config.get().menuTheme = Config.MenuTheme.valueOf(theme.equals("NY_FORMING") ? "NEW_YEAR" : theme.startsWith("ELYSIA") ? "ELYSIA" : theme);
+					dev.zenith.cape.ThemeVideo.useBase("https://raw.githubusercontent.com/kazkazuto/zenith-data/next/themes/");
+					Config.get().elysiaVariant = theme.equals("ELYSIA_ELF") ? 1 : 0;
+					Config.get().elysiaVideo = !theme.equals("ELYSIA_PLAIN");
 					Config.get().seasonalTheme = false;
 					// A moment when the comet, the golden egg and the bats are in view; New Year's greeting formed, and forming.
-					dev.zenith.ui.ThemeFx.fixedTime = theme.equals("NEW_YEAR") ? 13000 : theme.equals("NY_FORMING") ? 10200 : theme.equals("FIRESTARTER") ? -1 : 3500;
+					dev.zenith.ui.ThemeFx.fixedTime = theme.equals("NEW_YEAR") ? 13000 : theme.equals("NY_FORMING") ? 10200 : theme.equals("FIRESTARTER") || theme.startsWith("ELYSIA") ? -1 : 3500;
 					mc.setScreen(new ZenithScreen());
 				});
-				context.waitTicks(theme.equals("FIRESTARTER") ? 120 : 25);
+				context.waitTicks(theme.equals("FIRESTARTER") ? 120 : theme.equals("ELYSIA") || theme.equals("ELYSIA_ELF") ? 400 : 25);
 				context.takeScreenshot("theme-" + theme.toLowerCase());
 			}
 			context.runOnClient(mc -> dev.zenith.ui.ThemeFx.fixedTime = -1);

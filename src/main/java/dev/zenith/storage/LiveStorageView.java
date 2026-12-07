@@ -387,8 +387,13 @@ public final class LiveStorageView {
         // A ring and a fill, as on the mod menu: see-through, a solid border would show through.
         // Surface rather than the menu's ground, which is the colour of the scrim behind it here.
         // The Akali artwork behind the panel, as the menu shows it with the Firestarter theme.
-        if (dev.zenith.Config.get().storageAkali && Theme.theme() == dev.zenith.Config.MenuTheme.FIRESTARTER && !Theme.clear() && !Theme.none())
+        var cfg = dev.zenith.Config.get();
+        dev.zenith.ui.ThemeFx.videoActive = false;
+        if (cfg.storageAkali && Theme.theme() == dev.zenith.Config.MenuTheme.FIRESTARTER && !Theme.clear() && !Theme.none())
             dev.zenith.cape.ThemeVideo.akali().draw(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.RADIUS_LG, 0xFF777777);
+        // Elysia's clip too, with her decorations still drawn over it.
+        if (cfg.storageAkali && cfg.elysiaVideo && Theme.theme() == dev.zenith.Config.MenuTheme.ELYSIA && !Theme.clear() && !Theme.none())
+            dev.zenith.ui.ThemeFx.videoActive = dev.zenith.cape.ThemeVideo.elysia(cfg.elysiaVariant).draw(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.RADIUS_LG, 0xFF8C8C8C);
         Draw.roundedRect(g, l.panelX(), l.panelY(), l.panelWidth(), l.panelHeight(), Theme.RADIUS_LG,
                 Draw.alpha(Theme.surface(), Theme.clear() ? .12f : dev.zenith.Config.get().storagePanelOpacity / 100f));
         // Clear has no border: only the frames and text, the game showing through all round.

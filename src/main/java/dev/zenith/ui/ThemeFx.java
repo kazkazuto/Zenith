@@ -87,6 +87,7 @@ public final class ThemeFx {
 				case NEW_YEAR -> newYear(g, px, py, pw, ph, now);
 				case MIDNIGHT -> midnight(g, px, py, pw, ph, now);
 				case CUSTOM -> custom(g, px, py, pw, ph, now);
+				case ELYSIA -> elysiaBase(g, px, py, pw, ph, now);
 				default -> plain(g, px, py, pw, ph, now);
 			}
 		} finally {
@@ -128,6 +129,7 @@ public final class ThemeFx {
 				case EASTER -> butterflies(g, px, py, pw, ph, now);
 				case SUMMER -> gulls(g, px, py, pw, ph, now);
 				case HALLOWEEN -> fog(g, px, py, pw, ph, now);
+				case ELYSIA -> elysia(g, px, py, pw, ph, now);
 				default -> {
 				}
 			}
@@ -936,4 +938,146 @@ public final class ThemeFx {
 			java.util.Map.entry('7', new String[]{"XXXXX", "....X", "...X.", "..X..", "..X.."}),
 			java.util.Map.entry('8', new String[]{".XXX.", "X...X", ".XXX.", "X...X", ".XXX."}),
 			java.util.Map.entry('9', new String[]{".XXX.", "X...X", ".XXXX", "....X", ".XXX."}));
+
+	// ------------------------------------------------------------------ elysia
+
+	/** Without her clip: a dusky rose-to-lavender sky with soft light falling from the top and stars. */
+	private static void elysiaBase(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now) {
+		if (videoActive) return;
+		vgrad(g, px, py, pw, ph, 0xF02A1430, 0xF04A1E44);
+		g.nextStratum();
+		for (int r = 0; r < 6; r++) {
+			float sway = (float) Math.sin(now / 4200.0 + r * 1.3) * 12;
+			int x = px + Math.round(pw * (0.1f + r * 0.16f) + sway);
+			g.fillGradient(x, py, x + 14 + r % 3 * 8, py + Math.round(ph * 0.7f), faded(a(0xFFFFD6F0, 0.07f)), faded(a(0xFFFFD6F0, 0f)));
+		}
+		twinkles(g, px, py, pw, ph, now, 50, 23);
+	}
+
+	private static final String[] NOTE = {"..XX", "..XX", "..X.", "..X.", ".XX.", "XXX.", ".X.."};
+	private static final String[] NOTES2 = {".XXXX", ".X..X", ".X..X", ".X..X", "XX.XX", "XX.XX"};
+
+	private static void elysia(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now) {
+		Config c = Config.get();
+		if (c.elysiaRibbons) ribbons(g, px, py, pw, ph, now);
+		if (c.elysiaPetals) rosePetals(g, px, py, pw, ph, now);
+		if (c.elysiaHearts) crystalHearts(g, px, py, pw, ph, now);
+		if (c.elysiaSparkles) sparklesAndNotes(g, px, py, pw, ph, now);
+		if (c.elysiaFrame) goldenFrame(g, px, py, pw, ph, now);
+	}
+
+	/** Two ribbons, pink and lavender, rippling along the bottom edge and crossing each other. */
+	private static void ribbons(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now) {
+		int[][] cols = {{0xFFFF8FC8, 0xFFFFD0EA}, {0xFFC9A0FF, 0xFFEBD9FF}};
+		for (int r = 0; r < 2; r++) {
+			g.nextStratum();
+			for (int x = 0; x < pw; x += 2) {
+				double ph1 = x * 0.028 + now / (900.0 + r * 300) + r * 2.4;
+				int y = py + ph - 14 - r * 3 + (int) Math.round(Math.sin(ph1) * 6);
+				// The ribbon is wide where it faces you and thin where it turns: its width follows the twist.
+				float face = (float) Math.cos(ph1 * 0.5 + now / 1600.0);
+				int w = 1 + Math.round(Math.abs(face) * 3);
+				Draw.rect(g, px + x, y - w / 2, 2, w, a(cols[r][face > 0 ? 0 : 1], 0.55f));
+				if (face > 0.8f) Draw.rect(g, px + x, y - w / 2, 2, 1, a(0xFFFFFFFF, 0.35f));
+			}
+		}
+	}
+
+	private static void rosePetals(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now) {
+		int[] cols = {0xFFFF7EB4, 0xFFFFA8CF, 0xFFE8508E, 0xFFFFD3E6};
+		for (int i = 0; i < 20; i++) {
+			float t = fract(now / (9000f + i % 5 * 1700f) + i * 0.31f);
+			float depth = 0.6f + 0.4f * rnd(i, 81);
+			int x = px + Math.round(rnd(i, 82) * (pw + 60) - 30 + (float) Math.sin(now / 900.0 + i * 1.9) * 16 * depth + t * 30);
+			int y = py + Math.round(t * (ph + 12)) - 6;
+			int turn = (int) ((now / (180 + i % 4 * 50) + i) % 4);
+			int w = turn == 0 ? 5 : turn == 2 ? 2 : 4, h = turn == 0 ? 3 : turn == 2 ? 4 : 3;
+			int col = cols[i % cols.length];
+			Draw.round(g, x, y, Math.max(1, Math.round(w * depth)), Math.max(1, Math.round(h * depth)), 1, a(col, 0.8f));
+			if (turn == 0) px(g, x + 1, y, 1, a(0xFFFFFFFF, 0.5f));
+		}
+	}
+
+	/** Small faceted hearts rising slowly, catching the light as they turn. */
+	private static void crystalHearts(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now) {
+		for (int i = 0; i < 7; i++) {
+			float t = fract(now / (14000f + i * 1900f) + rnd(i, 85));
+			int x = px + 20 + Math.round(rnd(i, 86) * (pw - 40) + (float) Math.sin(now / 1400.0 + i) * 8);
+			int y = py + ph - Math.round(t * (ph + 20));
+			float al = 0.75f * Math.min(1f, Math.min(t * 5, (1 - t) * 4));
+			int s = i % 3 == 0 ? 2 : 1;
+			int col = i % 2 == 0 ? 0xFFFF9ED2 : 0xFFD8B0FF;
+			heartPx(g, x, y, s, a(Anim.lerpColor(col, 0xFF000000, 0.35f), al));
+			heartPx(g, x, y - s / 2, s, a(col, al * 0.8f));
+			// A facet glint that blinks as it turns.
+			float glint = (float) Math.max(0, Math.sin(now / 500.0 + i * 2));
+			px(g, x - 2 * s, y - 2 * s, s, a(0xFFFFFFFF, al * (0.4f + 0.6f * glint)));
+			if (glint > 0.85f) {
+				Draw.rect(g, x - 2 * s - 2, y - 2 * s, 5 + s, 1, a(0xFFFFFFFF, al * 0.6f));
+				Draw.rect(g, x - 2 * s, y - 2 * s - 2, 1, 5 + s, a(0xFFFFFFFF, al * 0.6f));
+			}
+		}
+	}
+
+	private static void sparklesAndNotes(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now) {
+		for (int i = 0; i < 18; i++) {
+			float tw = (float) Math.max(0, Math.sin(now / (380.0 + rnd(i, 91) * 500) + i * 1.3));
+			if (tw < 0.2f) continue;
+			int x = px + 8 + Math.round(rnd(i, 92) * (pw - 16)), y = py + 8 + Math.round(rnd(i, 93) * (ph - 16));
+			int col = i % 3 == 0 ? 0xFFFFE6A0 : 0xFFFFD6F0;
+			int len = 1 + Math.round(tw * 3);
+			px(g, x, y, 1, a(0xFFFFFFFF, tw));
+			Draw.rect(g, x - len, y, len, 1, a(col, tw * 0.6f));
+			Draw.rect(g, x + 1, y, len, 1, a(col, tw * 0.6f));
+			Draw.rect(g, x, y - len, 1, len, a(col, tw * 0.6f));
+			Draw.rect(g, x, y + 1, 1, len, a(col, tw * 0.6f));
+		}
+		for (int i = 0; i < 6; i++) {
+			float t = fract(now / (11000f + i * 1500f) + rnd(i, 95));
+			int x = px + 14 + Math.round(rnd(i, 96) * (pw - 28) + (float) Math.sin(now / 700.0 + i * 2) * 10);
+			int y = py + ph - 20 - Math.round(t * (ph * 0.8f));
+			float al = 0.7f * Math.min(1f, Math.min(t * 5, (1 - t) * 3));
+			String[] glyph = i % 2 == 0 ? NOTE : NOTES2;
+			int col = i % 3 == 0 ? 0xFFFFE6A0 : i % 3 == 1 ? 0xFFFFA8D8 : 0xFFD8B8FF;
+			for (int r = 0; r < glyph.length; r++)
+				for (int k = 0; k < glyph[r].length(); k++) if (glyph[r].charAt(k) == 'X') Draw.rect(g, x + k, y + r, 1, 1, a(col, al));
+		}
+	}
+
+	/** Golden flourishes in the four corners, each curling round a heart gem that glints now and then. */
+	private static void goldenFrame(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now) {
+		int gold = 0xFFF2C96A, light = 0xFFFFF0B8, deep = 0xFFB8862E;
+		for (int corner = 0; corner < 4; corner++) {
+			boolean right = corner % 2 == 1, bottom = corner >= 2;
+			int ox = right ? px + pw - 6 : px + 5, oy = bottom ? py + ph - 6 : py + 5;
+			int sx = right ? -1 : 1, sy = bottom ? -1 : 1;
+			// Two arms along the edges, tapering, with a little curl at each end.
+			for (int k = 0; k < 34; k++) {
+				int thick = k < 12 ? 2 : 1;
+				int col = a(k % 9 == 0 ? light : gold, 0.9f - k * 0.015f);
+				Draw.rect(g, ox + sx * k, sy > 0 ? oy : oy - thick + 1, 1, thick, col);
+				Draw.rect(g, sx > 0 ? ox : ox - thick + 1, oy + sy * k, thick, 1, col);
+			}
+			int[][] curl = {{34, 1}, {35, 2}, {35, 3}, {34, 4}, {33, 4}, {32, 3}};
+			for (int[] p : curl) {
+				px(g, ox + sx * p[0], oy + sy * p[1], 1, a(gold, 0.7f));
+				px(g, ox + sx * p[1], oy + sy * p[0], 1, a(gold, 0.7f));
+			}
+			// An inner sweep between the arms.
+			for (int k = 0; k < 12; k++) {
+				double ang = k / 11.0 * Math.PI / 2;
+				int cx = ox + sx * (int) Math.round(6 + Math.cos(ang) * 10), cy = oy + sy * (int) Math.round(6 + Math.sin(ang) * 10);
+				px(g, cx, cy, 1, a(deep, 0.8f));
+			}
+			// The heart gem.
+			int hx = ox + sx * 7, hy = oy + sy * 7 + 1;
+			heartPx(g, hx, hy, 1, 0xFFE8508E);
+			px(g, hx - 2, hy - 2, 1, 0xFFFFC2DE);
+			float glint = (float) Math.max(0, Math.sin(now / 900.0 + corner * 1.6) - 0.6) / 0.4f;
+			if (glint > 0) {
+				Draw.rect(g, hx - 4, hy - 2, 7, 1, a(0xFFFFFFFF, glint * 0.7f));
+				Draw.rect(g, hx - 1, hy - 5, 1, 7, a(0xFFFFFFFF, glint * 0.7f));
+			}
+		}
+	}
 }

@@ -30,6 +30,7 @@ final class MenuLogo {
 			case SAKURA -> blossom(g, x, y, t);
 			case EMBER -> flame(g, x, y, t, false);
 			case FIRESTARTER -> flame(g, x, y, t, true);
+			case ELYSIA -> crystalHeart(g, x, y, t);
 			case RAINBOW -> rainbow(g, x, y, t);
 			default -> zenith(g, x, y, t);
 		}
@@ -66,6 +67,19 @@ final class MenuLogo {
 		bitmap(g, x, y, new String[]{".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."}, new char[]{'#'}, new int[]{main});
 		px(g, x + 1, y + 1, light);
 		px(g, x + 1, y + 2, light);
+	}
+
+	/** Elysia: a faceted crystal heart, pink to lavender, with a glint running across it. */
+	private static void crystalHeart(GuiGraphicsExtractor g, int x, int y, float t) {
+		int bob = Math.round((float) Math.sin(t * 2.4) * 1);
+		bitmap(g, x, y + 1 + bob, new String[]{
+				"..aab..bba...", ".aAAbb.bBBaa.", "aAAWbbbBBBBBa", "aAWAbbbBBBBba", "aAAAbbbBBBbba", ".aAAAbbBBbba.",
+				"..aAAbbBbba..", "...aAbbbba...", "....aAbba....", ".....abb.....", "......b......"},
+				new char[]{'a', 'A', 'b', 'B', 'W'}, new int[]{0xFFB0498C, 0xFFFF9ED2, 0xFF8E5CC8, 0xFFE2B4FF, 0xFFFFFFFF});
+		int glint = (int) ((t * 6) % 18);
+		if (glint < 12) px(g, x + glint, y + 2 + bob + Math.abs(6 - glint) / 3, 0xC0FFFFFF);
+		float tw = (float) (Math.sin(t * 3.1) * 0.5 + 0.5);
+		px(g, x + 12, y + bob, (int) (80 + 170 * tw) << 24 | 0xFFE6A0);
 	}
 
 	private static void hearts(GuiGraphicsExtractor g, int x, int y, float t) {

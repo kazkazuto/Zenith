@@ -130,6 +130,7 @@ public final class Theme {
 			case EMBER -> fromBase(hsv(0.03f, 0.85f, 0.85f), 0.12f);
 			case RAINBOW -> fromBase(hsv(0.68f, 0.30f, 0.80f), 0.11f);
 			case FIRESTARTER -> fromBase(hsv(0.02f, 0.92f, 0.80f), 0.10f);
+			case ELYSIA -> fromBase(hsv(0.90f, 0.42f, 0.88f), 0.12f);
 			case CUSTOM -> {
 				int base = hsv(c.customHue / 360f, c.customSat / 100f, Math.max(0.15f, c.customBright / 100f));
 				// Pure black: black surfaces with just enough steps between them to tell a card from the panel; the
@@ -214,12 +215,14 @@ public final class Theme {
 	/** The flowing themes: they colour the menu's accent with a moving gradient. */
 	public static boolean isAnimated(MenuTheme t) {
 		return switch (t) {
-			case GALAXY, OCEAN, SUNSET, AURORA, SAKURA, EMBER, RAINBOW, FIRESTARTER -> true;
+			case GALAXY, OCEAN, SUNSET, AURORA, SAKURA, EMBER, RAINBOW, FIRESTARTER, ELYSIA -> true;
 			default -> false;
 		};
 	}
 
 	private static final int[] FIRE = {0xFFFF3B1D, 0xFFFF7A1A, 0xFFFFC53D, 0xFFFF5A1A};
+	/** Elysia: rose pink, lavender, pale gold. */
+	private static final int[] ELYSIA = {0xFFFF8FC8, 0xFFE7A6FF, 0xFFFFB8E0, 0xFFFFE2A0};
 
 	/** An animated theme's accent at a spot: its gradient, flowing across the menu. */
 	public static int animatedAccent(MenuTheme t, int x, int y) {
@@ -235,11 +238,12 @@ public final class Theme {
 			default -> null;
 		};
 		if (at != null) return ArrayListHud.color(at, place, x, y);
-		float p = place - Util.getMillis() / 1000f * 0.5f;
-		float f = (p - (float) Math.floor(p)) * FIRE.length;
-		int i = (int) f % FIRE.length;
+		int[] cols = t == MenuTheme.ELYSIA ? ELYSIA : FIRE;
+		float p = place - Util.getMillis() / 1000f * (t == MenuTheme.ELYSIA ? 0.25f : 0.5f);
+		float f = (p - (float) Math.floor(p)) * cols.length;
+		int i = (int) f % cols.length;
 		float k = f - (int) f;
-		return Anim.lerpColor(FIRE[i], FIRE[(i + 1) % FIRE.length], k * k * (3 - 2 * k));
+		return Anim.lerpColor(cols[i], cols[(i + 1) % cols.length], k * k * (3 - 2 * k));
 	}
 
 	/** Whether a theme has moving decorations the Decorations switch turns on and off. */

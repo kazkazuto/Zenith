@@ -290,10 +290,12 @@ public final class ZenithScreen extends Screen {
 			Draw.rect(g, 0, 0, width, height, Theme.SCRIM);
 			for (int i = 3; i >= 1; i--) Draw.round(g, px - i * 2, py - i * 2 + 2, pw + i * 4, ph + i * 4, R + i * 2, 0x14000000);
 			Draw.round(g, px, py, pw, ph, R + 2, Theme.PANEL);
-			boolean akaliVideo = Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt;
+			boolean elysia = Theme.current() == MenuTheme.ELYSIA && Config.get().elysiaVideo;
+			boolean akaliVideo = Theme.current() == MenuTheme.FIRESTARTER && Config.get().akaliArt || elysia;
 			if (akaliVideo) {
-				// The whole menu is the Akali clip, kept dark enough to read the text over it.
-				akaliVideo = dev.zenith.cape.ThemeVideo.akali().draw(g, px, py, pw, ph, R + 2, 0xFF777777);
+				// The whole menu is the clip (Akali, or Elysia's), kept dark enough to read the text over it.
+				akaliVideo = elysia ? dev.zenith.cape.ThemeVideo.elysia(Config.get().elysiaVariant).draw(g, px, py, pw, ph, R + 2, 0xFF8C8C8C)
+						: dev.zenith.cape.ThemeVideo.akali().draw(g, px, py, pw, ph, R + 2, 0xFF777777);
 				if (akaliVideo) {
 					Theme.CARD = Theme.CARD & 0xFFFFFF | 0xA0000000;
 					Theme.CARD_HOVER = Theme.CARD_HOVER & 0xFFFFFF | 0xB8000000;
@@ -369,6 +371,7 @@ public final class ZenithScreen extends Screen {
 			case EMBER -> "Ember";
 			case RAINBOW -> "Rainbow";
 			case FIRESTARTER -> "Firestarter (Akali)";
+			case ELYSIA -> "Elysia";
 		};
 	}
 
@@ -1285,6 +1288,18 @@ public final class ZenithScreen extends Screen {
 			y = toggleRow(g, x, y, w, "akaliart", "Akali artwork", "The animated Akali artwork behind the menu (needs the Akali file from the Zenith data).", c.akaliArt, v -> c.akaliArt = v);
 			y = toggleRow(g, x, y, w, "firewrap", "Fire around the edges", "Let the fire climb the sides and top as well as the bottom.", c.fireWrap, v -> c.fireWrap = v);
 		}
+		if (c.menuTheme == MenuTheme.ELYSIA) {
+			var clip = dev.zenith.cape.ThemeVideo.elysia(c.elysiaVariant);
+			String state = !c.elysiaVideo ? "" : clip.failed() ? " (couldn't download)" : clip.ready() ? "" : " (downloading...)";
+			y = toggleRow(g, x, y, w, "elysiavideo", "Elysia clip" + state, "Elysia's animated clip playing behind the menu (downloaded once from the Zenith data).", c.elysiaVideo, v -> c.elysiaVideo = v);
+			y = choiceRow(g, x, y, w, "elysiavariant", "Clip", "Which of Elysia's clips plays.", c.elysiaVariant == 1 ? "Hi\u266a Love Elf\u2764" : "Herrscher of Human: Ego",
+					d -> c.elysiaVariant = Math.floorMod(c.elysiaVariant + d, 2));
+			y = toggleRow(g, x, y, w, "elysiapetals", "Rose petals", "Pink rose petals drifting down.", c.elysiaPetals, v -> c.elysiaPetals = v);
+			y = toggleRow(g, x, y, w, "elysiahearts", "Crystal hearts", "Little crystal hearts floating up and catching the light.", c.elysiaHearts, v -> c.elysiaHearts = v);
+			y = toggleRow(g, x, y, w, "elysiaribbons", "Ribbons", "Pink and lavender ribbons rippling along the bottom.", c.elysiaRibbons, v -> c.elysiaRibbons = v);
+			y = toggleRow(g, x, y, w, "elysiasparkles", "Sparkles and notes", "Twinkling sparkles and music notes drifting about.", c.elysiaSparkles, v -> c.elysiaSparkles = v);
+			y = toggleRow(g, x, y, w, "elysiaframe", "Golden frame", "Golden flourishes in the corners, each with a heart gem.", c.elysiaFrame, v -> c.elysiaFrame = v);
+		}
 		y = section(g, x, y, "Sounds");
 		y = choiceRow(g, x, y, w, "soundtab", "Page change sound", "Plays when you click a page.", MenuSounds.label(c.menuSoundTab), d -> {
 			Config.MenuSound[] all = Config.MenuSound.values();
@@ -1314,7 +1329,7 @@ public final class ZenithScreen extends Screen {
 	private int themeDrop = -1;
 	private static final MenuTheme[] SEASONAL = {MenuTheme.CHRISTMAS, MenuTheme.HALLOWEEN, MenuTheme.VALENTINES, MenuTheme.SUMMER, MenuTheme.EASTER, MenuTheme.NEW_YEAR};
 	private static final MenuTheme[] PRESETS = {MenuTheme.MIDNIGHT, MenuTheme.CUSTOM, MenuTheme.GALAXY, MenuTheme.OCEAN, MenuTheme.SUNSET, MenuTheme.AURORA,
-			MenuTheme.SAKURA, MenuTheme.EMBER, MenuTheme.RAINBOW, MenuTheme.FIRESTARTER};
+			MenuTheme.SAKURA, MenuTheme.EMBER, MenuTheme.RAINBOW, MenuTheme.FIRESTARTER, MenuTheme.ELYSIA};
 
 	private static String themeBlurb(MenuTheme t) {
 		return switch (t) {
@@ -1335,6 +1350,7 @@ public final class ZenithScreen extends Screen {
 			case EMBER -> "Red, orange and gold, with sparks rising from coals.";
 			case RAINBOW -> "Every color flowing through the accents.";
 			case FIRESTARTER -> "Black and red with flames licking up from the bottom, drifting sparks, a flickering fire logo and an animated fire-colored accent. Shows the Akali artwork if you have it.";
+			case ELYSIA -> "Rose pink, lavender and gold, with Elysia's clip playing behind the menu (two to choose from), rose petals, crystal hearts, ribbons, sparkles and music notes in a golden frame.";
 		};
 	}
 
@@ -2074,7 +2090,7 @@ public final class ZenithScreen extends Screen {
 			y = toggleRow(g, x, y, w, "stdeco", "Theme decorations", "The theme's moving decorations (snow, petals, embers, stars...) on the storage panel, as in the menu.", c.storageDecorations, v -> c.storageDecorations = v);
 			y = sliderRow(g, x, y, w, "stpanel", "Panel opacity", "How solid the storage panel is.", c.storagePanelOpacity, 0, 100, "%", v -> c.storagePanelOpacity = v);
 			y = sliderRow(g, x, y, w, "stback", "Backdrop", "How much the world behind the storage view darkens. Zero is clear.", (int) Math.round(c.storageOpacity), 0, 100, "%", v -> c.storageOpacity = v);
-			y = toggleRow(g, x, y, w, "stakali", "Akali artwork", "With the Firestarter colors, the animated Akali artwork plays behind the storage panel (needs the Akali file, like the menu).", c.storageAkali, v -> c.storageAkali = v);
+			y = toggleRow(g, x, y, w, "stakali", "Theme clip", "With the Firestarter or Elysia colors, the theme's animated clip plays behind the storage panel (downloaded once, like the menu's).", c.storageAkali, v -> c.storageAkali = v);
 			y = toggleRow(g, x, y, w, "strarity", "Rarity marks", "Rarity marks on items in the storage view (styles are on the Rarity Marks page).", c.rarityStorage, v -> c.rarityStorage = v);
 			y = section(g, x, y, "Search");
 			y = toggleRow(g, x, y, w, "stsearch", "Search box", "A search box in the storage view that rings matching items, and the pages they're on.", c.storageSearch, v -> c.storageSearch = v);
