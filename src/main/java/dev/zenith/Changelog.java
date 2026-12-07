@@ -5,12 +5,18 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.2.0";
+	public static final String VERSION = "3.2.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.2.1", "Darker storage, pure black menus", List.of(
+					"Storage view: a Darkness slider for No theme, from a dark mode pack's greys to pure black, with the slot lines always visible",
+					"Storage view: Clear has no border any more",
+					"Custom menu theme: a Pure black switch for black surfaces, your color staying on the highlights",
+					"Menu: no dark band beside the categories on see-through themes"
+			)),
 			new Release("3.2.0", "Favorite features, Mei Mei, a bigger array list", List.of(
 					"Favorites: star any feature's switch with its ☆ (not whole pages any more). Favorites shows just those, and ▸ unfolds one's own settings right there; they fold again when you leave",
 					"Meowmere mode: the bouncing cat can be Mei Mei",
