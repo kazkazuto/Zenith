@@ -200,7 +200,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 					Config.get().elysiaVideo = !theme.equals("ELYSIA_PLAIN");
 					Config.get().seasonalTheme = false;
 					// A moment when the comet, the golden egg and the bats are in view; New Year's greeting formed, and forming.
-					dev.zenith.ui.ThemeFx.fixedTime = theme.equals("NEW_YEAR") ? 13000 : theme.equals("NY_FORMING") ? 10200 : theme.equals("FIRESTARTER") || theme.startsWith("ELYSIA") ? -1 : 3500;
+					dev.zenith.ui.ThemeFx.fixedTime = theme.equals("NEW_YEAR") ? 13000 : theme.equals("RAINBOW") ? 7000 : theme.equals("NY_FORMING") ? 10200 : theme.equals("FIRESTARTER") || theme.startsWith("ELYSIA") ? -1 : 3500;
 					mc.setScreen(new ZenithScreen());
 				});
 				context.waitTicks(theme.equals("FIRESTARTER") ? 120 : theme.equals("ELYSIA") || theme.equals("ELYSIA_ELF") ? 400 : 25);

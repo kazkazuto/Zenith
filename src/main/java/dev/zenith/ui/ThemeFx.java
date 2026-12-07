@@ -631,13 +631,32 @@ public final class ThemeFx {
 	// ------------------------------------------------------------------ rainbow
 
 	private static void rainbow(GuiGraphicsExtractor g, int px, int py, int pw, int ph, long now) {
-		vgrad(g, px, py, pw, ph, 0xF0120F22, 0xF01C1530);
-		g.nextStratum();
-		for (int x = 0; x < pw; x += 4) {
-			float hue = fract((x + now / 28f) / (pw * 0.9f));
-			int col = Theme.hsv(hue, 0.65f, 1f);
-			int top = py + Math.round((float) Math.sin(x * 0.02 + now / 2500.0) * 8 + 14);
-			g.fillGradient(px + x, top, px + x + 4, top + Math.round(ph * 0.5f), faded(a(col, 0.20f)), faded(a(col, 0f)));
+		ThemeArt.scene(g, "rainbow", px, py, pw, ph);
+		ThemeArt.enter(g, px, py, pw, ph);
+		try {
+			twinkles(g, 0, 0, ThemeArt.W, 230, now, 40, 29);
+			// Seven ribbons of colour flowing across, each at its own speed, rising and falling and breathing gently.
+			for (int k = 0; k < 7; k++) {
+				g.nextStratum();
+				float speed = 40f + k * 9f;
+				float off = ((now / speed) * (k % 2 == 0 ? 1 : -1)) % ThemeArt.W;
+				if (off < 0) off += ThemeArt.W;
+				float y = 25 + k * 18 + (float) Math.sin(now / (2600.0 + k * 310) + k) * 6;
+				float al = 0.75f + 0.25f * (float) Math.sin(now / (1900.0 + k * 230) + k * 1.7);
+				ThemeArt.sprite(g, "rainbow_ribbons", 600, 630, 0, k * 90, 600, 90, off - ThemeArt.W, y, 1f, al);
+				ThemeArt.sprite(g, "rainbow_ribbons", 600, 630, 0, k * 90, 600, 90, off, y, 1f, al);
+			}
+			// The grid's cross lines gliding towards you.
+			g.nextStratum();
+			int hz = 280;
+			float phase = (now % 2400) / 2400f;
+			for (int i = 0; i < 12; i++) {
+				float t = (i + phase) / 12f;
+				int y = hz + Math.round(t * t * (ThemeArt.H - hz));
+				Draw.rect(g, 0, y, ThemeArt.W, 1, a(0xFFC85ADC, 0.15f + 0.3f * t));
+			}
+		} finally {
+			ThemeArt.exit(g);
 		}
 	}
 

@@ -1348,7 +1348,7 @@ public final class ZenithScreen extends Screen {
 			case AURORA -> "The northern lights rippling over snowy peaks, pines and a frozen lake.";
 			case SAKURA -> "A blossoming branch at dusk, a pagoda in the mist and petals falling.";
 			case EMBER -> "Red, orange and gold, with sparks rising from coals.";
-			case RAINBOW -> "Every color flowing through the accents.";
+			case RAINBOW -> "Ribbons of every colour flowing across a night sky over a glowing grid, with the rainbow running through the accents.";
 			case FIRESTARTER -> "Black and red with flames licking up from the bottom, drifting sparks, a flickering fire logo and an animated fire-colored accent. Shows the Akali artwork if you have it.";
 			case ELYSIA -> "Rose pink, lavender and gold, with Elysia's clip playing behind the menu (two to choose from), rose petals, crystal hearts, ribbons, sparkles and music notes in a golden frame.";
 		};
