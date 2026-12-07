@@ -153,7 +153,15 @@ public final class MediaPlayer {
 		}
 	}
 
+	/** Why the last cover couldn't be read, if it couldn't (shown in the menu). */
+	private static volatile String artError = "";
+
+	public static String artError() {
+		return artError;
+	}
+
 	private static void read(JsonObject o) {
+		artError = str(o, "artError");
 		if (o.has("none")) {
 			track = null;
 			return;
@@ -315,6 +323,9 @@ public final class MediaPlayer {
 		return n.endsWith(".exe") ? n.substring(0, n.length() - 4) : n.length() > 14 ? n.substring(0, 14) : n;
 	}
 
+	/** The cover's main color (its average, brightened a little), for the "From the cover" theme. */
+	private static int coverColor = 0xFF8A5CFF;
+
 	/** Loads a new cover into a texture (on the render thread). */
 	private static Identifier art(String path) {
 		if (path == null || path.isEmpty()) return null;
@@ -323,12 +334,53 @@ public final class MediaPlayer {
 		artId = null;
 		try (var in = Files.newInputStream(Path.of(path))) {
 			var img = com.mojang.blaze3d.platform.NativeImage.read(in);
+			long r = 0, gr = 0, b = 0, n = 0;
+			for (int yy = 0; yy < img.getHeight(); yy += 4)
+				for (int xx = 0; xx < img.getWidth(); xx += 4) {
+					int px = img.getPixel(xx, yy);
+					r += px >> 16 & 0xFF;
+					gr += px >> 8 & 0xFF;
+					b += px & 0xFF;
+					n++;
+				}
+			if (n > 0) coverColor = vivid((int) (r / n), (int) (gr / n), (int) (b / n));
 			var tex = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "Zenith media art", img);
 			Minecraft.getInstance().getTextureManager().register(ART, tex);
 			artId = ART;
-		} catch (Exception ignored) {
+		} catch (Exception e) {
+			artError = "couldn't load the cover: " + e.getMessage();
 		}
 		return artId;
+	}
+
+	/** A colour with the cover's hue, bright and saturated enough to read on a dark card. */
+	private static int vivid(int r, int g, int b) {
+		float[] hsv = java.awt.Color.RGBtoHSB(r, g, b, null);
+		return 0xFF000000 | (java.awt.Color.HSBtoRGB(hsv[0], Math.max(0.45f, hsv[1]), Math.max(0.85f, hsv[2])) & 0xFFFFFF);
+	}
+
+	/** The menu's previews use this. */
+	public static int themeColor(float place, int x, int y) {
+		return color(place, x, y);
+	}
+
+	/** The theme's colour at a place along the widget (0 to 1). */
+	static int color(float place, int x, int y) {
+		Config c = Config.get();
+		if (c.mediaTheme.equals("COVER")) return coverColor;
+		Config.ArrayTheme t;
+		try {
+			t = Config.ArrayTheme.valueOf(c.mediaTheme);
+		} catch (Exception e) {
+			t = Config.ArrayTheme.ACCENT;
+		}
+		if (t == Config.ArrayTheme.CUSTOM) {
+			float p = place - Util.getMillis() / 1000f * 0.3f;
+			float f = p - (float) Math.floor(p);
+			float k = f < 0.5f ? f * 2 : 2 - f * 2;
+			return Anim.lerpColor(c.mediaColorA, c.mediaColorB, k * k * (3 - 2 * k));
+		}
+		return dev.zenith.ui.ArrayListHud.color(t, place, x, y);
 	}
 
 	private static final class Widget implements Hud.Element {
@@ -361,8 +413,35 @@ public final class MediaPlayer {
 			Track t = sample && track == null ? new Track("Song title", "Artist", "Spotify", true, 83_000, 211_000, "", true, true, Util.getMillis()) : track;
 			if (t == null) return;
 			Font font = Minecraft.getInstance().font;
-			int acc = Theme.accent(x, y);
-			Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFF0C0C12, c.mediaOpacity / 100f));
+			int acc = color(0f, x, y);
+			float op = c.mediaOpacity / 100f;
+			// The card: plain dark, tinted with the theme's colours, or glass.
+			switch (c.mediaStyle) {
+				case 1 -> {
+					Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFF0C0C12, op));
+					for (int k = 0; k < W; k += 4) {
+						int col = color(k / (float) W * 0.6f, x + k, y);
+						Draw.rect(g, x + k + (k == 0 ? 3 : 0), y + 2, k == 0 ? 1 : Math.min(4, W - k - (k + 4 >= W ? 3 : 0)), H - 4, Anim.withAlpha(col, 0.16f * op));
+					}
+				}
+				case 2 -> {
+					// Smoky glass: see-through, but dark enough for white text over a bright sky, with a light sheen on top.
+					Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFF14141C, 0.42f * op + 0.08f));
+					for (int k = 0; k < 6; k++) Draw.rect(g, x + 4, y + 1 + k, W - 8, 1, Anim.withAlpha(0xFFFFFFFF, 0.10f - k * 0.016f));
+				}
+				default -> Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFF0C0C12, op));
+			}
+			if (c.mediaOutline) {
+				// A ring in the theme's colours, flowing round.
+				for (int k = 0; k < W - 6; k += 2) {
+					Draw.rect(g, x + 3 + k, y, 2, 1, color(k / (float) W * 0.5f, x + k, y));
+					Draw.rect(g, x + 3 + k, y + H - 1, 2, 1, color((W - k) / (float) W * 0.5f + 0.5f, x + k, y + H));
+				}
+				for (int k = 0; k < H - 6; k += 2) {
+					Draw.rect(g, x, y + 3 + k, 1, 2, color(1f - k / (float) H * 0.25f, x, y + k));
+					Draw.rect(g, x + W - 1, y + 3 + k, 1, 2, color(0.5f - k / (float) H * 0.25f, x + W, y + k));
+				}
+			}
 			// The cover (or a note where there's none).
 			int tx = x + textX(), tw = W - textX() - 8;
 			if (c.mediaArt) {
@@ -404,7 +483,8 @@ public final class MediaPlayer {
 				Draw.textScaled(g, font, b, bx + bw - Math.round(font.width(b) * 0.75f), by - 3, 0.75f, Theme.FAINT);
 				int px = bx + Math.round(font.width(a) * 0.75f) + 4, pw = bw - Math.round(timesW * 0.75f) - 4;
 				Draw.round(g, px, by - 1, pw, 3, 1, 0x40FFFFFF);
-				Draw.round(g, px, by - 1, Math.max(3, Math.round(pw * k)), 3, 1, acc);
+				int fill = Math.max(3, Math.round(pw * k));
+				for (int q = 0; q < fill; q += 2) Draw.rect(g, px + q, by - 1, Math.min(2, fill - q), 3, color(q / (float) pw * 0.5f, px + q, by));
 			}
 		}
 

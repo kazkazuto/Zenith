@@ -27,15 +27,37 @@ import java.util.zip.ZipFile;
  * the config folder, decoded on its own thread and uploaded to one texture, so the menu never waits on it.
  */
 public final class ThemeVideo {
-	private static final String BASE = "https://raw.githubusercontent.com/kazkazuto/zenith-data/main/themes/";
-	private static final int W = 1280, H = 692, FPS = 12;
+	private static String base = "https://raw.githubusercontent.com/kazkazuto/zenith-data/main/themes/";
+
+	/** Tests point this at another branch of zenith-data. */
+	public static void useBase(String url) {
+		base = url;
+	}
 	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
 
-	private static final ThemeVideo AKALI = new ThemeVideo("akali.zip");
+	private static final ThemeVideo AKALI = new ThemeVideo("akali.zip", 1280, 692, 12, 2);
+	/** Elysia: "Herrscher of Human: Ego" and "Hi♪ Love Elf❤". */
+	private static final ThemeVideo ELYSIA_EGO = new ThemeVideo("elysia_ego.zip", 854, 480, 20, 1);
+	private static final ThemeVideo ELYSIA_ELF = new ThemeVideo("elysia_elf.zip", 854, 480, 20, 1);
 
 	public static ThemeVideo akali() {
 		return AKALI;
 	}
+
+	public static ThemeVideo elysia(int variant) {
+		return variant == 1 ? ELYSIA_ELF : ELYSIA_EGO;
+	}
+
+	/** Whether it's been downloaded and read, so the menu can say "downloading" until then. */
+	public boolean ready() {
+		return frames != null;
+	}
+
+	public boolean failed() {
+		return failed;
+	}
+
+	private final int W, H, FPS, revision;
 
 	private final String file;
 	private volatile List<byte[]> frames;
@@ -48,8 +70,12 @@ public final class ThemeVideo {
 	private Identifier id;
 	private int shown = -1;
 
-	private ThemeVideo(String file) {
+	private ThemeVideo(String file, int w, int h, int fps, int revision) {
 		this.file = file;
+		this.W = w;
+		this.H = h;
+		this.FPS = fps;
+		this.revision = revision;
 	}
 
 	/** Draws the current frame to cover the box. Returns false while there is nothing to show (not downloaded, still loading). */
@@ -114,23 +140,36 @@ public final class ThemeVideo {
 		worker.start();
 	}
 
+	/**
+	 * Plays on its own thread: each frame is decoded before its time comes (the next one is always ready), so a frame
+	 * never shows late and the clip never stutters.
+	 */
 	private void run() {
-		int last = -1;
+		int shownIdx = -1, aheadIdx = -1;
+		int[] ahead = null;
+		long frameMs = 1000L / FPS;
 		while (Util.getMillis() - lastUsed < 1500) {
 			List<byte[]> f = frames;
 			if (f == null || f.isEmpty()) return;
-			int n = (int) ((Util.getMillis() / (1000L / FPS)) % f.size());
-			if (n != last) {
-				try {
-					int[] px = ZipSource.decode(f.get(n), W, H);
-					pending = px;
-					pendingFrame = n;
-				} catch (Throwable ignored) {
-				}
-				last = n;
-			}
+			long now = Util.getMillis();
+			int n = (int) ((now / frameMs) % f.size());
 			try {
-				Thread.sleep(15);
+				if (n != shownIdx) {
+					pending = ahead != null && aheadIdx == n ? ahead : ZipSource.decode(f.get(n), W, H);
+					pendingFrame = n;
+					shownIdx = n;
+					ahead = null;
+				}
+				int next = (n + 1) % f.size();
+				if (ahead == null || aheadIdx != next) {
+					ahead = ZipSource.decode(f.get(next), W, H);
+					aheadIdx = next;
+				}
+			} catch (Throwable ignored) {
+			}
+			long wait = frameMs - (Util.getMillis() % frameMs);
+			try {
+				Thread.sleep(Math.max(1, Math.min(wait, 15)));
 			} catch (InterruptedException e) {
 				return;
 			}
@@ -144,10 +183,10 @@ public final class ThemeVideo {
 				Path dir = FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("themes");
 				Files.createDirectories(dir);
 				// A revision in the cached name, so a corrected file on the server replaces an older copy already downloaded.
-				Path local = dir.resolve(file.replace(".zip", "-r2.zip"));
+				Path local = dir.resolve(file.replace(".zip", "-r" + revision + ".zip"));
 				Files.deleteIfExists(dir.resolve(file));
 				if (!Files.isRegularFile(local)) {
-					HttpResponse<byte[]> r = HTTP.send(HttpRequest.newBuilder(URI.create(BASE + file)).timeout(Duration.ofSeconds(120)).header("User-Agent", "Zenith").GET().build(),
+					HttpResponse<byte[]> r = HTTP.send(HttpRequest.newBuilder(URI.create(base + file)).timeout(Duration.ofSeconds(120)).header("User-Agent", "Zenith").GET().build(),
 							HttpResponse.BodyHandlers.ofByteArray());
 					if (r.statusCode() != 200) throw new IllegalStateException("HTTP " + r.statusCode());
 					Path tmp = dir.resolve(file + ".part");

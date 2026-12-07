@@ -29,7 +29,7 @@ public final class Config {
 
 	/** The menu's colours: the original look, a festive one, near-black, or built from a colour you pick. */
 	public enum MenuTheme {DEFAULT, CHRISTMAS, MIDNIGHT, CUSTOM, HALLOWEEN, VALENTINES, SUMMER, EASTER, NEW_YEAR,
-		GALAXY, OCEAN, SUNSET, AURORA, SAKURA, EMBER, RAINBOW, FIRESTARTER}
+		GALAXY, OCEAN, SUNSET, AURORA, SAKURA, EMBER, RAINBOW, FIRESTARTER, ELYSIA}
 
 	public enum MenuFont {DEFAULT, POPPINS, VARELA, UBUNTU, FIRA, AUDIOWIDE}
 
@@ -440,6 +440,10 @@ public final class Config {
 	/** The media player on the HUD (what's playing on Spotify, YouTube and so on, with buttons). */
 	public boolean mediaPlayer = false, mediaArt = true, mediaShowApp = true, mediaHidePaused = false;
 	public int mediaOpacity = 80;
+	/** Its colours: "COVER" (from the album cover) or an array list theme's name. Its card: 0 dark, 1 tinted, 2 glass. */
+	public String mediaTheme = "COVER";
+	public int mediaStyle = 1, mediaColorA = 0xFF8A5CFF, mediaColorB = 0xFF4FC3F7;
+	public boolean mediaOutline = false;
 	public boolean dopamine = false;
 	public int dopamineSound = 0;
 	public int dopamineVolume = 100;
@@ -448,6 +452,9 @@ public final class Config {
 	public boolean dopamineRight = true;
 	/** Firestarter's fire also climbs the sides and top of the menu. */
 	public boolean fireWrap = true;
+	/** Elysia: which clip plays (0 "Herrscher of Human: Ego", 1 "Hi♪ Love Elf"), and her decorations. */
+	public int elysiaVariant = 0;
+	public boolean elysiaVideo = true, elysiaPetals = true, elysiaHearts = true, elysiaRibbons = true, elysiaSparkles = true, elysiaFrame = true;
 	/** Scrolling the hotbar stops at the first and last slot instead of wrapping round. */
 	public boolean hotbarScrollLock = false;
 	/** The cape you wear (a Capes id; empty for none), its shape and length, cloth movement, and whether you see other Zenith users' capes. */
@@ -642,6 +649,7 @@ public final class Config {
 		petSize = Math.clamp(petSize, 50, 200);
 		if (arrayModules == null) arrayModules = new java.util.LinkedHashSet<>();
 		if (arrayTheme == null) arrayTheme = ArrayTheme.GALAXY;
+		if (mediaTheme == null) mediaTheme = "COVER";
 		arraySpeed = Math.clamp(arraySpeed, 1, 10);
 		arrayColorA |= 0xFF000000;
 		arrayColorB |= 0xFF000000;
