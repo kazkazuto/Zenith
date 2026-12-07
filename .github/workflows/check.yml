@@ -48,6 +48,39 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Start something playing
+        shell: powershell
+        run: |
+          # A second of silence on loop, shown in Windows' media controls as "Zenith Test" by "CI" with a cover.
+          $wav = Join-Path $env:TEMP 'zt.wav'
+          $rate = 8000; $n = $rate * 2
+          $fs = [IO.File]::Create($wav); $bw = New-Object IO.BinaryWriter $fs
+          $bw.Write([Text.Encoding]::ASCII.GetBytes('RIFF')); $bw.Write([int](36 + $n)); $bw.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '))
+          $bw.Write([int]16); $bw.Write([int16]1); $bw.Write([int16]1); $bw.Write([int]$rate); $bw.Write([int]$rate); $bw.Write([int16]1); $bw.Write([int16]8)
+          $bw.Write([Text.Encoding]::ASCII.GetBytes('data')); $bw.Write([int]$n); $bw.Write((New-Object byte[] $n)); $bw.Close()
+          Add-Type -AssemblyName System.Drawing
+          $png = Join-Path $env:TEMP 'zt.png'
+          $b = New-Object Drawing.Bitmap 64, 40; $g = [Drawing.Graphics]::FromImage($b); $g.Clear([Drawing.Color]::MediumPurple); $b.Save($png, [Drawing.Imaging.ImageFormat]::Png)
+          $script = @"
+          Add-Type -AssemblyName System.Runtime.WindowsRuntime
+          `$null = [Windows.Media.Playback.MediaPlayer, Windows.Media, ContentType = WindowsRuntime]
+          `$null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
+          `$m = New-Object Windows.Media.Playback.MediaPlayer
+          `$m.Source = [Windows.Media.Core.MediaSource]::CreateFromUri([Uri]'$wav')
+          `$m.IsLoopingEnabled = `$true
+          `$s = `$m.SystemMediaTransportControls
+          `$s.IsEnabled = `$true; `$s.IsPlayEnabled = `$true; `$s.IsPauseEnabled = `$true; `$s.IsNextEnabled = `$true
+          `$u = `$s.DisplayUpdater
+          `$u.Type = [Windows.Media.MediaPlaybackType]::Music
+          `$u.MusicProperties.Title = 'Zenith Test'; `$u.MusicProperties.Artist = 'CI'
+          `$u.Thumbnail = [Windows.Storage.Streams.RandomAccessStreamReference]::CreateFromUri([Uri]'$png')
+          `$u.Update()
+          `$m.Play()
+          Start-Sleep -Seconds 60
+          "@
+          Set-Content -Path (Join-Path $env:TEMP 'play.ps1') -Value $script
+          Start-Process powershell.exe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $env:TEMP 'play.ps1') -WindowStyle Hidden
+          Start-Sleep -Seconds 6
       - name: Run the helper
         shell: powershell
         run: |
@@ -66,3 +99,5 @@ jobs:
           "stderr: $err"
           if ($first -notmatch '^\{') { throw 'the helper did not answer with JSON' }
           "exit code: $($p.ExitCode)"
+          $art = Get-ChildItem (Join-Path $env:TEMP 'zenith-media') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + ' ' + $_.Length }
+          "art files: $art"
