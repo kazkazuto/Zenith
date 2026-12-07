@@ -703,6 +703,42 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.runOnClient(mc -> mc.setScreen(new dev.zenith.ui.HudEditorScreen(null)));
 			context.waitTicks(10);
 			context.takeScreenshot("hud-editor-media");
+			// The player with a real cover: a made-up track whose cover file is a gradient, themed from the cover.
+			context.runOnClient(mc -> {
+				try {
+					var img = new com.mojang.blaze3d.platform.NativeImage(96, 96, false);
+					for (int yy = 0; yy < 96; yy++)
+						for (int xx = 0; xx < 96; xx++) img.setPixel(xx, yy, 0xFF000000 | (40 + xx) << 16 | (20 + yy / 2) << 8 | 200);
+					var file = java.nio.file.Files.createTempFile("zcover", ".png");
+					img.writeToFile(file);
+					img.close();
+					var mp = Class.forName("dev.zenith.feature.MediaPlayer");
+					var running = mp.getDeclaredField("running");
+					running.setAccessible(true);
+					running.set(null, true);
+					var read = mp.getDeclaredMethod("read", com.google.gson.JsonObject.class);
+					read.setAccessible(true);
+					var o = com.google.gson.JsonParser.parseString("{\"title\":\"Blinding Lights\",\"artist\":\"The Weeknd\",\"app\":\"Spotify.exe\",\"playing\":true,\"pos\":83000,\"dur\":200000,\"canPrev\":true,\"canNext\":true,\"art\":\""
+							+ file.toString().replace("\\", "\\\\") + "\"}").getAsJsonObject();
+					read.invoke(null, o);
+					Config.get().mediaPlayer = true;
+					Config.get().mediaTheme = "COVER";
+					Config.get().mediaStyle = 1;
+					Config.get().mediaOutline = true;
+					mc.setScreen(null);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("media-cover");
+			context.runOnClient(mc -> {
+				Config.get().mediaTheme = "RAINBOW";
+				Config.get().mediaStyle = 2;
+			});
+			context.waitTicks(5);
+			context.takeScreenshot("media-rainbow-glass");
+			context.runOnClient(mc -> Config.get().mediaPlayer = false);
 			context.runOnClient(mc -> {
 				Config.get().menuTheme = Config.MenuTheme.CUSTOM;
 				Config.get().customBlack = true;

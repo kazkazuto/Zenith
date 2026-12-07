@@ -996,6 +996,38 @@ public final class ZenithScreen extends Screen {
 			var t = dev.zenith.feature.MediaPlayer.track();
 			y = noteRow(g, x, y, w, (t == null ? "Nothing playing right now. " : "Now playing: " + t.title() + (t.artist().isEmpty() ? "" : " – " + t.artist()) + ". ")
 					+ dev.zenith.feature.MediaPlayer.status() + " Open chat to click its buttons.");
+			if (!dev.zenith.feature.MediaPlayer.artError().isEmpty() && t != null)
+				y = noteRow(g, x, y, w, "Its cover can't be shown: " + dev.zenith.feature.MediaPlayer.artError() + ".");
+			y = section(g, x, y, "Look");
+			// Themes: from the cover, then the array list's.
+			String[] names = new String[Config.ArrayTheme.values().length + 1];
+			names[0] = "COVER";
+			for (int i = 0; i < Config.ArrayTheme.values().length; i++) names[i + 1] = Config.ArrayTheme.values()[i].name();
+			if (!searching()) {
+				int cols = 3, gap = 4, cw = (w - gap * (cols - 1)) / cols, ch = 22;
+				String keep = c.mediaTheme;
+				for (int i = 0; i < names.length; i++) {
+					String n = names[i];
+					int tx = x + (i % cols) * (cw + gap), ty = y + (i / cols) * (ch + gap);
+					c.mediaTheme = n;
+					boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, tx, ty, cw, ch);
+					Draw.round(g, tx, ty, cw, ch, 5, over ? Theme.CARD_HOVER : Theme.CARD);
+					for (int k = 0; k < cw - 12; k += 2) Draw.rect(g, tx + 6 + k, ty + ch - 6, 2, 2, dev.zenith.feature.MediaPlayer.themeColor(k * 0.006f, tx + k, ty));
+					String label = n.equals("COVER") ? "From the cover" : ArrayListHud.themeName(Config.ArrayTheme.valueOf(n));
+					Draw.text(g, font, Draw.fit(font, label, cw - 12), tx + 7, ty + 5, dev.zenith.feature.MediaPlayer.themeColor(0.1f, tx, ty));
+					if (n.equals(keep)) Draw.roundOutline(g, tx, ty, cw, ch, 5, dev.zenith.feature.MediaPlayer.themeColor(0, tx, ty));
+					hits.add(new Hit(tx, ty, cw, ch, true, b -> c.mediaTheme = n));
+				}
+				c.mediaTheme = keep;
+				y += (names.length + cols - 1) / cols * (ch + gap) + GAP - gap;
+			}
+			y = noteRow(g, x, y, w, c.mediaTheme.equals("COVER") ? "From the cover: its colors follow the album cover of whatever's playing." : "Colors for the progress bar, the buttons, the tint and the outline.");
+			if (c.mediaTheme.equals("CUSTOM")) {
+				y = colorRow(g, x, y, w, "mca", "First color", "Where the gradient starts.", Theme.ACCENTS, c.mediaColorA, v -> c.mediaColorA = v);
+				y = colorRow(g, x, y, w, "mcb", "Second color", "Where it ends, before flowing back.", Theme.ACCENTS, c.mediaColorB, v -> c.mediaColorB = v);
+			}
+			y = segmentRow(g, x, y, w, "mediastyle", "Card", "Plain dark, tinted with the theme's colors, or see-through glass.", new String[]{"Dark", "Tinted", "Glass"}, Math.clamp(c.mediaStyle, 0, 2), i -> c.mediaStyle = i);
+			y = toggleRow(g, x, y, w, "mediaoutline", "Outline", "A thin ring in the theme's colors around it.", c.mediaOutline, v -> c.mediaOutline = v);
 			y = toggleRow(g, x, y, w, "mediaart", "Cover", "The album cover or video thumbnail beside the title.", c.mediaArt, v -> c.mediaArt = v);
 			y = toggleRow(g, x, y, w, "mediaapp", "App name", "Which app it's playing in (Spotify, Chrome…).", c.mediaShowApp, v -> c.mediaShowApp = v);
 			y = toggleRow(g, x, y, w, "mediapaused", "Hide when paused", "Only show it while something is playing.", c.mediaHidePaused, v -> c.mediaHidePaused = v);

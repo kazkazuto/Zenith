@@ -440,6 +440,10 @@ public final class Config {
 	/** The media player on the HUD (what's playing on Spotify, YouTube and so on, with buttons). */
 	public boolean mediaPlayer = false, mediaArt = true, mediaShowApp = true, mediaHidePaused = false;
 	public int mediaOpacity = 80;
+	/** Its colours: "COVER" (from the album cover) or an array list theme's name. Its card: 0 dark, 1 tinted, 2 glass. */
+	public String mediaTheme = "COVER";
+	public int mediaStyle = 1, mediaColorA = 0xFF8A5CFF, mediaColorB = 0xFF4FC3F7;
+	public boolean mediaOutline = false;
 	public boolean dopamine = false;
 	public int dopamineSound = 0;
 	public int dopamineVolume = 100;
@@ -642,6 +646,7 @@ public final class Config {
 		petSize = Math.clamp(petSize, 50, 200);
 		if (arrayModules == null) arrayModules = new java.util.LinkedHashSet<>();
 		if (arrayTheme == null) arrayTheme = ArrayTheme.GALAXY;
+		if (mediaTheme == null) mediaTheme = "COVER";
 		arraySpeed = Math.clamp(arraySpeed, 1, 10);
 		arrayColorA |= 0xFF000000;
 		arrayColorB |= 0xFF000000;

@@ -10,6 +10,7 @@ Add-Type -AssemblyName System.Runtime.WindowsRuntime
 Add-Type -AssemblyName System.Drawing
 $null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
 $null = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime]
+$null = [Windows.Storage.Streams.DataReader, Windows.Storage.Streams, ContentType = WindowsRuntime]
 
 $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
 	$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
@@ -30,15 +31,41 @@ $pending = $stdin.ReadLineAsync()
 $lastKey = ''
 $artPath = ''
 $artCount = 0
+$artTries = 0
+$artError = ''
+# Covers left from an earlier game.
+Get-ChildItem $dir -Filter 'art-*.png' -ErrorAction SilentlyContinue | Remove-Item -ErrorAction SilentlyContinue
 
-# The cover, cropped to a square and shrunk to 96x96, saved as a PNG the mod can load.
+# The cover's bytes: through .NET's stream bridge, or (if that's missing) Windows' own DataReader.
+function Read-Bytes($stream) {
+	try {
+		$net = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
+		$ms = New-Object System.IO.MemoryStream
+		$net.CopyTo($ms)
+		$net.Dispose()
+		if ($ms.Length -gt 0) { return $ms.ToArray() }
+	} catch { $script:artError = 'stream: ' + $_.Exception.Message }
+	$size = [uint32]$stream.Size
+	if ($size -eq 0) { return $null }
+	$reader = New-Object Windows.Storage.Streams.DataReader ($stream.GetInputStreamAt(0))
+	$null = Await ($reader.LoadAsync($size)) ([uint32])
+	$bytes = New-Object byte[] $size
+	$reader.ReadBytes($bytes)
+	$reader.Dispose()
+	return $bytes
+}
+
+# The cover, cropped to a square and shrunk to 96x96, saved as a PNG the mod can load. Each cover gets a new name, and
+# the one before is deleted.
 function Save-Art($ref) {
-	if ($null -eq $ref) { return '' }
+	if ($null -eq $ref) { $script:artError = 'no cover yet'; return '' }
 	try {
 		$stream = Await ($ref.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
-		if ($null -eq $stream) { return '' }
-		$net = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
-		$img = [System.Drawing.Image]::FromStream($net)
+		if ($null -eq $stream) { $script:artError = 'cover did not open'; return '' }
+		$bytes = Read-Bytes $stream
+		$stream.Dispose()
+		if ($null -eq $bytes -or $bytes.Length -eq 0) { $script:artError = 'cover was empty'; return '' }
+		$img = [System.Drawing.Image]::FromStream((New-Object System.IO.MemoryStream (, $bytes)))
 		$side = [Math]::Min($img.Width, $img.Height)
 		$bmp = New-Object System.Drawing.Bitmap 96, 96
 		$g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -46,11 +73,16 @@ function Save-Art($ref) {
 		$src = New-Object System.Drawing.Rectangle ([int](($img.Width - $side) / 2)), ([int](($img.Height - $side) / 2)), $side, $side
 		$g.DrawImage($img, (New-Object System.Drawing.Rectangle 0, 0, 96, 96), $src, [System.Drawing.GraphicsUnit]::Pixel)
 		$script:artCount++
-		$path = Join-Path $dir ('art-' + ($script:artCount % 4) + '.png')
+		$path = Join-Path $dir ('art-' + $PID + '-' + $script:artCount + '.png')
 		$bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
-		$g.Dispose(); $bmp.Dispose(); $img.Dispose(); $net.Dispose()
+		$g.Dispose(); $bmp.Dispose(); $img.Dispose()
+		if ($script:artPath -and (Test-Path $script:artPath)) { Remove-Item $script:artPath -ErrorAction SilentlyContinue }
+		$script:artError = ''
 		return $path
-	} catch { return '' }
+	} catch {
+		$script:artError = $_.Exception.Message
+		return ''
+	}
 }
 
 while ($true) {
@@ -88,13 +120,20 @@ while ($true) {
 			$key = $props.Title + '|' + $props.Artist + '|' + $session.SourceAppUserModelId
 			if ($key -ne $lastKey) {
 				$lastKey = $key
-				$artPath = Save-Art $props.Thumbnail
+				$artTries = 0
+				$artPath = ''
+			}
+			# Apps often name the new song a moment before its cover is ready: keep trying for a while (about ten seconds).
+			if ($artPath -eq '' -and $artTries -lt 20) {
+				$artTries++
+				$got = Save-Art $props.Thumbnail
+				if ($got -ne '') { $artPath = $got }
 			}
 			$out = [ordered]@{
 				title = [string]$props.Title; artist = [string]$props.Artist; album = [string]$props.AlbumTitle
 				app = [string]$session.SourceAppUserModelId; playing = $playing
 				pos = [long][Math]::Max(0, $pos); dur = [long][Math]::Max(0, $dur); art = $artPath
-				canPrev = $info.Controls.IsPreviousEnabled; canNext = $info.Controls.IsNextEnabled
+				canPrev = $info.Controls.IsPreviousEnabled; canNext = $info.Controls.IsNextEnabled; artError = $artError
 			}
 			[Console]::Out.WriteLine(($out | ConvertTo-Json -Compress))
 		} catch {
