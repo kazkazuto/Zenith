@@ -547,6 +547,10 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(60);
 			context.takeScreenshot("aura");
+			context.runOnClient(mc -> { Config.get().seeThrough = true; Config.get().seeThroughCrosshair = true; });
+			context.waitTicks(5);
+			context.takeScreenshot("crosshair-bold");
+			context.runOnClient(mc -> Config.get().seeThrough = false);
 			// Arcade
 			context.runOnClient(mc -> mc.setScreen(new dev.zenith.arcade.ArcadeScreen(null)));
 			context.waitTicks(30);

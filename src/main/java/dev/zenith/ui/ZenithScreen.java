@@ -947,6 +947,7 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Window");
 		y = toggleRow(g, x, y, w, "seethrough", "See-through window", "Fades the Minecraft window so you can watch something behind it. You can also set a key for it in Minecraft's Controls.", c.seeThrough, v -> c.seeThrough = v);
 		y = sliderRow(g, x, y, w, "seethroughop", "Opacity", "How solid the window is while it's see-through.", c.seeThroughOpacity, 15, 95, "%", v -> c.seeThroughOpacity = v);
+		y = toggleRow(g, x, y, w, "seethroughcross", "Bold crosshair", "While the window is see-through, a thick white crosshair with a dark edge so it's easy to spot over whatever shows through.", c.seeThroughCrosshair, v -> c.seeThroughCrosshair = v);
 		y = toggleRow(g, x, y, w, "plaintitle", "Plain window title", "Names the window just Minecraft, so Discord recognizes the game for screen sharing and its activity.", c.plainWindowTitle, v -> {
 			c.plainWindowTitle = v;
 			minecraft.updateTitle();

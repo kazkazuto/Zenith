@@ -430,6 +430,8 @@ public final class Config {
 	/** See-through window: the Minecraft window fades so you can watch something behind it. */
 	public boolean seeThrough = false;
 	public int seeThroughOpacity = 40;
+	/** A bold, high-contrast crosshair while the window is see-through. */
+	public boolean seeThroughCrosshair = true;
 	/** Window title shown as just "Minecraft", so Discord recognizes the game. */
 	public boolean plainWindowTitle = true;
 	public boolean borderless = false;
