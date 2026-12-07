@@ -1,6 +1,9 @@
-## Zenith 3.1.1
+## Zenith 3.2.0
 
-- **Arcade page**: the Zenith Arcade has its own page under Fun → Arcade (it used to be under Collectibles).
-- **Friends list** moved to Fun → Social, at the top: the Friends list button, Zenith friends, /f list opens the menu, and the layout previews.
-- **Friends list Settings tab**: a new tab beside Server friends and Zenith friends with the list's theme, keys, sorting, what each friend shows, and message pop-ups.
-- **Dev hour badge**: can now be moved and resized in the HUD editor.
+- **Favorites**: star any feature's switch with its ☆ instead of whole pages. The Favorites page shows only the features you starred, and ▸ unfolds a feature's own settings right there for a quick change; they fold again when you leave Favorites.
+- **Mei Mei**: Meowmere mode's bouncing cat can now be Mei Mei (Picture: Cat or Mei Mei).
+- **Meowmere mode** now sits right under Dopamine mode in Fun → Jokes.
+- **Array list**: 17 more features it can show (Dopamine, Meowmere, Meow Mode, Hide Armor, Pirate Token, Jumpscares, Storage View, Inventory Preview, Advent Tracker, Rarity Marks, Damage Numbers, Scroll Lock, Zenith Friends, Head Pet and more), picked from compact buttons with Show all and Hide all instead of a long list.
+- **Storage view**: No theme is dark now, in the greys of a dark mode resource pack.
+- **Friends list**: the list and its Settings tab scroll again, so nothing is cut off.
+- **Advent tracker**: the silent check never opens the calendar while a sign is open, or right after one.

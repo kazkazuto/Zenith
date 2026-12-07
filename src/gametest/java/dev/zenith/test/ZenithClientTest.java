@@ -692,6 +692,9 @@ public class ZenithClientTest implements FabricClientGameTest {
 					var u = ZenithScreen.class.getDeclaredField("unfolded");
 					u.setAccessible(true);
 					((java.util.Set<String>) u.get(z)).add("meowmere");
+					var sc = ZenithScreen.class.getDeclaredField("scroll");
+					sc.setAccessible(true);
+					sc.set(null, 0f);
 					mc.setScreen(z);
 				} catch (Exception e) {
 					throw new RuntimeException(e);

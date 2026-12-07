@@ -408,9 +408,17 @@ public final class Advent {
 	private static int syncWindow = -1;
 
 	/** Now and then (and soon after kills), asks for /advent in the background and reads the exact numbers without opening it. */
+	/** When a screen (any) and a sign editor were last open: the check waits a moment after both. */
+	private static long lastScreenAt, lastSignAt;
+
 	private static void syncTick(Minecraft mc, long now) {
 		Config c = Config.get();
 		if (syncAskedAt > 0 && now - syncAskedAt > 4000) { syncAskedAt = -1; syncWindow = -1; }
+		if (mc.screen != null) lastScreenAt = now;
+		if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen) lastSignAt = now;
+		// Never while a sign is open, or just after one: the server would close the sign to open the calendar. And not
+		// in the gap between two menus (a menu that hands over to a sign closes first), so wait for the screen to stay shut.
+		if (now - lastSignAt < 5000 || now - lastScreenAt < 2500) return;
 		if (!c.adventSync || syncAskedAt > 0 || mc.screen != null || mc.getConnection() == null || dev.zenith.core.Area.server() == null) return;
 		long every = Math.max(15, c.adventSyncSecs) * 1000L;
 		boolean afterKills = killSince > 0 && now - killSince > 6000 && now - lastSync > 15_000;
@@ -424,6 +432,7 @@ public final class Advent {
 	/** A window is opening; true to keep it hidden, when it's the calendar we asked for in the background. */
 	public static boolean syncOpen(int containerId, Component title) {
 		if (syncAskedAt < 0 || Util.getMillis() - syncAskedAt > 4000) return false;
+		if (Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen) return false;
 		if (!Text.plain(title).toLowerCase(Locale.ROOT).contains("advent")) return false;
 		syncWindow = containerId;
 		return true;
