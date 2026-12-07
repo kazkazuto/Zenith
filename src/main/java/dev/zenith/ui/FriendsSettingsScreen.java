@@ -99,6 +99,7 @@ public final class FriendsSettingsScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 		super.extractRenderState(g, mx, my, partialTick);
+		anim.frame();
 		Theme.refresh();
 		hits.clear();
 		tooltip = null;

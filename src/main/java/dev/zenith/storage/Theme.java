@@ -27,15 +27,15 @@ final class Theme {
 		}
 	}
 
-	/** No theme: the plain grey of Minecraft's own chests, no effects. */
+	/** No theme: Minecraft's own chest look, in the greys of the popular dark mode resource packs; no effects. */
 	static boolean none() {
 		return "NONE".equals(Config.get().storageTheme);
 	}
 
 	// Scrim, panel, sidebar, card, card hover, field, field hover, line, text, muted, faint, off, tooltip.
-	// The dark wash behind the panel and the grey panel itself, as behind and on a chest.
-	private static final int[] VANILLA = {0x99101010, 0xFF101010, 0xFFC6C6C6, 0xFFC6C6C6, 0xFFD4D4D4, 0xFFE0E0E0, 0xFFEBEBEB,
-			0xFF373737, 0xFF404040, 0xFF555555, 0xFF7A7A7A, 0xFF8B8B8B, 0xF0100010};
+	// A chest from a dark mode pack: a #4F4F4F panel, #383838 slots with #161616 edges, light text.
+	private static final int[] VANILLA = {0x99101010, 0xFF101010, 0xFF4F4F4F, 0xFF4F4F4F, 0xFF5C5C5C, 0xFF2A2A2A, 0xFF333333,
+			0xFF161616, 0xFFE0E0E0, 0xFFA8A8A8, 0xFF7A7A7A, 0xFF383838, 0xF0100010};
 
 	static boolean clear() {
 		return "CLEAR".equals(Config.get().storageTheme);
@@ -94,7 +94,7 @@ final class Theme {
 	}
 
 	static int accent() {
-		if (none()) return 0xFF373737;
+		if (none()) return 0xFFCFCFCF;
 		return dev.zenith.ui.Theme.accentFor(theme(), (int) (System.currentTimeMillis() / 8 % 400), 0);
 	}
 

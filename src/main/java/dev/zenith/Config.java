@@ -229,6 +229,8 @@ public final class Config {
 	/** Meowmere mode: dopamine with meows. Strength 1-100: how many kinds of sound meow and how often. */
 	public boolean meowmere = false, meowmereDvd = true;
 	public int meowmereStrength = 50, meowmereVolume = 100, meowmereDvdSpeed = 100;
+	/** The bouncing cat's picture: 0 the cat photo, 1 Mei Mei. */
+	public int meowmerePicture = 0;
 	/** Pirate token: a 1 in 137,500 chance on every kill. */
 	public boolean pirateToken = false;
 	/** Use the fan-made reveal animation (downloaded) instead of the drawn one. */
@@ -401,6 +403,8 @@ public final class Config {
 
 	public UpdateRemind updateRemind = UpdateRemind.LOBBY;
 	public boolean vanishHud = true;
+	/** Staff: "NICKED" and the nick on screen while you're /nick'd. */
+	public boolean nickHud = true;
 	/** Staff: whether each automatic feature may still act while you are vanished. Off by default, so vanish stays quiet. */
 	public boolean vanishClicker = false;
 	public boolean vanishAutoGg = false;
@@ -474,6 +478,8 @@ public final class Config {
 	public MenuAnimation menuAnimation = MenuAnimation.ZOOM;
 	/** Menu pages starred as favourites, by id. */
 	public Set<String> favorites = new java.util.LinkedHashSet<>();
+	/** Starred toggles (by row id): the Favorites page shows just these, each unfoldable to its own settings. */
+	public Set<String> favoriteToggles = new java.util.LinkedHashSet<>();
 	// Info HUD elements
 	public boolean hudPing = false;
 	/** How often the ping is measured, in tenths of a second (0.5s to 5s). */
@@ -552,6 +558,7 @@ public final class Config {
 		if (menuTheme == null) menuTheme = MenuTheme.DEFAULT;
 		if (menuAnimation == null) menuAnimation = MenuAnimation.ZOOM;
 		if (favorites == null) favorites = new java.util.LinkedHashSet<>();
+		if (favoriteToggles == null) favoriteToggles = new java.util.LinkedHashSet<>();
 		if (commandBinds == null) commandBinds = new ArrayList<>();
 		if (aliases == null) aliases = new ArrayList<>();
 		customNameSpeed = Math.clamp(customNameSpeed, 1, 10);

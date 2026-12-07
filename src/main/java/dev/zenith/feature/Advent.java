@@ -408,9 +408,17 @@ public final class Advent {
 	private static int syncWindow = -1;
 
 	/** Now and then (and soon after kills), asks for /advent in the background and reads the exact numbers without opening it. */
+	/** When a screen (any) and a sign editor were last open: the check waits a moment after both. */
+	private static long lastScreenAt, lastSignAt;
+
 	private static void syncTick(Minecraft mc, long now) {
 		Config c = Config.get();
 		if (syncAskedAt > 0 && now - syncAskedAt > 4000) { syncAskedAt = -1; syncWindow = -1; }
+		if (mc.screen != null) lastScreenAt = now;
+		if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen) lastSignAt = now;
+		// Never while a sign is open, or just after one: the server would close the sign to open the calendar. And not
+		// in the gap between two menus (a menu that hands over to a sign closes first), so wait for the screen to stay shut.
+		if (now - lastSignAt < 5000 || now - lastScreenAt < 2500) return;
 		if (!c.adventSync || syncAskedAt > 0 || mc.screen != null || mc.getConnection() == null || dev.zenith.core.Area.server() == null) return;
 		long every = Math.max(15, c.adventSyncSecs) * 1000L;
 		boolean afterKills = killSince > 0 && now - killSince > 6000 && now - lastSync > 15_000;
@@ -424,6 +432,7 @@ public final class Advent {
 	/** A window is opening; true to keep it hidden, when it's the calendar we asked for in the background. */
 	public static boolean syncOpen(int containerId, Component title) {
 		if (syncAskedAt < 0 || Util.getMillis() - syncAskedAt > 4000) return false;
+		if (Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen) return false;
 		if (!Text.plain(title).toLowerCase(Locale.ROOT).contains("advent")) return false;
 		syncWindow = containerId;
 		return true;
@@ -559,12 +568,31 @@ public final class Advent {
 
 	private static boolean isBoss(String name) {
 		String l = name.toLowerCase(Locale.ROOT);
-		return l.contains("endstone protector") || l.contains("dragon") || l.equals("warden") || l.equals("the warden");
+		// The Warden's nameplate can carry more than its name (a level, its health): any name with it in counts as the boss.
+		return l.contains("endstone protector") || l.contains("dragon") || l.contains("warden");
 	}
+
+	/** The server's own word that a quest is done: "❄ Advent quest complete: Wardens slain (Day 3)". */
+	private static final Pattern QUEST_DONE = Pattern.compile("Advent quest complete: (.+?)(?: \\(Day (\\d{1,2})\\))?\\s*$");
 
 	private static void chat(String text) {
 		if (!active()) return;
 		String t = text.trim();
+		Matcher done = QUEST_DONE.matcher(t);
+		if (done.find() && !dev.zenith.core.Chat.fromPlayer(t)) {
+			String quest = done.group(1).trim();
+			int day = done.group(2) == null ? -1 : Integer.parseInt(done.group(2));
+			for (Present p : presents.values()) {
+				if (day > 0 && p.day != day) continue;
+				for (Quest q : p.quests)
+					if (q.name.equalsIgnoreCase(quest) && !q.done()) {
+						q.cur = q.target;
+						dirty = true;
+						completed(p, q);
+					}
+			}
+			return;
+		}
 		if (t.startsWith("This ability is on cooldown")) {
 			if (lastCast != null && Util.getMillis() - lastCast.at < 400) lastCast.credits = 0;
 			castAt = -1;
@@ -643,9 +671,11 @@ public final class Advent {
 				String t = target(q.name);
 				boolean matches = special ? t.equals("#" + w) : !t.startsWith("#") && !t.isEmpty() && counts(t, w);
 				if (!matches) continue;
+				// The last one is left to the server: its "Advent quest complete" line (or the calendar) finishes the quest,
+				// so a kill counted twice by mistake can't celebrate early and then jump back.
+				if (q.cur + 1 >= q.target) continue;
 				q.cur++;
 				hit = true;
-				if (q.done()) completed(p, q);
 			}
 		}
 		if (hit) dirty = true;

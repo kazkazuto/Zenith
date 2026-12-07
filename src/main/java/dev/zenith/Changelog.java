@@ -5,12 +5,22 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.1.1";
+	public static final String VERSION = "3.2.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.2.0", "Favorite features, Mei Mei, a bigger array list", List.of(
+					"Favorites: star any feature's switch with its ☆ (not whole pages any more). Favorites shows just those, and ▸ unfolds one's own settings right there; they fold again when you leave",
+					"Meowmere mode: the bouncing cat can be Mei Mei",
+					"Meowmere mode sits right under Dopamine mode in Jokes",
+					"Array list: 17 more features it can show, picked from compact buttons (with Show all and Hide all) instead of a long list",
+					"Storage view: No theme is dark now, in the greys of a dark mode resource pack",
+					"Friends list and its Settings tab scroll again, so nothing is cut off",
+					"Advent tracker: the silent check never opens the calendar while a sign is open, or just after",
+					"Advent tracker: a Warden kill no longer counts twice, and a quest only completes (confetti and pop-up) when the server says it's done, so it never celebrates early and jumps back"
+			)),
 			new Release("3.1.1", "Arcade page, friends settings tab, movable dev hour badge", List.of(
 					"Fun → Arcade: the Zenith Arcade has its own page now (it was under Collectibles)",
 					"Your friends list moved to Fun → Social, at the top: the Friends list button, Zenith friends, /f list opens the menu, and the layout previews",
