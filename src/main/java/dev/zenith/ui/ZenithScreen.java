@@ -556,7 +556,7 @@ public final class ZenithScreen extends Screen {
 			case STORAGE -> c.storagePreview || c.invPreview;
 			case ITEMS -> c.rarityMarks || c.damageNumbers;
 			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
-			case STAFF -> StaffTools.vanished();
+			case STAFF -> StaffTools.vanished() || StaffTools.nicked();
 			case SOCIAL -> c.autoBoopBack || c.highFive || c.meowMode;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
@@ -2350,9 +2350,11 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "dingaround", "Turned around", "A ding for \"Turned <player> around.\"", c.dingTurnAround, v -> c.dingTurnAround = v);
 		y = toggleRow(g, x, y, w, "dingnudge", "Nudged", "A ding for \"Nudged <player>.\"", c.dingNudge, v -> c.dingNudge = v);
 		y = toggleRow(g, x, y, w, "dingswap", "Held item swapped", "A ding for \"Swapped <player>'s held item with slot <number>.\"", c.dingSwap, v -> c.dingSwap = v);
-		y = section(g, x, y, "Vanish and checks");
+		y = section(g, x, y, "Vanish, nick and checks");
 		y = toggleRow(g, x, y, w, "vanishhud", "Vanish status", (StaffTools.vanished() ? "You're vanished right now. " : "")
 				+ "Shows VANISHED on screen while you're vanished. Move it with Edit HUD on the Appearance page.", c.vanishHud, v -> c.vanishHud = v);
+		y = toggleRow(g, x, y, w, "nickhud", "Nick status", (StaffTools.nicked() ? "You're nicked right now. " : "")
+				+ "Shows NICKED and who you're nicked as (like [VIP] ieatgooddonuts, in the rank's color) while you're /nick'd, until /nick reset. Move it with Edit HUD.", c.nickHud, v -> c.nickHud = v);
 		y = toggleRow(g, x, y, w, "macro", "Macro check on join", "Runs /macrocheck classic when you join an instance that isn't the hub, unless patrol menus already open as chests (the server remembers that across instance swaps). If it ever switches them back to full screen, it runs it again.",
 				c.macroCheck, v -> c.macroCheck = v);
 		return y;

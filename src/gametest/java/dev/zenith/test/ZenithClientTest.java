@@ -375,6 +375,18 @@ public class ZenithClientTest implements FabricClientGameTest {
 				Config.get().meowmere = false;
 				mc.getSoundManager().stop();
 			});
+			// Staff nick: the server's message is recognised, rank and name both.
+			context.runOnClient(mc -> {
+				try {
+					var f = Class.forName("dev.zenith.feature.StaffTools").getDeclaredField("NICKED");
+					f.setAccessible(true);
+					var m = ((java.util.regex.Pattern) f.get(null)).matcher("You are now nicked as [VIP] ieatgooddonuts! Use /nick reset to go back.");
+					var m2 = ((java.util.regex.Pattern) f.get(null)).matcher("You are now nicked as [MVP+] Some_Name12! Use /nick reset to go back.");
+					System.out.println("NICKTEST " + (m.matches() ? m.group(1) + "|" + m.group(2) : "no") + " " + (m2.matches() ? m2.group(1) + "|" + m2.group(2) : "no") + " (want VIP|ieatgooddonuts MVP+|Some_Name12)");
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
 			// Never GG: an announcement with a listed word is skipped, others still match.
 			context.runOnClient(mc -> {
 				try {

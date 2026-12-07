@@ -403,6 +403,8 @@ public final class Config {
 
 	public UpdateRemind updateRemind = UpdateRemind.LOBBY;
 	public boolean vanishHud = true;
+	/** Staff: "NICKED" and the nick on screen while you're /nick'd. */
+	public boolean nickHud = true;
 	/** Staff: whether each automatic feature may still act while you are vanished. Off by default, so vanish stays quiet. */
 	public boolean vanishClicker = false;
 	public boolean vanishAutoGg = false;

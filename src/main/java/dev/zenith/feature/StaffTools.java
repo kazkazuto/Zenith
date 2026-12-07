@@ -39,6 +39,15 @@ public final class StaffTools {
 	public static final String VANISHED_PERSISTED = "You are vanished (persisted from last session)";
 
 	private static boolean vanished;
+	/** /nick: "You are now nicked as [VIP] name! Use /nick reset to go back." */
+	private static final java.util.regex.Pattern NICKED = java.util.regex.Pattern.compile("^You are now nicked as (?:\\[([A-Z+]+)\\] )?(\\S+?)! Use /nick reset to go back\\.?$");
+	private static String nickRank, nickName;
+	private static int nickColor = 0xFFAAAAAA;
+	private static long nickedAt;
+
+	public static boolean nicked() {
+		return nickName != null;
+	}
 	private static long vanishedAt;
 	/** The world last checked for a macro check, so each instance gets one. */
 	private static Object checkedLevel;
@@ -77,6 +86,23 @@ public final class StaffTools {
 				}
 				return;
 			}
+			var nick = NICKED.matcher(t);
+			if (nick.matches() && !Chat.fromPlayer(t)) {
+				nickRank = nick.group(1);
+				nickName = nick.group(2);
+				nickColor = rankColor(line.component(), nickRank);
+				nickedAt = Util.getMillis();
+				Toasts.show("§bNicked as " + (nickRank == null ? "" : "[" + nickRank + "] ") + nickName, 0xFF67E8F9);
+				return;
+			}
+			String lower = t.toLowerCase(Locale.ROOT);
+			if (nickName != null && !Chat.fromPlayer(t) && lower.contains("nick") && (lower.contains("reset") || lower.contains("no longer") || lower.contains("removed") || lower.contains("cleared"))
+					&& !lower.startsWith("you are now nicked")) {
+				nickName = null;
+				nickRank = null;
+				Toasts.show("§7No longer nicked", false);
+				return;
+			}
 			boolean sup = t.trim().equals(SUPERVANISHED);
 			if (Chat.fromPlayer(t) && !t.equals(VANISHED) && !sup && !t.startsWith(VANISHED_PERSISTED)) return; // a player typing it doesn't count
 			if (t.equals(VANISHED) || sup || t.startsWith(VANISHED_PERSISTED)) {
@@ -96,6 +122,8 @@ public final class StaffTools {
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
 			vanished = false;
+			nickName = null;
+			nickRank = null;
 			superVanish = false;
 			checkedLevel = null;
 			joinedLevel = null;
@@ -103,6 +131,92 @@ public final class StaffTools {
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(StaffTools::tick);
 		Hud.register(new VanishHud());
+		Hud.register(new NickHud());
+	}
+
+	/** The rank's colour as the server wrote it in the message, or the usual colour for that rank. */
+	private static int rankColor(net.minecraft.network.chat.Component c, String rank) {
+		int fallback = rank == null ? 0xFFAAAAAA : switch (rank) {
+			case "VIP", "VIP+" -> 0xFF55FF55;
+			case "MVP", "MVP+" -> 0xFF55FFFF;
+			case "DRAGON" -> 0xFFFF55FF;
+			default -> 0xFFFFAA00;
+		};
+		if (rank == null || c == null) return fallback;
+		int[] found = {0};
+		c.visit((style, text) -> {
+			if (found[0] == 0 && text.contains(rank) && style.getColor() != null) found[0] = style.getColor().getValue() | 0xFF000000;
+			return java.util.Optional.empty();
+		}, net.minecraft.network.chat.Style.EMPTY);
+		return found[0] != 0 ? found[0] : fallback;
+	}
+
+	/** "NICKED" and who you're nicked as, while you're nicked. */
+	private static final class NickHud implements Hud.Element {
+		@Override
+		public String id() {
+			return "nick";
+		}
+
+		@Override
+		public String name() {
+			return "Nick status";
+		}
+
+		@Override
+		public float defaultX() {
+			return 0.40f;
+		}
+
+		@Override
+		public float defaultY() {
+			return 0.13f;
+		}
+
+		@Override
+		public boolean available() {
+			return Staff.is();
+		}
+
+		private boolean shows(boolean sample) {
+			Minecraft mc = Minecraft.getInstance();
+			if (sample) return Staff.is();
+			return nickName != null && Config.get().nickHud && Staff.is() && !mc.options.hideGui && !(mc.screen instanceof HudEditorScreen);
+		}
+
+		private String who(boolean sample) {
+			if (sample) return "[VIP] ieatgooddonuts";
+			return (nickRank == null ? "" : "[" + nickRank + "] ") + nickName;
+		}
+
+		private String time(boolean sample) {
+			long secs = sample ? 83 : (Util.getMillis() - nickedAt) / 1000;
+			return String.format("%d:%02d", secs / 60, secs % 60);
+		}
+
+		@Override
+		public int[] size(boolean sample) {
+			if (!shows(sample)) return null;
+			Font font = Minecraft.getInstance().font;
+			return new int[]{Math.round(font.width("NICKED") * 1.25f) + font.width(who(sample)) + font.width(time(sample)) + 40, 20};
+		}
+
+		@Override
+		public void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
+			int[] s = size(sample);
+			if (s == null) return;
+			Font font = Minecraft.getInstance().font;
+			int cyan = 0xFF67E8F9, rank = sample ? 0xFF55FF55 : nickColor;
+			Draw.round(g, x, y, s[0], s[1], 6, 0xD90A141A);
+			Draw.roundOutline(g, x, y, s[0], s[1], 6, cyan);
+			long since = sample ? Util.getMillis() : Util.getMillis() - nickedAt;
+			float t = (since % 1000) / 1000f;
+			Draw.circle(g, x + 9, y + 10, 3, dev.zenith.ui.Anim.withAlpha(cyan, 0.3f + 0.7f * (1f - t) * (1f - t)));
+			Draw.textScaled(g, font, "NICKED", x + 16, y + 5, 1.25f, cyan);
+			int wx = x + 16 + Math.round(font.width("NICKED") * 1.25f) + 6;
+			Draw.text(g, font, who(sample), wx, y + 6, rank);
+			Draw.text(g, font, time(sample), x + s[0] - 8 - font.width(time(sample)), y + 6, Theme.MUTED);
+		}
 	}
 
 	/** Once the area of a newly joined world is known: a macro check, unless it's the hub. */

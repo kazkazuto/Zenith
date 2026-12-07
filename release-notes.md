@@ -7,3 +7,4 @@
 - **Storage view**: No theme is dark now, in the greys of a dark mode resource pack.
 - **Friends list**: the list and its Settings tab scroll again, so nothing is cut off.
 - **Advent tracker**: the silent check never opens the calendar while a sign is open, or right after one.
+- **Staff**: a Nick status on screen while you're /nick'd, like the vanish one, showing who you're nicked as (e.g. [VIP] ieatgooddonuts) in the rank's color until /nick reset. Movable in Edit HUD.
