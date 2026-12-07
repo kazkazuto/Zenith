@@ -24,6 +24,8 @@
     "MinecraftAccess",
     "MinecraftMixin",
     "NameTagMixin",
+    "OffhandItemUsedMixin",
+    "OffhandSwingMixin",
     "PlayerSizeMixin",
     "ScrollLockMixin",
     "SlotMarkMixin",

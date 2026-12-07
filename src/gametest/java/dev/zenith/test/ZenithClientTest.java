@@ -397,6 +397,17 @@ public class ZenithClientTest implements FabricClientGameTest {
 					throw new RuntimeException(e);
 				}
 			});
+			// Off-hand blocking: the off hand never swings, so it can't take over the main hand's swing.
+			context.runOnClient(mc -> {
+				Config.get().offhandBlock = true;
+				var p = mc.player;
+				p.swing(net.minecraft.world.InteractionHand.OFF_HAND);
+				boolean offSwung = p.swinging;
+				p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+				p.swing(net.minecraft.world.InteractionHand.OFF_HAND);
+				System.out.println("OFFHANDTEST offSwung=" + offSwung + " arm=" + p.swingingArm + " (want false MAIN_HAND)");
+				Config.get().offhandBlock = false;
+			});
 			// Never GG: an announcement with a listed word is skipped, others still match.
 			context.runOnClient(mc -> {
 				try {
