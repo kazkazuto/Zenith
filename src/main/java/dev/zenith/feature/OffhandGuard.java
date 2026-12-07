@@ -22,22 +22,16 @@ public final class OffhandGuard {
 	}
 
 	public static void init() {
-		UseBlockCallback.EVENT.register((player, level, hand, hit) ->
-				blocks(level.isClientSide(), hand, player.getItemInHand(hand)) ? InteractionResult.FAIL : InteractionResult.PASS);
-		// Some placeables (lily pads, buckets of fish) are used on the air rather than on a block.
-		UseItemCallback.EVENT.register((player, level, hand) ->
-				blocks(level.isClientSide(), hand, player.getItemInHand(hand)) && placeable(player.getItemInHand(hand).getItem())
-						? InteractionResult.FAIL : InteractionResult.PASS);
+		// The off hand does nothing at all while this is on: no placing, no using items (books, food, bows), no clicking
+		// blocks or entities with it. The main hand is never touched.
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> blocks(level.isClientSide(), hand) ? InteractionResult.FAIL : InteractionResult.PASS);
+		UseItemCallback.EVENT.register((player, level, hand) -> blocks(level.isClientSide(), hand) ? InteractionResult.FAIL : InteractionResult.PASS);
+		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+				blocks(level.isClientSide(), hand) ? InteractionResult.FAIL : InteractionResult.PASS);
 	}
 
-	private static boolean blocks(boolean client, InteractionHand hand, ItemStack stack) {
-		Config c = Config.get();
-		if (!client || !c.offhandBlock || hand != InteractionHand.OFF_HAND || stack.isEmpty()) return false;
-		return c.offhandEverything || placeable(stack.getItem());
-	}
-
-	private static boolean placeable(Item item) {
-		return item instanceof BlockItem || item instanceof HangingEntityItem || item instanceof ArmorStandItem;
+	private static boolean blocks(boolean client, InteractionHand hand) {
+		return client && Config.get().offhandBlock && hand == InteractionHand.OFF_HAND;
 	}
 
 	/** The toggle key: flips the guard on or off in game. */
@@ -45,6 +39,6 @@ public final class OffhandGuard {
 		Config c = Config.get();
 		c.offhandBlock = !c.offhandBlock;
 		Config.save();
-		Toasts.show("Off-hand placement " + (c.offhandBlock ? "blocked" : "allowed"), c.offhandBlock);
+		Toasts.show("Off hand " + (c.offhandBlock ? "disabled" : "enabled"), c.offhandBlock);
 	}
 }

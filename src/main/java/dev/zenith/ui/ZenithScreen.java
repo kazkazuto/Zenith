@@ -2090,10 +2090,9 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "firecursor", "Safe cursor", "When the fire sale menu opens, puts the mouse two slots above the gems emerald instead of on it.", c.firesaleCursor, v -> c.firesaleCursor = v);
 		y = section(g, x, y, "Off-hand placement");
 		nextNew = pageFresh;
-		y = toggleRow(g, x, y, w, "offhand", "Block off-hand placement", "Stops blocks, paintings, item frames and armor stands being placed from your off hand. On stays on until you switch it off.",
+		y = toggleRow(g, x, y, w, "offhand", "Disable off hand", "Your off hand does nothing: no placing blocks, no using items like books or food, no clicking blocks or mobs with it, and it never swings or dips on your screen, so it can't cut off your main hand's swing. Your main hand works as normal.",
 				c.offhandBlock, v -> c.offhandBlock = v);
-		y = toggleRow(g, x, y, w, "offhandall", "Everything in the off hand", "Block every right click on a block with the off hand, not just placing things.", c.offhandEverything, v -> c.offhandEverything = v);
-		y = keyRow(g, x, y, w, "offhandkey", "Toggle key", "Switch off-hand blocking on or off in game.", Zenith.OFFHAND_KEY, false);
+		y = keyRow(g, x, y, w, "offhandkey", "Toggle key", "Switch the off hand off or on in game.", Zenith.OFFHAND_KEY, false);
 		y = section(g, x, y, "Quick join");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "qj", "DragSim button", "A button on Minecraft's title screen, left of the main buttons, that joins " + QuickJoin.ADDRESS + " in one click.",
