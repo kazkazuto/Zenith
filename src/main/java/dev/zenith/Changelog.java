@@ -5,12 +5,18 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.5.0";
+	public static final String VERSION = "3.6.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.6.0", "AFK mode, waypoints, auto reconnect", List.of(
+					"Waypoints you keep: /z waypoint <name> saves one where you stand and it stays until you remove it (/z waypoint remove <name>, /z waypoints to list, /z waypoints clear)",
+					"Auto waypoint for Return Portal (Wormholes) (DragSim → Utilities): marks the wormholes' return portal as soon as its label is in sight",
+					"AFK Mode, a new DragSim tab: one button (or a key, or /z afk) runs /afk and keeps the AFK menu open, reopening it whenever the server closes it and heading to the hub first if needed. The auto clicker, auto fire sale and advent check pause while it's on. Close the menu yourself to stop",
+					"Auto reconnect: rejoins after a disconnect with a countdown and a cancel button, can keep trying until it works, and runs /afk again if you were AFK"
+			)),
 			new Release("3.5.0", "Wither spawn sound, bold crosshair", List.of(
 					"Wither spawn sound (Visuals → Display): swap the wither's roar for a bell, chime, amethyst, level up, beacon, pling, harp, meow or silence, with a volume slider. Changing it plays a preview",
 					"See-through window: a Bold crosshair option, a thick white crosshair with a dark edge that's easy to spot while the window is faded"
@@ -353,7 +359,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("appearance", "whatsnew", "updates");
+	public static final Set<String> NEW_PAGES = Set.of("afk", "utilities", "whatsnew", "updates");
 
 	private Changelog() {
 	}
