@@ -72,7 +72,8 @@ public final class ZenithScreen extends Screen {
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
 		ADVENT("advent", "Advent Calendar", "Tracks your advent calendar quests on screen. Open the calendar once to read them; Zenith counts your kills until you open it again.", Group.SKYBLOCK),
-		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking and the DragSim quick join button.", Group.SKYBLOCK),
+		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking, waypoints and the DragSim quick join button.", Group.SKYBLOCK),
+		AFK("afk", "AFK Mode", "Keeps the /afk menu open for its Dragon Loot Credits: reopens it whenever it closes, pauses anything that would get in its way, and reconnects you if you drop.", Group.SKYBLOCK),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
 		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, colored by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
@@ -592,6 +593,7 @@ public final class ZenithScreen extends Screen {
 			case AUTOW -> c.autoWEnabled;
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
 			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock;
+			case AFK -> dev.zenith.feature.Afk.active();
 			case STORAGE -> c.storagePreview || c.invPreview;
 			case ITEMS -> c.rarityMarks || c.damageNumbers;
 			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
@@ -695,6 +697,7 @@ public final class ZenithScreen extends Screen {
 			case JOKES -> jokesPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
+			case AFK -> afkPage(g, x, y, w);
 			case ADVENT -> adventPage(g, x, y, w);
 			case STORAGE -> storagePage(g, x, y, w);
 			case ITEMS -> itemsPage(g, x, y, w);
@@ -2206,10 +2209,39 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "offhand", "Disable off hand", "Your off hand does nothing: no placing blocks, no using items like books or food, no clicking blocks or mobs with it, and it never swings or dips on your screen, so it can't cut off your main hand's swing. Your main hand works as normal.",
 				c.offhandBlock, v -> c.offhandBlock = v);
 		y = keyRow(g, x, y, w, "offhandkey", "Toggle key", "Switch the off hand off or on in game.", Zenith.OFFHAND_KEY, false);
+		y = section(g, x, y, "Waypoints");
+		nextNew = pageFresh;
+		y = noteRow(g, x, y, w, "/z waypoint <name> saves a waypoint where you stand, kept until you remove it (/z waypoint remove <name>, or /z waypoints clear). /z waypoints lists them.");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "portalwp", "Auto waypoint for Return Portal (Wormholes)", "Marks the wormholes' return portal with a waypoint as soon as its floating label is in sight, and keeps it while you're there.",
+				c.portalWaypoint, v -> c.portalWaypoint = v);
 		y = section(g, x, y, "Quick join");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "qj", "DragSim button", "A button on Minecraft's title screen, left of the main buttons, that joins " + QuickJoin.ADDRESS + " in one click.",
 				c.quickJoinButton, v -> c.quickJoinButton = v);
+		return y;
+	}
+
+	private int afkPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		boolean on = dev.zenith.feature.Afk.active();
+		y = section(g, x, y, "AFK mode");
+		y = buttonRow(g, x, y, w, "afkgo", on ? "AFK mode is on" : "AFK mode",
+				on ? "Zenith is keeping the /afk menu open. Close the menu yourself (Esc) or press the key to stop." : "Runs /afk (in the hub) and keeps its menu open, opening it again whenever the server closes it. Your auto clicker, fire sales and the advent check pause while it's on.",
+				on ? "Leave AFK" : "Go AFK", () -> {
+					dev.zenith.feature.Afk.toggle();
+					if (dev.zenith.feature.Afk.active() && minecraft != null) minecraft.setScreen(null);
+				});
+		y = keyRow(g, x, y, w, "afkkey", "AFK key", "Starts or stops AFK mode in game.", Zenith.AFK_KEY, false);
+		y = toggleRow(g, x, y, w, "afkhub", "Go to the hub first", "/afk only works in the hub (Village). When you're somewhere else, AFK mode runs /hub first.", c.afkGoHub, v -> c.afkGoHub = v);
+		y = section(g, x, y, "Auto reconnect");
+		y = toggleRow(g, x, y, w, "reconnect", "Auto reconnect", "When you're disconnected, joins the server again after a few seconds. Leaving yourself never reconnects. If you were AFK, /afk runs again once you're back.",
+				c.autoReconnect, v -> c.autoReconnect = v);
+		if (c.autoReconnect) {
+			y = sliderRow(g, x, y, w, "reconnectdelay", "Wait before reconnecting", "Seconds before each try (a little longer after each failed one, up to a minute).", c.reconnectDelay, 3, 60, "s", v -> c.reconnectDelay = v);
+			y = toggleRow(g, x, y, w, "reconnectkeep", "Keep trying", "If joining fails (server down or restarting), keep trying until it works, instead of trying once.", c.reconnectKeepTrying, v -> c.reconnectKeepTrying = v);
+			y = toggleRow(g, x, y, w, "reconnectafk", "Only while AFK", "Only reconnect when AFK mode is on.", c.reconnectOnlyAfk, v -> c.reconnectOnlyAfk = v);
+		}
 		return y;
 	}
 

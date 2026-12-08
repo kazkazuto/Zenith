@@ -1,4 +1,6 @@
-## Zenith 3.5.0
+## Zenith 3.6.0
 
-- Wither spawn sound (Visuals → Display): swap the wither's roar for a bell, chime, amethyst, level up, beacon, pling, harp, meow or silence, with a volume slider. Changing it plays a preview
-- See-through window: a Bold crosshair option, a thick white crosshair with a dark edge that's easy to spot while the window is faded
+- Waypoints you keep: /z waypoint <name> saves one where you stand and it stays until you remove it (/z waypoint remove <name>, /z waypoints to list, /z waypoints clear)
+- Auto waypoint for Return Portal (Wormholes) (DragSim → Utilities): marks the wormholes' return portal as soon as its label is in sight
+- AFK Mode, a new DragSim tab: one button (or a key, or /z afk) runs /afk and keeps the AFK menu open, reopening it whenever the server closes it and heading to the hub first if needed. The auto clicker, auto fire sale and advent check pause while it's on. Close the menu yourself to stop
+- Auto reconnect: rejoins after a disconnect with a countdown and a cancel button, can keep trying until it works, and runs /afk again if you were AFK

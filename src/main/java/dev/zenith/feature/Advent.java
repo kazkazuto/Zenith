@@ -419,7 +419,7 @@ public final class Advent {
 		// Never while a sign is open, or just after one: the server would close the sign to open the calendar. And not
 		// in the gap between two menus (a menu that hands over to a sign closes first), so wait for the screen to stay shut.
 		if (now - lastSignAt < 5000 || now - lastScreenAt < 2500) return;
-		if (!c.adventSync || syncAskedAt > 0 || mc.screen != null || mc.getConnection() == null || dev.zenith.core.Area.server() == null) return;
+		if (!c.adventSync || Afk.active() || syncAskedAt > 0 || mc.screen != null || mc.getConnection() == null || dev.zenith.core.Area.server() == null) return;
 		long every = Math.max(15, c.adventSyncSecs) * 1000L;
 		boolean afterKills = killSince > 0 && now - killSince > 6000 && now - lastSync > 15_000;
 		if (!afterKills && now - lastSync < every) return;

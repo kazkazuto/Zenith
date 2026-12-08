@@ -36,7 +36,7 @@ public final class FireSale {
 		Chat.listen(line -> {
 			Config c = Config.get();
 			String t = line.text().trim();
-			if (!c.firesaleAuto || !t.contains(ANNOUNCEMENT) || Chat.fromPlayer(t.substring(0, t.indexOf(ANNOUNCEMENT)))) return;
+			if (!c.firesaleAuto || Afk.active() || !t.contains(ANNOUNCEMENT) || Chat.fromPlayer(t.substring(0, t.indexOf(ANNOUNCEMENT)))) return;
 			long now = Util.getMillis();
 			if (now - lastAnnouncement < 10_000) return; // the same announcement twice
 			lastAnnouncement = now;

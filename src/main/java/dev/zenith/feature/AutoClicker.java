@@ -26,6 +26,11 @@ public final class AutoClicker {
 	}
 
 	public static void tick(Minecraft mc) {
+		// No clicking into the /afk menu while you're away.
+		if (Afk.active()) {
+			reset();
+			return;
+		}
 		LEFT.tick(mc);
 		RIGHT.tick(mc);
 	}

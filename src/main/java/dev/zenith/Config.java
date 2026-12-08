@@ -71,6 +71,15 @@ public final class Config {
 	}
 
 	/** Your own chat command: !name answered with reply ({sender}, {me} and {arg} filled in). */
+	/** A waypoint you saved with /z waypoint: kept until you remove it, shown only on the server and world it was made in. */
+	public static final class SavedWaypoint {
+		public String name = "", where = "", area;
+		public int x, y, z;
+
+		public SavedWaypoint() {
+		}
+	}
+
 	public static final class CustomCommand {
 		public String name = "";
 		public String reply = "";
@@ -144,6 +153,14 @@ public final class Config {
 	public int guildReplyDelay = 4;
 	/** How long coordinate waypoints stay up, in seconds. */
 	public int waypointSeconds = 60;
+	public java.util.List<SavedWaypoint> savedWaypoints = new java.util.ArrayList<>();
+	/** DragSim: a waypoint on the wormholes' return portal. */
+	public boolean portalWaypoint = true;
+	/** AFK mode: go to the hub when /afk is needed elsewhere. */
+	public boolean afkGoHub = true;
+	/** Rejoin after being disconnected, after a few seconds; keep trying if it fails; or only while AFK. */
+	public boolean autoReconnect = true, reconnectKeepTrying = true, reconnectOnlyAfk = false;
+	public int reconnectDelay = 10;
 
 	// Utilities
 	/** Stops blocks, paintings, item frames and armour stands being placed from your off hand. */
@@ -612,6 +629,8 @@ public final class Config {
 		if (dataUrl == null) dataUrl = "";
 		highFiveDelay = Math.clamp(highFiveDelay, 0, 6);
 		if (customCommands == null) customCommands = new ArrayList<>();
+		if (savedWaypoints == null) savedWaypoints = new ArrayList<>();
+		reconnectDelay = Math.max(3, Math.min(60, reconnectDelay));
 		fullbrightLevel = Math.clamp(fullbrightLevel, 100, 1500);
 		if (staffTpTarget == null) staffTpTarget = "";
 		if (staffTpKey == null) staffTpKey = new CommandBind();
