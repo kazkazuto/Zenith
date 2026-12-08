@@ -222,6 +222,11 @@ final class ProfileScreen extends Screen {
 					long qty = Math.max(1, isNumber(r.get("quantity")) ? r.get("quantity").getAsLong() : 1);
 					String name = r.has("name") && r.get("name").isJsonPrimitive() ? Text.plain(r.get("name").getAsString()) : "";
 					if (value <= 0) continue;
+					double fixed = priceFix(name, r.get("item") instanceof JsonObject it ? it : null, qty, value);
+					if (fixed != value) {
+						total += fixed - value;
+						value = fixed;
+					}
 					if (!name.isEmpty()) {
 						double[] a = byName.computeIfAbsent(name, k -> new double[2]);
 						a[0] += qty;
@@ -248,6 +253,28 @@ final class ProfileScreen extends Screen {
 			if (unpriced > 0) worthTip.add(Component.literal("§8" + unpriced + " item" + (unpriced == 1 ? "" : "s") + " had no price"));
 			else if (partial) worthTip.add(Component.literal("§8Some of the profile couldn't be priced"));
 		}));
+	}
+
+	/** Hyperions are worth about this much each (Necron's Handle alone is 90-110b), whatever recent sales say. */
+	private static final double HYPERION = 130e9;
+
+	/**
+	 * Corrections to the site's prices where they're known to be off: Gelatinous Membrane counts at its NPC price
+	 * (players' asking prices are inflated right now), and a Hyperion at least {@link #HYPERION}.
+	 */
+	private static double priceFix(String name, JsonObject item, long qty, double value) {
+		String n = name.toLowerCase(java.util.Locale.ROOT);
+		if (n.contains("gelatinous membrane")) {
+			long npc = -1;
+			if (item != null && obj(item, "item_data").get("npc_sell_price") instanceof com.google.gson.JsonPrimitive p && p.isNumber()) npc = p.getAsLong();
+			if (npc <= 0) {
+				String id = item != null && item.has("entry") ? item.get("entry").getAsString() : Catalog.id(name);
+				if (id != null) npc = Catalog.npcSell(id);
+			}
+			return npc > 0 ? (double) npc * qty : value;
+		}
+		if (n.contains("hyperion")) return Math.max(value, HYPERION * qty);
+		return value;
 	}
 
 	/** dragsim.co's value for one of this stack, or -1 when the networth hasn't priced it. */
@@ -1004,7 +1031,10 @@ final class ProfileScreen extends Screen {
 
 	private void confirm() {
 		if (form == null || !ready()) return;
-		run(form);
+		if (minecraft == null || minecraft.player == null) return;
+		String cmd = card.command(command(form));
+		dev.zenith.core.ServerCommand.send(cmd);
+		Outcome.sent(form.label, cmd, player);
 		form = null;
 		card.close();
 	}
@@ -1017,7 +1047,7 @@ final class ProfileScreen extends Screen {
 			return;
 		}
 		String cmd = command(s);
-		minecraft.player.connection.sendCommand(cmd);
+		dev.zenith.core.ServerCommand.send(cmd);
 		Outcome.sent(s.label, cmd, player);
 	}
 
@@ -1069,7 +1099,8 @@ final class ProfileScreen extends Screen {
 			return true;
 		}
 		if (!card.isOpen()) return super.keyPressed(event);
-		card.keyPressed(event.key(), this::confirm);
+		if (event.isPaste()) card.paste(minecraft.keyboardHandler.getClipboard());
+		else card.keyPressed(event.key(), this::confirm);
 		return true;
 	}
 

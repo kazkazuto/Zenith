@@ -260,6 +260,18 @@ public class ZenithClientTest implements FabricClientGameTest {
 				mc.setScreen(new dev.zenith.staff.PunishScreen("Steve"));
 			});
 			context.waitTicks(30);
+			context.runOnClient(mc -> {
+				try {
+					var f = dev.zenith.staff.PunishScreen.class.getDeclaredField("historyPanel");
+					f.setAccessible(true);
+					((dev.zenith.staff.HistoryPanel) f.get(mc.screen)).seed("Steve", 2, 4, java.util.List.of(
+							"§7[12/01/26] §cBanned §f30d §7by §fDragSim §8- §7Cheating", "§7[11/20/26] §6Muted §f7d §7by §ffcxxv §8- §7Chat abuse",
+							"§7[11/02/26] §eWarned §7by §fDragSim §8- §7Spam", "§7[10/15/26] §6Muted §f1d §7by §ffcxxv §8- §7Toxicity"));
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(5);
 			context.takeScreenshot("staff-punish");
 			context.runOnClient(mc -> {
 				if (mc.screen instanceof dev.zenith.staff.PunishScreen ps) {
@@ -275,6 +287,33 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("staff-punish-ban");
 			context.runOnClient(mc -> {
+				try {
+					var f = dev.zenith.staff.PunishScreen.class.getDeclaredField("card");
+					f.setAccessible(true);
+					var card = (dev.zenith.staff.PunishCard) f.get(mc.screen);
+					for (String ch : "3d12h".split("")) card.charTyped(ch);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(5);
+			context.takeScreenshot("staff-punish-custom");
+			context.runOnClient(mc -> {
+				try {
+					var f = dev.zenith.staff.PunishScreen.class.getDeclaredField("card");
+					f.setAccessible(true);
+					var card = (dev.zenith.staff.PunishCard) f.get(mc.screen);
+					var m = dev.zenith.staff.PunishCard.class.getDeclaredMethod("editCommand");
+					m.setAccessible(true);
+					m.invoke(card);
+					for (String ch : " -s".split("")) card.charTyped(ch);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(5);
+			context.takeScreenshot("staff-punish-edited");
+			context.runOnClient(mc -> {
 				var lines = java.util.List.of("§7Scanning all known players... §a[Online] §7[Offline] §c[Banned]",
 						"§eScanned 7872 players (141 online). 64 matching groups. Page 1/8",
 						"§c» Banned account linked Banned IP", "§c83hp_§7, §aLil_Stich",
@@ -289,6 +328,25 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("staff-checkalts");
+			context.runOnClient(mc -> {
+				try {
+					var c = dev.zenith.staff.CheckAltsScreen.class;
+					var picked = c.getDeclaredField("picked");
+					picked.setAccessible(true);
+					picked.set(mc.screen, "pv69soldmeCp");
+					var show = c.getDeclaredField("showHistory");
+					show.setAccessible(true);
+					show.set(mc.screen, true);
+					var hp = c.getDeclaredField("historyPanel");
+					hp.setAccessible(true);
+					((dev.zenith.staff.HistoryPanel) hp.get(mc.screen)).seed("pv69soldmeCp", 1, 3, java.util.List.of(
+							"§7[12/03/26] §cBanned §fperm §7by §fDragSim §8- §7Ban evasion", "§7[11/28/26] §cBanned §f14d §7by §ffcxxv §8- §7Alt abuse"));
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("staff-checkalts-history");
 			context.runOnClient(mc -> {
 				mc.setScreen(new dev.zenith.ui.LeaderboardScreen());
 			});
@@ -312,6 +370,24 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("menu-stafftools");
+			context.runOnClient(mc -> {
+				try {
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "NAMETAGS"));
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				mc.setScreen(new ZenithScreen());
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("menu-nametags");
+			context.runOnClient(mc -> {
+				mc.setScreen(null);
+				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("own-nametag");
 			context.runOnClient(mc -> {
 				mc.setScreen(null);
 				dev.zenith.staff.WatchList.remove("Steve");

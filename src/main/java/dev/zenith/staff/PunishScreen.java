@@ -40,11 +40,9 @@ public final class PunishScreen extends Screen {
 	private final long openedAt = Util.getMillis();
 	private Punish.Action form;
 	private int mx, my, mainX, mainY, mainH;
-	/** The /history answer: null while it's asked for, then its lines (empty when it said nothing). */
-	private List<String> history;
-	private long historyAt, historyAgainAt;
-	private float histScroll;
-	private int histContentH, histX, histY, histH;
+	/** The player's /history beside the menu, with its page tabs. */
+	private final HistoryPanel historyPanel = new HistoryPanel(hover);
+	private long historyAgainAt;
 
 	private final Screen parent;
 
@@ -75,14 +73,9 @@ public final class PunishScreen extends Screen {
 		return false;
 	}
 
-	/** Asks the server for the player's history, kept out of chat; every non-chat line of the answer is kept. */
 	private void askHistory() {
-		history = null;
-		historyAt = Util.getMillis();
-		histScroll = 0;
-		Reply.ask("history " + player, player, true, t -> Chat.speaker(t) == null, 5000, lines -> history = ServerLines.rows(lines));
+		historyPanel.open(player);
 	}
-
 
 	// ------------------------------------------------------------------ drawing
 
@@ -94,7 +87,7 @@ public final class PunishScreen extends Screen {
 		hits.clear();
 		if (historyAgainAt > 0 && Util.getMillis() >= historyAgainAt && !Reply.busy()) {
 			historyAgainAt = 0;
-			askHistory();
+			historyPanel.refresh();
 		}
 		mx = mouseX;
 		my = mouseY;
@@ -203,55 +196,8 @@ public final class PunishScreen extends Screen {
 		StaffUi.text(g, font, StaffUi.fit(font, text, w - 10), x + 6, y + 4, StaffUi.TEXT);
 	}
 
-	/** The history beside the menu: a header, then each line of /history, scrolling when long. */
 	private void history(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-		histX = x;
-		histY = y;
-		histH = h;
-		StaffUi.card(g, x, y, w, h, StaffUi.BG, StaffUi.BORDER);
-		StaffUi.text(g, font, "§lHistory", x + 8, y + 8, StaffUi.TEXT);
-		StaffUi.text(g, font, player, x + 8, y + 19, StaffUi.MUTED);
-		int rx = x + w - 52;
-		float hr = hover.to("hist-refresh", Draw.inside(mx, my, rx, y + 8, 44, 13));
-		StaffUi.round(g, rx, y + 8, 44, 13, Anim.lerpColor(StaffUi.FIELD, 0xFF26262C, hr));
-		StaffUi.textCentered(g, font, "Refresh", rx + 22, y + 11, StaffUi.SUB);
-		hits.add(new Hit(rx, y + 8, 44, 13, this::askHistory));
-		Draw.rect(g, x + 1, y + 32, w - 2, 1, StaffUi.BORDER);
-		int top = y + 37, bottom = y + h - 6;
-		if (history == null) {
-			StaffUi.text(g, font, "Asking the server…", x + 8, top + 2, StaffUi.FAINT);
-			return;
-		}
-		if (history.isEmpty()) {
-			StaffUi.text(g, font, "The server sent no history.", x + 8, top + 2, StaffUi.FAINT);
-			return;
-		}
-		List<String> wrapped = new ArrayList<>();
-		for (String l : history) wrapped.addAll(Draw.wrap(font, l, w - 18));
-		histContentH = wrapped.size() * 10;
-		histScroll = Math.max(0, Math.min(histScroll, Math.max(0, histContentH - (bottom - top))));
-		g.enableScissor(x + 1, top, x + w - 1, bottom);
-		int ly = top - Math.round(histScroll);
-		for (String l : wrapped) {
-			if (ly > top - 10 && ly < bottom) StaffUi.text(g, font, colour(l), x + 8, ly, StaffUi.SUB);
-			ly += 10;
-		}
-		g.disableScissor();
-		if (histContentH > bottom - top) {
-			int barH = Math.max(12, (bottom - top) * (bottom - top) / histContentH);
-			int barY = top + Math.round((bottom - top - barH) * (histScroll / (histContentH - (bottom - top))));
-			Draw.rect(g, x + w - 4, barY, 2, barH, StaffUi.BORDER);
-		}
-	}
-
-	/** Bans and mutes stand out in a history: red and amber. */
-	private static String colour(String line) {
-		String l = line.toLowerCase(Locale.ROOT);
-		if (line.contains("§")) return line;
-		if (l.contains("ban")) return "§c" + line;
-		if (l.contains("mute")) return "§6" + line;
-		if (l.contains("kick") || l.contains("warn")) return "§e" + line;
-		return line;
+		historyPanel.draw(g, x, y, w, h, mx, my, (hx, hy, hw, hh, r) -> hits.add(new Hit(hx, hy, hw, hh, r)), null);
 	}
 
 	private boolean online() {
@@ -288,7 +234,7 @@ public final class PunishScreen extends Screen {
 
 	private void confirm() {
 		if (form == null || !card.ready()) return;
-		Punish.run(form.label, form.fill(player, card.duration(), card.reason(), card.ip()), player);
+		Punish.run(form.label, card.command(form.fill(player, card.duration(), card.reason(), card.ip())), player);
 		form = null;
 		card.close();
 		// What was given shows in the history a moment later.
@@ -318,14 +264,15 @@ public final class PunishScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double dx, double dy) {
-		if (Draw.inside(x, y, histX, histY, histW, histH)) histScroll -= (float) dy * 20;
+		historyPanel.scrolled(x, y, dy);
 		return true;
 	}
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (card.isOpen()) {
-			card.keyPressed(event.key(), this::confirm);
+			if (event.isPaste()) card.paste(minecraft.keyboardHandler.getClipboard());
+			else card.keyPressed(event.key(), this::confirm);
 			return true;
 		}
 		if (event.key() == GLFW.GLFW_KEY_ESCAPE) {

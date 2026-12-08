@@ -37,7 +37,10 @@ public final class ProfileViewer {
 				return;
 			}
 			JsonObject root = json.getAsJsonObject();
-			mc.setScreen(new ProfileScreen(name, root, false, List.of(), List.of(), List.of(), List.of()));
+			boolean staff = dev.zenith.core.Staff.is() && dev.zenith.Config.get().staffProfilePunish;
+			mc.setScreen(staff
+					? new ProfileScreen(name, root, true, dev.zenith.staff.Punish.durations(), dev.zenith.staff.Punish.reasons(), dev.zenith.staff.Punish.banRules(), dev.zenith.staff.Punish.muteRules())
+					: new ProfileScreen(name, root, false, List.of(), List.of(), List.of(), List.of()));
 		}));
 	}
 

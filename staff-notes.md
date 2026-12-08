@@ -1,6 +1,7 @@
-## Zenith 4.1.0
+## Zenith 4.2.0
 
-- **Staff status panel** now lists every staff member in your lobby, read from the tab list: rank, name, nick and whether they're vanished, highest rank first. Staff ranks seen on the tab list are remembered, so staff still count while the server pages the tab list. Owner, manager, admin, dev, mod and helper all count.
-- **Fixed** "Incorrect argument for command at position 10" for /checkalts pages and /history. Commands Zenith sends for you (/checkalts N, /history, /nicklist, /sc) now go straight to the server instead of going through the client's own command handling first.
-- **Fixed** the staff chat panel showing color codes like "ff0000[ff1200M…" for ranks with gradient colors; they now show in their real colors.
-- **Staff chat panel scrolling** now works: with chat open, scroll while your mouse is over the panel. Normal chat doesn't scroll at the same time.
+- **Punish from the profile viewer:** `/z <player>` now has a Staff panel on the right with ban, mute, kick, warn, teleports, server moves, captcha, history and more. Turn it off in Staff Tools → "Punish from the profile viewer".
+- **Custom durations:** the punish dialog has a Custom tile; click it and type any duration (30m, 12h, 3d12h, perm) and it goes straight into the command.
+- **Editable command:** click the command box to change the command by hand before sending it (Ctrl+V pastes). Picking a duration, reason or rule again goes back to the built command.
+- **History pages:** the history beside /punish has page tabs (‹ 1 2 3 ›) that run `/history <name> <page>`.
+- **History in the alt check:** History in the /checkalts menu now opens the same paged history panel, beside the menu when there's room.

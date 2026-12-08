@@ -194,9 +194,17 @@ public final class Config {
 	public boolean staffCheckAltsMenu = true;
 	public java.util.List<String> staffAltExcluded = new java.util.ArrayList<>();
 	/** Captcha results as toasts. */
+	/** The punish drawer on the right of /z <player> (staff only). */
+	public boolean staffProfilePunish = true;
 	public boolean staffCaptchaToasts = true;
 	/** Pirate token finds not yet counted on the leaderboard. */
 	public int pendingTokenFinds = 0;
+	/** Your own name tag over your head in third person. */
+	public boolean ownNameTag = true;
+	/** Zenith badges before the names of Zenith users. */
+	public boolean badges = true;
+	/** Which badge you show. */
+	public String badge = "zenith";
 	// Profile viewer look: background 0 menu theme, 1 full black, 2 custom; bars 0 accent, 1 rainbow, 2 custom.
 	public int profileBg = 0;
 	public int profileBgColor = 0x101018;

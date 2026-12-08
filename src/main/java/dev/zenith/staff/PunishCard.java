@@ -29,7 +29,7 @@ public final class PunishCard {
 	public enum Kind {BAN, MUTE, OTHER}
 
 	private static final long HOLD_MS = 700;
-	private static final int DURATION = 0, REASON = 1;
+	private static final int DURATION = 0, REASON = 1, COMMAND = 2;
 	private static final int PAD = 12, HEAD_H = 32, FOOT_H = 28, CHIP_H = 13, TILE_H = 22, FIELD_H = 15;
 
 	private final Font font;
@@ -43,10 +43,15 @@ public final class PunishCard {
 	private boolean duration, reason, ipOffered, ip;
 	private Kind kind = Kind.OTHER;
 	private List<Ladder.Rule> rules = List.of();
-	private final String[] values = {"", ""};
+	private final String[] values = {"", "", ""};
+	/** Whether the command box was edited by hand: then it's sent as typed. */
+	private boolean edited;
+	/** The command as the dialog last built it, which editing starts from. */
+	private String built = "";
 	private int focus;
 	private Ladder.Rule rule;
 	private long openedAt, holdAt;
+	private boolean customPicked;
 	private boolean holding;
 	/** The full rule under the mouse this frame, shown as a tooltip. */
 	private String tip;
@@ -83,10 +88,26 @@ public final class PunishCard {
 		this.rules = kind == Kind.BAN ? banRules : kind == Kind.MUTE ? muteRules : List.of();
 		values[DURATION] = "";
 		values[REASON] = "";
+		values[COMMAND] = "";
+		edited = false;
 		rule = null;
 		focus = duration ? DURATION : REASON;
+		customPicked = false;
 		openedAt = Util.getMillis();
 		holding = false;
+	}
+
+	/** Starts editing the command box from the command as built. */
+	private void editCommand() {
+		if (!edited) values[COMMAND] = built;
+		edited = true;
+		focus = COMMAND;
+	}
+
+	/** Pastes into the focused field (Ctrl+V). */
+	public void paste(String text) {
+		if (text == null) return;
+		for (String part : text.replaceAll("[\\r\\n§]", " ").split("")) if (!part.isEmpty()) charTyped(part);
 	}
 
 	/** Closes the dialog without sending anything. */
@@ -112,9 +133,16 @@ public final class PunishCard {
 		return ipOffered && ip;
 	}
 
-	/** Whether every field the action wants has an answer. */
+	/** Whether every field the action wants has an answer (or the command was written by hand). */
 	public boolean ready() {
+		if (open && edited) return !values[COMMAND].isBlank();
 		return open && (!duration || !values[DURATION].isBlank()) && (!reason || !values[REASON].isBlank());
+	}
+
+	/** The command to send: as edited in the box, or {@code built} (the action's command filled in) when it wasn't. */
+	public String command(String built) {
+		String c = edited ? values[COMMAND].trim() : built;
+		return c.startsWith("/") ? c.substring(1) : c;
 	}
 
 	/** Whether confirming means holding the button (a ban) rather than a click or Enter. */
@@ -177,7 +205,7 @@ public final class PunishCard {
 		if (!rules.isEmpty()) h += 12 + rows(ruleChips(), inner) * (CHIP_H + 3) + 6;
 		if (duration) h += 12 + TILE_H + 8;
 		if (reason) h += 12 + FIELD_H + (reasonChips().isEmpty() ? 0 : 3 + rows(reasonChips(), inner) * (CHIP_H + 3)) + 6;
-		return h + 18 + 6 + FOOT_H;
+		return h + 12 + 18 + 6 + FOOT_H;
 	}
 
 	/** The confirm button: x, y, w, h, laid out as {@link #draw} lays it. */
@@ -240,10 +268,20 @@ public final class PunishCard {
 		if (duration) by = tiles(g, bx, by, bw, mx, my);
 		if (reason) by = reasonField(g, bx, by, bw, mx, my);
 
-		// The exact command, in an inset box.
+		// The exact command, in an inset box. Click it to change it by hand; picking a duration, reason or rule again
+		// goes back to the built one.
+		built = preview;
+		boolean cmdFocus = focus == COMMAND;
+		StaffUi.text(g, font, "§lCommand", bx, by, StaffUi.SUB);
+		String note = edited ? "edited · click a chip to reset" : "click to edit";
+		StaffUi.text(g, font, note, bx + bw - StaffUi.width(font, note), by, StaffUi.FAINT);
+		by += 12;
 		StaffUi.round(g, bx, by, bw, 16, StaffUi.INSET);
-		StaffUi.outline(g, bx, by, bw, 16, StaffUi.BORDER_SOFT);
-		StaffUi.text(g, font, StaffUi.fit(font, "/" + preview, bw - 10), bx + 5, by + 4, StaffUi.MUTED);
+		StaffUi.outline(g, bx, by, bw, 16, cmdFocus ? StaffUi.VIOLET_EDGE : StaffUi.BORDER_SOFT);
+		String shownCmd = "/" + (edited ? values[COMMAND] : preview) + (cmdFocus && Util.getMillis() / 500 % 2 == 0 ? "_" : "");
+		while (StaffUi.width(font, shownCmd) > bw - 10 && shownCmd.length() > 1) shownCmd = cmdFocus ? shownCmd.substring(1) : StaffUi.fit(font, shownCmd, bw - 10);
+		StaffUi.text(g, font, shownCmd, bx + 5, by + 4, edited ? StaffUi.TEXT : StaffUi.MUTED);
+		hits.add(bx, by, bw, 16, this::editCommand);
 
 		// Footer: the IP box, Cancel, and the confirm (held for a ban).
 		int fy = y + h - FOOT_H;
@@ -324,6 +362,7 @@ public final class PunishCard {
 			if (!rule.set() && rule.steps().contains(values[DURATION])) values[DURATION] = "";
 		}
 		rule = r;
+		edited = false;
 		if (r == null) return;
 		values[REASON] = r.reason();
 		if (!r.set() && r.steps().size() == 1) values[DURATION] = r.steps().get(0);
@@ -341,7 +380,7 @@ public final class PunishCard {
 		}
 		hits.add(x, y - 1, w, 10, () -> focus = DURATION);
 		List<Chip> tiles = durationChips();
-		int n = Math.max(1, tiles.size()), gap = 4, tw = (w - gap * (n - 1)) / n, ty = y + 12;
+		int n = tiles.size() + 1, gap = 4, tw = (w - gap * (n - 1)) / n, ty = y + 12;
 		for (int i = 0; i < tiles.size(); i++) {
 			Chip c = tiles.get(i);
 			int tx = x + i * (tw + gap);
@@ -358,9 +397,28 @@ public final class PunishCard {
 			}
 			hits.add(tx, ty, tw, TILE_H, () -> {
 				values[DURATION] = c.value;
+				edited = false;
 				if (reason) focus = REASON;
 			});
 		}
+		// The last tile takes any duration you type ("3d12h", "45m"): it shows what's typed.
+		int tx = x + tiles.size() * (tw + gap);
+		boolean custom = !values[DURATION].isBlank() && tiles.stream().noneMatch(c -> c.value.equalsIgnoreCase(values[DURATION].trim()));
+		boolean typing = focus == DURATION && (custom || customPicked);
+		float hc = hover.to("tile-custom", Draw.inside(mx, my, tx, ty, tw, TILE_H));
+		boolean danger = kind != Kind.OTHER;
+		StaffUi.round(g, tx, ty, tw, TILE_H, custom || typing ? (danger ? 0xFF2A1012 : StaffUi.VIOLET_BG) : Anim.lerpColor(StaffUi.FIELD, 0xFF232328, hc));
+		StaffUi.outline(g, tx, ty, tw, TILE_H, custom || typing ? (danger ? StaffUi.RED : StaffUi.VIOLET_EDGE) : StaffUi.BORDER);
+		String label = custom ? values[DURATION].trim() : typing ? "type" : "Custom";
+		if (typing && Util.getMillis() / 500 % 2 == 0) label += "_";
+		StaffUi.textCentered(g, font, StaffUi.fit(font, "§l" + label, tw - 4), tx + tw / 2, ty + 7, custom || typing ? (danger ? StaffUi.RED_SOFT : StaffUi.VIOLET_TEXT) : StaffUi.MUTED);
+		if (hc > 0.5f && !custom) tip = "Type any duration: 30m, 12h, 3d, 2w, perm";
+		hits.add(tx, ty, tw, TILE_H, () -> {
+			if (!custom) values[DURATION] = "";
+			customPicked = true;
+			edited = false;
+			focus = DURATION;
+		});
 		return ty + TILE_H + 8;
 	}
 
@@ -376,7 +434,10 @@ public final class PunishCard {
 		if (values[REASON].isEmpty() && !focused) v = "§8type a reason, or pick a rule";
 		while (StaffUi.width(font, v) > w - 10 && v.length() > 1) v = v.substring(1);
 		StaffUi.text(g, font, v, x + 5, fy + 4, StaffUi.TEXT);
-		hits.add(x, fy, w, FIELD_H, () -> focus = REASON);
+		hits.add(x, fy, w, FIELD_H, () -> {
+			focus = REASON;
+			edited = false;
+		});
 		int cy = fy + FIELD_H + 3, cx = x;
 		List<Chip> chips = reasonChips();
 		for (Chip c : chips) {
@@ -388,7 +449,10 @@ public final class PunishCard {
 			boolean on = c.value.equalsIgnoreCase(values[REASON].trim());
 			float h = hover.to("reason" + c.label, Draw.inside(mx, my, cx, cy, cw, CHIP_H));
 			chip(g, c.label, cx, cy, cw, on, h);
-			hits.add(cx, cy, cw, CHIP_H, () -> values[REASON] = c.value);
+			hits.add(cx, cy, cw, CHIP_H, () -> {
+				values[REASON] = c.value;
+				edited = false;
+			});
 			cx += cw + 4;
 		}
 		return (chips.isEmpty() ? fy + FIELD_H : cy + CHIP_H) + 8;
@@ -417,7 +481,8 @@ public final class PunishCard {
 				if (!held() && ready()) confirm.run();
 			}
 			case 258 -> {
-				if (duration && reason) focus = 1 - focus;
+				if (focus == COMMAND) focus = duration ? DURATION : REASON;
+				else if (duration && reason) focus = 1 - focus;
 			}
 			case 259 -> {
 				if (!values[focus].isEmpty()) values[focus] = values[focus].substring(0, values[focus].length() - 1);
@@ -429,7 +494,11 @@ public final class PunishCard {
 
 	/** Types into the focused field; a space in the duration moves on, since durations are one word. */
 	public void charTyped(String typed) {
+		if (focus != COMMAND && !typed.equals(" ")) edited = false;
 		if (focus == DURATION && typed.equals(" ")) focus = reason ? REASON : DURATION;
+		else if (focus == COMMAND) {
+			if (values[COMMAND].length() < 250 && !typed.equals("§")) values[COMMAND] += typed;
+		}
 		else if (values[focus].length() < 120 && !typed.equals("§")) values[focus] += typed;
 	}
 }
