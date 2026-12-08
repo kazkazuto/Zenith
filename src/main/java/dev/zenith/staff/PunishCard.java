@@ -411,7 +411,7 @@ public final class PunishCard {
 		StaffUi.outline(g, tx, ty, tw, TILE_H, custom || typing ? (danger ? StaffUi.RED : StaffUi.VIOLET_EDGE) : StaffUi.BORDER);
 		String label = custom ? values[DURATION].trim() : typing ? "type" : "Custom";
 		if (typing && Util.getMillis() / 500 % 2 == 0) label += "_";
-		StaffUi.textCentered(g, font, StaffUi.fit(font, "§l" + label, tw - 4), tx + tw / 2, ty + 7, custom || typing ? (danger ? StaffUi.RED_SOFT : StaffUi.VIOLET_TEXT) : StaffUi.MUTED);
+		StaffUi.textCentered(g, font, StaffUi.fit(font, (custom || typing ? "" : "§l") + label, tw - 4), tx + tw / 2, ty + 7, custom || typing ? (danger ? StaffUi.RED_SOFT : StaffUi.VIOLET_TEXT) : StaffUi.MUTED);
 		if (hc > 0.5f && !custom) tip = "Type any duration: 30m, 12h, 3d, 2w, perm";
 		hits.add(tx, ty, tw, TILE_H, () -> {
 			if (!custom) values[DURATION] = "";
