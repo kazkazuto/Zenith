@@ -6,6 +6,15 @@ name: Announce
 
 on:
   workflow_dispatch:
+    inputs:
+      staff_only:
+        description: Post only the staff changelog
+        type: boolean
+        default: false
+      changelog_only:
+        description: Post only the public changelog
+        type: boolean
+        default: false
   workflow_call:
     secrets:
       DISCORD_CHANGELOG_WEBHOOK:
@@ -28,6 +37,8 @@ jobs:
           CHANGELOG_HOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
           RELEASES_HOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
           STAFF_HOOK: ${{ secrets.DISCORD_STAFF_WEBHOOK }}
+          STAFF_ONLY: ${{ inputs.staff_only }}
+          CHANGELOG_ONLY: ${{ inputs.changelog_only }}
         run: |
           gh release view -R "$GITHUB_REPOSITORY" --json tagName,name,body,url > rel.json
           NAME=$(jq -r .name rel.json)
@@ -38,6 +49,13 @@ jobs:
             echo "Discord answered $code"
             [ "$code" -lt 300 ] || { cat /tmp/out.txt; exit 1; }
           }
+          if [ "$STAFF_ONLY" = "true" ]; then CHANGELOG_HOOK=""; RELEASES_HOOK=""; fi
+          if [ "$CHANGELOG_ONLY" = "true" ]; then RELEASES_HOOK=""; STAFF_HOOK=""; fi
+          # The notes in release-notes.md on main win over the release's own text, so a fixed changelog can be posted again.
+          TAG=$(jq -r .tagName rel.json)
+          if curl -sfL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/release-notes.md" -o notes.md && [ "$(head -n 1 notes.md)" = "## Zenith ${TAG#v}" ]; then
+            jq --rawfile n notes.md '.body = $n' rel.json > rel2.json && mv rel2.json rel.json
+          fi
           if [ -n "$CHANGELOG_HOOK" ]; then
             # The notes without their "## Zenith x.y.z" heading, which becomes the embed's title.
             jq -n --slurpfile r rel.json '{

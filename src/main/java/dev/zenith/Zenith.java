@@ -207,6 +207,32 @@ public final class Zenith implements ClientModInitializer {
 		});
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> {
+			// Zenith's own commands are noted, so another mod's command that rejects what you typed can go to the server.
+			java.util.Set<String> before = new java.util.HashSet<>();
+			dispatcher.getRoot().getChildren().forEach(n -> before.add(n.getName()));
+			try {
+				zenithCommands(dispatcher);
+			} finally {
+				dispatcher.getRoot().getChildren().forEach(n -> {
+					if (!before.contains(n.getName())) dev.zenith.core.CommandFix.ownRoot(n.getName());
+				});
+			}
+		});
+
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(ID, "status"), (g, delta) -> {
+			// The storage view covers the screen: Zenith's on-screen panels stay out from over it.
+			boolean storage = dev.zenith.storage.StorageOverview.active(Minecraft.getInstance().screen);
+			dev.zenith.feature.SeeThrough.crosshair(g);
+			dev.zenith.feature.Pets.draw(g);
+			if (!storage) Hud.drawAll(g);
+			Toasts.draw(g);
+			dev.zenith.ui.MessageToasts.drawHud(g);
+			dev.zenith.ui.Celebration.draw(g);
+			Social.drawConfetti(g);
+		});
+	}
+
+	private static void zenithCommands(com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> dispatcher) {
 			PlayerEsp.registerCommand(dispatcher);
 			FakeMessages.registerCommand(dispatcher);
 			dev.zenith.feature.StaffFollow.registerCommand(dispatcher);
@@ -229,19 +255,6 @@ public final class Zenith implements ClientModInitializer {
 									return 1;
 								})));
 			}
-		});
-
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(ID, "status"), (g, delta) -> {
-			// The storage view covers the screen: Zenith's on-screen panels stay out from over it.
-			boolean storage = dev.zenith.storage.StorageOverview.active(Minecraft.getInstance().screen);
-			dev.zenith.feature.SeeThrough.crosshair(g);
-			dev.zenith.feature.Pets.draw(g);
-			if (!storage) Hud.drawAll(g);
-			Toasts.draw(g);
-			dev.zenith.ui.MessageToasts.drawHud(g);
-			dev.zenith.ui.Celebration.draw(g);
-			Social.drawConfetti(g);
-		});
 	}
 
 	private static void registerMenu(CommandDispatcher<FabricClientCommandSource> dispatcher, String name) {

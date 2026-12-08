@@ -65,7 +65,7 @@ public final class Nicks {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		askedAt = Util.getMillis();
-		mc.player.connection.sendCommand("nicklist");
+		dev.zenith.core.ServerCommand.send("nicklist");
 	}
 
 	/** Asks for the list again and runs {@code then} on the game thread once the answer has had time to arrive. */

@@ -120,7 +120,7 @@ public final class Reply {
 		init();
 		finish();
 		current = new Ask(command, target, hide, coloured, ours, waitMs, done);
-		mc.player.connection.sendCommand(command);
+		dev.zenith.core.ServerCommand.send(command);
 	}
 
 	/** Whether an ask is still waiting on the server. */

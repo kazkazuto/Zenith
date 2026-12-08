@@ -103,7 +103,7 @@ public final class ChatPanels {
 		Matcher s = SPEAKER.matcher(rest);
 		long now = Util.getMillis();
 		// Keep the server's own colours when it sent them; take off the "Staff >" in front.
-		String row = coloured.replaceFirst("^(?:§.)*Staff\\s*(?:§.)*>\\s*", "");
+		String row = coloured.replaceFirst("^(?:§#[0-9a-fA-F]{6}|§.)*Staff\\s*(?:§#[0-9a-fA-F]{6}|§.)*>\\s*", "");
 		if (row.isBlank()) row = "§f" + rest;
 		if (s.matches()) {
 			String rank = s.group(1), name = s.group(2).replaceAll("\\s+[^\\w\\s].*$", "").trim();
@@ -194,8 +194,11 @@ public final class ChatPanels {
 			return Staff.is() && (staff ? Config.get().staffChatPanel : Config.get().chatSpyPanel);
 		}
 
+		/** Whether the mouse is over the panel where the HUD put it (at its place and size). */
 		boolean over(double mx, double my) {
-			return lastW > 0 && Draw.inside(mx, my, lastX, lastY, lastW, lastH);
+			Minecraft mc = Minecraft.getInstance();
+			int[] b = dev.zenith.ui.Hud.box(this, false, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+			return b != null && Draw.inside(mx, my, b[0], b[1], b[2], b[3]);
 		}
 
 		private List<String> rows(boolean sample) {
@@ -206,6 +209,7 @@ public final class ChatPanels {
 				if (staff) {
 					rows.add("§9OWNER §fDragSim§7: §fanyone free for a captcha?");
 					rows.add("§1DEV §fSteve§7: §fon it");
+					rows.add("§#ff0000[§#ff3300M§#ff6600A§#ff9900N§#ffcc00A§#ffff00G§#ccff00E§#99ff00R§#66ff00] §#ff0000rabauke12§7: §fperm?");
 				} else rows.add("§fSteve §7→ §fAlex§7: §fselling a hype?");
 				return rows;
 			}
@@ -213,10 +217,11 @@ public final class ChatPanels {
 			return rows;
 		}
 
-		private List<String> wrapped(boolean sample) {
+		/** Each row as the game draws it (hex gradients included), wrapped to the panel's width. */
+		private List<net.minecraft.util.FormattedCharSequence> wrapped(boolean sample) {
 			Font font = Minecraft.getInstance().font;
-			List<String> out = new ArrayList<>();
-			for (String r : rows(sample)) out.addAll(Draw.wrap(font, r, Config.get().staffChatWidth - 10));
+			List<net.minecraft.util.FormattedCharSequence> out = new ArrayList<>();
+			for (String r : rows(sample)) out.addAll(font.split(Colours.component(r), Config.get().staffChatWidth - 10));
 			return out;
 		}
 
@@ -233,8 +238,8 @@ public final class ChatPanels {
 			if (!shows(sample)) return null;
 			Font font = Minecraft.getInstance().font;
 			int w = 0;
-			List<String> rows = wrapped(sample);
-			for (String r : rows) w = Math.max(w, font.width(r));
+			var rows = wrapped(sample);
+			for (var r : rows) w = Math.max(w, font.width(r));
 			return new int[]{w + 10, rows.size() * 10 + 6};
 		}
 
@@ -249,8 +254,8 @@ public final class ChatPanels {
 			Font font = Minecraft.getInstance().font;
 			Draw.round(g, x, y, s[0], s[1], 3, 0x90000000);
 			int ly = y + 4;
-			for (String r : wrapped(sample)) {
-				Draw.text(g, font, r, x + 5, ly, 0xFFFFFFFF);
+			for (var r : wrapped(sample)) {
+				g.text(font, r, x + 5, ly, 0xFFFFFFFF, true);
 				ly += 10;
 			}
 		}

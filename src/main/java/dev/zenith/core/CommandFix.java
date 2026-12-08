@@ -51,6 +51,12 @@ public final class CommandFix {
 	private static final int MAX_NODES = 600, MAX_DEPTH = 10;
 	/** The commands the server sent most recently, by first word. */
 	private static Set<String> serverRoots = Set.of();
+	/** First words of Zenith's own client commands; every other client command belongs to another mod. */
+	private static final Set<String> own = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	public static void ownRoot(String name) {
+		own.add(name.toLowerCase(Locale.ROOT));
+	}
 	/** Learned commands per server address: first word → its saved tree. */
 	private static Map<String, Map<String, JsonObject>> learned;
 	private static boolean dirty;
@@ -125,7 +131,10 @@ public final class CommandFix {
 	public static boolean toServer(String command, CommandDispatcher dispatcher, Object source) {
 		if (dispatcher == null || command == null || command.isBlank()) return false;
 		String first = command.trim().split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
-		if (!serverRoots.contains(first) && !forServer().containsKey(first) && !forServerLower(first)) return false;
+		// Another mod's command (Zenith's own never are) goes to the server whenever it can't take what was typed: the
+		// server may well have it even in a lobby that doesn't list it (staff commands in the hub).
+		boolean otherMod = !own.contains(first);
+		if (!otherMod && !serverRoots.contains(first) && !forServer().containsKey(first) && !forServerLower(first)) return false;
 		try {
 			ParseResults parse = dispatcher.parse(command, source);
 			if (parse.getContext().getNodes().isEmpty()) return false; // not a client command at all: it goes anyway

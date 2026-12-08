@@ -133,7 +133,7 @@ public final class Punish {
 			Outcome.failed(label, "Can't tell which server you're on from the sidebar.");
 			return;
 		}
-		mc.player.connection.sendCommand(command);
+		dev.zenith.core.ServerCommand.send(command);
 		Outcome.sent(label, command, player);
 		if (label.equals("Ban") || label.equals("Mute") || label.equals("Kick") || label.equals("Warn")) Reports.handled(player);
 	}
