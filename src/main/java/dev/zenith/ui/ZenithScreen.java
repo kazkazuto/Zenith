@@ -80,7 +80,7 @@ public final class ZenithScreen extends Screen {
 		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colors, the opening animation, search and the menu key.", Group.VISUALS),
 		ITEMS("items", "Items & Damage", "Rarity marks on item slots (lines, boxes, fills and glows) and the floating damage numbers: shortened, crits only, hidden, or recolored.", Group.VISUALS),
 		APPEARANCE("appearance", "Display", "Fullbright, the wither spawn sound and the HUD labels.", Group.VISUALS),
-		NAMETAGS("nametags", "Name Tags", "See your own name tag over your head in third person, and the Zenith badge before the names of everyone playing with Zenith.", Group.VISUALS),
+		NAMETAGS("nametags", "Name Tags", "See your own name tag over your head in third person, and badges before the names of everyone playing with Zenith (pick yours here).", Group.VISUALS),
 		MEDIA("media", "Media Player", "What's playing on Spotify, YouTube or any other app, on your HUD with its cover, a progress bar and buttons.", Group.VISUALS),
 		UPDATES("updates", "Updates", "Update notices and how often to be reminded.", Group.GENERAL),
 		CAPES("capes", "Zenith Capes", "Animated capes made for Zenith. Pick a shape and a design and see it on the preview. Other Zenith users see yours.", Group.CAPES),
