@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class NameTagMixin {
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
 	private void zenith$customNames(LivingEntity entity, LivingEntityRenderState state, float partialTick, CallbackInfo ci) {
-		if (entity instanceof Player && state.nameTag != null) state.nameTag = dev.zenith.staff.StaffFeatures.decorate(CustomNames.apply(state.nameTag, true));
+		if (entity instanceof Player && state.nameTag != null) state.nameTag = dev.zenith.feature.Badges.badged(entity.getUUID(), dev.zenith.staff.StaffFeatures.decorate(CustomNames.apply(state.nameTag, true)));
 	}
 }

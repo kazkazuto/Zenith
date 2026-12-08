@@ -26,6 +26,7 @@
     "MinecraftAccess",
     "MinecraftMixin",
     "NameTagMixin",
+    "OwnNameTagMixin",
     "OffhandItemUsedMixin",
     "OffhandSwingMixin",
     "PlayerSizeMixin",

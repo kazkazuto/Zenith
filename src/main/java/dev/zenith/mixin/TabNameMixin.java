@@ -13,6 +13,6 @@ abstract class TabNameMixin {
 	@ModifyArg(method = "extractRenderState", at = @At(value = "INVOKE", target =
 			"Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"), index = 1)
 	private Component zenith$customNames(Component original) {
-		return dev.zenith.staff.StaffFeatures.decorate(CustomNames.apply(original, true));
+		return dev.zenith.feature.Badges.badged((java.util.UUID) null, dev.zenith.staff.StaffFeatures.decorate(CustomNames.apply(original, true)));
 	}
 }

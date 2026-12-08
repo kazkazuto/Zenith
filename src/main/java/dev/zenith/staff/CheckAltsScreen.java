@@ -35,6 +35,9 @@ public final class CheckAltsScreen extends Screen {
 	private static long pagesAt;
 
 	private final Anim hover = new Anim();
+	/** The picked account's /history, opened with History: beside the menu when there's room, over the list when not. */
+	private final HistoryPanel historyPanel = new HistoryPanel(hover);
+	private boolean showHistory;
 	private final List<Hit> hits = new ArrayList<>();
 	private final PunishCard card;
 	private final long openedAt = Util.getMillis();
@@ -113,7 +116,9 @@ public final class CheckAltsScreen extends Screen {
 		Draw.alpha = in;
 		pw = Math.min(560, width - 20);
 		ph = Math.min(340, height - 20);
-		px = (width - pw) / 2;
+		int histW = Math.min(240, width - pw - 28);
+		boolean beside = showHistory && histW >= 170;
+		px = (width - pw - (beside ? histW + 8 : 0)) / 2;
 		py = (height - ph) / 2 + Math.round((1 - in) * 6);
 		Draw.round(g, px, py, pw, ph, 5, BG);
 		Draw.roundOutline(g, px, py, pw, ph, 5, EDGE);
@@ -121,7 +126,12 @@ public final class CheckAltsScreen extends Screen {
 		int sideW = picked != null ? SIDE_W : 0;
 		listTop = py + 46;
 		listBottom = py + ph - 8;
-		list(g, px + 10, listTop, pw - 20 - (sideW > 0 ? sideW + 8 : 0), listBottom - listTop);
+		int listW = pw - 20 - (sideW > 0 ? sideW + 8 : 0);
+		HistoryPanel.Hits add = (hx, hy, hw, hh, r) -> hits.add(new Hit(hx, hy, hw, hh, r));
+		Runnable closeHistory = () -> showHistory = false;
+		if (showHistory && !beside) historyPanel.draw(g, px + 10, listTop, listW, listBottom - listTop, mx, my, add, closeHistory);
+		else list(g, px + 10, listTop, listW, listBottom - listTop);
+		if (beside) historyPanel.draw(g, px + pw + 8, py, histW, ph, mx, my, add, closeHistory);
 		if (picked != null) side(g, px + pw - 10 - SIDE_W, listTop, SIDE_W, listBottom - listTop);
 		if (card.isOpen() && form != null && picked != null)
 			card.draw(g, 0, 0, width, height, mx, my, picked, form.fill(picked, card.duration(), card.reason(), card.ip()), this::confirm);
@@ -281,7 +291,13 @@ public final class CheckAltsScreen extends Screen {
 		by += 4;
 		action(g, bx, by, half, "Teleport", StaffUi.Kind.PLAIN, () -> run(Punish.Action.TP_TO));
 		by = action(g, bx + half + 4, by, half, "Alts", StaffUi.Kind.PLAIN, () -> run(Punish.Action.ALTS));
-		action(g, bx, by, half, "History", StaffUi.Kind.PLAIN, () -> run(Punish.Action.HISTORY));
+		action(g, bx, by, half, "History", showHistory && picked.equalsIgnoreCase(historyPanel.player()) ? StaffUi.Kind.ACCENT : StaffUi.Kind.PLAIN, () -> {
+			if (showHistory && picked.equalsIgnoreCase(historyPanel.player())) showHistory = false;
+			else {
+				historyPanel.open(picked);
+				showHistory = true;
+			}
+		});
 		by = action(g, bx + half + 4, by, half, "Profile", StaffUi.Kind.PLAIN, () -> dev.zenith.profile.ProfileViewer.show(picked));
 		action(g, bx, by, half, "Copy", StaffUi.Kind.PLAIN, () -> {
 			if (minecraft != null) minecraft.keyboardHandler.setClipboard(picked);
@@ -331,7 +347,7 @@ public final class CheckAltsScreen extends Screen {
 
 	private void confirm() {
 		if (form == null || !card.ready() || picked == null) return;
-		Punish.run(form.label, form.fill(picked, card.duration(), card.reason(), card.ip()), picked);
+		Punish.run(form.label, card.command(form.fill(picked, card.duration(), card.reason(), card.ip())), picked);
 		form = null;
 		card.close();
 	}
@@ -363,6 +379,7 @@ public final class CheckAltsScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double dx, double dy) {
+		if (showHistory && historyPanel.scrolled(x, y, dy)) return true;
 		scroll -= (float) dy * 22;
 		return true;
 	}
@@ -370,7 +387,8 @@ public final class CheckAltsScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (card.isOpen()) {
-			card.keyPressed(event.key(), this::confirm);
+			if (event.isPaste()) card.paste(minecraft.keyboardHandler.getClipboard());
+			else card.keyPressed(event.key(), this::confirm);
 			return true;
 		}
 		int k = event.key();

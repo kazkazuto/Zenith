@@ -171,6 +171,7 @@ public final class Zenith implements ClientModInitializer {
 		dev.zenith.feature.fun.Jumpscare.init();
 		dev.zenith.feature.fun.DevHour.init();
 		dev.zenith.feature.Cosmetics.init();
+		dev.zenith.feature.Badges.init();
 		OffhandGuard.init();
 		dev.zenith.feature.MediaPlayer.init();
 		QuickJoin.init();
