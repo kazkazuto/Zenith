@@ -253,6 +253,8 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("menu-afk");
+			// A command Zenith sends by itself is logged with where it came from.
+			context.runOnClient(mc -> dev.zenith.feature.Friends.refresh());
 			context.runOnClient(mc -> {
 				mc.setScreen(null);
 				dev.zenith.feature.Waypoints.save("Test spot");
