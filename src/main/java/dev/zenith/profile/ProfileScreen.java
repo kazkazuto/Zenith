@@ -131,6 +131,7 @@ final class ProfileScreen extends Screen {
 	private static final int UNPRICED_SHOWN = 15;
 	/** Works the networth out again; run whenever a price history arrives while the profile is open. */
 	private final List<Bar> skills = new ArrayList<>(), slayers = new ArrayList<>();
+	private int leftH, rightH;
 	private final List<String[]> dungeonFacts = new ArrayList<>();
 	private Bar catacombs;
 	private final List<Tab> tabs = new ArrayList<>();
@@ -281,6 +282,7 @@ final class ProfileScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		hits.clear();
+		Theme.refresh();
 		float open = Anim.since(openedAt, 260);
 		Draw.opacity = open;
 		try {
@@ -296,20 +298,20 @@ final class ProfileScreen extends Screen {
 		// The player stands in their own card to the left, NameMC style, on every tab.
 		if (side()) {
 			int sx = px - SIDE_GAP - SIDE_W;
-			Draw.round(g, sx, py, SIDE_W, ph, Theme.PANEL);
+			Draw.panel(g, sx, py, SIDE_W, ph, Theme.PANEL);
 			figure(g, sx + 6, py + 6, SIDE_W - 4, ph - 12, form != null ? -1 : mx, form != null ? -1 : my);
 		}
 		if (form != null && !card.isOpen()) form = null; // the card closed itself (Esc or Cancel)
 		boolean modal = form != null;
 		int fmx = modal ? -1 : mx, fmy = modal ? -1 : my; // the card blocks hover underneath it
 
-		Draw.round(g, px, py, pw, ph, Theme.PANEL);
+		Draw.panel(g, px, py, pw, ph, Theme.PANEL);
 		header(g, px, py, pw, fmx, fmy, open);
 		int ty = py + HEADER_H;
 		int tabsEnd = tabStrip(g, px + 8, ty, pw - 16, fmx, fmy);
 		searchX = -1;
 		if (!tab.equals("overview") && containers.containsKey(tab) && px + pw - 8 - SEARCH_W > tabsEnd + 6) search(g, px + pw - 8 - SEARCH_W, ty + 3, fmx, fmy);
-		Draw.rect(g, px + 8, ty + TABS_H, pw - 16, 1, Theme.LINE);
+		Draw.rect(g, px + 10, ty + TABS_H + 1, pw - 20, 1, Theme.LINE);
 
 		// The staff drawer takes room from the body rather than covering it, so nothing hides under it.
 		float d = staffTools ? drawer.to(drawerOpen ? 1f : 0f) : 0f;
@@ -413,7 +415,7 @@ final class ProfileScreen extends Screen {
 			String label = drawerOpen ? "Staff ▸" : "◂ Staff";
 			int w = font.width(label) + 12;
 			float h = hover.to("staffToggle", drawerOpen || Draw.inside(mx, my, right - w, py + 8, w, 15));
-			Draw.round(g, right - w, py + 8, w, 15, Anim.lerpColor(Theme.FIELD, Theme.ACCENT_SOFT, h));
+			Draw.round(g, right - w, py + 8, w, 15, 5, Anim.lerpColor(Theme.FIELD, Theme.FIELD_HOVER, h));
 			Draw.textCentered(g, font, label, right - w / 2, py + 12, Anim.lerpColor(Theme.MUTED, Theme.TEXT, h));
 			hits.add(new Hit(right - w, py + 8, w, 15, () -> drawerOpen = !drawerOpen));
 			right -= w + 8;
@@ -495,11 +497,14 @@ final class ProfileScreen extends Screen {
 				tabX.to(tx);
 				tabW.to(tw);
 			}
-			if (!sel && h > 0f && has) Draw.round(g, tx, y + 2, tw, 18, Draw.alpha(0xFFFFFF, h * 0.06f));
+			if (sel) {
+				Draw.round(g, tx, y + 2, tw, 18, 6, Theme.ACCENT_SOFT);
+				Draw.roundOutline(g, tx, y + 2, tw, 18, 6, Theme.accent(tx, y));
+			} else Draw.round(g, tx, y + 2, tw, 18, 6, has ? Anim.lerpColor(Theme.FIELD, Theme.FIELD_HOVER, h) : Theme.FIELD);
 			// Items can't be drawn see-through, so a tab with no data gets its icon dimmed by a
 			// veil of the panel colour instead of being hidden.
 			g.item(t.icon, tx + 3, y + 3);
-			if (!has) Draw.rect(g, tx + 3, y + 3, 16, 16, Draw.alpha(Theme.PANEL & 0xFFFFFF, 0.7f));
+			if (!has) Draw.rect(g, tx + 3, y + 3, 16, 16, Draw.alpha(Theme.FIELD & 0xFFFFFF, 0.7f));
 			if (sel) Draw.text(g, font, t.title, tx + 22, y + 7, Theme.TEXT);
 			if (over && !sel) hovered = t;
 			if (has) hits.add(new Hit(tx, y + 2, tw, 18, () -> {
@@ -509,7 +514,6 @@ final class ProfileScreen extends Screen {
 			}));
 			tx += tw + 3;
 		}
-		Draw.round(g, Math.round(tabX.get()) + 3, y + TABS_H - 2, Math.round(tabW.get()) - 6, 2, Theme.ACCENT);
 		if (hovered != null) {
 			boolean has = hovered.id.equals("overview") || containers.containsKey(hovered.id);
 			g.setTooltipForNextFrame(font, Component.literal(has ? hovered.title : hovered.title + " §8· not in this profile's data"), mx, my);
@@ -522,8 +526,8 @@ final class ProfileScreen extends Screen {
 		searchX = x;
 		searchY = y;
 		boolean over = Draw.inside(mx, my, x, y, SEARCH_W, 16);
-		Draw.round(g, x, y, SEARCH_W, 16, Theme.FIELD);
-		if (typing || over) Draw.outline(g, x, y, SEARCH_W, 16, typing ? Theme.ACCENT : Theme.LINE);
+		Draw.round(g, x, y, SEARCH_W, 16, 8, over || typing ? Theme.FIELD_HOVER : Theme.FIELD);
+		if (typing) Draw.roundOutline(g, x, y, SEARCH_W, 16, 8, Theme.accent(x, y));
 		boolean caret = typing && Util.getMillis() / 500 % 2 == 0;
 		String shown = query.isEmpty() && !typing ? "Search items" : font.plainSubstrByWidth(query, SEARCH_W - 16, true) + (caret ? "_" : "");
 		Draw.text(g, font, shown, x + 6, y + 4, query.isEmpty() && !typing ? Theme.FAINT : Theme.TEXT);
@@ -562,6 +566,15 @@ final class ProfileScreen extends Screen {
 		int colW = (bodyW - modelW - 12) / 2, lx = bodyX + modelW, rx = lx + colW + 12;
 		g.enableScissor(bodyX - 2, bodyY - 2, bodyX + bodyW + 2, bodyY + bodyH);
 		int ly = bodyY - off, ry = bodyY - off;
+		// Each column sits on a card, as settings do in the menu (heights from the last frame).
+		if (leftH > 0) Draw.round(g, lx - 2, ly - 2, colW + 8, leftH + 4, 7, Theme.CARD);
+		if (rightH > 0) Draw.round(g, rx - 2, ry - 2, colW + 8, rightH + 4, 7, Theme.CARD);
+		lx += 4;
+		rx += 4;
+		colW -= 4;
+		ly += 4;
+		ry += 4;
+		int ly0 = ly, ry0 = ry;
 
 		ly = section(g, "Skills", lx, ly);
 		for (Bar b : skills) ly = barRow(g, b, lx, ly, colW, mx, my, true);
@@ -581,6 +594,8 @@ final class ProfileScreen extends Screen {
 			ry = facts(g, stats, rx, ry, colW);
 		}
 		g.disableScissor();
+		leftH = ly - ly0 + 4;
+		rightH = ry == ry0 ? 0 : ry - ry0 + 4;
 		contentH = Math.max(ly, ry) + off - bodyY + 4;
 		if (contentH > viewH) {
 			int barH = Math.max(14, viewH * viewH / contentH);
@@ -656,8 +671,9 @@ final class ProfileScreen extends Screen {
 	}
 
 	private int section(GuiGraphicsExtractor g, String title, int x, int y) {
-		Draw.text(g, font, title.toUpperCase(java.util.Locale.ROOT), x, y, Theme.ACCENT);
-		return y + 12;
+		Draw.round(g, x, y, 2, 8, 1, Theme.accent(x, y));
+		Draw.text(g, font, "§l" + title, x + 6, y, Theme.TEXT);
+		return y + 13;
 	}
 
 	private int muted(GuiGraphicsExtractor g, String text, int x, int y) {
@@ -670,10 +686,16 @@ final class ProfileScreen extends Screen {
 		boolean maxed = b.max > 0 && b.level >= b.max;
 		Draw.text(g, font, b.name, x, y, Theme.TEXT);
 		String lv = b.max == 0 ? Text.compact(b.xp) + " xp" : String.valueOf(b.level);
-		Draw.textRight(g, font, (maxed ? "§6" : "§f") + lv, x + w, y, Theme.TEXT);
+		Draw.textRight(g, font, lv, x + w, y, maxed ? Theme.bar(x + w, y, true) : Theme.TEXT);
 		float fill = bars.to(b, b.progress);
-		Draw.round(g, x, y + 10, w, 3, Theme.OFF);
-		Draw.round(g, x, y + 10, Math.max(3, Math.round(w * fill)), 3, maxed ? 0xFFFFB84D : Theme.ACCENT);
+		Draw.round(g, x, y + 10, w, 4, 2, Theme.OFF);
+		int fw = Math.max(4, Math.round(w * fill));
+		// Drawn a couple of pixels at a time so a rainbow (or a flowing accent) runs along the bar.
+		for (int i = 0; i < fw; i += 2) {
+			int cw = Math.min(2, fw - i), c = Theme.bar(x + i, y, maxed);
+			boolean end = i == 0 || i + 2 >= fw;
+			Draw.rect(g, x + i, y + (end ? 11 : 10), cw, end ? 2 : 4, c);
+		}
 		if (Draw.inside(mx, my, x, y - 1, w, 15) && my >= bodyY && my < bodyY + bodyH) {
 			String tip = xpCurve && b.next > 0
 					? b.name + " " + b.level + " §8· §f" + Text.compact(b.xp) + "§8 / " + Text.compact(b.next) + " xp to " + (b.level + 1)
@@ -781,7 +803,7 @@ final class ProfileScreen extends Screen {
 			int p = i;
 			boolean sel = p == page;
 			float h = hover.to("page" + p, sel || Draw.inside(mx, my, x, y, 13, 12));
-			Draw.round(g, x, y, 13, 12, sel ? Theme.ACCENT : Anim.lerpColor(Theme.FIELD, Theme.ACCENT_SOFT, h));
+			Draw.round(g, x, y, 13, 12, 4, sel ? Theme.accent(x, y) : Anim.lerpColor(Theme.FIELD, Theme.FIELD_HOVER, h));
 			if (!query.isEmpty() && !sel && pageMatches(c, p)) Draw.outline(g, x - 1, y - 1, 15, 14, Theme.ACCENT);
 			Draw.textCentered(g, font, String.valueOf(p + 1), x + 7, y + 2, sel ? Theme.TEXT : Theme.MUTED);
 			if (!sel && Draw.inside(mx, my, x, y, 13, 12) && p < c.pageTitles().size()) {

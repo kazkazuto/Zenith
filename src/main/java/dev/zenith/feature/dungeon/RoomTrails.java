@@ -28,16 +28,16 @@ import java.util.List;
  * ({@link KeyAlerts}) while that shows.
  */
 public final class RoomTrails extends Feature {
-	private final BoolSetting through = add(new BoolSetting("throughWalls", "See through walls", "Draw the trails over walls, so the way on shows from inside a room.", true));
+	private final BoolSetting through = add(new BoolSetting("throughWalls", "See through walls", "Show the lines through walls, so you can see the way from inside a room.", true));
 
-	private final IntSetting width = add(new IntSetting("bandWidth", "Line width", "How wide the trails are drawn, in tenths of a block.", (int) Trail.WIDTH, 1, 20, ""));
-	private final BoolSetting whole = add(new BoolSetting("whole", "Whole route", "Draw the lines to plain rooms the whole way too, through every doorway, not only to the doorway out of the room you're in. Special rooms' lines always run the whole way.", false));
+	private final IntSetting width = add(new IntSetting("bandWidth", "Line width", "How thick the lines are, in tenths of a block.", (int) Trail.WIDTH, 1, 20, ""));
+	private final BoolSetting whole = add(new BoolSetting("whole", "Whole route", "Show the full path to uncleared rooms instead of just the exit from the room you're in. Special rooms always show the full path.", false));
 
 	private final Trail.Search search = new Trail.Search();
 	private int ticks;
 
 	public RoomTrails() {
-		super("roomTrails", "Room Trails", "Lines to the doorway that leads to each special room, and to the rooms next door still to clear.", Category.DUNGEONS, true);
+		super("roomTrails", "Room Trails", "Draws lines showing the way to special rooms and to nearby rooms you haven't cleared yet.", Category.DUNGEONS, true);
 	}
 
 	@Override

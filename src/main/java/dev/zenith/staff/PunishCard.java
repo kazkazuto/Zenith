@@ -336,7 +336,7 @@ public final class PunishCard {
 		String typed = focus == DURATION ? (values[DURATION].isEmpty() ? "§8type one, or pick" : "§f" + values[DURATION] + (Util.getMillis() / 500 % 2 == 0 ? "_" : "")) : "";
 		if (!typed.isEmpty()) StaffUi.text(g, font, typed, x + w - StaffUi.width(font, typed), y, StaffUi.MUTED);
 		else if (rule != null && !rule.set() && rule.steps().size() > 1) {
-			String note = "offence under " + rule.code();
+			String note = "offense under " + rule.code();
 			StaffUi.text(g, font, note, x + w - StaffUi.width(font, note), y, StaffUi.FAINT);
 		}
 		hits.add(x, y - 1, w, 10, () -> focus = DURATION);

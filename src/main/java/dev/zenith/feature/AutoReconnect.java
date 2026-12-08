@@ -56,7 +56,7 @@ public final class AutoReconnect {
 			Screens.getWidgets(screen).add(Button.builder(Component.literal("Cancel auto reconnect"), b -> {
 				reconnectAt = -1;
 				b.active = false;
-				b.setMessage(Component.literal("Auto reconnect cancelled"));
+				b.setMessage(Component.literal("Auto reconnect canceled"));
 			}).bounds(w / 2 - 100, h - 30, 200, 20).build());
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
 				if (reconnectAt < 0) return;

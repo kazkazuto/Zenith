@@ -17,7 +17,7 @@ public final class Punish {
 	/** DragSim's ban ladder (1 Nov 2026). */
 	public static final String BAN_RULES = "1.0 Cheating Through Unfair Advantages: 7d/30d/90d/1y; 1.1 Dishonest Trading: 30d/90d/365d; 1.2 Mass Rule Breaking: set; "
 			+ "1.3 Punishment Evasion: set; 1.4 Alt Abuse: 14d/90d/1y; 1.5 Bug Abuse: 30d/1y; 1.6 Duping: perm; 2.3 Advertising: perm";
-	public static final String MUTE_RULES = "2.0 Chat Abuse: 30m/12h/7d; 2.1 Begging: 30m/12h/7d; 2.2 Provocation: 6h/24h/30d; 2.4 Harassing: set; 2.5 Extreme Behaviour: 7d/30d/90d";
+	public static final String MUTE_RULES = "2.0 Chat Abuse: 30m/12h/7d; 2.1 Begging: 30m/12h/7d; 2.2 Provocation: 6h/24h/30d; 2.4 Harassing: set; 2.5 Extreme Behavior: 7d/30d/90d";
 
 	/** Where an action sits in the menu. */
 	public enum Group {

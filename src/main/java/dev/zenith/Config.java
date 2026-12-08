@@ -197,6 +197,13 @@ public final class Config {
 	public boolean staffCaptchaToasts = true;
 	/** Pirate token finds not yet counted on the leaderboard. */
 	public int pendingTokenFinds = 0;
+	// Profile viewer look: background 0 menu theme, 1 full black, 2 custom; bars 0 accent, 1 rainbow, 2 custom.
+	public int profileBg = 0;
+	public int profileBgColor = 0x101018;
+	public int profileBgOpacity = 95;
+	public int profileBar = 0;
+	public int profileBarColor = 0x8B6CFF;
+	public boolean profileMaxRainbow = true;
 	public int reconnectDelay = 10;
 
 	// Utilities

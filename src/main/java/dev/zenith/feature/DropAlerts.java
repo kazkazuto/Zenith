@@ -69,18 +69,18 @@ public final class DropAlerts extends Feature {
 	private static final List<String[]> PREVIEWS = List.of(new String[]{"Common", "§f"}, new String[]{"Uncommon", "§a"}, new String[]{"Rare", "§9"},
 			new String[]{"Epic", "§5"}, new String[]{"Legendary", "§6"}, new String[]{"Mythic", "§d"}, new String[]{"Divine", "§b"}, new String[]{"RNGesus", "§6"});
 
-	private final ChoiceSetting<From> from = add(new ChoiceSetting<>("from", "Alert from", "Drops the server announces at this tier or above alert. RNGESUS is its tier for cores, scrolls and the like.", From.EPIC));
-	private final TextSetting names = add(new TextSetting("names", "Always alert for", "Items that always alert and pop up, however they're announced, separated by commas. Part of a name is enough: core matches every core.", "", 200));
-	private final TextSetting ignore = add(new TextSetting("ignore", "Never alert for", "Items that never alert or pop up, however they're announced, separated by commas. Each in full: Summoning Eye.", "", 200));
-	private final ChoiceSetting<Sound> sound = add(new ChoiceSetting<>("sound", "Sound", "Played when a drop alerts.", Sound.LEVEL_UP));
-	private final IntSetting meowVolume = add(new IntSetting("meowVolume", "Meow volume", "How loud the meow is when Sound is Meow. Over 100% plays it louder than the game normally allows.", 100, 10, 300, "%"));
-	private final BoolSetting flash = add(new BoolSetting("flash", "Flash", "A flash over the screen in the drop's rarity color; rainbow for an RNGESUS drop.", true));
-	private final BoolSetting toast = add(new BoolSetting("toast", "Toast", "The drop's name, as a toast at the top of the screen.", true));
-	private final BoolSetting popup = add(new BoolSetting("popup", "Pop-up", "The drop big in the middle of the screen on the totem animation, with its tier and name above, as the server shows its biggest drops.", true));
-	private final ChoiceSetting<From> popupFrom = add(new ChoiceSetting<>("popupFrom", "Pop up from", "The lowest announcement tier that pops up. The server pops up its biggest drops itself; this covers the rest.", From.RARE));
+	private final ChoiceSetting<From> from = add(new ChoiceSetting<>("from", "Alert from", "The lowest rarity that triggers an alert. RNGESUS covers the rarest drops, like cores and scrolls.", From.EPIC));
+	private final TextSetting names = add(new TextSetting("names", "Always alert for", "Items that always trigger an alert, separated by commas. Part of a name works: \"core\" matches every core.", "", 200));
+	private final TextSetting ignore = add(new TextSetting("ignore", "Never alert for", "Items that never trigger an alert, separated by commas. Type the full name, like Summoning Eye.", "", 200));
+	private final ChoiceSetting<Sound> sound = add(new ChoiceSetting<>("sound", "Sound", "The sound that plays with the alert.", Sound.LEVEL_UP));
+	private final IntSetting meowVolume = add(new IntSetting("meowVolume", "Meow volume", "Volume of the Meow sound. Above 100% is louder than Minecraft normally goes.", 100, 10, 300, "%"));
+	private final BoolSetting flash = add(new BoolSetting("flash", "Flash", "Flashes the screen in the drop's rarity color (rainbow for RNGESUS drops).", true));
+	private final BoolSetting toast = add(new BoolSetting("toast", "Toast", "Shows the drop's name in a small notification at the top of the screen.", true));
+	private final BoolSetting popup = add(new BoolSetting("popup", "Pop-up", "Shows the item large in the middle of the screen with a totem-style animation, plus its rarity and name.", true));
+	private final ChoiceSetting<From> popupFrom = add(new ChoiceSetting<>("popupFrom", "Pop up from", "The lowest rarity that gets the big pop-up. The server already shows one for its rarest drops.", From.RARE));
 	private final ChoiceSetting<PopStyle> popStyle = add(new ChoiceSetting<>("popStyle", "Pop-up style", "Zenith: the outlined words. Lines: the tier in a shifting rainbow between two fading lines with the item's name under it; with the server's own pop-up it keeps the server's item animation and swaps in these words.", PopStyle.ZENITH));
 	private final ChoiceSetting<ServerPopUp> serverPopUp = add(new ChoiceSetting<>("serverPopUp", "Server's pop-up", "When the server shows its own pop-up for a drop: Keep shows the server's and no Zenith one; Replace hides the server's and shows Zenith's.", ServerPopUp.KEEP));
-	private final ActionSetting preview = add(new ActionSetting("preview", "Preview", "Closes the menu and shows the flash and pop-up over the game. Right-click for the next rarity, left-click to see it again, Esc to come back.", "Preview",
+	private final ActionSetting preview = add(new ActionSetting("preview", "Preview", "Try out the flash and pop-up in game. Left-click to replay, right-click for the next rarity, Esc to return.", "Preview",
 			() -> net.minecraft.client.Minecraft.getInstance().setScreen(new dev.zenith.ui.DropPreviewScreen(net.minecraft.client.Minecraft.getInstance().screen, dev.zenith.ui.DropPreviewScreen.Kind.POPUP))));
 
 	/** The flash: when it began (-1 for none), its colour, and whether it cycles the rainbow. */
@@ -104,7 +104,7 @@ public final class DropAlerts extends Feature {
 	private final Landing landing = new Landing();
 
 	public DropAlerts() {
-		super("dropAlerts", "Drop Alerts", "A sound, a flash in the drop's rarity color and a pop-up when the server announces a drop at a tier you choose, or one you name.", Category.GENERAL, true);
+		super("dropAlerts", "Drop Alerts", "Get a sound, a screen flash and a pop-up whenever you get a good drop. Pick the lowest rarity that counts, or list exact items.", Category.GENERAL, true);
 		INSTANCE = this;
 	}
 

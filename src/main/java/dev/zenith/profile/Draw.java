@@ -33,16 +33,53 @@ public final class Draw {
 		g.fill(x, y, x + w, y + h, fade(color));
 	}
 
-	/** A rectangle with its corner pixels left out, which reads as softly rounded at GUI scale. */
+	/** A rectangle with rounded corners, like the Zenith menu's. */
 	public static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-		if (w < 3 || h < 3) {
-			rect(g, x, y, w, h, color);
+		round(g, x, y, w, h, 5, color);
+	}
+
+	/** A rectangle with corners rounded to {@code r} pixels. */
+	public static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
+		if (w <= 0 || h <= 0) return;
+		r = Math.min(r, Math.min(w, h) / 2);
+		int c = fade(color);
+		if (r <= 0) {
+			g.fill(x, y, x + w, y + h, c);
 			return;
 		}
+		g.fill(x, y + r, x + w, y + h - r, c);
+		for (int i = 0; i < r; i++) {
+			double dy = r - i - 0.5;
+			int inset = (int) Math.round(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
+			g.fill(x + inset, y + i, x + w - inset, y + i + 1, c);
+			g.fill(x + inset, y + h - i - 1, x + w - inset, y + h - i, c);
+		}
+	}
+
+	/** A one-pixel border with rounded corners. */
+	public static void roundOutline(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
+		r = Math.min(r, Math.min(w, h) / 2);
 		int c = fade(color);
-		g.fill(x + 1, y, x + w - 1, y + h, c);
-		g.fill(x, y + 1, x + 1, y + h - 1, c);
-		g.fill(x + w - 1, y + 1, x + w, y + h - 1, c);
+		g.fill(x + r, y, x + w - r, y + 1, c);
+		g.fill(x + r, y + h - 1, x + w - r, y + h, c);
+		g.fill(x, y + r, x + 1, y + h - r, c);
+		g.fill(x + w - 1, y + r, x + w, y + h - r, c);
+		for (int i = 0; i < r; i++) {
+			int inset = (int) Math.round(r - Math.sqrt(Math.max(0, r * r - (r - i - 0.5) * (r - i - 0.5))));
+			int next = i + 1 < r ? (int) Math.round(r - Math.sqrt(Math.max(0, r * r - (r - i - 1.5) * (r - i - 1.5)))) : 0;
+			int run = Math.max(1, inset - next);
+			g.fill(x + inset, y + i, x + inset + run, y + i + 1, c);
+			g.fill(x + w - inset - run, y + i, x + w - inset, y + i + 1, c);
+			g.fill(x + inset, y + h - i - 1, x + inset + run, y + h - i, c);
+			g.fill(x + w - inset - run, y + h - i - 1, x + w - inset, y + h - i, c);
+		}
+	}
+
+	/** A panel the way the Zenith menu draws one: a soft shadow, the fill, and a faint rim. */
+	public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+		for (int i = 3; i >= 1; i--) round(g, x - i * 2, y - i * 2 + 2, w + i * 4, h + i * 4, 10 + i * 2, 0x14000000);
+		round(g, x, y, w, h, 10, color);
+		roundOutline(g, x, y, w, h, 10, 0x30FFFFFF);
 	}
 
 	public static void outline(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
