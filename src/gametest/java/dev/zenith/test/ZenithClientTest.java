@@ -253,6 +253,71 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("menu-afk");
+			// Staff tools, as staff would see them.
+			context.runOnClient(mc -> {
+				dev.zenith.core.Staff.force = true;
+				dev.zenith.staff.WatchList.add("Steve", "test");
+				mc.setScreen(new dev.zenith.staff.PunishScreen("Steve"));
+			});
+			context.waitTicks(30);
+			context.takeScreenshot("staff-punish");
+			context.runOnClient(mc -> {
+				if (mc.screen instanceof dev.zenith.staff.PunishScreen ps) {
+					try {
+						var m = dev.zenith.staff.PunishScreen.class.getDeclaredMethod("pick", dev.zenith.staff.Punish.Action.class);
+						m.setAccessible(true);
+						m.invoke(ps, dev.zenith.staff.Punish.Action.BAN);
+					} catch (Exception e) {
+						throw new RuntimeException(e);
+					}
+				}
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("staff-punish-ban");
+			context.runOnClient(mc -> {
+				var lines = java.util.List.of("§7Scanning all known players... §a[Online] §7[Offline] §c[Banned]",
+						"§eScanned 7872 players (141 online). 64 matching groups. Page 1/8",
+						"§c» Banned account linked Banned IP", "§c83hp_§7, §aLil_Stich",
+						"§c» Banned account linked", "§79ive§7, §cpv69soldmeCp§7, §7Ticarofangirl§7, §ab2cplover",
+						"§c» Banned account linked Banned IP", "§79ive§7, §c34h5§7, §ab2cplover§7, §7LooksMatter§7, §cPatrikTheStar§7, §7Teaminferno§7, §7vy3x",
+						"§c» Banned account linked", "§7Aegleseer§7, §cImCert§7, §7sklekng_",
+						"§eNext: /checkalts 2");
+				var page = dev.zenith.staff.CheckAlts.parse(lines, 1);
+				System.out.println("ALTSTEST page=" + page.page() + "/" + page.pages() + " groups=" + page.list().size() + " first=" + page.list().get(0));
+				dev.zenith.staff.CheckAltsScreen.seed(page);
+				mc.setScreen(new dev.zenith.staff.CheckAltsScreen(1));
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("staff-checkalts");
+			context.runOnClient(mc -> {
+				mc.setScreen(new dev.zenith.ui.LeaderboardScreen());
+			});
+			context.waitTicks(60);
+			context.takeScreenshot("leaderboard");
+			context.runOnClient(mc -> {
+				mc.setScreen(null);
+				dev.zenith.profile.ProfileViewer.show("DragSim");
+			});
+			context.waitTicks(120);
+			context.takeScreenshot("profile-viewer");
+			context.runOnClient(mc -> {
+				try {
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "STAFFTOOLS"));
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				mc.setScreen(new ZenithScreen());
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("menu-stafftools");
+			context.runOnClient(mc -> {
+				mc.setScreen(null);
+				dev.zenith.staff.WatchList.remove("Steve");
+				dev.zenith.core.Staff.force = false;
+				System.out.println("NAMESTEST " + dev.zenith.core.Names.all());
+			});
 			// A command Zenith sends by itself is logged with where it came from.
 			context.runOnClient(mc -> dev.zenith.feature.Friends.refresh());
 			context.runOnClient(mc -> {

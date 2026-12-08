@@ -63,6 +63,11 @@ public final class StaffTools {
 	private StaffTools() {
 	}
 
+	/** The nick you go by, or null. */
+	public static String nickName() {
+		return nickName;
+	}
+
 	public static boolean vanished() {
 		return vanished;
 	}

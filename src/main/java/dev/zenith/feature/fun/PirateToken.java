@@ -47,6 +47,7 @@ public final class PirateToken {
 				find();
 				// The real thing: the pirate collectibles are yours for good.
 				dev.zenith.feature.Cosmetics.unlock("pirate");
+				TokenBoard.found();
 			});
 		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Zenith.ID, "pirate_token"), (g, d) -> draw(g));
