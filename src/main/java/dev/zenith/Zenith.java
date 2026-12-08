@@ -64,6 +64,7 @@ public final class Zenith implements ClientModInitializer {
 	public static final KeyMapping MENU_KEY = key("menu", GLFW.GLFW_KEY_RIGHT_CONTROL);
 	public static final KeyMapping SEETHROUGH_KEY = key("seethrough", GLFW.GLFW_KEY_UNKNOWN);
 	public static final KeyMapping FREECAM_KEY = key("freecam", GLFW.GLFW_KEY_F4);
+	public static final KeyMapping AFK_KEY = key("afk", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping LEFT_KEY = key("clickerLeft", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping RIGHT_KEY = key("clickerRight", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping OFFHAND_KEY = key("offhand", InputConstants.UNKNOWN.getValue());
@@ -93,7 +94,11 @@ public final class Zenith implements ClientModInitializer {
 			{"/fake template <name>", "Show a saved template"},
 			{"/z hud", "Move the HUD elements"},
 			{"/z update", "Install the newest Zenith (when there is one)"},
+			{"/z waypoint <name>", "Save a waypoint where you stand (it stays until you remove it)"},
+			{"/z waypoint remove <name>", "Remove a saved waypoint"},
+			{"/z waypoints", "List your saved waypoints"},
 			{"/z waypoints clear", "Remove every waypoint"},
+			{"/z afk", "Start or stop DragSim AFK mode"},
 			{"/z friends", "Open your friends list"},
 			{"/z tp add <name>", "Bind a player to the teleport key"},
 			{"/z tp clear", "Forget the teleport key's player"},
@@ -138,6 +143,8 @@ public final class Zenith implements ClientModInitializer {
 		dev.zenith.ui.MessageToasts.init();
 		dev.zenith.feature.PublicChatGuard.init();
 		Waypoints.init();
+		dev.zenith.feature.Afk.init();
+		dev.zenith.feature.AutoReconnect.init();
 		AutoGG.init();
 		dev.zenith.feature.AutoW.init();
 		dev.zenith.feature.Friends.init();
@@ -286,7 +293,25 @@ public final class Zenith implements ClientModInitializer {
 							PlayerEsp.say("§7Teleport key cleared.");
 							return 1;
 						})))
-				.then(ClientCommands.literal("waypoints").then(ClientCommands.literal("clear").executes(c -> {
+				.then(ClientCommands.literal("waypoint")
+						.then(ClientCommands.literal("remove").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(c -> {
+							String n = StringArgumentType.getString(c, "name");
+							PlayerEsp.say(Waypoints.remove(n) ? "§7Removed waypoint §f" + n + "§7." : "§7No waypoint called §f" + n + "§7.");
+							return 1;
+						})))
+						.then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(c -> {
+							Waypoints.save(StringArgumentType.getString(c, "name"));
+							return 1;
+						})))
+				.then(ClientCommands.literal("afk").executes(c -> {
+					dev.zenith.feature.Afk.toggle();
+					return 1;
+				}))
+				.then(ClientCommands.literal("waypoints").executes(c -> {
+					var names = Waypoints.savedNames();
+					PlayerEsp.say(names.isEmpty() ? "§7No saved waypoints. §f/z waypoint <name>§7 saves one where you stand." : "§7Saved waypoints: §f" + String.join("§7, §f", names));
+					return 1;
+				}).then(ClientCommands.literal("clear").executes(c -> {
 					int n = Waypoints.count();
 					Waypoints.clear();
 					PlayerEsp.say("§7Cleared " + n + " waypoint" + (n == 1 ? "" : "s") + ".");
@@ -373,6 +398,7 @@ public final class Zenith implements ClientModInitializer {
 		}
 		while (FREECAM_KEY.consumeClick()) Freecam.toggle();
 		while (SEETHROUGH_KEY.consumeClick()) dev.zenith.feature.SeeThrough.toggle();
+		while (AFK_KEY.consumeClick()) dev.zenith.feature.Afk.toggle();
 		dev.zenith.feature.SeeThrough.tick(mc);
 		Freecam.endTick(mc);
 		AutoClicker.tick(mc);

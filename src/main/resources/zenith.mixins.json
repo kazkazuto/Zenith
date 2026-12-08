@@ -17,6 +17,7 @@
     "FullbrightMixin",
     "GameRendererMixin",
     "GuiMixin",
+    "AfkCloseMixin",
     "HideArmorMixin",
     "HideHeadItemMixin",
     "KeyMappingAccess",

@@ -241,6 +241,26 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("menu-controls");
+			context.runOnClient(mc -> {
+				try {
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "AFK"));
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				mc.setScreen(new ZenithScreen());
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("menu-afk");
+			context.runOnClient(mc -> {
+				mc.setScreen(null);
+				dev.zenith.feature.Waypoints.save("Test spot");
+				System.out.println("WAYPOINTTEST saved=" + dev.zenith.feature.Waypoints.savedNames());
+			});
+			context.waitTicks(5);
+			context.takeScreenshot("waypoint-saved");
+			context.runOnClient(mc -> System.out.println("WAYPOINTTEST removed=" + dev.zenith.feature.Waypoints.remove("Test spot") + " left=" + dev.zenith.feature.Waypoints.savedNames()));
 			// Special capes from the test list, and the storage colors picker.
 			context.runOnClient(mc -> dev.zenith.cape.Capes.useData("https://raw.githubusercontent.com/kazkazuto/zenith-data/next/capes/"));
 			for (String[] sc : new String[][]{{"ahri_1", "special-blurred"}, {"akali_1_zoomed", "special-zoomed"}, {"ahri_1_upright", "special-upright"}}) {

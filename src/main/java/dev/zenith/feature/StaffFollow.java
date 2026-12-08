@@ -96,7 +96,7 @@ public final class StaffFollow {
 	}
 
 	public static void tick(Minecraft mc) {
-		if (target.isEmpty()) return;
+		if (target.isEmpty() || Afk.active()) return;
 		if (!Staff.is() || mc.player == null || mc.level == null) {
 			target = "";
 			return;
