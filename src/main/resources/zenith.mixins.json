@@ -27,6 +27,8 @@
     "MinecraftMixin",
     "NameTagMixin",
     "OwnNameTagMixin",
+    "ParticleEngineMixin",
+    "SoundPacketMixin",
     "OffhandItemUsedMixin",
     "OffhandSwingMixin",
     "PlayerSizeMixin",

@@ -201,6 +201,15 @@ public final class Config {
 	public int pendingTokenFinds = 0;
 	/** Your own name tag over your head in third person. */
 	public boolean ownNameTag = true;
+	/** Keys that summon a pet from /pet: each bind's key, and as its text the pet's place in the menu. */
+	public java.util.List<CommandBind> petBinds = new java.util.ArrayList<>();
+	/** Frozen and Glacial Scythe effects: hide the ice trail and the sounds, from anyone's scythe. */
+	public boolean scytheEffects = true;
+	public boolean scytheHideParticles = true;
+	public boolean scytheHideSounds = true;
+	public boolean scytheLine = false;
+	public String scytheParticles = "snowflake, item_snowball, dust";
+	public String scytheSounds = "entity.player.hurt_freeze, entity.bat.takeoff";
 	/** Zenith badges before the names of Zenith users. */
 	public boolean badges = true;
 	/** Which badge you show. */

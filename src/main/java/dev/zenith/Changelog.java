@@ -5,12 +5,17 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.2.0";
+	public static final String VERSION = "4.3.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.3.0", "Pet keybinds and scythe effects", List.of(
+					"Pet keybinds: a key that summons a pet from /pet, so J can summon the pet in slot 4. It opens the menu, clicks the pet (across pages) and closes it (DragSim → Utilities)",
+					"Hide Frozen and Glacial Scythe effects: the ice trail and sounds from anyone's scythe, with an option to show the beam as one thin line instead",
+					"/z effects: lists the particles and sounds near you for 5 seconds, each with a Hide button"
+			)),
 			new Release("4.2.0", "Name tags and badges", List.of(
 					"Own name tag: see your name tag over your head in third person, rank, colors, rainbow or gold name and all (Visuals → Name Tags)",
 					"Zenith badges: a badge before the names of everyone playing with Zenith, in the tab list and over their heads. Pick from nine (Zenith, Gold Star, Crown, Heart, Diamond, Flame, Moon, Bolt, Shield) in Visuals → Name Tags, plus a gold Pirate badge for pirate token finders",
@@ -381,7 +386,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("nametags", "stafftools", "whatsnew", "updates");
+	public static final Set<String> NEW_PAGES = Set.of("utilities", "nametags", "whatsnew", "updates");
 
 	private Changelog() {
 	}

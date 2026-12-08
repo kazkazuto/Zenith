@@ -72,7 +72,7 @@ public final class ZenithScreen extends Screen {
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
 		ADVENT("advent", "Advent Calendar", "Tracks your advent calendar quests on screen. Open the calendar once to read them; Zenith counts your kills until you open it again.", Group.SKYBLOCK),
-		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking, waypoints, the DragSim quick join button and how the profile viewer looks.", Group.SKYBLOCK),
+		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking, waypoints, pet keybinds, hiding scythe effects, the DragSim quick join button and how the profile viewer looks.", Group.SKYBLOCK),
 		AFK("afk", "AFK Mode", "Keeps the /afk menu open for its Dragon Loot Credits: reopens it whenever it closes, pauses anything that would get in its way, and reconnects you if you drop.", Group.SKYBLOCK),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
@@ -2275,6 +2275,26 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "qj", "DragSim button", "A button on Minecraft's title screen, left of the main buttons, that joins " + QuickJoin.ADDRESS + " in one click.",
 				c.quickJoinButton, v -> c.quickJoinButton = v);
+		y = section(g, x, y, "Pet keybinds");
+		nextNew = pageFresh;
+		y = noteRow(g, x, y, w, "A key that summons a pet: it opens /pet, clicks the pet in that slot (counting across pages) and closes the menu. A pet that's already out is left out. Avoid keys Minecraft already uses, like 1-9.");
+		if (!searching() || sectionMatch) for (int i = 0; i < c.petBinds.size(); i++) y = petBindRow(g, x, y, w, i, c.petBinds.get(i));
+		y = buttonRow(g, x, y, w, "petbindadd", "Add a pet keybind", "Set a key, then type which slot in /pet it summons: 1 is the first pet.",
+				"Add", () -> {
+					Config.CommandBind b = new Config.CommandBind();
+					b.command = String.valueOf(c.petBinds.size() + 1);
+					c.petBinds.add(b);
+				});
+		y = section(g, x, y, "Scythe effects");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "scythe", "Hide Frozen and Glacial Scythe effects", "Hides the ice trail and the sounds of Frozen and Glacial Scythes, yours and everyone else's.", c.scytheEffects, v -> c.scytheEffects = v);
+		y = toggleRow(g, x, y, w, "scytheparts", "Hide the ice trail", "Hides the particles listed below.", c.scytheHideParticles, v -> c.scytheHideParticles = v);
+		y = toggleRow(g, x, y, w, "scythesounds", "Mute the sounds", "Mutes the sounds listed below.", c.scytheHideSounds, v -> c.scytheHideSounds = v);
+		y = toggleRow(g, x, y, w, "scytheline", "Show the beam as a line", "Draws one thin ice-blue line where the hidden trail was, so you can still see where the beam went.", c.scytheLine, v -> c.scytheLine = v);
+		y = configText(g, x, y, w, "scytheplist", "Particles hidden", "Particle ids, separated by commas. Type /z effects and swing your scythe to see the ones near you, each with a Hide button.",
+				() -> c.scytheParticles, v -> c.scytheParticles = v, 300);
+		y = configText(g, x, y, w, "scytheslist", "Sounds muted", "Sound ids, separated by commas. /z effects lists these too.",
+				() -> c.scytheSounds, v -> c.scytheSounds = v, 300);
 		y = section(g, x, y, "Profile viewer");
 		nextNew = pageFresh;
 		y = noteRow(g, x, y, w, "/z <player> opens a player's DragSim profile: skills, slayers, dungeons, every bag, and their networth and item values from dragsim.co. These settings change how it looks.");
@@ -2486,6 +2506,27 @@ public final class ZenithScreen extends Screen {
 		int tx = kx + kw + 6, tw = w - 20 - kw - 6 - del - 6;
 		textBox(g, "bind" + index, tx, y + 7, tw, field(() -> bind.command, v -> bind.command = v, 120), "/warp end", "bind" + index);
 		removeButton(g, x + w - 10 - del, y + 7, () -> c().commandBinds.remove(bind));
+		return y + h + GAP;
+	}
+
+	/** One pet keybind: its key, the pet slot it summons, and a remove button. */
+	private int petBindRow(GuiGraphicsExtractor g, int x, int y, int w, int index, Config.CommandBind bind) {
+		int h = 30;
+		Draw.round(g, x, y, w, h, R, Theme.CARD);
+		boolean waiting = bindingCommand == bind;
+		String keyName = waiting ? "Press…" : bind.key < 0 ? "Set key" : InputConstants.Type.KEYSYM.getOrCreate(bind.key).getDisplayName().getString();
+		int kw = Math.max(60, font.width(keyName) + 16), del = 18, kx = x + 10;
+		boolean overKey = inView(mouseY) && Draw.inside(mouseX, mouseY, kx, y + 7, kw, 16);
+		Draw.round(g, kx, y + 7, kw, 16, 5, waiting ? Theme.accentSoft(kx, y, 0.25f) : overKey ? Theme.FIELD_HOVER : Theme.FIELD);
+		if (waiting) Draw.roundOutline(g, kx, y + 7, kw, 16, 5, Theme.accent(kx, y));
+		Draw.textCentered(g, font, keyName, kx + kw / 2, y + 11, bind.key < 0 && !waiting ? Theme.FAINT : Theme.TEXT);
+		hits.add(new Hit(kx, y + 7, kw, 16, true, b -> bindingCommand = waiting ? null : bind));
+		int tx = kx + kw + 6;
+		String summons = "→ pet in slot";
+		Draw.text(g, font, summons, tx, y + 11, Theme.FAINT);
+		int bx = tx + font.width(summons) + 6;
+		textBox(g, "petbind" + index, bx, y + 7, 40, field(() -> bind.command, v -> bind.command = v.replaceAll("[^0-9]", ""), 3), "1", "petbind" + index);
+		removeButton(g, x + w - 10 - del, y + 7, () -> c().petBinds.remove(bind));
 		return y + h + GAP;
 	}
 

@@ -1,5 +1,5 @@
-## Zenith 4.2.0
+## Zenith 4.3.0
 
-- Own name tag: see your name tag over your head in third person, rank, colors, rainbow or gold name and all (Visuals → Name Tags)
-- Zenith badges: a badge before the names of everyone playing with Zenith, in the tab list and over their heads. Pick from nine (Zenith, Gold Star, Crown, Heart, Diamond, Flame, Moon, Bolt, Shield) in Visuals → Name Tags, plus a gold Pirate badge for pirate token finders
-- Profile viewer: Gelatinous Membrane now counts at its NPC price, and Hyperions at about 130b, so networths aren't thrown off
+- Pet keybinds: a key that summons a pet from /pet, so J can summon the pet in slot 4. It opens the menu, clicks the pet (across pages) and closes it (DragSim → Utilities)
+- Hide Frozen and Glacial Scythe effects: the ice trail and sounds from anyone's scythe, with an option to show the beam as one thin line instead
+- /z effects: lists the particles and sounds near you for 5 seconds, each with a Hide button
