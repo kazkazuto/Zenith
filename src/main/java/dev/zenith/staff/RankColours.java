@@ -81,8 +81,9 @@ public final class RankColours {
 
 	public static void init() {
 		load();
+		// Ranks are learnt for every staff user (the lobby staff list needs them); only the recoloring follows the setting.
 		Chat.listen(line -> {
-			if (!on()) return;
+			if (!Staff.is()) return;
 			String t = line.text().trim();
 			Matcher m = Pattern.compile("^(?:Staff\\s*>\\s*)?\\[([^\\]]{1,24})\\]\\s*(\\w{1,16})").matcher(t);
 			if (m.find() && Chat.fromPlayer(t.replaceFirst("^Staff\\s*>\\s*", ""))) learn(m.group(2), m.group(1));
@@ -96,7 +97,7 @@ public final class RankColours {
 			return recolour(message, names, word -> style -> styled(style, rankOf(word)), Chat.speaker(plain) != null);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (mc.level == null || !on()) return;
+			if (mc.level == null || !Staff.is()) return;
 			if (++ticks % 20 == 0 && !asking) ask(mc);
 			if (dirty && ticks % 600 == 0) save();
 		});

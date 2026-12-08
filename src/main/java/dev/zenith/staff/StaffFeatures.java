@@ -58,6 +58,7 @@ public final class StaffFeatures {
 		Reports.init();
 		ChatPanels.init();
 		RankColours.init();
+		LobbyStaff.init();
 		CheckAlts.init();
 		StaffCommandsMenu.init();
 		Hud.register(new StatusPanel());
@@ -147,7 +148,7 @@ public final class StaffFeatures {
 			return 1;
 		}).then(ClientCommands.argument("server", StringArgumentType.word()).executes(ctx -> {
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.player != null) mc.player.connection.sendCommand("send " + mc.player.getName().getString() + " " + StringArgumentType.getString(ctx, "server"));
+			if (mc.player != null) dev.zenith.core.ServerCommand.send("send " + mc.player.getName().getString() + " " + StringArgumentType.getString(ctx, "server"));
 			return 1;
 		})));
 		d.register(ClientCommands.literal("nicks").executes(ctx -> {
@@ -281,7 +282,7 @@ public final class StaffFeatures {
 		if (mc.player == null) return;
 		sending = true;
 		try {
-			mc.player.connection.sendCommand("sc");
+			dev.zenith.core.ServerCommand.send("sc");
 			answerIn = 100;
 		} finally {
 			sending = false;
@@ -324,7 +325,10 @@ public final class StaffFeatures {
 				out.add("§7Vanished  §aYes");
 				out.add("§7Nick  §7[VIP] §eGhostRogue56");
 				out.add("§7Chat  §bStaff");
-				out.add("§7Staff online  §f3");
+				out.add("§7Staff online  §f3 §8(1 vanished)");
+				out.add(" §9OWNER §fDragSim");
+				out.add(" §1§lDEV §ffcxxv §8vanished");
+				out.add(" §2MOD §fFexous §7as §ePetsek");
 				out.add("§7Open reports  §e1");
 				return out;
 			}
@@ -332,22 +336,14 @@ public final class StaffFeatures {
 			String nick = dev.zenith.feature.StaffTools.nickName();
 			out.add("§7Nick  " + (nick == null ? "§fNone" : "§e" + nick));
 			if (!channel.isEmpty()) out.add("§7Chat  " + (channel.equals("STAFF") ? "§bStaff" : "§f" + channel.charAt(0) + channel.substring(1).toLowerCase(Locale.ROOT)));
-			out.add("§7Staff online  §f" + staffOnline());
+			var members = LobbyStaff.members();
+			int v = LobbyStaff.vanishedCount();
+			out.add("§7Staff online  §f" + members.size() + (v > 0 ? " §8(" + v + " vanished)" : ""));
+			for (int i = 0; i < Math.min(8, members.size()); i++) out.add(LobbyStaff.row(members.get(i)));
+			if (members.size() > 8) out.add(" §8+" + (members.size() - 8) + " more");
 			int n = Reports.open().size();
 			out.add("§7Open reports  " + (n > 0 ? "§e" : "§a") + n);
 			return out;
-		}
-
-		private static int staffOnline() {
-			Minecraft mc = Minecraft.getInstance();
-			if (mc.getConnection() == null) return 0;
-			int n = 0;
-			for (var p : mc.getConnection().getOnlinePlayers()) {
-				String name = p.getProfile().name();
-				String real = Nicks.realName(name);
-				if (RankColours.code(RankColours.rankOf(real != null ? real : name)) != 0) n++;
-			}
-			return n;
 		}
 
 		private boolean shows(boolean sample) {

@@ -2224,7 +2224,7 @@ public final class ZenithScreen extends Screen {
 				c.quickJoinButton, v -> c.quickJoinButton = v);
 		y = section(g, x, y, "Profile viewer");
 		nextNew = pageFresh;
-		y = noteRow(g, x, y, w, "/z <player> opens a player's DragSim profile: skills, slayers, dungeons and every bag. These settings change how it looks.");
+		y = noteRow(g, x, y, w, "/z <player> opens a player's DragSim profile: skills, slayers, dungeons, every bag, and their networth and item values from dragsim.co. These settings change how it looks.");
 		y = segmentRow(g, x, y, w, "pvbg", "Background", "The viewer's background: the same as this menu, full black, or a color you pick.",
 				new String[]{"Menu", "Black", "Custom"}, c.profileBg, v -> c.profileBg = v);
 		if (c.profileBg == 2) y = colorRow(g, x, y, w, "pvbgcol", "Background color", "The color behind everything in the viewer.", null, c.profileBgColor, v -> c.profileBgColor = v & 0xFFFFFF);
@@ -2547,7 +2547,7 @@ public final class ZenithScreen extends Screen {
 				c.staffRankColours, v -> c.staffRankColours = v);
 		if (c.staffRankColours) y = toggleRow(g, x, y, w, "strankbold", "Bold", "Staff names bold as well as colored.", c.staffRankBold, v -> c.staffRankBold = v);
 		y = section(g, x, y, "Status");
-		y = toggleRow(g, x, y, w, "ststatus", "Staff status panel", "Vanished, nick, chat channel, staff online and open reports, on the HUD. Move it in the HUD editor.", c.staffStatusPanel, v -> c.staffStatusPanel = v);
+		y = toggleRow(g, x, y, w, "ststatus", "Staff status panel", "Shows whether you're vanished, your nick, your chat channel, every staff member in your lobby (from the tab list, with their rank and whether they're vanished) and open reports. Move it in the HUD editor.", c.staffStatusPanel, v -> c.staffStatusPanel = v);
 		y = toggleRow(g, x, y, w, "stcaptcha", "Captcha results as toasts", "\"passed the check\" and \"failed the check\" pop up as toasts.", c.staffCaptchaToasts, v -> c.staffCaptchaToasts = v);
 		y = noteRow(g, x, y, w, "/hop lists the servers to jump to. Opening the staff commands menu (/staffcommands) teaches Zenith every command on it, so they autocomplete in every lobby.");
 		return y;

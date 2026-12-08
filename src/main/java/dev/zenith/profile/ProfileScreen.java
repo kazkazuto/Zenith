@@ -187,7 +187,90 @@ final class ProfileScreen extends Screen {
 		this.profileLine = name + (mode.isEmpty() || mode.equalsIgnoreCase("normal") ? "" : (name.isEmpty() ? "" : " · ") + mode);
 		this.head = head(player);
 		readStats(profile);
+		ProfileItems.KEYS.clear();
 		readContainers(profile);
+		siteNetworth(profile.has("id") ? str(profile, "id") : "");
+	}
+
+	/** dragsim.co's value for each item, by {@link ProfileItems#key}: what one of that exact item is worth. */
+	private final Map<String, Double> exact = new java.util.HashMap<>();
+	/** The same by item id alone, averaged, for an item the site listed under a slightly different shape. */
+	private final Map<String, double[]> byId = new java.util.HashMap<>();
+
+	/**
+	 * dragsim.co's networth for this profile, the figure its profile page shows: coins plus every item it holds,
+	 * upgrades included, priced from the site's own auction and bazaar history. Its breakdown also gives each item's
+	 * value for the tooltips.
+	 */
+	private void siteNetworth(String profileId) {
+		String path = "/api/networth/" + Http.encode(player) + "?mode=main" + (profileId.isEmpty() ? "" : "&profile=" + Http.encode(profileId));
+		Minecraft mc = Minecraft.getInstance();
+		Http.json(path).whenComplete((json, error) -> mc.execute(() -> {
+			if (error != null || json == null || !json.isJsonObject()) return;
+			JsonObject o = json.getAsJsonObject();
+			if (o.has("hidden") && o.get("hidden").isJsonPrimitive() && o.get("hidden").getAsBoolean()) {
+				stats.addFirst(new String[]{"Networth", "§8Hidden"});
+				return;
+			}
+			if (!isNumber(o.get("total"))) return;
+			double total = o.get("total").getAsDouble();
+			Map<String, double[]> byName = new LinkedHashMap<>(); // name -> {quantity, value}
+			if (o.get("rows") instanceof com.google.gson.JsonArray rows) {
+				for (JsonElement e : rows) {
+					if (!(e instanceof JsonObject r)) continue;
+					double value = isNumber(r.get("value")) ? r.get("value").getAsDouble() : 0;
+					long qty = Math.max(1, isNumber(r.get("quantity")) ? r.get("quantity").getAsLong() : 1);
+					String name = r.has("name") && r.get("name").isJsonPrimitive() ? Text.plain(r.get("name").getAsString()) : "";
+					if (value <= 0) continue;
+					if (!name.isEmpty()) {
+						double[] a = byName.computeIfAbsent(name, k -> new double[2]);
+						a[0] += qty;
+						a[1] += value;
+					}
+					if (r.get("item") instanceof JsonObject item) {
+						exact.put(ProfileItems.key(item), value / qty);
+						if (item.has("entry")) {
+							double[] a = byId.computeIfAbsent(item.get("entry").getAsString().toLowerCase(java.util.Locale.ROOT), k -> new double[2]);
+							a[0] += qty;
+							a[1] += value;
+						}
+					}
+				}
+			}
+			stats.addFirst(new String[]{"Networth", Text.compact(total)});
+			worthTip.clear();
+			worthTip.add(Component.literal("§6§lNetworth §f" + Text.compact(total)));
+			worthTip.add(Component.literal("§8As dragsim.co values it: coins plus every item"));
+			byName.entrySet().stream().sorted((a, b) -> Double.compare(b.getValue()[1], a.getValue()[1])).limit(12).forEach(e ->
+					worthTip.add(Component.literal("§f" + e.getKey() + (e.getValue()[0] > 1 ? " §8×" + (long) e.getValue()[0] : "") + "  §6" + Text.compact(e.getValue()[1]))));
+			int unpriced = isNumber(o.get("unpriced")) ? o.get("unpriced").getAsInt() : 0;
+			boolean partial = o.has("partial") && o.get("partial").isJsonPrimitive() && o.get("partial").getAsBoolean();
+			if (unpriced > 0) worthTip.add(Component.literal("§8" + unpriced + " item" + (unpriced == 1 ? "" : "s") + " had no price"));
+			else if (partial) worthTip.add(Component.literal("§8Some of the profile couldn't be priced"));
+		}));
+	}
+
+	/** dragsim.co's value for one of this stack, or -1 when the networth hasn't priced it. */
+	private double value(ItemStack s) {
+		String key = ProfileItems.KEYS.get(s);
+		if (key == null) return -1;
+		Double v = exact.get(key);
+		if (v != null) return v;
+		double[] a = byId.get(key.substring(0, key.indexOf('#')));
+		return a == null ? -1 : a[1] / a[0];
+	}
+
+	/** An item's tooltip with what it's worth added under it. */
+	private void itemTooltip(GuiGraphicsExtractor g, ItemStack s, int mx, int my) {
+		double each = value(s);
+		if (each <= 0) {
+			g.setTooltipForNextFrame(font, s, mx, my);
+			return;
+		}
+		List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(minecraft, s));
+		lines.add(Component.empty());
+		lines.add(Component.literal("§7Value §6" + Text.compact(each) + (s.getCount() > 1 ? " §8each · §6" + Text.compact(each * s.getCount()) + " §8for " + s.getCount() : "")));
+		g.setTooltipForNextFrame(font, lines, java.util.Optional.empty(), mx, my);
 	}
 
 	/** The player's head with their real skin when they're on the server, else a plain one. */
@@ -774,7 +857,7 @@ final class ProfileScreen extends Screen {
 			Hit h = hits.get(i);
 			hits.set(i, new Hit(ox + Math.round(h.x() * k), oy + Math.round(h.y() * k), Math.round(h.w() * k), Math.round(h.h() * k), h.action()));
 		}
-		if (hovered[0] != null) g.setTooltipForNextFrame(font, hovered[0], mx, my);
+		if (hovered[0] != null) itemTooltip(g, hovered[0], mx, my);
 		else if (pagerTip != null) g.setTooltipForNextFrame(font, Component.literal(pagerTip), mx, my);
 	}
 

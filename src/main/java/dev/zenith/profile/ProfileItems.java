@@ -337,7 +337,21 @@ public final class ProfileItems {
 	 * reforge, color}, item_modifiers, extra{item_skin_applied, item_dye}, ...}. Its look
 	 * (vanilla item, leather dye, head skin) comes from the item itself, then the catalog.
 	 */
+	/** Which item (in the site's shape) each stack shown was made from, so dragsim.co's value for it can be found. */
+	static final Map<ItemStack, String> KEYS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+	/** An item's key: its id and everything about it, so two copies with different upgrades aren't mixed up. */
+	static String key(JsonObject o) {
+		return (o.has("entry") ? o.get("entry").getAsString().toLowerCase(Locale.ROOT) : "") + "#" + o;
+	}
+
 	static ItemStack stack(JsonObject o) {
+		ItemStack s = stack0(o);
+		KEYS.put(s, key(o));
+		return s;
+	}
+
+	private static ItemStack stack0(JsonObject o) {
 		String entry0 = o.has("entry") ? o.get("entry").getAsString() : "";
 		Catalog.Item def = Catalog.item(entry0);
 		JsonObject extra = obj(o, "extra");
