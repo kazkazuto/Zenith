@@ -39,8 +39,42 @@ import java.util.regex.Pattern;
  * bitmap font (assets/zenith/font/badge.json), so they sit in the text like a letter and keep any name's colors.
  */
 public final class Badges {
-	/** The badges there are, by id, and the glyph each draws. */
-	public static final Map<String, String> GLYPHS = Map.of("zenith", "");
+	/** A badge: its id, the name shown, and its glyph in the badge font. */
+	public record Badge(String id, String name, String glyph) {
+	}
+
+	/** Every badge, in the order the picker shows them. Pirate is only for those who've found a pirate token. */
+	public static final List<Badge> ALL = List.of(
+			new Badge("zenith", "Zenith", "\ue000"),
+			new Badge("star", "Gold Star", "\ue001"),
+			new Badge("crown", "Crown", "\ue002"),
+			new Badge("heart", "Heart", "\ue003"),
+			new Badge("diamond", "Diamond", "\ue004"),
+			new Badge("flame", "Flame", "\ue005"),
+			new Badge("moon", "Moon", "\ue006"),
+			new Badge("bolt", "Bolt", "\ue007"),
+			new Badge("shield", "Shield", "\ue008"),
+			new Badge("pirate", "Pirate", "\ue009"));
+	public static final Map<String, String> GLYPHS = glyphs();
+
+	private static Map<String, String> glyphs() {
+		Map<String, String> m = new java.util.LinkedHashMap<>();
+		for (Badge b : ALL) m.put(b.id(), b.glyph());
+		return java.util.Collections.unmodifiableMap(m);
+	}
+
+	/** Whether you may wear this badge: all of them, except Pirate until you've found a pirate token. */
+	public static boolean allowed(String id) {
+		return GLYPHS.containsKey(id) && (!id.equals("pirate") || Config.get().unlocks.contains("pirate"));
+	}
+
+	/** Picks your badge and tells the Worker soon, so other Zenith users see it within a couple of minutes. */
+	public static void pick(String id) {
+		if (!allowed(id)) return;
+		Config.get().badge = id;
+		Config.save();
+		lastHello = 0;
+	}
 	private static final Style FONT = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath(Zenith.ID, "badge")));
 	private static final Pattern WORD = Pattern.compile("\\w{3,16}");
 	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
@@ -90,19 +124,19 @@ public final class Badges {
 	/** The badge you picked (only the Zenith badge for now). */
 	public static String mine() {
 		String b = Config.get().badge;
-		return GLYPHS.containsKey(b) ? b : "zenith";
+		return allowed(b) ? b : "zenith";
 	}
 
 	/** The mark itself, as text in the badge font. */
 	public static Component mark(String badge) {
-		return Component.literal(GLYPHS.getOrDefault(badge, "")).withStyle(FONT);
+		return Component.literal(GLYPHS.getOrDefault(badge, "\ue000")).withStyle(FONT);
 	}
 
 	/** A name with its owner's badge in front, or as it was. */
 	public static Component badged(UUID id, Component name) {
 		if (name == null) return null;
 		String b = badgeOf(holder(id, name));
-		if (b == null || Text.plain(name).startsWith(GLYPHS.get(b))) return name;
+		if (b == null || GLYPHS.values().stream().anyMatch(Text.plain(name)::startsWith)) return name;
 		return Component.empty().append(mark(b)).append(" ").append(name);
 	}
 

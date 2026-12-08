@@ -956,7 +956,8 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Your name tag");
 		y = toggleRow(g, x, y, w, "ownnametag", "Own name tag in third person", "Shows your name tag over your own head in F5, exactly as other players see it: rank, colors, a rainbow or gold name and your badge.", c.ownNameTag, v -> c.ownNameTag = v);
 		y = section(g, x, y, "Badges");
-		y = toggleRow(g, x, y, w, "badges", "Zenith badges", "A small Zenith logo before the names of everyone playing with Zenith, in the tab list and over their heads. Yours shows to other Zenith users.", c.badges, v -> c.badges = v);
+		y = toggleRow(g, x, y, w, "badges", "Zenith badges", "A badge before the names of everyone playing with Zenith, in the tab list and over their heads. Pick yours below; other Zenith users see it.", c.badges, v -> c.badges = v);
+		if (!searching()) y = badgePicker(g, x, y, w);
 		if (!searching() && minecraft != null && minecraft.getUser() != null) {
 			Component preview = Component.empty().append(dev.zenith.feature.Badges.mark(dev.zenith.feature.Badges.mine())).append(" ")
 					.append(dev.zenith.feature.CustomNames.apply(Component.literal(minecraft.getUser().getName()), true));
@@ -967,6 +968,37 @@ public final class ZenithScreen extends Screen {
 			y += 24;
 		}
 		return y;
+	}
+
+	/** Every badge as a tile, big, with its name: click one to wear it. Pirate stays locked until you find a pirate token. */
+	private int badgePicker(GuiGraphicsExtractor g, int x, int y, int w) {
+		int tile = 54, gap = 6, perRow = Math.max(1, (w - 18 + gap) / (tile + gap));
+		var all = dev.zenith.feature.Badges.ALL;
+		String mine = dev.zenith.feature.Badges.mine();
+		String tip = null;
+		for (int i = 0; i < all.size(); i++) {
+			var b = all.get(i);
+			int tx = x + 9 + (i % perRow) * (tile + gap), ty = y + (i / perRow) * (tile + gap);
+			boolean on = b.id().equals(mine), ok = dev.zenith.feature.Badges.allowed(b.id());
+			boolean over = Draw.inside(mouseX, mouseY, tx, ty, tile, tile);
+			float h = anim.to("badge" + b.id(), over || on);
+			Draw.round(g, tx, ty, tile, tile, 6, on ? 0x40000000 | Theme.accent(tx, ty) & 0xFFFFFF : Anim.lerpColor(Theme.CARD, Theme.CARD_HOVER, h));
+			if (on) Draw.roundOutline(g, tx, ty, tile, tile, 6, Theme.accent(tx, ty));
+			var pose = g.pose();
+			pose.pushMatrix();
+			pose.translate(tx + tile / 2f - 8, ty + 7);
+			pose.scale(2f, 2f);
+			g.text(font, dev.zenith.feature.Badges.mark(b.id()), 0, 0, ok ? 0xFFFFFFFF : 0x66FFFFFF, false);
+			pose.popMatrix();
+			String label = ok ? b.name() : "🔒";
+			Draw.text(g, font, label, tx + (tile - font.width(label)) / 2, ty + tile - 12, on ? Theme.TEXT : ok ? Theme.MUTED : Theme.FAINT);
+			if (over && !ok) tip = "Find a pirate token to unlock the Pirate badge.";
+			else if (over) tip = b.name() + (on ? " (wearing)" : " · click to wear");
+			if (ok) hits.add(new Hit(tx, ty, tile, tile, true, k -> dev.zenith.feature.Badges.pick(b.id())));
+		}
+		if (tip != null) g.setTooltipForNextFrame(font, Component.literal(tip), mouseX, mouseY);
+		int rows = (all.size() + perRow - 1) / perRow;
+		return y + rows * (tile + gap) + 4;
 	}
 
 	private int appearancePage(GuiGraphicsExtractor g, int x, int y, int w) {
