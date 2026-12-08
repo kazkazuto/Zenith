@@ -68,11 +68,12 @@ public final class TokenBoard {
 			JsonObject body = new JsonObject();
 			body.addProperty("username", user.getName());
 			body.addProperty("serverId", serverId);
-			body.addProperty("finds", Config.get().pendingTokenFinds);
+			int finds = Math.min(5, Config.get().pendingTokenFinds);
+			body.addProperty("finds", finds);
 			HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/tokens")).timeout(Duration.ofSeconds(15)).header("User-Agent", "Zenith")
 					.header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
 			if (r.statusCode() == 200) mc.execute(() -> {
-				Config.get().pendingTokenFinds = 0;
+				Config.get().pendingTokenFinds = Math.max(0, Config.get().pendingTokenFinds - finds);
 				Config.save();
 			});
 		} catch (Exception e) {

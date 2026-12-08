@@ -35,7 +35,8 @@ public final class Names {
 			// Private messages, and lines that are mostly names (alt checks, staff lists).
 			Matcher m = Pattern.compile("^(?:From|To) (?:\\[[^\\]]+\\] )?(\\w{3,16}):").matcher(t);
 			if (m.find()) remember(m.group(1));
-			if (t.indexOf(',') > 0 && t.length() < 400) {
+			// A line that is only names and commas (alt checks, staff lists).
+			if (t.indexOf(',') > 0 && t.length() < 400 && t.matches("\\w{3,16}(\\s*,\\s*\\w{3,16})+")) {
 				Matcher n = NAME.matcher(t);
 				int found = 0;
 				while (n.find() && found < 40) {

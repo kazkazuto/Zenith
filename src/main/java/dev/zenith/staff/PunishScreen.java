@@ -30,7 +30,8 @@ public final class PunishScreen extends Screen {
 	private record Hit(int x, int y, int w, int h, Runnable action) {
 	}
 
-	private static final int MAIN_W = 214, HIST_W = 210, GAP = 8, HEAD_H = 34, BTN = 16;
+	private static final int MAIN_W = 232, GAP = 8, HEAD_H = 32, BTN = 15;
+	private int histW = 210;
 
 	private final String player;
 	private final Anim hover = new Anim();
@@ -102,23 +103,23 @@ public final class PunishScreen extends Screen {
 		Draw.alpha = in;
 		boolean hist = Config.get().staffHistoryPopup;
 		// The pair (history, then the menu) centred; the history never covers the menu.
-		int total = hist ? HIST_W + GAP + MAIN_W : MAIN_W;
-		if (hist && total > width - 16) total = MAIN_W; // too narrow: the history goes below instead
-		boolean side = hist && total > MAIN_W;
-		mainX = (width - total) / 2 + (side ? HIST_W + GAP : 0);
+		histW = Math.min(230, width - MAIN_W - GAP - 16);
+		boolean side = hist && histW >= 120;
+		int total = side ? histW + GAP + MAIN_W : MAIN_W;
+		mainX = (width - total) / 2 + (side ? histW + GAP : 0);
 		mainH = mainHeight();
 		mainY = Math.max(8, (height - mainH) / 2) + Math.round((1 - in) * 8);
 		drawMain(g);
 		if (hist) {
-			if (side) history(g, mainX - GAP - HIST_W, mainY, HIST_W, mainH);
+			if (side) history(g, mainX - GAP - histW, mainY, histW, mainH);
 			else {
 				int hy = mainY + mainH + GAP;
 				if (hy + 60 < height) history(g, mainX, hy, MAIN_W, Math.min(160, height - hy - 8));
 			}
 		}
-		// The card goes over the menu alone.
+		// The card goes over everything, centred.
 		if (card.isOpen() && form != null) {
-			card.draw(g, mainX, mainY, MAIN_W, mainH, mx, my, player, form.fill(player, card.duration(), card.reason(), card.ip()), this::confirm);
+			card.draw(g, 0, 0, width, height, mx, my, player, form.fill(player, card.duration(), card.reason(), card.ip()), this::confirm);
 		}
 		Draw.alpha = before;
 	}
@@ -127,13 +128,17 @@ public final class PunishScreen extends Screen {
 		int h = HEAD_H + 6;
 		for (Punish.Group gr : Punish.Group.values()) {
 			int n = actions(gr).size();
-			h += 12 + rows(n, gr) * (BTN + 3) + 4;
+			h += 11 + rows(n, gr) * (BTN + 3) + 3;
 		}
 		return h + 26;
 	}
 
 	private static int perRow(Punish.Group gr) {
-		return gr == Punish.Group.PUNISH ? 2 : gr == Punish.Group.MORE ? 3 : 2;
+		return switch (gr) {
+			case PUNISH, CHECK -> 4;
+			case TELEPORT -> 2;
+			case SERVER, MORE -> 3;
+		};
 	}
 
 	private static int rows(int n, Punish.Group gr) {
@@ -165,7 +170,7 @@ public final class PunishScreen extends Screen {
 		int by = y + HEAD_H + 6, bx = x + 9, bw = w - 18;
 		for (Punish.Group gr : Punish.Group.values()) {
 			StaffUi.text(g, font, gr.title, bx, by, StaffUi.FAINT);
-			by += 12;
+			by += 11;
 			List<Punish.Action> row = actions(gr);
 			int per = perRow(gr), gap = 4;
 			for (int i = 0; i < row.size(); i++) {
@@ -180,7 +185,7 @@ public final class PunishScreen extends Screen {
 				StaffUi.textCentered(g, font, label, ax + cw / 2, ay + 4, a.punish() ? Anim.lerpColor(0xFFFF9C9C, StaffUi.TEXT, h) : StaffUi.TEXT);
 				hits.add(new Hit(ax, ay, cw, BTN, () -> pick(a)));
 			}
-			by += rows(row.size(), gr) * (BTN + 3) + 4;
+			by += rows(row.size(), gr) * (BTN + 3) + 3;
 		}
 		outcome(g, x + 9, y + mainH - 22, w - 18);
 	}
@@ -294,7 +299,7 @@ public final class PunishScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (card.isOpen() && card.mousePressed(mainX, mainY, MAIN_W, mainH, event.x(), event.y())) return true;
+		if (card.isOpen() && card.mousePressed(0, 0, width, height, event.x(), event.y())) return true;
 		for (int i = hits.size() - 1; i >= 0; i--) {
 			Hit h = hits.get(i);
 			if (Draw.inside(event.x(), event.y(), h.x, h.y, h.w, h.h)) {
@@ -313,7 +318,7 @@ public final class PunishScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double dx, double dy) {
-		if (Draw.inside(x, y, histX, histY, HIST_W, histH)) histScroll -= (float) dy * 20;
+		if (Draw.inside(x, y, histX, histY, histW, histH)) histScroll -= (float) dy * 20;
 		return true;
 	}
 

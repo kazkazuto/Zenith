@@ -124,7 +124,7 @@ public final class CheckAltsScreen extends Screen {
 		list(g, px + 10, listTop, pw - 20 - (sideW > 0 ? sideW + 8 : 0), listBottom - listTop);
 		if (picked != null) side(g, px + pw - 10 - SIDE_W, listTop, SIDE_W, listBottom - listTop);
 		if (card.isOpen() && form != null && picked != null)
-			card.draw(g, px, py, pw, ph, mx, my, picked, form.fill(picked, card.duration(), card.reason(), card.ip()), this::confirm);
+			card.draw(g, 0, 0, width, height, mx, my, picked, form.fill(picked, card.duration(), card.reason(), card.ip()), this::confirm);
 		Draw.alpha = before;
 	}
 
@@ -340,7 +340,7 @@ public final class CheckAltsScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (card.isOpen() && card.mousePressed(px, py, pw, ph, event.x(), event.y())) return true;
+		if (card.isOpen() && card.mousePressed(0, 0, width, height, event.x(), event.y())) return true;
 		for (int i = hits.size() - 1; i >= 0; i--) {
 			Hit h = hits.get(i);
 			if (Draw.inside(event.x(), event.y(), h.x, h.y, h.w, h.h)) {
