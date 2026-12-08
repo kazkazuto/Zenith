@@ -5,12 +5,20 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.6.1";
+	public static final String VERSION = "4.0.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.0.0", "Command fixes, profile viewer, leaderboard", List.of(
+					"Client commands that the server also has now reach the server: typing one Zenith can't parse sends it on instead of showing an error (fixes /checkalts 2 and similar)",
+					"Commands are remembered per lobby, so ones a lobby leaves out of its list (like in the hub) still autocomplete there",
+					"Player name suggestions for commands that take a player, from the tab list, chat and your friends",
+					"Profile viewer: /z <player> opens their DragSim profile in a menu",
+					"/z leaderboard: who has found the pirate token, and how many times",
+					"Added staff things..."
+			)),
 			new Release("3.6.1", "Fixes", List.of(
 					"Discord activity now shows as Discord's own Minecraft game, with its icon, instead of an app that was only named Minecraft",
 					"Every command Zenith sends by itself is now written to the game log (Prism's log window) with the feature that sent it, to track down Unknown command messages",
@@ -364,7 +372,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("afk", "utilities", "whatsnew", "updates");
+	public static final Set<String> NEW_PAGES = Set.of("stafftools", "whatsnew", "updates");
 
 	private Changelog() {
 	}
