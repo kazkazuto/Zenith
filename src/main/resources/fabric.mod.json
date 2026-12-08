@@ -3,7 +3,7 @@
   "id": "zenith",
   "version": "${version}",
   "name": "Zenith",
-  "description": "Freecam, player ESP, auto clicker, drop alerts, dungeon trails and chat commands, with a clean settings menu.",
+  "description": "Every QOL feature you could ever want, and more.",
   "authors": ["dragsim"],
   "license": "All-Rights-Reserved",
   "icon": "assets/zenith/icon.png",
