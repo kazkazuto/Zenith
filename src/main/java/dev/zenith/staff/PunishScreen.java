@@ -194,7 +194,7 @@ public final class PunishScreen extends Screen {
 	private void outcome(GuiGraphicsExtractor g, int x, int y, int w) {
 		Outcome.Shown s = Outcome.shown();
 		if (s == null) {
-			StaffUi.text(g, font, "§8Esc closes · the server's answer shows here", x, y + 4, StaffUi.FAINT);
+			StaffUi.text(g, font, "§8Esc closes · replies show here", x, y + 4, StaffUi.FAINT);
 			return;
 		}
 		StaffUi.round(g, x, y, w, 16, StaffUi.INSET);
