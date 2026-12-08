@@ -5,12 +5,17 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.6.0";
+	public static final String VERSION = "3.6.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("3.6.1", "Fixes", List.of(
+					"Discord activity now shows as Discord's own Minecraft game, with its icon, instead of an app that was only named Minecraft",
+					"Every command Zenith sends by itself is now written to the game log (Prism's log window) with the feature that sent it, to track down Unknown command messages",
+					"New mod description in launchers: Every QOL feature you could ever want, and more."
+			)),
 			new Release("3.6.0", "AFK mode, waypoints, auto reconnect", List.of(
 					"Waypoints you keep: /z waypoint <name> saves one where you stand and it stays until you remove it (/z waypoint remove <name>, /z waypoints to list, /z waypoints clear)",
 					"Auto waypoint for Return Portal (Wormholes) (DragSim → Utilities): marks the wormholes' return portal as soon as its label is in sight",

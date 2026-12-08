@@ -11,6 +11,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** The server's time packets arrive every 20 of its ticks; their spacing gives the TPS. */
 @Mixin(ClientPacketListener.class)
 abstract class ClientPacketListenerMixin {
+	/**
+	 * Every command Zenith sends by itself is written to the game log (Prism's log window, and latest.log) with the
+	 * feature that sent it, so an "Unknown command" in chat can be traced. Commands you type aren't logged.
+	 */
+	@Inject(method = "sendCommand(Ljava/lang/String;)V", at = @At("HEAD"))
+	private void zenith$logCommand(String command, CallbackInfo ci) {
+		String from = StackWalker.getInstance().walk(frames -> frames
+				.filter(f -> f.getClassName().startsWith("dev.zenith.") && !f.getClassName().startsWith("dev.zenith.mixin."))
+				.findFirst()
+				.map(f -> f.getClassName().substring(f.getClassName().lastIndexOf('.') + 1) + "." + f.getMethodName() + ":" + f.getLineNumber())
+				.orElse(null));
+		if (from != null) dev.zenith.Zenith.LOG.info("[Zenith] Sent command /{} (from {})", command, from);
+	}
+
 	/** "/f list" typed by you opens the Zenith friends menu instead, when that's switched on. */
 	@Inject(method = "sendCommand(Ljava/lang/String;)V", at = @At("HEAD"), cancellable = true)
 	private void zenith$friendList(String command, CallbackInfo ci) {
