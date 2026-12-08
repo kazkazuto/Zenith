@@ -126,7 +126,6 @@ public final class Catalog {
 			JsonElement cached = Cfg.readJson(FILE);
 			use(cached != null ? cached : new JsonObject());
 			if (cached == null || stale()) refresh();
-			Shared.every(INDEX_EVERY, Catalog::syncIndex);
 		});
 	}
 
@@ -136,7 +135,8 @@ public final class Catalog {
 	 */
 	private static void syncIndex() {
 		upload();
-		if (!(Shared.getJson("/items") instanceof JsonObject fresh)) return;
+		if (true) return; // no shared item index: the catalog and what this computer sees
+		JsonObject fresh = new JsonObject();
 		Map<String, Seen> got = new HashMap<>();
 		readSeen(fresh, got);
 		if (got.isEmpty()) return;
@@ -321,12 +321,11 @@ public final class Catalog {
 		seen.put(key, now);
 		unsent.add(key);
 		if (saving.getAndSet(true)) return;
-		Shared.later(5, () -> {
+		java.util.concurrent.CompletableFuture.runAsync(() -> {
 			saving.set(false);
 			use(base);
 			saveSeen();
-			upload();
-		});
+		}, java.util.concurrent.CompletableFuture.delayedExecutor(5, java.util.concurrent.TimeUnit.SECONDS));
 	}
 
 	/** Keeps what was seen beyond the server's index, for the next start and the next upload. */

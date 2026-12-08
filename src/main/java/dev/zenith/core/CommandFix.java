@@ -341,7 +341,7 @@ public final class CommandFix {
 		return forServer().size();
 	}
 
-	public static List<String> names() {
+	public static List<String> learnedNames() {
 		return new ArrayList<>(forServer().keySet());
 	}
 }

@@ -634,7 +634,7 @@ final class ProfileScreen extends Screen {
 	 * the real username.
 	 */
 	private String shownName() {
-		String nick = Nicks.of(player);
+		String nick = dev.zenith.staff.Nicks.of(player);
 		if (nick != null) return nick;
 		UUID id = uuid();
 		var connection = minecraft == null ? null : minecraft.getConnection();
