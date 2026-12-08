@@ -6,6 +6,11 @@ name: Announce
 
 on:
   workflow_dispatch:
+    inputs:
+      staff_only:
+        description: Post only the staff changelog
+        type: boolean
+        default: false
   workflow_call:
     secrets:
       DISCORD_CHANGELOG_WEBHOOK:
@@ -28,6 +33,7 @@ jobs:
           CHANGELOG_HOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
           RELEASES_HOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
           STAFF_HOOK: ${{ secrets.DISCORD_STAFF_WEBHOOK }}
+          STAFF_ONLY: ${{ inputs.staff_only }}
         run: |
           gh release view -R "$GITHUB_REPOSITORY" --json tagName,name,body,url > rel.json
           NAME=$(jq -r .name rel.json)
@@ -38,6 +44,7 @@ jobs:
             echo "Discord answered $code"
             [ "$code" -lt 300 ] || { cat /tmp/out.txt; exit 1; }
           }
+          if [ "$STAFF_ONLY" = "true" ]; then CHANGELOG_HOOK=""; RELEASES_HOOK=""; fi
           if [ -n "$CHANGELOG_HOOK" ]; then
             # The notes without their "## Zenith x.y.z" heading, which becomes the embed's title.
             jq -n --slurpfile r rel.json '{
