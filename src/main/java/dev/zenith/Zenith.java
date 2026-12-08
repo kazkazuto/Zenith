@@ -99,6 +99,8 @@ public final class Zenith implements ClientModInitializer {
 			{"/z waypoints", "List your saved waypoints"},
 			{"/z waypoints clear", "Remove every waypoint"},
 			{"/z afk", "Start or stop DragSim AFK mode"},
+			{"/z <player>", "A player's DragSim profile: stats, inventory, storage, pets"},
+			{"/z leaderboard", "Who has found a pirate token, and how many times"},
 			{"/z friends", "Open your friends list"},
 			{"/z tp add <name>", "Bind a player to the teleport key"},
 			{"/z tp clear", "Forget the teleport key's player"},
@@ -143,6 +145,10 @@ public final class Zenith implements ClientModInitializer {
 		dev.zenith.ui.MessageToasts.init();
 		dev.zenith.feature.PublicChatGuard.init();
 		Waypoints.init();
+		dev.zenith.core.Names.init();
+		dev.zenith.staff.StaffFeatures.init();
+		dev.zenith.profile.ProfileViewer.init();
+		dev.zenith.feature.fun.TokenBoard.init();
 		dev.zenith.feature.Afk.init();
 		dev.zenith.feature.AutoReconnect.init();
 		AutoGG.init();
@@ -204,6 +210,7 @@ public final class Zenith implements ClientModInitializer {
 			PlayerEsp.registerCommand(dispatcher);
 			FakeMessages.registerCommand(dispatcher);
 			dev.zenith.feature.StaffFollow.registerCommand(dispatcher);
+			dev.zenith.staff.StaffFeatures.commands(dispatcher);
 			registerMenu(dispatcher, "z");
 			registerMenu(dispatcher, "zenith");
 			dispatcher.register(ClientCommands.literal("boop")
@@ -303,6 +310,25 @@ public final class Zenith implements ClientModInitializer {
 							Waypoints.save(StringArgumentType.getString(c, "name"));
 							return 1;
 						})))
+				.then(ClientCommands.literal("leaderboard").executes(c -> {
+					Minecraft mc = Minecraft.getInstance();
+					mc.execute(() -> mc.setScreen(new dev.zenith.ui.LeaderboardScreen()));
+					return 1;
+				}))
+				.then(ClientCommands.literal("givetoken").requires(s -> owner()).executes(c -> {
+					Minecraft mc = Minecraft.getInstance();
+					mc.execute(() -> {
+						dev.zenith.feature.fun.PirateToken.find();
+						dev.zenith.feature.Cosmetics.unlock("pirate");
+						dev.zenith.feature.fun.TokenBoard.found();
+					});
+					return 1;
+				}))
+				.then(ClientCommands.argument("player", StringArgumentType.word()).suggests(dev.zenith.core.CommandFix.names()).executes(c -> {
+					String who = StringArgumentType.getString(c, "player");
+					Minecraft.getInstance().execute(() -> dev.zenith.profile.ProfileViewer.show(who));
+					return 1;
+				}))
 				.then(ClientCommands.literal("afk").executes(c -> {
 					dev.zenith.feature.Afk.toggle();
 					return 1;
@@ -317,6 +343,12 @@ public final class Zenith implements ClientModInitializer {
 					PlayerEsp.say("§7Cleared " + n + " waypoint" + (n == 1 ? "" : "s") + ".");
 					return 1;
 				}))));
+	}
+
+	/** The server owner's account, for owner-only commands. */
+	private static boolean owner() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.getUser() != null && mc.getUser().getName().equalsIgnoreCase("DragSim");
 	}
 
 	/** /z with its arguments, for capitals the command system doesn't match (/Z HELP). */

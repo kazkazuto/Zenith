@@ -56,12 +56,12 @@ public final class KeyAlerts extends Feature {
 		}
 	}
 
-	private final BoolSetting alert = add(new BoolSetting("alert", "Alert", "Toast and sound when a key appears.", true));
-	private final BoolSetting outline = add(new BoolSetting("outline", "Outline keys", "Box the key so it is easier to spot.", true));
-	private final BoolSetting pickup = add(new BoolSetting("pickup", "Pickup alert", "Who picked a key up, big across the screen.", true));
-	private final ColorSetting witherLine = add(new ColorSetting("witherLine", "Wither door line", "The color of a line that leads to a wither door.", 0xFF101010));
-	private final ColorSetting bloodLine = add(new ColorSetting("bloodLine", "Blood door line", "The color of a line that leads to the blood door.", 0xFFFF5555));
-	private final BoolSetting doorTrail = add(new BoolSetting("doorTrail", "Trail to the door", "When you pick a key up, a line to the door it opens.", true));
+	private final BoolSetting alert = add(new BoolSetting("alert", "Alert", "A notification and a sound when a key drops.", true));
+	private final BoolSetting outline = add(new BoolSetting("outline", "Outline keys", "Draws a box around the key so it's easy to spot.", true));
+	private final BoolSetting pickup = add(new BoolSetting("pickup", "Pickup alert", "Shows who picked up a key, in big text across the screen.", true));
+	private final ColorSetting witherLine = add(new ColorSetting("witherLine", "Wither door line", "Color of the line leading to a Wither door.", 0xFF101010));
+	private final ColorSetting bloodLine = add(new ColorSetting("bloodLine", "Blood door line", "Color of the line leading to the Blood door.", 0xFFFF5555));
+	private final BoolSetting doorTrail = add(new BoolSetting("doorTrail", "Trail to the door", "After you pick up a key, a line shows the way to the door it opens.", true));
 
 	/** "Steve has obtained Wither Key!", with a rank before the name or not. */
 	private static final Pattern OBTAINED = Pattern.compile("^(?:\\[[^\\]]+] )?(\\w{1,16}) has obtained (Wither|Blood) Key!.*");
@@ -101,7 +101,7 @@ public final class KeyAlerts extends Feature {
 	private int ticks;
 
 	public KeyAlerts() {
-		super("keyAlerts", "Key Alerts", "Alerts when a Wither or Blood Key drops and outlines it.", Category.DUNGEONS, true);
+		super("keyAlerts", "Key Alerts", "Lets you know when a Wither or Blood Key drops, and highlights it so it's easy to find.", Category.DUNGEONS, true);
 		instance = this;
 	}
 

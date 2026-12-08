@@ -72,7 +72,7 @@ public final class ZenithScreen extends Screen {
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
 		ADVENT("advent", "Advent Calendar", "Tracks your advent calendar quests on screen. Open the calendar once to read them; Zenith counts your kills until you open it again.", Group.SKYBLOCK),
-		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking, waypoints and the DragSim quick join button.", Group.SKYBLOCK),
+		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking, waypoints, the DragSim quick join button and how the profile viewer looks.", Group.SKYBLOCK),
 		AFK("afk", "AFK Mode", "Keeps the /afk menu open for its Dragon Loot Credits: reopens it whenever it closes, pauses anything that would get in its way, and reconnects you if you drop.", Group.SKYBLOCK),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
@@ -86,6 +86,7 @@ public final class ZenithScreen extends Screen {
 		SPECIALCAPES("specialcapes", "Special Capes", "Capes from clips and art, each fitting Classic and Long flowing.", Group.CAPES),
 		COLLECTIBLES("collectibles", "Collectibles", "Cosmetics you earn and keep forever: a gold name, a golden aura and trail and the pirate capes from finding a pirate token. Switch each on or off.", Group.CAPES),
 		STAFF("staff", "Staff", "Tools for DragSim staff: freecam, fly speed, check timers, vanish status and automatic macro checks.", Group.STAFF),
+		STAFFTOOLS("stafftools", "Staff Tools", "The punish menu (/punish), the alt check menu, staff chat and chat spy panels, report inbox, watch list, nick reveal, rank colors and the staff status panel.", Group.STAFF),
 		ESP("esp", "Player ESP", "Outline players through walls. /esp <name> adds one, /esp all highlights everyone, /esp off clears it.", Group.STAFF),
 		FREECAM("freecam", "Freecam", "Fly the camera away from your body. Nothing you click, use or drop reaches the world while it's on.", Group.STAFF),
 		WHATSNEW("whatsnew", "What's New", "Everything that's changed, newest first.", Group.NONE);
@@ -598,6 +599,7 @@ public final class ZenithScreen extends Screen {
 			case ITEMS -> c.rarityMarks || c.damageNumbers;
 			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
 			case STAFF -> StaffTools.vanished() || StaffTools.nicked();
+			case STAFFTOOLS -> false;
 			case SOCIAL -> c.autoBoopBack || c.highFive || c.meowMode;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
@@ -702,6 +704,7 @@ public final class ZenithScreen extends Screen {
 			case STORAGE -> storagePage(g, x, y, w);
 			case ITEMS -> itemsPage(g, x, y, w);
 			case STAFF -> staffPage(g, x, y, w);
+			case STAFFTOOLS -> staffToolsPage(g, x, y, w);
 			case APPEARANCE -> appearancePage(g, x, y, w);
 			case UPDATES -> updatesPage(g, x, y, w);
 			case WHATSNEW -> whatsNewPage(g, x, y, w);
@@ -1360,7 +1363,7 @@ public final class ZenithScreen extends Screen {
 			case AURORA -> "The northern lights rippling over snowy peaks, pines and a frozen lake.";
 			case SAKURA -> "A blossoming branch at dusk, a pagoda in the mist and petals falling.";
 			case EMBER -> "Red, orange and gold, with sparks rising from coals.";
-			case RAINBOW -> "Ribbons of every colour flowing across a night sky over a glowing grid, with the rainbow running through the accents.";
+			case RAINBOW -> "Ribbons of every color flowing across a night sky over a glowing grid, with the rainbow running through the accents.";
 			case FIRESTARTER -> "Black and red with flames licking up from the bottom, drifting sparks, a flickering fire logo and an animated fire-colored accent. Shows the Akali artwork if you have it.";
 			case ELYSIA -> "Rose pink, lavender and gold, with Elysia's clip playing behind the menu (two to choose from), rose petals, crystal hearts, ribbons, sparkles and music notes in a golden frame.";
 		};
@@ -1960,9 +1963,9 @@ public final class ZenithScreen extends Screen {
 			}
 			y += rows * (rh + 4) + 6;
 		}
-		if (cur.equals("NONE")) y = sliderRow(g, x, y, w, "stdark", "Darkness", "How dark No theme is: 0% is a dark mode pack's greys, 100% is pure black. The slot lines stay visible either way.",
+		if (cur.equals("NONE")) y = sliderRow(g, x, y, w, "stdark", "Darkness", "How dark No theme is: 0% is a dark mode pack's grays, 100% is pure black. The slot lines stay visible either way.",
 				c.storageNoneDark, 0, 100, "%", v -> c.storageNoneDark = v);
-		return noteRow(g, x, y, w, cur.equals("NONE") ? "No theme: Minecraft's own chest look in dark greys, like a dark mode resource pack, with no effects. The opacity sliders still work." : cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
+		return noteRow(g, x, y, w, cur.equals("NONE") ? "No theme: Minecraft's own chest look in dark grays, like a dark mode resource pack, with no effects. The opacity sliders still work." : cur.equals("CLEAR") ? "Clear: frames and text only, the game shows through." : cur.equals("MENU") ? "Uses whatever theme the menu uses." : themeBlurb(MenuTheme.valueOf(cur)));
 	}
 
 	private int jokesPage(GuiGraphicsExtractor g, int x, int y, int w) {
@@ -2219,6 +2222,18 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "qj", "DragSim button", "A button on Minecraft's title screen, left of the main buttons, that joins " + QuickJoin.ADDRESS + " in one click.",
 				c.quickJoinButton, v -> c.quickJoinButton = v);
+		y = section(g, x, y, "Profile viewer");
+		nextNew = pageFresh;
+		y = noteRow(g, x, y, w, "/z <player> opens a player's DragSim profile: skills, slayers, dungeons and every bag. These settings change how it looks.");
+		y = segmentRow(g, x, y, w, "pvbg", "Background", "The viewer's background: the same as this menu, full black, or a color you pick.",
+				new String[]{"Menu", "Black", "Custom"}, c.profileBg, v -> c.profileBg = v);
+		if (c.profileBg == 2) y = colorRow(g, x, y, w, "pvbgcol", "Background color", "The color behind everything in the viewer.", null, c.profileBgColor, v -> c.profileBgColor = v & 0xFFFFFF);
+		y = sliderRow(g, x, y, w, "pvalpha", "Background opacity", "How see-through the background is. 100% hides the game behind it completely.", c.profileBgOpacity, 20, 100, "%", v -> c.profileBgOpacity = v);
+		y = segmentRow(g, x, y, w, "pvbar", "Bar color", "The color of skill, slayer and dungeon bars: your menu accent, a flowing rainbow, or a color you pick.",
+				new String[]{"Accent", "Rainbow", "Custom"}, c.profileBar, v -> c.profileBar = v);
+		if (c.profileBar == 2) y = colorRow(g, x, y, w, "pvbarcol", "Bar color", "The color the bars fill with.", null, c.profileBarColor, v -> c.profileBarColor = v & 0xFFFFFF);
+		y = toggleRow(g, x, y, w, "pvmax", "Rainbow when maxed", "A bar turns into a flowing rainbow once that skill or slayer is at its max level.", c.profileMaxRainbow, v -> c.profileMaxRainbow = v);
+		y = buttonRow(g, x, y, w, "pvopen", "Try it on yourself", "Opens your own profile.", "Open", () -> dev.zenith.profile.ProfileViewer.show(minecraft.getUser().getName()));
 		return y;
 	}
 
@@ -2449,6 +2464,94 @@ public final class ZenithScreen extends Screen {
 
 	/** The command keybind waiting for its key. */
 	private Config.CommandBind bindingCommand;
+
+	/** A text setting kept in the config: its label and description, with a box to type in underneath. */
+	private int configText(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description,
+			java.util.function.Supplier<String> get, java.util.function.Consumer<String> set, int max) {
+		if (hidden(label, description)) return y;
+		y = heading(g, x, y);
+		Field field = new Field() {
+			public String get() {
+				return get.get();
+			}
+
+			public void set(String value) {
+				set.accept(value);
+			}
+
+			public int max() {
+				return max;
+			}
+
+			public boolean accepts(String typed) {
+				return typed.codePointAt(0) >= 32 && typed.indexOf('§') < 0;
+			}
+
+			public void enter() {
+				editing = null;
+				Config.save();
+			}
+		};
+		Card c = card(g, id, x, y, w, label, description, 0, false, 24);
+		textBox(g, id, x + 12, y + c.h - 26, w - 24, field, "Type here…", id);
+		return y + c.h + GAP;
+	}
+
+	private int staffToolsPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Punish menu");
+		nextNew = pageFresh;
+		y = noteRow(g, x, y, w, "Type /punish <player> to open the punish menu. Ban, mute, kick or warn by rule, with the exact command shown before you send it (hold to confirm bans). It also has teleports, server moves, captcha, history, alts and refunds.");
+		y = toggleRow(g, x, y, w, "sthist", "History beside the menu", "Shows the player's /history next to the punish menu while it's open.", c.staffHistoryPopup, v -> c.staffHistoryPopup = v);
+		y = toggleRow(g, x, y, w, "stclick", "Click names in chat", "Click a player's name in chat to open the punish menu for them.", c.staffClickNames, v -> c.staffClickNames = v);
+		y = configText(g, x, y, w, "stban", "Ban rules", "The rules on the ban card: code name: 1st/2nd/3rd offense, separated by semicolons. \"set\" leaves the time to you.",
+				() -> c.staffBanRules, v -> c.staffBanRules = v, 1000);
+		y = configText(g, x, y, w, "stmute", "Mute rules", "The rules on the mute card, written the same way.", () -> c.staffMuteRules, v -> c.staffMuteRules = v, 1000);
+		y = configText(g, x, y, w, "stdur", "Duration chips", "One-click durations when no rule is picked, comma separated.", () -> c.staffDurations, v -> c.staffDurations = v, 120);
+		y = configText(g, x, y, w, "streason", "Reason chips", "One-click reasons for kicks and warnings, comma separated.", () -> c.staffReasons, v -> c.staffReasons = v, 300);
+		y = section(g, x, y, "Alt check");
+		y = toggleRow(g, x, y, w, "stalts", "CheckAlts menu", "/checkalts opens a clean menu instead of chat lines. Names are green if online, gray if offline and red if banned. Click one for punish shortcuts, or exclude accounts you've already checked.",
+				c.staffCheckAltsMenu, v -> c.staffCheckAltsMenu = v);
+		y = buttonRow(g, x, y, w, "staltsopen", "Open the alt check", "Runs /checkalts and opens the menu.", "Open", () -> minecraft.setScreen(new dev.zenith.staff.CheckAltsScreen(1)));
+		y = section(g, x, y, "Staff chat");
+		y = toggleRow(g, x, y, w, "stchat", "Staff chat panel", "Puts staff chat in its own panel on screen, separate from normal chat. Scroll it while chat is open.", c.staffChatPanel, v -> c.staffChatPanel = v);
+		if (c.staffChatPanel) {
+			y = toggleRow(g, x, y, w, "stchathide", "Hide from chat", "Keep staff chat out of the main chat; the panel has it.", c.staffChatHide, v -> c.staffChatHide = v);
+			y = sliderRow(g, x, y, w, "stchatlines", "Lines shown", "How many staff lines stay on the panel.", c.staffChatLines, 1, 15, "", v -> c.staffChatLines = v);
+			y = sliderRow(g, x, y, w, "stchatsecs", "Shown for", "How long a line stays on the panel.", c.staffChatSeconds, 10, 600, "s", v -> c.staffChatSeconds = v);
+			y = sliderRow(g, x, y, w, "stchatwidth", "Panel width", "How wide the panel is before a line wraps.", c.staffChatWidth, 120, 500, "px", v -> c.staffChatWidth = v);
+			String[] sounds = {"Pling", "Bell", "Chime", "None"};
+			y = choiceRow(g, x, y, w, "stchatsound", "Sound", "Played when another staff member talks in staff chat.", sounds[Math.floorMod(c.staffChatSound, 4)],
+					d -> c.staffChatSound = Math.floorMod(c.staffChatSound + d, 4));
+		}
+		y = toggleRow(g, x, y, w, "stkeep", "Stay in staff chat", "When you were in staff chat and change server, /sc is sent again so you stay in it.", c.staffChatKeep, v -> c.staffChatKeep = v);
+		y = toggleRow(g, x, y, w, "stspy", "Chat spy panel", "\"[Spy DM]\" lines on their own HUD panel.", c.chatSpyPanel, v -> c.chatSpyPanel = v);
+		if (c.chatSpyPanel) y = toggleRow(g, x, y, w, "stspyhide", "Hide spied DMs from chat", "Keep them out of the main chat; the panel has them.", c.chatSpyHide, v -> c.chatSpyHide = v);
+		y = section(g, x, y, "Reports and watch list");
+		y = toggleRow(g, x, y, w, "streports", "Report inbox", "Each report becomes a card with punish, teleport and done, and goes in the inbox (/reports). Punishing the player closes their reports.",
+				c.staffReports, v -> c.staffReports = v);
+		if (c.staffReports) {
+			y = toggleRow(g, x, y, w, "strephide", "Replace the server's line", "Show only Zenith's card, not the line it came from.", c.staffReportsHide, v -> c.staffReportsHide = v);
+			y = toggleRow(g, x, y, w, "streptoast", "Toast", "A toast when a report comes in.", c.staffReportsToast, v -> c.staffReportsToast = v);
+			y = buttonRow(g, x, y, w, "stinbox", "Report inbox", "Every open report.", "Open", () -> minecraft.setScreen(new dev.zenith.staff.ReportsScreen()));
+		}
+		y = toggleRow(g, x, y, w, "stwatch", "Watch list", "Watched players get a red ⚠ in the tab list, over their head and in chat. /watch add <player> [note], /watch remove, /watch.", c.staffWatch, v -> c.staffWatch = v);
+		if (c.staffWatch) {
+			y = toggleRow(g, x, y, w, "stwatchjoin", "Join and leave alerts", "A toast and a chat line when a watched player comes or goes.", c.staffWatchJoins, v -> c.staffWatchJoins = v);
+			y = toggleRow(g, x, y, w, "stwatchchat", "Flag their chat", "A red ⚠ after lines from or naming a watched player.", c.staffWatchChat, v -> c.staffWatchChat = v);
+		}
+		y = section(g, x, y, "Names");
+		y = toggleRow(g, x, y, w, "stnicks", "Nick reveal", "Nicked staff show their real name in chat, the tab list and over their head (/nicklist is read quietly every few minutes). /nicks lists them.",
+				c.staffNickReveal, v -> c.staffNickReveal = v);
+		y = toggleRow(g, x, y, w, "stranks", "Rank colors in chat", "Staff names in chat in their rank's color: owner blue, admin red, manager dark red, mod green, helper aqua, dev dark blue.",
+				c.staffRankColours, v -> c.staffRankColours = v);
+		if (c.staffRankColours) y = toggleRow(g, x, y, w, "strankbold", "Bold", "Staff names bold as well as colored.", c.staffRankBold, v -> c.staffRankBold = v);
+		y = section(g, x, y, "Status");
+		y = toggleRow(g, x, y, w, "ststatus", "Staff status panel", "Vanished, nick, chat channel, staff online and open reports, on the HUD. Move it in the HUD editor.", c.staffStatusPanel, v -> c.staffStatusPanel = v);
+		y = toggleRow(g, x, y, w, "stcaptcha", "Captcha results as toasts", "\"passed the check\" and \"failed the check\" pop up as toasts.", c.staffCaptchaToasts, v -> c.staffCaptchaToasts = v);
+		y = noteRow(g, x, y, w, "/hop lists the servers to jump to. Opening the staff commands menu (/staffcommands) teaches Zenith every command on it, so they autocomplete in every lobby.");
+		return y;
+	}
 
 	private int staffPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();

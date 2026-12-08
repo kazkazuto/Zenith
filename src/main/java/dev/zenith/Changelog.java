@@ -5,12 +5,21 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "3.6.1";
+	public static final String VERSION = "4.0.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.0.0", "Command fixes, profile viewer, leaderboard", List.of(
+					"Client commands that the server also has now reach the server: typing one Zenith can't parse sends it on instead of showing an error (fixes /checkalts 2 and similar)",
+					"Commands are remembered per lobby, so ones a lobby leaves out of its list (like in the hub) still autocomplete there",
+					"Player name suggestions for commands that take a player, from the tab list, chat and your friends",
+					"Profile viewer: /z <player> opens their DragSim profile in a menu styled like the Zenith menu. Change its background (menu, full black or any color), opacity and bar color in Utilities → Profile viewer; bars turn rainbow when maxed",
+					"/z leaderboard: who has found the pirate token, and how many times",
+					"Clearer descriptions for Drop Alerts, Room Trails and Key Alerts settings, and American spelling throughout",
+					"Added staff things..."
+			)),
 			new Release("3.6.1", "Fixes", List.of(
 					"Discord activity now shows as Discord's own Minecraft game, with its icon, instead of an app that was only named Minecraft",
 					"Every command Zenith sends by itself is now written to the game log (Prism's log window) with the feature that sent it, to track down Unknown command messages",
@@ -57,7 +66,7 @@ public final class Changelog {
 					"Block off-hand placement is now Disable off hand: the off hand does nothing at all (no placing, no using items like books or food, no clicking blocks or mobs), and it never swings or dips on your screen, so it can't cut off your main hand's attack swing"
 			)),
 			new Release("3.2.1", "Darker storage, pure black menus", List.of(
-					"Storage view: a Darkness slider for No theme, from a dark mode pack's greys to pure black, with the slot lines always visible",
+					"Storage view: a Darkness slider for No theme, from a dark mode pack's grays to pure black, with the slot lines always visible",
 					"Storage view: Clear has no border any more",
 					"Custom menu theme: a Pure black switch for black surfaces, your color staying on the highlights",
 					"Menu: no dark band beside the categories on see-through themes"
@@ -67,7 +76,7 @@ public final class Changelog {
 					"Meowmere mode: the bouncing cat can be Mei Mei",
 					"Meowmere mode sits right under Dopamine mode in Jokes",
 					"Array list: 17 more features it can show, picked from compact buttons (with Show all and Hide all) instead of a long list",
-					"Storage view: No theme is dark now, in the greys of a dark mode resource pack",
+					"Storage view: No theme is dark now, in the grays of a dark mode resource pack",
 					"Friends list and its Settings tab scroll again, so nothing is cut off",
 					"Advent tracker: the silent check never opens the calendar while a sign is open, or just after",
 					"Advent tracker: a Warden kill no longer counts twice, and a quest only completes (confetti and pop-up) when the server says it's done, so it never celebrates early and jumps back"
@@ -83,7 +92,7 @@ public final class Changelog {
 					"Meowmere mode: a bouncing cat saying Meow, like the old DVD logo, its frame changing color on each bounce (a toggle)",
 					"Dopamine mode, Player size and Hide armor moved to Fun → Jokes",
 					"Themes run much faster everywhere: in the storage view, the menu and the friends screens. The storage view no longer drops your frame rate with a theme on",
-					"Storage view: a No theme choice, the plain grey look of Minecraft's own chests (the opacity sliders still work). Match menu is now the first entry in the Themes list"
+					"Storage view: a No theme choice, the plain gray look of Minecraft's own chests (the opacity sliders still work). Match menu is now the first entry in the Themes list"
 			)),
 			new Release("3.0.1", "Never GG list and a much smaller download", List.of(
 					"Auto GG: a Never GG list. Announcements with any of its words in them (an item, a player, a mob) never get a GG",
@@ -364,7 +373,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("afk", "utilities", "whatsnew", "updates");
+	public static final Set<String> NEW_PAGES = Set.of("stafftools", "utilities", "whatsnew", "updates");
 
 	private Changelog() {
 	}

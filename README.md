@@ -22,7 +22,7 @@ Updates install when you close Minecraft.
 | `/z friends` | Opens your friends list |
 | `/boop <name>` | Sends `/msg <name> Boop!` |
 | `/hug <name>`, `/poke <name>`, `/slap <name>` | A hug, a poke, or a slap with a fish |
-| `/fake <message>` | A fake chat line only you see (`&` colour codes) |
+| `/fake <message>` | A fake chat line only you see (`&` color codes) |
 | `/fake` | The fake message editor and templates |
 | `/fake template <name>` | Shows a saved template |
 

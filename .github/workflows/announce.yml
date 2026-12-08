@@ -1,6 +1,7 @@
 # Posts the newest release to Discord: the changelog to one channel and the download link to another.
 # Runs by itself after each release (publish.yml), and can be run by hand from the Actions tab to post it again.
-# The webhook addresses are repository secrets, never in the code: DISCORD_CHANGELOG_WEBHOOK and DISCORD_RELEASES_WEBHOOK.
+# The webhook addresses are repository secrets, never in the code: DISCORD_CHANGELOG_WEBHOOK, DISCORD_RELEASES_WEBHOOK and
+# DISCORD_STAFF_WEBHOOK (the staff-only "Staff Changelog" channel, fed from staff-notes.md on the dev branch).
 name: Announce
 
 on:
@@ -10,6 +11,8 @@ on:
       DISCORD_CHANGELOG_WEBHOOK:
         required: false
       DISCORD_RELEASES_WEBHOOK:
+        required: false
+      DISCORD_STAFF_WEBHOOK:
         required: false
 
 permissions:
@@ -24,6 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANGELOG_HOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
           RELEASES_HOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          STAFF_HOOK: ${{ secrets.DISCORD_STAFF_WEBHOOK }}
         run: |
           gh release view -R "$GITHUB_REPOSITORY" --json tagName,name,body,url > rel.json
           NAME=$(jq -r .name rel.json)
@@ -54,4 +58,25 @@ jobs:
             post "$RELEASES_HOOK" release.json
           else
             echo "No DISCORD_RELEASES_WEBHOOK secret; skipping the release link."
+          fi
+          if [ -n "$STAFF_HOOK" ]; then
+            # Staff notes live only on the dev branch (staff-notes.md), never in the public release.
+            TAG=$(jq -r .tagName rel.json)
+            curl -sfL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/dev/staff-notes.md" -o staff.md || { echo "No staff-notes.md on dev; skipping."; exit 0; }
+            HEAD=$(head -n 1 staff.md)
+            if [ "$HEAD" != "## Zenith ${TAG#v}" ]; then
+              echo "staff-notes.md is for \"$HEAD\", not $TAG; skipping the staff changelog."
+              exit 0
+            fi
+            jq -n --arg name "$NAME" --rawfile body staff.md '{
+              username: "Zenith Staff",
+              embeds: [{
+                title: ($name + " · staff"),
+                color: 15548997,
+                description: ($body | sub("^## [^\n]*\n+"; "") | .[0:4000])
+              }]
+            }' > staff.json
+            post "$STAFF_HOOK" staff.json
+          else
+            echo "No DISCORD_STAFF_WEBHOOK secret; skipping the staff changelog."
           fi

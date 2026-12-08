@@ -160,6 +160,50 @@ public final class Config {
 	public boolean afkGoHub = true;
 	/** Rejoin after being disconnected, after a few seconds; keep trying if it fails; or only while AFK. */
 	public boolean autoReconnect = true, reconnectKeepTrying = true, reconnectOnlyAfk = false;
+	// ---- Staff tools (DragSim staff only)
+	/** One-click durations, and reasons for a kick or warning, comma separated. */
+	public String staffDurations = "1h, 1d, 7d, 14d, 30d, perm";
+	public String staffReasons = "Cheating, Macroing, Chat abuse, Scamming, Alt abuse, Inappropriate name";
+	/** The punishment ladders: "code name: 1st/2nd/3rd" separated by semicolons; "set" leaves the time to you. */
+	public String staffBanRules = dev.zenith.staff.Punish.BAN_RULES;
+	public String staffMuteRules = dev.zenith.staff.Punish.MUTE_RULES;
+	/** The punish menu runs /history and shows it beside the menu. */
+	public boolean staffHistoryPopup = true;
+	/** Staff chat on its own HUD panel: lines shown, how long, out of the main chat, its sound (0 pling, 1 bell, 2 chime, 3 none). */
+	public boolean staffChatPanel = true, staffChatHide = false, staffChatOwnSound = false;
+	public int staffChatLines = 6, staffChatSeconds = 120, staffChatSound = 0, staffChatWidth = 240;
+	public String staffChatCommand = "/sc ";
+	/** Back into staff chat after changing server, when you were in it. */
+	public boolean staffChatKeep = true;
+	/** Chat spy DMs on their own HUD panel, and out of the main chat. */
+	public boolean chatSpyPanel = true, chatSpyHide = true;
+	/** The staff status panel: vanish, nick, chat channel, staff online, open reports. */
+	public boolean staffStatusPanel = true;
+	/** Report inbox: each report line becomes a card; the line itself hidden; a toast. */
+	public boolean staffReports = true, staffReportsHide = true, staffReportsToast = true;
+	public String staffReportPattern = dev.zenith.staff.Reports.DEFAULT_PATTERN;
+	/** Watch list: marks, join and leave alerts. */
+	public boolean staffWatch = true, staffWatchJoins = true, staffWatchChat = true;
+	/** Nicked staff shown with their real names. */
+	public boolean staffNickReveal = true;
+	/** Staff names in chat in their rank's colour (bold). */
+	public boolean staffRankColours = true, staffRankBold = true;
+	/** A click on a player's name in chat opens the punish menu. */
+	public boolean staffClickNames = true;
+	/** /checkalts opens its own menu. */
+	public boolean staffCheckAltsMenu = true;
+	public java.util.List<String> staffAltExcluded = new java.util.ArrayList<>();
+	/** Captcha results as toasts. */
+	public boolean staffCaptchaToasts = true;
+	/** Pirate token finds not yet counted on the leaderboard. */
+	public int pendingTokenFinds = 0;
+	// Profile viewer look: background 0 menu theme, 1 full black, 2 custom; bars 0 accent, 1 rainbow, 2 custom.
+	public int profileBg = 0;
+	public int profileBgColor = 0x101018;
+	public int profileBgOpacity = 95;
+	public int profileBar = 0;
+	public int profileBarColor = 0x8B6CFF;
+	public boolean profileMaxRainbow = true;
 	public int reconnectDelay = 10;
 
 	// Utilities
@@ -630,6 +674,7 @@ public final class Config {
 		highFiveDelay = Math.clamp(highFiveDelay, 0, 6);
 		if (customCommands == null) customCommands = new ArrayList<>();
 		if (savedWaypoints == null) savedWaypoints = new ArrayList<>();
+		if (staffAltExcluded == null) staffAltExcluded = new ArrayList<>();
 		reconnectDelay = Math.max(3, Math.min(60, reconnectDelay));
 		fullbrightLevel = Math.clamp(fullbrightLevel, 100, 1500);
 		if (staffTpTarget == null) staffTpTarget = "";

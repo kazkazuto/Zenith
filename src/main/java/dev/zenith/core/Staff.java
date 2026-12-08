@@ -12,7 +12,11 @@ public final class Staff {
 	private Staff() {
 	}
 
+	/** For the tests: counts as staff whatever the account. */
+	public static boolean force;
+
 	public static boolean is() {
+		if (force) return true;
 		Minecraft mc = Minecraft.getInstance();
 		String me = mc.getUser() == null ? null : mc.getUser().getName();
 		return me != null && NAMES.contains(me.toLowerCase(Locale.ROOT));

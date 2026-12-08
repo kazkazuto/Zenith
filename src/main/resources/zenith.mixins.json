@@ -18,6 +18,7 @@
     "GameRendererMixin",
     "GuiMixin",
     "AfkCloseMixin",
+    "ClientCommandsMixin",
     "HideArmorMixin",
     "HideHeadItemMixin",
     "KeyMappingAccess",
