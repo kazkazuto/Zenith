@@ -29,8 +29,13 @@ import java.util.UUID;
  * "Playing Minecraft" and offers the game for Go Live. Works whether or not Discord recognized the game by itself.
  */
 public final class DiscordPresence {
-	/** The Discord application whose name is shown ("Minecraft"). */
-	public static final String DEFAULT_APP_ID = "1578798600920633454";
+	/**
+	 * Discord's own Minecraft game entry, the one it shows with the game's icon and profile when it spots Minecraft by
+	 * itself. Using it makes the activity the real "Minecraft" rather than an app that's only named that.
+	 */
+	public static final String DEFAULT_APP_ID = "356875570916753438";
+	/** The id used before, an app that was only named "Minecraft": treated as the default now. */
+	private static final String OLD_APP_ID = "1578798600920633454";
 	private static Link link;
 	private static long started, lastTry, lastSent;
 	private static String lastState = "";
@@ -46,7 +51,7 @@ public final class DiscordPresence {
 
 	private static String appId() {
 		String id = Config.get().discordAppId;
-		return id == null || id.isBlank() ? DEFAULT_APP_ID : id.trim();
+		return id == null || id.isBlank() || id.trim().equals(OLD_APP_ID) ? DEFAULT_APP_ID : id.trim();
 	}
 
 	private static void tick() {
@@ -115,10 +120,14 @@ public final class DiscordPresence {
 			JsonObject activity = new JsonObject();
 			activity.addProperty("state", state);
 			activity.add("timestamps", time);
-			JsonObject assets = new JsonObject();
-			assets.addProperty("large_image", "minecraft");
-			assets.addProperty("large_text", "Minecraft: Java Edition");
-			activity.add("assets", assets);
+			// Discord's Minecraft entry has no uploaded pictures: leaving them out shows the game's own icon. A custom app
+			// can have a "minecraft" picture of its own.
+			if (!appId().equals(DEFAULT_APP_ID)) {
+				JsonObject assets = new JsonObject();
+				assets.addProperty("large_image", "minecraft");
+				assets.addProperty("large_text", "Minecraft: Java Edition");
+				activity.add("assets", assets);
+			}
 			JsonObject args = new JsonObject();
 			args.addProperty("pid", ProcessHandle.current().pid());
 			args.add("activity", activity);
