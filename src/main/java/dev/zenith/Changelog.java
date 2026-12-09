@@ -5,12 +5,15 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.4.2";
+	public static final String VERSION = "4.4.3";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.4.3", "Small fixes", List.of(
+					"Small fixes"
+			)),
 			new Release("4.4.2", "Glint color, brightness and speed", List.of(
 					"Enchantment glint (Visuals → General): color the shine on enchanted items, or have it match your enchantment outline (rainbow too), and set how bright it is and how fast it sweeps. It's softer by default, so the outline shows",
 					"Enchantment outlines: turning Rainbow off now really goes back to your chosen color",

@@ -72,7 +72,6 @@ public final class StaffFollow {
 		// Always teleport to them first (they're usually moving fast), then follow once they're in sight.
 		if (mc.player != null && mc.player.connection != null) {
 			mc.player.connection.sendCommand("tp " + (p != null ? p.getGameProfile().name() : name));
-			noclip(mc, true);
 		}
 		if (p == null) {
 			target = name;
@@ -107,13 +106,19 @@ public final class StaffFollow {
 	/** The game mode you were in before following with noclip, to go back to; null when noclip isn't in use. */
 	private static String before;
 
+	/** Whether noclip is on now: staff, following someone, flying, with the setting on. */
+	public static boolean noclipping() {
+		Minecraft mc = Minecraft.getInstance();
+		return !target.isEmpty() && Config.get().followNoclip && Staff.is() && mc.player != null && mc.player.getAbilities().flying;
+	}
+
 	/**
-	 * Noclip while following: spectator mode for the follow (the server's own noclip, so nothing catches you and the
+	 * (Unused now: kept off.) Noclip while following: spectator mode for the follow (the server's own noclip, so nothing catches you and the
 	 * server agrees), and back to the mode you were in when you stop.
 	 */
 	private static void noclip(Minecraft mc, boolean on) {
 		if (mc.player == null || mc.player.connection == null || mc.gameMode == null) return;
-		if (on && Config.get().followNoclip && before == null) {
+		if (on && false && before == null) {
 			var mode = mc.gameMode.getPlayerMode();
 			if (mode == net.minecraft.world.level.GameType.SPECTATOR) return;
 			before = mode.getName();
@@ -165,6 +170,12 @@ public final class StaffFollow {
 		if (flat.length() > 0.04 + 0.06 * smooth) {
 			Vec3 h = heading.add(flat.normalize().subtract(heading).scale(Math.max(0.08, alpha)));
 			if (h.lengthSqr() > 1e-4) heading = h.normalize();
+		}
+		// Landed (a /tp onto the ground, or brushing the floor): straight back to flying, as a double tap of space would.
+		if (!mc.player.getAbilities().flying && mc.player.getAbilities().mayfly) {
+			mc.player.getAbilities().flying = true;
+			mc.player.onUpdateAbilities();
+			mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 0.42, mc.player.getDeltaMovement().z);
 		}
 		if (!mc.player.getAbilities().flying) {
 			if (!pausedNoted) {
