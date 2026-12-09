@@ -26,6 +26,8 @@ public final class PirateToken {
 	private static final long LENGTH = 6_200;
 	private static final Random RANDOM = new Random();
 	private static final Sfx SFX = new Sfx();
+	/** The gold rush's own sounds (fireworks and cheers), over the animation's. */
+	private static final Sfx RUSH = new Sfx();
 	private static long startedAt = -1;
 	/** The fan-made reveal animation (downloaded once), and whether this showing uses it. */
 	private static final FxVideo VIDEO = new FxVideo("pirate_token_v1.zip", 960, 540, 30);
@@ -93,6 +95,21 @@ public final class PirateToken {
 				new Sfx.Cue(2_400, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.6f, 0.6f),
 				new Sfx.Cue(3_300, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.8f, 0.5f),
 				new Sfx.Cue(5_600, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 0.6f)));
+		long boom = video ? 1_500 : 900;
+		java.util.List<Sfx.Cue> rush = new java.util.ArrayList<>(List.of(
+				new Sfx.Cue(boom, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1f, 1f),
+				new Sfx.Cue(boom, SoundEvents.TOTEM_USE, 1.1f, 0.6f),
+				new Sfx.Cue(boom + 60, SoundEvents.FIREWORK_ROCKET_BLAST, 1.2f, 1f),
+				new Sfx.Cue(boom + 200, SoundEvents.PLAYER_LEVELUP, 1.0f, 0.8f),
+				new Sfx.Cue(boom + 2_100, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.1f, 0.9f),
+				new Sfx.Cue(boom + 2_200, SoundEvents.PLAYER_LEVELUP, 1.3f, 0.7f)));
+		for (int b = 0; b < 10; b++) {
+			rush.add(new Sfx.Cue(boom + 120 + b * 420L, b % 2 == 0 ? SoundEvents.FIREWORK_ROCKET_BLAST : SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 0.9f + b * 0.04f, 0.8f));
+			rush.add(new Sfx.Cue(boom + 520 + b * 420L, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1f + (b % 3) * 0.1f, 0.6f));
+		}
+		for (int c = 0; c < 14; c++) rush.add(new Sfx.Cue(boom + 300 + c * 260L, SoundEvents.ARMOR_EQUIP_GOLD.value(), 1.2f + (c % 4) * 0.15f, 0.35f));
+		rush.sort(java.util.Comparator.comparingLong(Sfx.Cue::at));
+		RUSH.start(now, rush);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null)
 			mc.player.sendSystemMessage(Component.literal("§6§l✦ PIRATE TOKEN! §r§eYou found a §6§lPirate Token§r§e! §7(1 in " + String.format("%,d", DevHour.odds()) + (DevHour.active() ? ", dev hour " + DevHour.boostLabel(DevHour.boost()) : "") + ")"));
@@ -101,6 +118,7 @@ public final class PirateToken {
 	public static void stop() {
 		startedAt = -1;
 		SFX.stop();
+		RUSH.stop();
 		if (playing != null) Minecraft.getInstance().getSoundManager().stop(playing);
 		playing = null;
 	}
@@ -125,21 +143,33 @@ public final class PirateToken {
 	static void draw(GuiGraphicsExtractor g) {
 		if (startedAt < 0) return;
 		long now = Util.getMillis(), t = fixedT >= 0 ? fixedT : now - startedAt;
-		if (fixedT < 0) SFX.tick(now);
-		if (video) {
-			long len = VIDEO.lengthMs();
-			if (t >= len) {
-				startedAt = -1;
-				return;
-			}
-			int a = t > len - 500 ? Math.round(255 * (len - t) / 500f) : 255;
-			VIDEO.draw(g, t, a, fixedT >= 0);
-			return;
+		if (fixedT < 0) {
+			SFX.tick(now);
+			RUSH.tick(now);
 		}
-		if (t >= LENGTH) {
+		long len = video ? VIDEO.lengthMs() : LENGTH, boom = video ? 1_500 : 900;
+		if (t >= len) {
 			startedAt = -1;
 			return;
 		}
+		// The whole screen shakes at the big moment.
+		float[] shake = GoldRush.shake(t, boom);
+		var pose0 = g.pose();
+		pose0.pushMatrix();
+		pose0.translate(shake[0], shake[1]);
+		try {
+			if (video) {
+				int a = t > len - 500 ? Math.round(255 * (len - t) / 500f) : 255;
+				VIDEO.draw(g, t, a, fixedT >= 0);
+			} else drawn(g, t);
+			GoldRush.draw(g, t, boom, len, DevHour.odds());
+		} finally {
+			pose0.popMatrix();
+		}
+	}
+
+	/** The drawn animation, when the video isn't there. */
+	private static void drawn(GuiGraphicsExtractor g, long t) {
 		Minecraft mc = Minecraft.getInstance();
 		Font font = mc.font;
 		int w = g.guiWidth(), h = g.guiHeight(), cx = w / 2, cy = h / 2 - 10;
