@@ -83,10 +83,11 @@ public final class AutoCheck {
 
 	private static void begin(AbstractContainerScreen<?> screen) {
 		List<Integer> pages = StorageOverview.openablePages();
+		// The ender chest, then page 1; from there each page's own "Next page" arrow, until a page has none.
 		queue.clear();
 		queue.add(StoragePreview.ENDER_CHEST);
-		queue.addAll(pages);
-		total = queue.size();
+		queue.add(1);
+		total = 1 + Math.max(1, pages.size());
 		done = 0;
 		checkedThisProfile = true;
 		next(screen);
@@ -145,7 +146,20 @@ public final class AutoCheck {
 				// Long enough for the page to be remembered (it's read every tick while open).
 				if (filledAt != 0 && now() - filledAt >= settle) {
 					done++;
-					next(screen);
+					int arrow = target > 0 ? nextArrow(screen) : -1;
+					if (arrow >= 0 && mc.gameMode != null) {
+						// Straight to the next page with the page's own arrow: no going back through Storage.
+						target = StoragePreview.currentPage(screen) + 1;
+						total = Math.max(total, target + 1);
+						phase = Phase.OPENING;
+						phaseAt = now();
+						filledAt = 0;
+						mc.gameMode.handleContainerInput(screen.getMenu().containerId, arrow, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player);
+						screen.getMenu().setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+					} else {
+						if (target > 0) queue.clear();  // no arrow: the last page this profile has
+						next(screen);
+					}
 				}
 			}
 			case RETURNING -> {
@@ -182,6 +196,17 @@ public final class AutoCheck {
 
 	private static boolean at(AbstractContainerScreen<?> screen, int page) {
 		return page == StoragePreview.ENDER_CHEST ? StoragePreview.isEnderChest(screen) : StoragePreview.isStorageWindow(screen) && !StoragePreview.isRoot(screen) && StoragePreview.currentPage(screen) == page;
+	}
+
+	/** The page's "Next page" arrow, as a slot index; -1 on the last page. */
+	private static int nextArrow(AbstractContainerScreen<?> screen) {
+		var slots = screen.getMenu().slots;
+		for (int i = 0; i < slots.size(); i++) {
+			Slot s = slots.get(i);
+			if (s.container instanceof Inventory) break;
+			if (!s.getItem().isEmpty() && dev.zenith.core.Text.plain(s.getItem().getHoverName()).trim().equalsIgnoreCase("Next page")) return i;
+		}
+		return -1;
 	}
 
 	private static boolean empty(AbstractContainerScreen<?> screen) {

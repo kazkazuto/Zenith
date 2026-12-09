@@ -276,7 +276,7 @@ public final class Config {
 	/** Check every page when Storage opens: 0 off, 1 the first time after joining or switching profile, 2 every time. */
 	public int storageAutoCheck = 1;
 	/** How long each page stays open while checking, after its items arrive, in milliseconds. */
-	public int storageCheckDelay = 50;
+	public int storageCheckDelay = 20;
 	public int storageDelay = 200;
 	public double storageOpacity = 90;
 	public int storagePanelOpacity = 55;
