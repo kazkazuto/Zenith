@@ -141,6 +141,23 @@ public final class FunnyMap {
 		say("§7Placing §f" + state.getBlock().getName().getString());
 	}
 
+	/** Chooses a block by its id or name, as typed in /z fmap block. */
+	public static void chooseByName(String typed) {
+		String q = typed.trim().toLowerCase(java.util.Locale.ROOT).replace("minecraft:", "");
+		net.minecraft.world.level.block.Block exact = null, close = null;
+		for (var b : BuiltInRegistries.BLOCK) {
+			String id = BuiltInRegistries.BLOCK.getKey(b).getPath(), name = b.getName().getString().toLowerCase(java.util.Locale.ROOT);
+			if (id.equals(q.replace(' ', '_')) || name.equals(q)) exact = b;
+			else if (close == null && (id.contains(q.replace(' ', '_')) || name.contains(q))) close = b;
+		}
+		var b = exact != null ? exact : close;
+		if (b == null || b.defaultBlockState().isAir()) {
+			say("§cNo block called \"" + typed + "\".");
+			return;
+		}
+		choose(b.defaultBlockState());
+	}
+
 	/** Opens the block picker. */
 	public static void openPicker() {
 		if (!Staff.is()) return;

@@ -124,6 +124,10 @@ public final class DungeonMap extends Feature {
 			g.fill(px, py, px + rs, py + rs, UNKNOWN);
 			if (c.east() == DungeonScan.Link.ROOM) g.fill(px + rs, py, px + rs + gap, py + rs, UNKNOWN);
 			if (c.south() == DungeonScan.Link.ROOM) g.fill(px, py + rs, px + rs, py + rs + gap, UNKNOWN);
+			if (c.east() == DungeonScan.Link.ROOM && c.south() == DungeonScan.Link.ROOM) {
+				DungeonScan.Cell e = DungeonScan.cells().stream().filter(o -> o.gx() == c.gx() + 1 && o.gy() == c.gy()).findFirst().orElse(null);
+				if (e != null && e.south() == DungeonScan.Link.ROOM) g.fill(px + rs, py + rs, px + rs + gap, py + rs + gap, UNKNOWN);
+			}
 			int dw = Math.max(2, rs / 4);
 			if (c.east() == DungeonScan.Link.DOOR) g.fill(px + rs, py + rs / 2 - dw / 2, px + rs + gap, py + rs / 2 + dw / 2 + 1, 0xFF6A6A72);
 			if (c.south() == DungeonScan.Link.DOOR) g.fill(px + rs / 2 - dw / 2, py + rs, px + rs / 2 + dw / 2 + 1, py + rs + gap, 0xFF6A6A72);

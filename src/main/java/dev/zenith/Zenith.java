@@ -333,6 +333,20 @@ public final class Zenith implements ClientModInitializer {
 							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::openPicker);
 							return 1;
 						}))
+						.then(ClientCommands.literal("block").then(ClientCommands.argument("block", StringArgumentType.greedyString())
+								.suggests((c, b) -> {
+									String typed = b.getRemaining().toLowerCase(java.util.Locale.ROOT).replace(" ", "_");
+									for (var id : net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet()) {
+										String path = id.getPath();
+										if (typed.isEmpty() || path.contains(typed.replace("minecraft:", ""))) b.suggest(path);
+									}
+									return b.buildFuture();
+								})
+								.executes(c -> {
+									String name = StringArgumentType.getString(c, "block");
+									Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.chooseByName(name));
+									return 1;
+								})))
 						.then(ClientCommands.literal("clear").executes(c -> {
 							dev.zenith.feature.StaffTeleport.clear();
 							PlayerEsp.say("§7Teleport key cleared.");
@@ -375,6 +389,20 @@ public final class Zenith implements ClientModInitializer {
 							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::openPicker);
 							return 1;
 						}))
+						.then(ClientCommands.literal("block").then(ClientCommands.argument("block", StringArgumentType.greedyString())
+								.suggests((c, b) -> {
+									String typed = b.getRemaining().toLowerCase(java.util.Locale.ROOT).replace(" ", "_");
+									for (var id : net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet()) {
+										String path = id.getPath();
+										if (typed.isEmpty() || path.contains(typed.replace("minecraft:", ""))) b.suggest(path);
+									}
+									return b.buildFuture();
+								})
+								.executes(c -> {
+									String name = StringArgumentType.getString(c, "block");
+									Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.chooseByName(name));
+									return 1;
+								})))
 						.then(ClientCommands.literal("clear").executes(c -> {
 							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::clearHere);
 							return 1;
