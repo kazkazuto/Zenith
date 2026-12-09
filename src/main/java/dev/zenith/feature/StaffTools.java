@@ -5,6 +5,7 @@ import dev.zenith.core.Area;
 import dev.zenith.core.Chat;
 import dev.zenith.core.Outbox;
 import dev.zenith.core.Staff;
+import dev.zenith.core.Text;
 import dev.zenith.ui.Draw;
 import dev.zenith.ui.Hud;
 import dev.zenith.ui.HudEditorScreen;
@@ -225,7 +226,57 @@ public final class StaffTools {
 	}
 
 	/** Once the area of a newly joined world is known: a macro check, unless it's the hub. */
+	private static final java.util.regex.Pattern NICK_LINE = java.util.regex.Pattern.compile("(?i)^\\s*nick(?:name|ed)?(?: as)?\\s*[:»\\-]?\\s+(?:\\[[A-Z+]+\\] )?(\\w{1,16})\\s*$");
+	private static int nickCheck;
+
+	/**
+	 * Nicked or not, read from what the server shows (so it's right after rejoining too, when no chat line says so):
+	 * your own name in the tab list, a "Nick: …" line on the scoreboard, and the staff status menu while it's open.
+	 */
+	private static void checkNick(Minecraft mc) {
+		if (mc.player == null || mc.getConnection() == null || ++nickCheck % 40 != 0) return;
+		String real = mc.getUser().getName();
+		String seen = null;
+		boolean saysNone = false;
+		java.util.List<String> lines = new java.util.ArrayList<>(Area.sidebar());
+		if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+			for (var slot : cs.getMenu().slots) {
+				if (slot.getItem().isEmpty()) continue;
+				var lore = slot.getItem().get(net.minecraft.core.component.DataComponents.LORE);
+				if (lore != null) for (var l : lore.lines()) lines.add(Text.plain(l));
+			}
+		for (String line : lines) {
+			var m = NICK_LINE.matcher(Text.plain(line).trim());
+			if (!m.find()) continue;
+			if (m.group(1).equalsIgnoreCase("none") || m.group(1).equalsIgnoreCase("off") || m.group(1).equalsIgnoreCase("no")) saysNone = true;
+			else seen = m.group(1);
+		}
+		// The tab list: the server lists you under your nick while you're nicked.
+		if (seen == null && !saysNone) {
+			var info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+			if (info != null) {
+				String listed = info.getProfile().name();
+				if (listed != null && !listed.equalsIgnoreCase(real)) seen = listed;
+				else if (info.getTabListDisplayName() != null) {
+					String shown = Text.plain(info.getTabListDisplayName());
+					if (!shown.toLowerCase(Locale.ROOT).contains(real.toLowerCase(Locale.ROOT))) {
+						var w = java.util.regex.Pattern.compile("(\\w{3,16})\\s*$").matcher(shown.trim());
+						if (w.find()) seen = w.group(1);
+					}
+				}
+			}
+		}
+		if (seen != null && !seen.equalsIgnoreCase(real) && !seen.equals(nickName)) {
+			nickName = seen;
+			if (nickedAt == 0 || Util.getMillis() - nickedAt > 5_000) nickedAt = Util.getMillis();
+		} else if (saysNone && nickName != null) {
+			nickName = null;
+			nickRank = null;
+		}
+	}
+
 	private static void tick(Minecraft mc) {
+		if (Staff.is()) checkNick(mc);
 		if (mc.level == null || mc.player == null) return;
 		if (mc.level != joinedLevel) {
 			joinedLevel = mc.level;

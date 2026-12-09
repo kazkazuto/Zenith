@@ -69,9 +69,12 @@ public final class StaffFollow {
 	private static void start(String name) {
 		Minecraft mc = Minecraft.getInstance();
 		Player p = find(mc, name);
+		// Always teleport to them first (they're usually moving fast), then follow once they're in sight.
+		if (mc.player != null && mc.player.connection != null) {
+			mc.player.connection.sendCommand("tp " + (p != null ? p.getGameProfile().name() : name));
+			noclip(mc, true);
+		}
 		if (p == null) {
-			// Not near them (they're usually moving fast): teleport there first, then follow once they're in sight.
-			if (mc.player != null && mc.player.connection != null) mc.player.connection.sendCommand("tp " + name);
 			target = name;
 			last = mc.player == null ? Vec3.ZERO : mc.player.position();
 			smPos = last;
@@ -101,9 +104,30 @@ public final class StaffFollow {
 				+ (mc.player != null && !mc.player.getAbilities().flying ? " §8Fly (double tap space) to start moving." : ""));
 	}
 
+	/** The game mode you were in before following with noclip, to go back to; null when noclip isn't in use. */
+	private static String before;
+
+	/**
+	 * Noclip while following: spectator mode for the follow (the server's own noclip, so nothing catches you and the
+	 * server agrees), and back to the mode you were in when you stop.
+	 */
+	private static void noclip(Minecraft mc, boolean on) {
+		if (mc.player == null || mc.player.connection == null || mc.gameMode == null) return;
+		if (on && Config.get().followNoclip && before == null) {
+			var mode = mc.gameMode.getPlayerMode();
+			if (mode == net.minecraft.world.level.GameType.SPECTATOR) return;
+			before = mode.getName();
+			mc.player.connection.sendCommand("gamemode spectator");
+		} else if (!on && before != null) {
+			mc.player.connection.sendCommand("gamemode " + before);
+			before = null;
+		}
+	}
+
 	public static void stop(boolean say) {
 		boolean was = !target.isEmpty();
 		target = "";
+		noclip(Minecraft.getInstance(), false);
 		if (say) PlayerEsp.say(was ? "§7Stopped following." : "§7You weren't following anyone.");
 	}
 
@@ -117,7 +141,7 @@ public final class StaffFollow {
 		if (p == null) {
 			if (++lostTicks > 100) {
 				PlayerEsp.say("§7Lost §b" + target + "§7, so I stopped following.");
-				target = "";
+				stop(false);
 			}
 			return;
 		}
@@ -171,8 +195,6 @@ public final class StaffFollow {
 		move = lastMove.add(move.subtract(lastMove).scale(Math.max(0.15, alpha)));
 		lastMove = move;
 		mc.player.setDeltaMovement(move);
-		// Noclip (staff): fly straight through blocks instead of getting caught on them.
-		if (Config.get().followNoclip) mc.player.noPhysics = true;
 		// Stuck: far from the spot, trying to move, and not getting any closer for a while, so teleport to them.
 		if (tpCooldown > 0) tpCooldown--;
 		double gap = error.length();

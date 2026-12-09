@@ -2791,7 +2791,7 @@ public final class ZenithScreen extends Screen {
 		y = noteRow(g, x, y, w, "/follow <player> follows them while you fly, matching their speed. /follow off stops.");
 		y = sliderRow(g, x, y, w, "followheight", "Follow height", "How many blocks above the player you stay. You're also lifted automatically when the ground gets close, so flying never drops out.", c.followHeight, 0, 10, " blocks", v -> c.followHeight = v);
 		y = sliderRow(g, x, y, w, "followstuck", "Teleport when stuck", "How quickly you /tp to them when you can't get closer (half this many seconds; bumping into walls counts triple, and falling far behind is at once). 0 turns it off.", c.followStuck, 0, 10, "", v -> c.followStuck = v);
-		y = toggleRow(g, x, y, w, "follownoclip", "Noclip while following", "Fly straight through blocks while following, so you never get caught on terrain.", c.followNoclip, v -> c.followNoclip = v);
+		y = toggleRow(g, x, y, w, "follownoclip", "Noclip while following", "Puts you in spectator mode while following (the server's own noclip), so walls and terrain never catch you; back to your game mode when you stop.", c.followNoclip, v -> c.followNoclip = v);
 		y = sliderRow(g, x, y, w, "followsmooth", "Smoothing", "Evens out the followed player's small movements so you glide instead of stuttering. Higher is smoother but trails them a little more. 0 is off.", c.followSmooth, 0, 100, "%", v -> c.followSmooth = v);
 		y = sliderRow(g, x, y, w, "followdist", "Follow distance", "How many blocks behind the player you stay.", c.followDistance, 1, 10, " blocks", v -> c.followDistance = v);
 		y = section(g, x, y, "Check timers");
