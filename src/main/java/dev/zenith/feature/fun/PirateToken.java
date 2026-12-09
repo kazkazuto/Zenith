@@ -22,8 +22,6 @@ import java.util.Random;
  * with rays and sparkles behind it and the words over it, to a rising fanfare. Then a line in chat.
  */
 public final class PirateToken {
-	/** The chance of a find on each kill: 1 in this many. */
-	public static final int ODDS = 137_500;
 
 	public static final int ODDS = 137_500;
 	private static final long LENGTH = 6_200;
