@@ -114,6 +114,26 @@ public final class DungeonScan {
 				}
 	}
 
+	/** For staff: every cell the scan couldn't recognize, with its middle's core, copied to the clipboard to send in. */
+	public static void unknownCores() {
+		Minecraft mc = Minecraft.getInstance();
+		DungeonLayout l = Dungeon.layout();
+		if (mc.level == null || l == null || !Dungeon.fit().ready()) return;
+		StringBuilder out = new StringBuilder();
+		int count = 0;
+		for (Cell c : cells) {
+			if (room(c.gx(), c.gy()) != null) continue;
+			double px = l.originX + c.gx() * l.pitch + l.roomSize / 2.0, py = l.originY + c.gy() * l.pitch + l.roomSize / 2.0;
+			int cx = Mth.floor(Dungeon.fit().worldX(px)), cz = Mth.floor(Dungeon.fit().worldZ(py));
+			int gridX = Math.round((cx + 185) / 32f) * 32 - 185, gridZ = Math.round((cz + 185) / 32f) * 32 - 185;
+			out.append(c.gx()).append(',').append(c.gy()).append(" at ").append(gridX).append(',').append(gridZ)
+					.append(" core ").append(roomCore(mc.level, gridX, gridZ)).append(" (map middle ").append(cx).append(',').append(cz).append(")\n");
+			count++;
+		}
+		mc.keyboardHandler.setClipboard(out.toString());
+		mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§8[§dZenith§8] §7" + count + " unrecognized cell" + (count == 1 ? "" : "s") + "; copied to your clipboard."));
+	}
+
 	/** For staff checking the scan: the room under you, and the fingerprint of the column you stand on. */
 	public static void debugHere() {
 		Minecraft mc = Minecraft.getInstance();
