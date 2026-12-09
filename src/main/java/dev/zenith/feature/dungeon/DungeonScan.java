@@ -114,6 +114,26 @@ public final class DungeonScan {
 				}
 	}
 
+	/** For staff: every cell the scan couldn't recognize, with its middle's core, copied to the clipboard to send in. */
+	public static void unknownCores() {
+		Minecraft mc = Minecraft.getInstance();
+		DungeonLayout l = Dungeon.layout();
+		if (mc.level == null || l == null || !Dungeon.fit().ready()) return;
+		StringBuilder out = new StringBuilder();
+		int count = 0;
+		for (Cell c : cells) {
+			if (room(c.gx(), c.gy()) != null) continue;
+			double px = l.originX + c.gx() * l.pitch + l.roomSize / 2.0, py = l.originY + c.gy() * l.pitch + l.roomSize / 2.0;
+			int cx = Mth.floor(Dungeon.fit().worldX(px)), cz = Mth.floor(Dungeon.fit().worldZ(py));
+			int gridX = Math.round((cx + 185) / 32f) * 32 - 185, gridZ = Math.round((cz + 185) / 32f) * 32 - 185;
+			out.append(c.gx()).append(',').append(c.gy()).append(" at ").append(gridX).append(',').append(gridZ)
+					.append(" core ").append(roomCore(mc.level, gridX, gridZ)).append(" (map middle ").append(cx).append(',').append(cz).append(")\n");
+			count++;
+		}
+		mc.keyboardHandler.setClipboard(out.toString());
+		mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§8[§dZenith§8] §7" + count + " unrecognized cell" + (count == 1 ? "" : "s") + "; copied to your clipboard."));
+	}
+
 	/** For staff checking the scan: the room under you, and the fingerprint of the column you stand on. */
 	public static void debugHere() {
 		Minecraft mc = Minecraft.getInstance();
@@ -185,19 +205,91 @@ public final class DungeonScan {
 				south = settle(south, gx, gy, gx, gy + 1);
 				out.add(new Cell(gx, gy, tops[gx][gy], east, south));
 			}
-		cells = out;
+		cells = oneWayIn(out, l);
 	}
 
 	private static final int NONE = Integer.MIN_VALUE;
 
+	private static boolean fits(Room r) {
+		int size = switch (r.shape()) {
+			case "1x2" -> 2;
+			case "1x3", "L" -> 3;
+			case "1x4", "2x2" -> 4;
+			default -> 1;
+		};
+		int n = 0;
+		for (Room o : named.values()) if (o == r) n++;
+		return n <= size;
+	}
+
+	private static boolean deadEnd(Room r) {
+		return r != null && (r.type().equals("PUZZLE") || r.type().equals("TRAP") || r.type().equals("CHAMPION") || r.type().equals("BLOOD"));
+	}
+
+	/**
+	 * Puzzles, traps, minibosses and the blood room have a single way in: when the scan sees more than one door,
+	 * only one is kept. The map's own door wins if it shows one; otherwise the door from a plain room.
+	 */
+	private static List<Cell> oneWayIn(List<Cell> in, DungeonLayout l) {
+		java.util.Map<String, Cell> at = new java.util.HashMap<>();
+		for (Cell c : in) at.put(c.gx() + "," + c.gy(), c);
+		// Doors as {west/north cell x, y, east?}.
+		java.util.Set<String> drop = new java.util.HashSet<>();
+		java.util.Set<Room> seen = new java.util.HashSet<>();
+		for (Cell c : in) {
+			Room r = room(c.gx(), c.gy());
+			if (!deadEnd(r) || !seen.add(r)) continue;
+			List<int[]> doors = new ArrayList<>();
+			for (Cell o : in) {
+				if (room(o.gx(), o.gy()) != r) continue;
+				int x = o.gx(), y = o.gy();
+				if (o.east() == Link.DOOR) doors.add(new int[]{x, y, 1, x + 1, y});
+				if (o.south() == Link.DOOR) doors.add(new int[]{x, y, 0, x, y + 1});
+				Cell w = at.get((x - 1) + "," + y), n = at.get(x + "," + (y - 1));
+				if (w != null && w.east() == Link.DOOR) doors.add(new int[]{x - 1, y, 1, x - 1, y});
+				if (n != null && n.south() == Link.DOOR) doors.add(new int[]{x, y - 1, 0, x, y - 1});
+			}
+			if (doors.size() <= 1) continue;
+			int[] keep = null;
+			for (int[] d : doors) if (mapDoor(l, d)) keep = d;
+			if (keep == null) for (int[] d : doors) {
+				int ox = d[2] == 1 ? (room(d[0], d[1]) == r ? d[0] + 1 : d[0]) : d[0], oy = d[2] == 0 ? (room(d[0], d[1]) == r ? d[1] + 1 : d[1]) : d[1];
+				Room other = room(ox, oy);
+				if (other != null && !deadEnd(other) && !other.type().equals("ENTRANCE")) {
+					keep = d;
+					break;
+				}
+			}
+			if (keep == null) keep = doors.getFirst();
+			for (int[] d : doors) if (d != keep) drop.add(d[0] + "," + d[1] + "," + d[2]);
+		}
+		if (drop.isEmpty()) return in;
+		List<Cell> out = new ArrayList<>();
+		for (Cell c : in) {
+			Link e = drop.contains(c.gx() + "," + c.gy() + ",1") ? Link.NONE : c.east();
+			Link s = drop.contains(c.gx() + "," + c.gy() + ",0") ? Link.NONE : c.south();
+			out.add(new Cell(c.gx(), c.gy(), c.top(), e, s));
+		}
+		return out;
+	}
+
+	/** Whether the server's map draws a door in this gap. */
+	private static boolean mapDoor(DungeonLayout l, int[] d) {
+		double x = d[2] == 1 ? l.originX + d[0] * l.pitch + l.roomSize + (l.pitch - l.roomSize) / 2.0 : l.originX + d[0] * l.pitch + l.roomSize / 2.0;
+		double y = d[2] == 0 ? l.originY + d[1] * l.pitch + l.roomSize + (l.pitch - l.roomSize) / 2.0 : l.originY + d[1] * l.pitch + l.roomSize / 2.0;
+		for (DungeonLayout.Door door : l.doors) if (Math.abs(door.x() - x) < 2.5 && Math.abs(door.y() - y) < 2.5) return true;
+		return false;
+	}
+
 	private static Link settle(Link seen, int ax, int ay, int bx, int by) {
 		Room a = room(ax, ay), b = room(bx, by);
 		if (a == null && b == null) return seen;
-		if (a != null && b != null) return a == b && !a.shape().equals("1x1") ? Link.ROOM : seen == Link.ROOM ? Link.DOOR : seen;
-		// One side known: a one-cell room never carries on.
-		Room k = a != null ? a : b;
-		if (k.shape().equals("1x1") && seen == Link.ROOM) return Link.DOOR;
-		return seen;
+		// The entrance has a single way out, which the map already shows.
+		if (a != null && a.type().equals("ENTRANCE") || b != null && b.type().equals("ENTRANCE")) return Link.NONE;
+		// A room recognized in more cells than it has was misread somewhere: don't join on it.
+		if (a != null && b != null) return a == b && !a.shape().equals("1x1") && fits(a) ? Link.ROOM : seen == Link.ROOM ? Link.DOOR : seen;
+		// One side known, the other not: every cell of a known room is recognized by itself, so an unknown cell is never part of it.
+		return seen == Link.ROOM ? Link.DOOR : seen;
 	}
 
 	/** The highest block in a column, or NONE when the column is empty or its chunk isn't loaded yet. */
@@ -217,7 +309,8 @@ public final class DungeonScan {
 	 * short stretch, a door; never open, a wall (or nothing at all).
 	 */
 	private static Link link(ClientLevel level, DungeonLayout l, MapFit fit, int gx, int gy, boolean east, int roof) {
-		int open = 0, run = 0, best = 0, total = 0;
+		int open = 0, run = 0, best = 0, total = 0, mid = l.roomSize / 2;
+		boolean middleOpen = false;
 		for (int k = 2; k < l.roomSize - 2; k++) {
 			double px, py;
 			if (east) {
@@ -232,6 +325,7 @@ public final class DungeonScan {
 			int x = Mth.floor(wx0), z = Mth.floor(wz0);
 			total++;
 			if (walkable(level, x, z, roof)) {
+				if (Math.abs(k - mid) <= 1) middleOpen = true;
 				open++;
 				run++;
 				best = Math.max(best, run);
@@ -239,7 +333,9 @@ public final class DungeonScan {
 		}
 		// The line in map pixels is a cell long; scaled up it covers the cell's 31 blocks a pixel at a time.
 		if (total == 0 || best == 0) return Link.NONE;
-		return open >= total * 0.55f ? Link.ROOM : Link.DOOR;
+		if (open >= total * 0.75f) return Link.ROOM;
+		// Doors sit in the middle of the wall: an opening anywhere else is a window or a gap, not a way through.
+		return middleOpen ? Link.DOOR : Link.NONE;
 	}
 
 	/** Whether a column has somewhere to stand below the roof: a solid block with two free blocks above it. */

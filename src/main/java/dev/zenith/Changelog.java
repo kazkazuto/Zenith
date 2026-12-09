@@ -5,12 +5,15 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.3.3";
+	public static final String VERSION = "4.3.4";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.3.4", "Dungeon map colors", List.of(
+					"Dungeon Map: an unopened room takes the color of the door leading into it, so the fairy room shows pink before anyone opens it"
+			)),
 			new Release("4.3.3", "Dungeon map fixes", List.of(
 					"Dungeon Map: more fixes to how the map reads the dungeon"
 			)),
