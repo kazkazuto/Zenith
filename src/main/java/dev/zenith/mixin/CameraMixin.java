@@ -27,13 +27,15 @@ abstract class CameraMixin {
 			target = "Lnet/minecraft/world/entity/Entity;getViewYRot(F)F"))
 	private float zenith$yaw(Entity e, float partialTick, Operation<Float> original) {
 		zenith$partialTick = partialTick;
-		return Freecam.active() ? Freecam.yaw() : original.call(e, partialTick);
+		if (Freecam.active()) return Freecam.yaw();
+		return dev.zenith.feature.Freelook.active() && e == net.minecraft.client.Minecraft.getInstance().player ? dev.zenith.feature.Freelook.yaw() : original.call(e, partialTick);
 	}
 
 	@WrapOperation(method = "alignWithEntity", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/world/entity/Entity;getViewXRot(F)F"))
 	private float zenith$pitch(Entity e, float partialTick, Operation<Float> original) {
-		return Freecam.active() ? Freecam.pitch() : original.call(e, partialTick);
+		if (Freecam.active()) return Freecam.pitch();
+		return dev.zenith.feature.Freelook.active() && e == net.minecraft.client.Minecraft.getInstance().player ? dev.zenith.feature.Freelook.pitch() : original.call(e, partialTick);
 	}
 
 	@Inject(method = "alignWithEntity", at = @At("RETURN"))

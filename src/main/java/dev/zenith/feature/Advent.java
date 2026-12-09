@@ -283,7 +283,9 @@ public final class Advent {
 			String l = line.toLowerCase(Locale.ROOT);
 			if (l.endsWith("present") && (l.startsWith("daily") || l.startsWith("medium") || l.startsWith("special"))) p.type = line.substring(0, line.indexOf(' ')).toLowerCase(Locale.ROOT);
 			if (l.startsWith("complete all") && l.contains(" by ")) p.deadline = line.substring(l.indexOf(" by ") + 4).replace(".", "").trim();
-			if (l.contains("claimed") && !l.startsWith("presents claimed") || l.contains("already opened") || l.contains("you opened")) p.claimed = true;
+			// "PRESENT OPENED" and "This present is already yours." mean it is done: it leaves the overlay.
+			if (l.contains("claimed") && !l.startsWith("presents claimed") || l.contains("already opened") || l.contains("you opened")
+					|| l.contains("present opened") || l.contains("already yours")) p.claimed = true;
 			if (l.startsWith("presents claimed")) continue;
 			Matcher m = PROGRESS.matcher(line);
 			if (!m.matches()) continue;
@@ -573,7 +575,8 @@ public final class Advent {
 	}
 
 	/** The server's own word that a quest is done: "❄ Advent quest complete: Wardens slain (Day 3)". */
-	private static final Pattern QUEST_DONE = Pattern.compile("Advent quest complete: (.+?)(?: \\(Day (\\d{1,2})\\))?\\s*$");
+	private static final Pattern SLAYER_SLAIN = Pattern.compile("(?i)NICE!\\s*SLAYER BOSS SLAIN!");
+	private static final Pattern QUEST_DONE = Pattern.compile("(?i)Advent quest complete[d!]*:?\\s*(.+?)(?:\\s*\\(Day (\\d{1,2})\\))?\\s*$");
 
 	private static void chat(String text) {
 		if (!active()) return;
@@ -584,13 +587,20 @@ public final class Advent {
 			int day = done.group(2) == null ? -1 : Integer.parseInt(done.group(2));
 			for (Present p : presents.values()) {
 				if (day > 0 && p.day != day) continue;
+				// The server's line is exact: it finishes the quest (and celebrates) even when Zenith's own count is behind.
 				for (Quest q : p.quests)
-					if (q.name.equalsIgnoreCase(quest) && !q.done()) {
+					if (sameQuest(q.name, quest) && !q.done()) {
 						q.cur = q.target;
 						dirty = true;
 						completed(p, q);
 					}
 			}
+			return;
+		}
+		// "☠ NICE! SLAYER BOSS SLAIN!" for each slayer boss you kill. A chat mod may stack repeats as "(x6)", but
+		// lines arrive here from the server one at a time, before any stacking, so each counts once.
+		if (SLAYER_SLAIN.matcher(t).find()) {
+			event("slayer boss", true);
 			return;
 		}
 		if (t.startsWith("This ability is on cooldown")) {
@@ -643,6 +653,7 @@ public final class Advent {
 		String l = quest.toLowerCase(Locale.ROOT).trim();
 		if (l.contains("spawned") && l.contains("special zealot")) return "#special zealot";
 		if (l.contains("dungeon") && (l.contains("run") || l.contains("complet"))) return "#dungeon run";
+		if (l.contains("slayer") && l.contains("boss")) return "#slayer boss";
 		l = l.replaceAll("\\b(slain|kills|killed|defeated|killed by you)\\b", "").trim();
 		StringBuilder b = new StringBuilder();
 		for (String w : l.split("\\s+")) {
@@ -683,6 +694,12 @@ public final class Advent {
 			var mc = Minecraft.getInstance();
 			if (mc.player != null) mc.player.sendSystemMessage(Component.literal("§5[Advent] §7" + what + (hit ? " §acounted" : " §8(no quest)")));
 		}
+	}
+
+	/** Whether the server's quest name and the calendar's are the same quest (letter case and stray marks aside). */
+	static boolean sameQuest(String calendar, String said) {
+		String a = calendar.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9 ]", "").trim(), b = said.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9 ]", "").trim();
+		return !a.isEmpty() && !b.isEmpty() && (a.equals(b) || a.startsWith(b) || b.startsWith(a));
 	}
 
 	/** A quest just reached its goal: the pop-up and confetti, each if switched on. */

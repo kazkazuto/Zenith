@@ -15,7 +15,13 @@ abstract class EntityMixin {
 	/** Freecam: the mouse turns the camera, and your head stays where it was. */
 	@Inject(method = "turn", at = @At("HEAD"), cancellable = true)
 	private void zenith$freecamTurn(double yRot, double xRot, CallbackInfo ci) {
-		if (!Freecam.active() || (Object) this != Minecraft.getInstance().player) return;
+		if ((Object) this != Minecraft.getInstance().player) return;
+		if (dev.zenith.feature.Freelook.active() && !Freecam.active()) {
+			dev.zenith.feature.Freelook.turn(yRot, xRot);
+			ci.cancel();
+			return;
+		}
+		if (!Freecam.active()) return;
 		Freecam.turn(yRot, xRot);
 		ci.cancel();
 	}

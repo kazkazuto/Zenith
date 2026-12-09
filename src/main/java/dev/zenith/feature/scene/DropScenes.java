@@ -36,6 +36,8 @@ public final class DropScenes {
 			case PHOENIX -> c.scenePhoenix;
 			case EGG -> c.sceneEgg;
 			case VOID -> c.sceneVoid;
+			case HEART -> c.sceneHeart;
+			case JUDGEMENT -> c.sceneJudgement;
 		};
 	}
 
@@ -49,6 +51,11 @@ public final class DropScenes {
 		startedAt = System.currentTimeMillis();
 		until = startedAt + DropScene.LENGTH;
 		soundUpTo = -1;
+	}
+
+	/** The drop's tier, once the chat line names it (a scene started from the server's pop-up doesn't know it yet). */
+	public static void retitle(String tier) {
+		if (!tier.isBlank()) heading = DropScene.heading(tier);
 	}
 
 	/** Plays a scene for the menu's preview button, whether or not scenes are switched on. */

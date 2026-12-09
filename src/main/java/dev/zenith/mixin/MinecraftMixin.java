@@ -13,7 +13,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class MinecraftMixin {
 	@Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
 	private void zenith$esp(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-		if (PlayerEsp.targets(entity)) cir.setReturnValue(true);
+		if (PlayerEsp.targets(entity)) {
+			cir.setReturnValue(true);
+			return;
+		}
+		// Room Glow: in a dungeon, only the mobs in your room (or just the starred ones) glow.
+		Boolean room = dev.zenith.feature.dungeon.RoomGlow.glows(entity);
+		if (room != null) cir.setReturnValue(room);
 	}
 
 	/** The window title shown as just "Minecraft", the name Discord looks for. */

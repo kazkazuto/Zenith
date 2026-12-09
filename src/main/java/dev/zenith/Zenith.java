@@ -65,6 +65,7 @@ public final class Zenith implements ClientModInitializer {
 	public static final KeyMapping SEETHROUGH_KEY = key("seethrough", GLFW.GLFW_KEY_UNKNOWN);
 	public static final KeyMapping FREECAM_KEY = key("freecam", GLFW.GLFW_KEY_F4);
 	public static final KeyMapping AFK_KEY = key("afk", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping FREELOOK_KEY = key("freelook", GLFW.GLFW_KEY_LEFT_ALT);
 	public static final KeyMapping LEFT_KEY = key("clickerLeft", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping RIGHT_KEY = key("clickerRight", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping OFFHAND_KEY = key("offhand", InputConstants.UNKNOWN.getValue());
@@ -101,6 +102,7 @@ public final class Zenith implements ClientModInitializer {
 			{"/z afk", "Start or stop DragSim AFK mode"},
 			{"/z <player>", "A player's DragSim profile: stats, inventory, storage, pets"},
 			{"/z leaderboard", "Who has found a pirate token, and how many times"},
+			{"/z effects", "Lists the particles and sounds near you for 5 seconds, with a button to hide each"},
 			{"/z friends", "Open your friends list"},
 			{"/z tp add <name>", "Bind a player to the teleport key"},
 			{"/z tp clear", "Forget the teleport key's player"},
@@ -125,6 +127,13 @@ public final class Zenith implements ClientModInitializer {
 		Features.register(new DropAlerts());
 		Features.register(new RoomTrails());
 		Features.register(new KeyAlerts());
+		Features.register(new dev.zenith.feature.dungeon.RoomGlow());
+		Features.register(new dev.zenith.feature.dungeon.DungeonMap());
+		Features.register(new dev.zenith.feature.dungeon.Terminals());
+		Features.register(new dev.zenith.feature.dungeon.TerminalHighlight());
+		Features.register(new dev.zenith.feature.dungeon.SimonSays());
+		Features.register(new dev.zenith.feature.dungeon.Lights());
+		Features.register(new dev.zenith.feature.dungeon.ArrowAlign());
 		Features.load();
 		Area.init();
 		Chat.init();
@@ -172,6 +181,9 @@ public final class Zenith implements ClientModInitializer {
 		dev.zenith.feature.fun.DevHour.init();
 		dev.zenith.feature.Cosmetics.init();
 		dev.zenith.feature.Badges.init();
+		dev.zenith.feature.ScytheEffects.init();
+		dev.zenith.feature.PetBinds.init();
+		dev.zenith.feature.Freelook.init();
 		OffhandGuard.init();
 		dev.zenith.feature.MediaPlayer.init();
 		QuickJoin.init();
@@ -322,6 +334,25 @@ public final class Zenith implements ClientModInitializer {
 						})))
 						.then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(c -> {
 							Waypoints.save(StringArgumentType.getString(c, "name"));
+							return 1;
+						})))
+				.then(ClientCommands.literal("effects").executes(c -> {
+							dev.zenith.feature.ScytheEffects.listen();
+							return 1;
+						})
+						.then(ClientCommands.literal("hide").then(ClientCommands.argument("kind", com.mojang.brigadier.arguments.StringArgumentType.word())
+								.then(ClientCommands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+									dev.zenith.feature.ScytheEffects.hide(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "kind"),
+											com.mojang.brigadier.arguments.StringArgumentType.getString(c, "id"));
+									return 1;
+								})))))
+				.then(ClientCommands.literal("fmap").requires(s -> dev.zenith.core.Staff.is())
+						.then(ClientCommands.literal("edit").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::toggleEdit);
+							return 1;
+						}))
+						.then(ClientCommands.literal("clear").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::clearHere);
 							return 1;
 						})))
 				.then(ClientCommands.literal("leaderboard").executes(c -> {

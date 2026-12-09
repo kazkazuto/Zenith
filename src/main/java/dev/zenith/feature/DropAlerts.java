@@ -113,6 +113,19 @@ public final class DropAlerts extends Feature {
 		LootFeed.listen(loot -> {
 			if (!enabled()) return;
 			Drops.Drop drop = loot.drop();
+			// A drop with a scene always plays it, whatever the pop-up settings, and the server's own pop-up for it is
+			// stopped, so nothing shows the item before the scene does. No sound or flash of ours either: the scene has its own.
+			if (dev.zenith.feature.scene.DropScenes.has(drop.item())) {
+				if (dev.zenith.feature.scene.DropScenes.showing()) dev.zenith.feature.scene.DropScenes.retitle(loot.tier());
+				else {
+					landing.expect(drop.item(), Util.getMillis());
+					sceneStack = landed();
+					dev.zenith.feature.scene.DropScenes.start(loot.tier(), drop.item(), this::sceneItem);
+				}
+				stopServerPopUp();
+				lastPopUp = null;
+				return;
+			}
 			if (ignored(drop.item(), ignore.get())) {
 				// Nothing of ours. Replace still hides the server's pop-up, which often comes before the line naming the drop.
 				lastPopUp = null;
@@ -135,7 +148,7 @@ public final class DropAlerts extends Feature {
 		// A drop announced before it reaches your inventory plays its animation on the tick it lands.
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (!landing.waiting(Util.getMillis())) return;
-			if (!enabled() || !popup.on()) {
+			if (!enabled() || !popup.on() && !dev.zenith.feature.scene.DropScenes.showing()) {
 				landing.cancel();
 				return;
 			}
@@ -238,6 +251,13 @@ public final class DropAlerts extends Feature {
 
 	private ItemStack sceneStack = ItemStack.EMPTY;
 
+	/** Stops the server's pop-up if it's already playing: its totem animation and its words. */
+	private static void stopServerPopUp() {
+		Minecraft mc = Minecraft.getInstance();
+		((dev.zenith.mixin.GameRendererAccess) mc.gameRenderer).zenith$screenEffects().resetItemActivation();
+		mc.gui.clearTitles();
+	}
+
 	/** The scene's item: the drop once it's in your inventory, kept from then on. */
 	private ItemStack sceneItem() {
 		return sceneStack;
@@ -324,7 +344,20 @@ public final class DropAlerts extends Feature {
 	 */
 	public static boolean itemPopUp(ItemStack stack) {
 		DropAlerts d = INSTANCE;
-		if (d == null || d.own || !d.enabled() || !d.popup.on()) return false;
+		if (d == null || d.own) return false;
+		// The server's pop-up for a drop with a scene starts the scene instead (it often comes before the chat line).
+		if (d.enabled() && !stack.is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) {
+			String name = dev.zenith.core.Items.name(stack);
+			if (dev.zenith.feature.scene.DropScenes.has(name)) {
+				if (!dev.zenith.feature.scene.DropScenes.showing()) {
+					d.sceneStack = stack.copy();
+					dev.zenith.feature.scene.DropScenes.start("", name, d::sceneItem);
+				}
+				return true;
+			}
+		}
+		if (dev.zenith.feature.scene.DropScenes.showing() && !stack.is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) return true;
+		if (!d.enabled() || !d.popup.on()) return false;
 		if (stack.is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING) && stack.getComponentsPatch().isEmpty()) return false;
 		return d.server();
 	}
@@ -335,7 +368,10 @@ public final class DropAlerts extends Feature {
 	 */
 	public static boolean textPopUp(Component text) {
 		DropAlerts d = INSTANCE;
-		if (d == null || text == null || !d.enabled() || !d.popup.on() || !serverFont(text)) return false;
+		if (d == null || text == null || !serverFont(text)) return false;
+		// While a scene plays, the server's pop-up words never show over it.
+		if (dev.zenith.feature.scene.DropScenes.showing()) return true;
+		if (!d.enabled() || !d.popup.on()) return false;
 		if (d.popStyle.get() == PopStyle.LINES) {
 			// Lines style: the server's item animation stays, its words are swapped for ours, taken straight from its text.
 			d.serverWords(text);

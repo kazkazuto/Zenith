@@ -30,6 +30,20 @@ public abstract class Setting<T> {
 		return (S) this;
 	}
 
+	private boolean staff;
+
+	/** Marks this setting as staff-only: hidden from everyone else, and the feature treats it as off for them. */
+	@SuppressWarnings("unchecked")
+	public <S extends Setting<?>> S staffOnly() {
+		staff = true;
+		return (S) this;
+	}
+
+	/** Whether only staff see and use it. */
+	public boolean staff() {
+		return staff;
+	}
+
 	/** Whether only a supporter may use it. */
 	public boolean plus() {
 		return plus;

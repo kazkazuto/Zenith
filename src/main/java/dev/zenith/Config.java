@@ -201,6 +201,17 @@ public final class Config {
 	public int pendingTokenFinds = 0;
 	/** Your own name tag over your head in third person. */
 	public boolean ownNameTag = true;
+	/** Freelook: hold (or toggle) its key to swing the camera around you without turning. */
+	public boolean freelook = true, freelookHold = true, freelookThirdPerson = true;
+	/** Keys that summon a pet from /pet: each bind's key, and as its text the pet's place in the menu. */
+	public java.util.List<CommandBind> petBinds = new java.util.ArrayList<>();
+	/** Frozen and Glacial Scythe effects: hide the ice trail and the sounds, from anyone's scythe. */
+	public boolean scytheEffects = true;
+	public boolean scytheHideParticles = true;
+	public boolean scytheHideSounds = true;
+	public boolean scytheLine = false;
+	public String scytheParticles = "snowflake, item_snowball, dust";
+	public String scytheSounds = "entity.player.hurt_freeze, entity.bat.takeoff";
 	/** Zenith badges before the names of Zenith users. */
 	public boolean badges = true;
 	/** Which badge you show. */
@@ -236,6 +247,8 @@ public final class Config {
 	public boolean rainbowReverse = false;
 	/** Chat lines containing any of these are hidden. */
 	public boolean chatFilterOn = true;
+	/** The chat filter leaves players' messages alone, so mentioning a filtered phrase doesn't hide what they said. */
+	public boolean chatFilterSkipPlayers = true;
 	public List<String> chatFilters = new ArrayList<>();
 	/** Where the shared custom names (and any extra emojis) are read from; empty uses the address built into the mod. */
 	public String dataUrl = "";
@@ -257,7 +270,7 @@ public final class Config {
 	public boolean autoGgStaffDrops = false, autoGgStaffPresents = false;
 	/** Full-screen scenes for Necron's Handle, Phoenix, Golden Egg and Void Core drops, and their sounds. */
 	public boolean dropScenes = true;
-	public boolean sceneNecron = true, scenePhoenix = true, sceneEgg = true, sceneVoid = true;
+	public boolean sceneNecron = true, scenePhoenix = true, sceneEgg = true, sceneVoid = true, sceneHeart = true, sceneJudgement = true;
 	/** Storage preview and overview (ported from Endsight), and the inventory preview. */
 	public boolean storagePreview = true, storageCapture = true, storageCounts = true, storageOverview = true;
 	public int storageDelay = 200;
@@ -567,6 +580,13 @@ public final class Config {
 	public Set<String> favorites = new java.util.LinkedHashSet<>();
 	/** Starred toggles (by row id): the Favorites page shows just these, each unfoldable to its own settings. */
 	public Set<String> favoriteToggles = new java.util.LinkedHashSet<>();
+	/** Menu sections opened (page/section); every other section stays folded. */
+	public Set<String> unfoldedSections = new java.util.LinkedHashSet<>();
+	/** Anti-debuff: effects whose look is removed from your screen. */
+	public boolean antiDebuff = false;
+	public boolean noBlindness = true;
+	public boolean noDarkness = true;
+	public boolean noNausea = true;
 	// Info HUD elements
 	public boolean hudPing = false;
 	/** How often the ping is measured, in tenths of a second (0.5s to 5s). */
@@ -647,6 +667,7 @@ public final class Config {
 		if (menuAnimation == null) menuAnimation = MenuAnimation.ZOOM;
 		if (favorites == null) favorites = new java.util.LinkedHashSet<>();
 		if (favoriteToggles == null) favoriteToggles = new java.util.LinkedHashSet<>();
+		if (unfoldedSections == null) unfoldedSections = new java.util.LinkedHashSet<>();
 		if (commandBinds == null) commandBinds = new ArrayList<>();
 		if (aliases == null) aliases = new ArrayList<>();
 		customNameSpeed = Math.clamp(customNameSpeed, 1, 10);

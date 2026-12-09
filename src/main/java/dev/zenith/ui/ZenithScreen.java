@@ -66,20 +66,22 @@ public final class ZenithScreen extends Screen {
 		CHATTOOLS("chattools", "Chat Tools", "Emoji autocomplete, custom names for chosen players, and fake messages only you can see.", Group.CHAT),
 		SOCIAL("social", "Social", "Your friends list and Zenith friends, boop, hug, poke and slap people, high five other Zenith users, and Meow mode.", Group.SOCIAL),
 		ARCADE("arcade", "Arcade", "Garden Defense, Block Clicker with its casino, Snake, 2048: Ores, Flappy Phantom and Wordle.", Group.SOCIAL),
-		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
-		JOKES("jokes", "Jokes", "Pirate tokens, jumpscares, dopamine and Meowmere mode, big heads and tiny players, and hidden armor.", Group.SOCIAL),
+		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.CAPES),
+		JOKES("jokes", "Jokes", "Pirate tokens, jumpscares, and big heads and tiny players.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
 		ADVENT("advent", "Advent Calendar", "Tracks your advent calendar quests on screen. Open the calendar once to read them; Zenith counts your kills until you open it again.", Group.SKYBLOCK),
-		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking, waypoints, the DragSim quick join button and how the profile viewer looks.", Group.SKYBLOCK),
-		AFK("afk", "AFK Mode", "Keeps the /afk menu open for its Dragon Loot Credits: reopens it whenever it closes, pauses anything that would get in its way, and reconnects you if you drop.", Group.SKYBLOCK),
+		UTILITIES("utilities", "Utilities", "Fire sales, off-hand placement blocking, waypoints, pet keybinds, hiding scythe effects, the DragSim quick join button, how the profile viewer looks and hotbar scroll lock.", Group.GENERAL),
+		AFK("afk", "AFK Mode", "Keeps the /afk menu open for its Dragon Loot Credits: reopens it whenever it closes, pauses anything that would get in its way, and reconnects you if you drop.", Group.GENERAL),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
+		SOUNDS("sounds", "Sounds", "The wither spawn sound, Meow mode, and Dopamine and Meowmere mode, which turn the game's sounds into dings or meows.", Group.GENERAL),
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
+		VGENERAL("vgeneral", "General", "Hidden armor and your Discord activity.", Group.VISUALS),
 		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, colored by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
 		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colors, the opening animation, search and the menu key.", Group.VISUALS),
-		ITEMS("items", "Items & Damage", "Rarity marks on item slots (lines, boxes, fills and glows) and the floating damage numbers: shortened, crits only, hidden, or recolored.", Group.VISUALS),
-		APPEARANCE("appearance", "Display", "Fullbright, the wither spawn sound and the HUD labels.", Group.VISUALS),
+		ITEMS("items", "Items & Damage", "Rarity marks on item slots (lines, boxes, fills and glows) and the floating damage numbers: shortened, crits only, hidden, or recolored.", Group.SKYBLOCK),
+		APPEARANCE("appearance", "Display", "Freelook, fullbright, the game window and the HUD labels.", Group.VISUALS),
 		NAMETAGS("nametags", "Name Tags", "See your own name tag over your head in third person, and badges before the names of everyone playing with Zenith (pick yours here).", Group.VISUALS),
 		MEDIA("media", "Media Player", "What's playing on Spotify, YouTube or any other app, on your HUD with its cover, a progress bar and buttons.", Group.VISUALS),
 		UPDATES("updates", "Updates", "Update notices and how often to be reminded.", Group.GENERAL),
@@ -261,6 +263,7 @@ public final class ZenithScreen extends Screen {
 		hits.clear();
 		tooltip = null;
 		this.mouseX = mouseX;
+		sectionRowsShown.putAll(sectionRows);
 		this.mouseY = mouseY;
 
 		Theme.refresh();
@@ -595,6 +598,7 @@ public final class ZenithScreen extends Screen {
 			case AUTOW -> c.autoWEnabled;
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
 			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock;
+			case VGENERAL -> c.hideArmor != Config.ArmorHide.OFF || c.antiDebuff && Staff.is() || c.discordPresence;
 			case AFK -> dev.zenith.feature.Afk.active();
 			case STORAGE -> c.storagePreview || c.invPreview;
 			case ITEMS -> c.rarityMarks || c.damageNumbers;
@@ -602,9 +606,10 @@ public final class ZenithScreen extends Screen {
 			case STAFF -> StaffTools.vanished() || StaffTools.nicked();
 			case STAFFTOOLS -> false;
 			case SOCIAL -> c.autoBoopBack || c.highFive || c.meowMode;
+			case SOUNDS -> c.dopamine || c.meowmere || c.meowMode || c.witherSound != 0;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
-			case JOKES -> c.pirateToken || c.jumpscares || c.dopamine || c.meowmere || c.playerSize != Config.PlayerSize.OFF || c.hideArmor != Config.ArmorHide.OFF;
+			case JOKES -> c.pirateToken || c.jumpscares || c.playerSize != Config.PlayerSize.OFF;
 			case COLLECTIBLES -> !c.unlocks.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case ARCADE -> false;
@@ -664,6 +669,12 @@ public final class ZenithScreen extends Screen {
 	}
 
 	private int render(Page p, GuiGraphicsExtractor g, int x, int y, int w) {
+		sectionFolded = false;
+		sectionKey = null;
+		renderingPage = p;
+		searchGroup = null;
+		searchPageWide = false;
+		pageCalls = 0;
 		return switch (p) {
 			case FREECAM -> freecamPage(g, x, y, w);
 			case ESP -> espPage(g, x, y, w);
@@ -679,6 +690,8 @@ public final class ZenithScreen extends Screen {
 					yy = toggleRow(g, x, yy, w, "scphoenix", "Phoenix scene", "Play the scene for Phoenix pet drops.", c.scenePhoenix, v -> c.scenePhoenix = v);
 					yy = toggleRow(g, x, yy, w, "scegg", "Golden Egg scene", "Play the scene for Golden Egg drops.", c.sceneEgg, v -> c.sceneEgg = v);
 					yy = toggleRow(g, x, yy, w, "scvoid", "Void Core scene", "Play the scene for Void Core drops.", c.sceneVoid, v -> c.sceneVoid = v);
+					yy = toggleRow(g, x, yy, w, "scheart", "Warden Heart scene", "Play the scene for Warden Heart drops.", c.sceneHeart, v -> c.sceneHeart = v);
+					yy = toggleRow(g, x, yy, w, "scjudge", "Judgement Core scene", "Play the scene for Judgement Core drops.", c.sceneJudgement, v -> c.sceneJudgement = v);
 				}
 				yy = buttonRow(g, x, yy, w, "dropscenepv", "Preview scenes", "Closes the menu and plays a scene over the game. Right-click for the next one, left-click to replay, Esc to come back.", "Preview",
 						() -> minecraft.setScreen(new DropPreviewScreen(this, DropPreviewScreen.Kind.SCENE)));
@@ -701,6 +714,7 @@ public final class ZenithScreen extends Screen {
 			case JOKES -> jokesPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
+			case VGENERAL -> visualGeneralPage(g, x, y, w);
 			case AFK -> afkPage(g, x, y, w);
 			case ADVENT -> adventPage(g, x, y, w);
 			case STORAGE -> storagePage(g, x, y, w);
@@ -708,6 +722,7 @@ public final class ZenithScreen extends Screen {
 			case STAFF -> staffPage(g, x, y, w);
 			case STAFFTOOLS -> staffToolsPage(g, x, y, w);
 			case APPEARANCE -> appearancePage(g, x, y, w);
+			case SOUNDS -> soundsPage(g, x, y, w);
 			case NAMETAGS -> nameTagsPage(g, x, y, w);
 			case UPDATES -> updatesPage(g, x, y, w);
 			case WHATSNEW -> whatsNewPage(g, x, y, w);
@@ -747,7 +762,10 @@ public final class ZenithScreen extends Screen {
 	/** Every setting on every page whose name or description holds the search, under its page's name. */
 	private int searchResults(GuiGraphicsExtractor g, int x, int y, int w) {
 		matches = 0;
-		for (Page p : visiblePages()) {
+		// Pages whose own name answers the search come first (searching "autoclicker" leads with the Auto Clicker page).
+		List<Page> order = new ArrayList<>(visiblePages());
+		order.sort(java.util.Comparator.comparingInt(p -> matches(p.title) ? 0 : 1));
+		for (Page p : order) {
 			if (p == Page.FAVORITES || p == Page.WHATSNEW) continue;
 			pendingHeader = p.title;
 			sectionMatch = false;
@@ -791,12 +809,85 @@ public final class ZenithScreen extends Screen {
 	/** While searching: whether a row is hidden, because neither its name nor its description holds the search. */
 	private boolean hidden(String label, String description) {
 		if (favMode) return favGroup == null;
-		if (!searching()) return false;
-		String q = search.trim().toLowerCase(java.util.Locale.ROOT);
-		boolean match = label.toLowerCase(java.util.Locale.ROOT).contains(q) || description != null && description.toLowerCase(java.util.Locale.ROOT).contains(q);
-		// A match shows the rest of its section too, so a feature's own options (lists, add buttons) come with it.
-		if (match) sectionMatch = true;
-		return !(match || sectionMatch);
+		if (!searching()) {
+			if (sectionKey != null) {
+				sectionRows.merge(sectionKey, 1, Integer::sum);
+				if (description != null && !description.isBlank()) sectionDescs.putIfAbsent(sectionKey, label + ": " + description);
+			}
+			return sectionFolded;
+		}
+		pageCalls++;
+		// Inside an opened result, or a section whose name matched: everything shows.
+		if (searchGroup != null || sectionMatch) return false;
+		return !(matches(label) || description != null && matchesLoose(description));
+	}
+
+	/** The search result whose settings are opened below it (its ▸), while searching. */
+	private String searchGroup;
+	/** Whether that result is its page's main switch, so its settings run to the end of the page. */
+	private boolean searchPageWide;
+	/** Rows looked at so far on the page being drawn: 0 means the next is the page's first, its main switch. */
+	private int pageCalls;
+
+	/** Lowercase letters and digits only, so "autoclicker", "auto clicker" and "Auto-Clicker" are all the same. */
+	private static String squash(String s) {
+		StringBuilder b = new StringBuilder(s.length());
+		for (char ch : s.toLowerCase(java.util.Locale.ROOT).toCharArray()) if (Character.isLetterOrDigit(ch)) b.append(ch);
+		return b.toString();
+	}
+
+	/** Whether a name answers the search: spaces and punctuation don't matter, and one slip of a letter is forgiven in longer searches. */
+	private boolean matches(String label) {
+		String q = squash(search), l = squash(label);
+		if (q.isEmpty()) return false;
+		if (l.contains(q)) return true;
+		if (q.length() < 5) return false;
+		for (int len = q.length() - 1; len <= q.length() + 1; len++)
+			for (int i = 0; i + len <= l.length(); i++) if (within1(l.substring(i, i + len), q)) return true;
+		return false;
+	}
+
+	/** Descriptions: the search's words, ignoring spaces, but without typo forgiveness (too many false hits). */
+	private boolean matchesLoose(String text) {
+		String q = squash(search);
+		return !q.isEmpty() && squash(text).contains(q);
+	}
+
+	/** Whether two words are at most one letter apart (one added, removed or changed). */
+	private static boolean within1(String a, String b) {
+		if (Math.abs(a.length() - b.length()) > 1) return false;
+		int i = 0, j = 0, edits = 0;
+		while (i < a.length() && j < b.length()) {
+			if (a.charAt(i) == b.charAt(j)) {
+				i++;
+				j++;
+				continue;
+			}
+			if (++edits > 1) return false;
+			if (a.length() > b.length()) i++;
+			else if (a.length() < b.length()) j++;
+			else {
+				i++;
+				j++;
+			}
+		}
+		return edits + (a.length() - i) + (b.length() - j) <= 1;
+	}
+
+	/**
+	 * While searching: a feature switch that matched gets a ▸ to open its settings below it. Returns whether it's a
+	 * direct match (so it gets the ▸); opens the group when it's unfolded.
+	 */
+	private boolean searchResult(String id, String label, String description) {
+		if (favMode || search.isBlank() || searchGroup != null || sectionMatch) return false;
+		boolean first = pageCalls == 0;
+		if (!(matches(label) || description != null && matchesLoose(description))) return false;
+		if (unfolded.contains(id)) {
+			searchGroup = id;
+			searchPageWide = first;
+			sectionMatch = true;
+		}
+		return true;
 	}
 
 	/** While searching: whether the section being drawn matched (by its name or an earlier row), so its rows all show. */
@@ -838,7 +929,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "espall", "Highlight everyone", "Every real player glows, listed or not. Same as /esp all.", c.espAll, PlayerEsp::setAll);
 		y = colorRow(g, x, y, w, "espcolor", "Outline color", "The glow your highlighted players get.", Theme.SWATCHES, c.espColor, v -> c.espColor = v);
 		y = section(g, x, y, "Players");
-		if (!searching() || sectionMatch) {
+		if ((!searching() || sectionMatch) && !folded()) {
 			y = addRow(g, x, y, w);
 			y = playerList(g, x, y, w);
 		}
@@ -880,13 +971,12 @@ public final class ZenithScreen extends Screen {
 
 	/** A ported feature's page: each feature's switch, then its settings. */
 	private int featurePage(GuiGraphicsExtractor g, int x, int y, int w, Category category) {
-		boolean first = true;
 		for (Feature f : Features.in(category)) {
-			if (!first) y = section(g, x, y, f.name);
-			first = false;
+			sectionDescs.put((renderingPage == null ? "" : renderingPage.id) + "/" + f.name, f.description);
+			y = section(g, x, y, f.name);
 			nextNew = pageFresh;
 			y = toggleRow(g, x, y, w, f.id, f.name, f.description, f.enabled(), f::setEnabled);
-			for (Setting<?> s : f.settings()) y = settingRow(g, x, y, w, f.id + "." + s.key, s, !f.enabled());
+			for (Setting<?> s : f.settings()) if (!s.staff() || Staff.is()) y = settingRow(g, x, y, w, f.id + "." + s.key, s, !f.enabled());
 		}
 		return y;
 	}
@@ -920,7 +1010,7 @@ public final class ZenithScreen extends Screen {
 		for (ChatCommands.Command cmd : ChatCommands.COMMANDS) y = commandRow(g, x, y, w, cmd);
 		y = section(g, x, y, "Your own commands");
 		y = noteRow(g, x, y, w, "{sender} is whoever typed it, {me} is you and {arg} is anything typed after the command. They answer in the same chats as above.");
-		if (!searching() || sectionMatch) for (int i = 0; i < c.customCommands.size(); i++) y = customCommandRow(g, x, y, w, i, c.customCommands.get(i));
+		if ((!searching() || sectionMatch) && !folded()) for (int i = 0; i < c.customCommands.size(); i++) y = customCommandRow(g, x, y, w, i, c.customCommands.get(i));
 		y = buttonRow(g, x, y, w, "ccownadd", "Add a command", "Use a name the built-in commands don't.",
 				"Add", () -> c.customCommands.add(new Config.CustomCommand()));
 		y = section(g, x, y, "Waypoints");
@@ -957,8 +1047,8 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "ownnametag", "Own name tag in third person", "Shows your name tag over your own head in F5, exactly as other players see it: rank, colors, a rainbow or gold name and your badge.", c.ownNameTag, v -> c.ownNameTag = v);
 		y = section(g, x, y, "Badges");
 		y = toggleRow(g, x, y, w, "badges", "Zenith badges", "A badge before the names of everyone playing with Zenith, in the tab list and over their heads. Pick yours below; other Zenith users see it.", c.badges, v -> c.badges = v);
-		if (!searching()) y = badgePicker(g, x, y, w);
-		if (!searching() && minecraft != null && minecraft.getUser() != null) {
+		if (!searching() && !folded()) y = badgePicker(g, x, y, w);
+		if (!searching() && !folded() && minecraft != null && minecraft.getUser() != null) {
 			Component preview = Component.empty().append(dev.zenith.feature.Badges.mark(dev.zenith.feature.Badges.mine())).append(" ")
 					.append(dev.zenith.feature.CustomNames.apply(Component.literal(minecraft.getUser().getName()), true));
 			int pw2 = font.width(preview) + 16;
@@ -972,6 +1062,7 @@ public final class ZenithScreen extends Screen {
 
 	/** Every badge as a tile, big, with its name: click one to wear it. Pirate stays locked until you find a pirate token. */
 	private int badgePicker(GuiGraphicsExtractor g, int x, int y, int w) {
+		if (folded()) return y;
 		int tile = 54, gap = 6, perRow = Math.max(1, (w - 18 + gap) / (tile + gap));
 		var all = dev.zenith.feature.Badges.ALL;
 		String mine = dev.zenith.feature.Badges.mine();
@@ -1011,17 +1102,13 @@ public final class ZenithScreen extends Screen {
 			c.plainWindowTitle = v;
 			minecraft.updateTitle();
 		});
-		y = toggleRow(g, x, y, w, "discordrpc", "Discord activity", "Tells the Discord app you're playing Minecraft, even when it doesn't spot the game by itself. That also lets Discord offer the game for Go Live.", c.discordPresence, v -> c.discordPresence = v);
-		if (c.discordPresence) y = toggleRow(g, x, y, w, "discordsrv", "Show DragSim in activity", "Shows Playing on DragSim under the game name when you're on DragSim; other servers show as Multiplayer.", c.discordShowServer, v -> c.discordShowServer = v);
 		y = toggleRow(g, x, y, w, "borderless", "Borderless fullscreen", "Covers the screen with a borderless window instead of true fullscreen, so Discord and other apps can capture the game for screen sharing. Leave game fullscreen off (F11) when using it.", c.borderless, v -> c.borderless = v);
-		y = section(g, x, y, "Wither spawn sound");
-		y = choiceRow(g, x, y, w, "withersound", "Sound", "What plays when a wither spawns, instead of its loud roar. Changing it plays a preview.",
-				dev.zenith.feature.WitherSound.label(c.witherSound), d -> {
-					c.witherSound = Math.floorMod(c.witherSound + d, dev.zenith.feature.WitherSound.NAMES.length);
-					dev.zenith.feature.WitherSound.play(c.witherSound, c.witherVolume / 100f);
-				});
-		if (c.witherSound != dev.zenith.feature.WitherSound.NAMES.length - 1)
-			y = sliderRow(g, x, y, w, "withervol", "Volume", "How loud the wither spawn sound is. 0 mutes it.", c.witherVolume, 0, 100, "%", v -> c.witherVolume = v);
+		y = section(g, x, y, "Freelook");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "freelook", "Freelook", "Look all the way around yourself without turning: hold the key and move the mouse to swing the camera, while you keep walking the way you were facing.", c.freelook, v -> c.freelook = v);
+		y = keyRow(g, x, y, w, "freelookkey", "Freelook key", "Left Alt to start with. Set it here or in Minecraft's Controls.", Zenith.FREELOOK_KEY, false);
+		y = toggleRow(g, x, y, w, "freelookhold", "Hold the key", "On: Freelook lasts while you hold the key. Off: press once to start, again to stop.", c.freelookHold, v -> c.freelookHold = v);
+		y = toggleRow(g, x, y, w, "freelook3p", "Third person while looking", "Switches to third person while Freelook is on, and back after. Off: stays in whatever view you're in.", c.freelookThirdPerson, v -> c.freelookThirdPerson = v);
 		y = section(g, x, y, "Fullbright");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "fullbright", "Fullbright", "See clearly in the dark: caves, night and dungeons all look lit. Your video settings aren't changed.",
@@ -1106,7 +1193,7 @@ public final class ZenithScreen extends Screen {
 			String[] names = new String[Config.ArrayTheme.values().length + 1];
 			names[0] = "COVER";
 			for (int i = 0; i < Config.ArrayTheme.values().length; i++) names[i + 1] = Config.ArrayTheme.values()[i].name();
-			if (!searching()) {
+			if (!searching() && !folded()) {
 				int cols = 3, gap = 4, cw = (w - gap * (cols - 1)) / cols, ch = 22;
 				String keep = c.mediaTheme;
 				for (int i = 0; i < names.length; i++) {
@@ -1176,7 +1263,7 @@ public final class ZenithScreen extends Screen {
 		java.util.List<dev.zenith.cape.Capes.Entry> list = capeList != null ? capeList : special ? dev.zenith.cape.Capes.specialCapes() : dev.zenith.cape.Capes.zenithCapes();
 		String mine = capePicked();
 		String base = mine.isEmpty() ? "" : dev.zenith.cape.Capes.baseOf(mine);
-		if (!searching()) {
+		if (!searching() && !folded()) {
 			y = section(g, x, y, "Preview");
 			int ph = 150;
 			Draw.round(g, x, y, w, ph, R, Theme.CARD);
@@ -1314,7 +1401,7 @@ public final class ZenithScreen extends Screen {
 			y = toggleRow(g, x, y, w, "cblack", "Pure black", "Black surfaces instead of tinted ones. Hue and saturation still color the accent (the highlights and switches).", c.customBlack, v -> c.customBlack = v);
 			if (!c.customBlack) y = sliderRow(g, x, y, w, "cbright", "Brightness", "How bright the menu's surfaces are.", c.customBright, 0, 100, "%", v -> c.customBright = v);
 			int base = Theme.hsv(c.customHue / 360f, c.customSat / 100f, Math.max(0.15f, c.customBright / 100f));
-			if (!searching()) {
+			if (!searching() && !folded()) {
 			Draw.round(g, x, y, w, 20, R, Theme.CARD);
 			int[] shades = {Theme.SIDEBAR, Theme.PANEL | 0xFF000000, Theme.CARD, Theme.CARD_HOVER, Theme.FIELD, Theme.FIELD_HOVER, base};
 			int sw = (w - 20) / shades.length;
@@ -1340,7 +1427,7 @@ public final class ZenithScreen extends Screen {
 					c.rainbowStyle.ordinal(), i -> c.rainbowStyle = RainbowStyle.values()[i]);
 			y = sliderRow(g, x, y, w, "rbspeed", "Speed", "How fast it moves. Static doesn't move.", c.rainbowSpeed, 1, 10, "", v -> c.rainbowSpeed = v);
 		}
-		if (!searching()) {
+		if (!searching() && !folded()) {
 			Draw.round(g, x, y, w, 20, R, Theme.CARD);
 			for (int i = 0; i < w - 20; i += 2) Draw.rect(g, x + 10 + i, y + 8, 2, 4, Theme.accent(x + 10 + i, y + 8));
 			y += 20 + GAP;
@@ -1482,7 +1569,7 @@ public final class ZenithScreen extends Screen {
 		Config.ArrayTheme[] themes = Config.ArrayTheme.values();
 		y = choiceRow(g, x, y, w, "altheme", "Theme", ArrayListHud.themeDescription(c.arrayTheme) + " Click to change; right-click to go back.",
 				ArrayListHud.themeName(c.arrayTheme), step -> c.arrayTheme = themes[Math.floorMod(c.arrayTheme.ordinal() + step, themes.length)]);
-		if (!searching()) {
+		if (!searching() && !folded()) {
 			// A preview of every theme: click one to use it.
 			int cols = 3, gap = 4, cw = (w - gap * (cols - 1)) / cols, ch = 22;
 			for (int i = 0; i < themes.length; i++) {
@@ -1597,8 +1684,18 @@ public final class ZenithScreen extends Screen {
 		return out;
 	}
 
-	private int funSections(GuiGraphicsExtractor g, int x, int y, int w) {
+	private int soundsPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
+		y = section(g, x, y, "Wither spawn sound");
+		y = choiceRow(g, x, y, w, "withersound", "Sound", "What plays when a wither spawns, instead of its loud roar. Changing it plays a preview.",
+				dev.zenith.feature.WitherSound.label(c.witherSound), d -> {
+					c.witherSound = Math.floorMod(c.witherSound + d, dev.zenith.feature.WitherSound.NAMES.length);
+					dev.zenith.feature.WitherSound.play(c.witherSound, c.witherVolume / 100f);
+				});
+		if (c.witherSound != dev.zenith.feature.WitherSound.NAMES.length - 1)
+			y = sliderRow(g, x, y, w, "withervol", "Volume", "How loud the wither spawn sound is. 0 mutes it.", c.witherVolume, 0, 100, "%", v -> c.witherVolume = v);
+		y = section(g, x, y, "Meow mode");
+		y = toggleRow(g, x, y, w, "meowsounds", "Meow mode", "Celebrations, high fives, hugs and Zenith's other built-in sounds meow (Minecraft's cat sound) instead, and fireworks burst into cat faces. Sound pickers also have a Meow choice of their own.", c.meowMode, v -> c.meowMode = v);
 		y = section(g, x, y, "Dopamine mode");
 		y = toggleRow(g, x, y, w, "dopamine", "Dopamine mode", "A satisfying ding every time you click or swing, like the joke feature from the old 1.8.9 clients. Only you hear it.", c.dopamine, v -> c.dopamine = v);
 		if (c.dopamine) {
@@ -1627,6 +1724,11 @@ public final class ZenithScreen extends Screen {
 				y = sliderRow(g, x, y, w, "meowdvdspeed", "Cat speed", "How fast it drifts.", c.meowmereDvdSpeed, 25, 300, "%", v -> c.meowmereDvdSpeed = v);
 			}
 		}
+		return y;
+	}
+
+	private int funSections(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
 		y = section(g, x, y, "Player size");
 		nextNew = pageFresh;
 		String how = switch (c.playerSize) {
@@ -1650,20 +1752,6 @@ public final class ZenithScreen extends Screen {
 		}
 		if (c.playerSize == Config.PlayerSize.TINY || c.playerSize == Config.PlayerSize.BOBBLEHEADS) {
 			y = sliderRow(g, x, y, w, "ptinysize", "Body size", "How big players are, as a share of normal.", c.tinySize, 20, 90, "%", v -> c.tinySize = v);
-		}
-		y = section(g, x, y, "Hide armor");
-		nextNew = pageFresh;
-		y = segmentRow(g, x, y, w, "harmor", "Hide armor", switch (c.hideArmor) {
-			case OFF -> "Armor shows normally.";
-			case ME -> "Only your armor is hidden (third person and your inventory). Only on your screen.";
-			case OTHERS -> "Everyone else's armor is hidden; yours shows. Only on your screen.";
-			case EVERYONE -> "Everyone's armor is hidden, yours included. Only on your screen.";
-		}, new String[]{"Off", "Only me", "Others", "Everyone"}, c.hideArmor.ordinal(), i -> c.hideArmor = Config.ArmorHide.values()[i]);
-		if (c.hideArmor != Config.ArmorHide.OFF) {
-			y = toggleRow(g, x, y, w, "hhelm", "Hide helmet", "Also hides heads and blocks worn on the head.", c.hideHelmet, v -> c.hideHelmet = v);
-			y = toggleRow(g, x, y, w, "hchest", "Hide chestplate", "Capes that match your armor still use it.", c.hideChestplate, v -> c.hideChestplate = v);
-			y = toggleRow(g, x, y, w, "hlegs", "Hide leggings", "", c.hideLeggings, v -> c.hideLeggings = v);
-			y = toggleRow(g, x, y, w, "hboots", "Hide boots", "", c.hideBoots, v -> c.hideBoots = v);
 		}
 		return y;
 	}
@@ -1708,7 +1796,7 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Head pet");
 		nextNew = pageFresh;
 		// The preview comes first and is always there, with or without a pet.
-		if (!searching()) {
+		if (!searching() && !folded()) {
 			int ph = 190;
 			Draw.round(g, x, y, w, ph, R, Theme.CARD);
 			int cxm = x + w / 2, cym = y + ph / 2 + 18;
@@ -1859,7 +1947,7 @@ public final class ZenithScreen extends Screen {
 		y = stringRow(g, x, y, w, "awmsg", "Message", "What's said, unless Random W is on.", () -> c.autoWMessage, v -> c.autoWMessage = v, 100, "W");
 		y = toggleRow(g, x, y, w, "awrandom", "Random W", "One to three Ws in random capitals with up to three \"!\" (like \"wW!!\"), or one of your own messages below.", c.autoWRandom, v -> c.autoWRandom = v);
 		if (c.autoWRandom) {
-			if (!searching() || sectionMatch) for (int i = 0; i < c.autoWRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "awown" + i, c.autoWRandomMessages, i, "W booster!");
+			if ((!searching() || sectionMatch) && !folded()) for (int i = 0; i < c.autoWRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "awown" + i, c.autoWRandomMessages, i, "W booster!");
 			y = buttonRow(g, x, y, w, "awownadd", "Add a message", "Your own message for Random W to pick from.", "Add", () -> c.autoWRandomMessages.add(""));
 			y = toggleRow(g, x, y, w, "awonce", "Send your message once", "With your own messages, send just one each time, even when Times to send is more than 1.", c.autoWRandomOnce, v -> c.autoWRandomOnce = v);
 		}
@@ -1886,7 +1974,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "ggrandom", "Random GG", "Says gg with random capitals and 1 to 5 \"!\" (like \"gG!!!\") instead of the message above. Drops with their own message below keep it.", c.autoGgRandom, v -> c.autoGgRandom = v);
 		if (c.autoGgRandom) {
 			y = noteRow(g, x, y, w, "Random GG picks one of these each time. With none, it says gg with random capitals.");
-			if (!searching() || sectionMatch) for (int i = 0; i < c.autoGgRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "ggown" + i, c.autoGgRandomMessages, i, "GG, nice drop!");
+			if ((!searching() || sectionMatch) && !folded()) for (int i = 0; i < c.autoGgRandomMessages.size(); i++) y = listTextRow(g, x, y, w, "ggown" + i, c.autoGgRandomMessages, i, "GG, nice drop!");
 			y = buttonRow(g, x, y, w, "ggownadd", "Add a message", "Another message for Random GG to pick from.", "Add", () -> c.autoGgRandomMessages.add(""));
 			y = toggleRow(g, x, y, w, "ggonce", "Send your message once", "With your own messages, send just one each time, even when Times to send is more than 1.", c.autoGgRandomOnce, v -> c.autoGgRandomOnce = v);
 		}
@@ -1908,7 +1996,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "ggown", "Your own drops", "Also say it when the drop is yours, whatever your rank (staff drops are skipped otherwise).", c.autoGgOwn, v -> c.autoGgOwn = v);
 		y = section(g, x, y, "Message for each drop");
 		List<Config.GgRule> rules = c.autoGgRules;
-		if (!searching() || sectionMatch) for (int i = 0; i < rules.size(); i++) y = ruleRow(g, x, y, w, i, rules.get(i));
+		if ((!searching() || sectionMatch) && !folded()) for (int i = 0; i < rules.size(); i++) y = ruleRow(g, x, y, w, i, rules.get(i));
 		y = buttonRow(g, x, y, w, "ggadd", "Add a drop", "A drop whose name holds the text you give gets its own message. Part of a name is enough: \"heart\" matches Warden Heart.",
 				"Add", () -> rules.add(new Config.GgRule("", "GG!")));
 		return y;
@@ -1916,6 +2004,7 @@ public final class ZenithScreen extends Screen {
 
 	/** One editable line of a list of messages, with a remove button. */
 	private int listTextRow(GuiGraphicsExtractor g, int x, int y, int w, String id, List<String> list, int index, String hint) {
+		if (folded()) return y;
 		int h = 30, del = 18;
 		Draw.round(g, x, y, w, h, R, Theme.CARD);
 		textBox(g, id, x + 10, y + 7, w - 20 - del - 6, field(() -> index < list.size() ? list.get(index) : "", v -> {
@@ -1929,6 +2018,7 @@ public final class ZenithScreen extends Screen {
 
 	/** One Auto GG rule: the drop's name, its message, and a remove button. */
 	private int ruleRow(GuiGraphicsExtractor g, int x, int y, int w, int index, Config.GgRule rule) {
+		if (folded()) return y;
 		int h = 30;
 		Draw.round(g, x, y, w, h, R, Theme.CARD);
 		int del = 18, gap = 6, boxW = (w - 24 - del - gap * 2) / 2;
@@ -2055,6 +2145,7 @@ public final class ZenithScreen extends Screen {
 
 	/** Staff: turn dev hour on for everyone, always or for a set time, with a boost. */
 	private int devHourControls(GuiGraphicsExtractor g, int x, int y, int w) {
+		if (folded()) return y;
 		Config c = Config.get();
 		y = noteRow(g, x, y, w, "Only you (dragsim) can change dev hour. It changes it for every Zenith user.");
 		String[] modes = {"Off", "Timed", "Always on"};
@@ -2223,7 +2314,8 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "cfilter", "Chat filter", "Hides chat lines that contain any phrase below. Paste part of a message you never want to see; capitals and colors don't matter.", c.chatFilterOn, v -> c.chatFilterOn = v);
 		if (c.chatFilterOn) {
-			if (!searching() || sectionMatch) for (int i = 0; i < c.chatFilters.size(); i++) y = listTextRow(g, x, y, w, "cfilt" + i, c.chatFilters, i, "Paste a message or part of one…");
+			y = toggleRow(g, x, y, w, "cfiltplayers", "Never hide players' messages", "Only hides what the server says, like drop messages. A player who mentions a filtered phrase in chat, party or a private message still shows.", c.chatFilterSkipPlayers, v -> c.chatFilterSkipPlayers = v);
+			if ((!searching() || sectionMatch) && !folded()) for (int i = 0; i < c.chatFilters.size(); i++) y = listTextRow(g, x, y, w, "cfilt" + i, c.chatFilters, i, "Paste a message or part of one…");
 			y = buttonRow(g, x, y, w, "cfiltadd", "Add a phrase", "Another phrase to hide. " + c.chatFilters.size() + " so far.", "Add", () -> c.chatFilters.add(""));
 		}
 		y = section(g, x, y, "Gradient names");
@@ -2251,11 +2343,38 @@ public final class ZenithScreen extends Screen {
 		return y;
 	}
 
+	private int visualGeneralPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
+		y = section(g, x, y, "Hide armor");
+		y = segmentRow(g, x, y, w, "harmor", "Hide armor", switch (c.hideArmor) {
+			case OFF -> "Armor shows normally.";
+			case ME -> "Only your armor is hidden (third person and your inventory). Only on your screen.";
+			case OTHERS -> "Everyone else's armor is hidden; yours shows. Only on your screen.";
+			case EVERYONE -> "Everyone's armor is hidden, yours included. Only on your screen.";
+		}, new String[]{"Off", "Only me", "Others", "Everyone"}, c.hideArmor.ordinal(), i -> c.hideArmor = Config.ArmorHide.values()[i]);
+		if (c.hideArmor != Config.ArmorHide.OFF) {
+			y = toggleRow(g, x, y, w, "hhelm", "Hide helmet", "Also hides heads and blocks worn on the head.", c.hideHelmet, v -> c.hideHelmet = v);
+			y = toggleRow(g, x, y, w, "hchest", "Hide chestplate", "Capes that match your armor still use it.", c.hideChestplate, v -> c.hideChestplate = v);
+			y = toggleRow(g, x, y, w, "hlegs", "Hide leggings", "", c.hideLeggings, v -> c.hideLeggings = v);
+			y = toggleRow(g, x, y, w, "hboots", "Hide boots", "", c.hideBoots, v -> c.hideBoots = v);
+		}
+		y = section(g, x, y, "Discord");
+		y = toggleRow(g, x, y, w, "discordrpc", "Discord activity", "Tells the Discord app you're playing Minecraft, even when it doesn't spot the game by itself. That also lets Discord offer the game for Go Live.", c.discordPresence, v -> c.discordPresence = v);
+		if (c.discordPresence) y = toggleRow(g, x, y, w, "discordsrv", "Show DragSim in activity", "Shows Playing on DragSim under the game name when you're on DragSim; other servers show as Multiplayer.", c.discordShowServer, v -> c.discordShowServer = v);
+		if (!Staff.is()) return y;
+		y = section(g, x, y, "Anti-debuff");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "antidebuff", "Anti-debuff", "Takes the look of bad effects off your screen: no blindness or darkness fog closing in, no nausea wobble. The effects still apply; you just see clearly through them.", c.antiDebuff, v -> c.antiDebuff = v);
+		if (c.antiDebuff) {
+			y = toggleRow(g, x, y, w, "noblind", "No blindness", "No black fog from Blindness.", c.noBlindness, v -> c.noBlindness = v);
+			y = toggleRow(g, x, y, w, "nodark", "No darkness", "No pulsing dark from Darkness.", c.noDarkness, v -> c.noDarkness = v);
+			y = toggleRow(g, x, y, w, "nonausea", "No nausea", "No screen wobble from Nausea.", c.noNausea, v -> c.noNausea = v);
+		}
+		return y;
+	}
+
 	private int utilitiesPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		y = section(g, x, y, "Hotbar");
-		y = toggleRow(g, x, y, w, "scrolllock", "Lock hotbar scrolling", "Scrolling stops at the first and last slot instead of jumping from slot 9 back to slot 1 (or 1 to 9).",
-				c.hotbarScrollLock, v -> c.hotbarScrollLock = v);
 		y = section(g, x, y, "Fire sale");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "firesale", "Auto fire sale", "Runs /firesale the instant the server announces \"⚔ FIRE SALE! Limited stock\".", c.firesaleAuto, v -> c.firesaleAuto = v);
@@ -2275,6 +2394,26 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "qj", "DragSim button", "A button on Minecraft's title screen, left of the main buttons, that joins " + QuickJoin.ADDRESS + " in one click.",
 				c.quickJoinButton, v -> c.quickJoinButton = v);
+		y = section(g, x, y, "Pet keybinds");
+		nextNew = pageFresh;
+		y = noteRow(g, x, y, w, "A key that summons a pet: it opens /pet, clicks the pet in that slot (counting across pages) and closes the menu. A pet that's already out is left out. Avoid keys Minecraft already uses, like 1-9.");
+		if ((!searching() || sectionMatch) && !folded()) for (int i = 0; i < c.petBinds.size(); i++) y = petBindRow(g, x, y, w, i, c.petBinds.get(i));
+		y = buttonRow(g, x, y, w, "petbindadd", "Add a pet keybind", "Set a key, then type which slot in /pet it summons: 1 is the first pet.",
+				"Add", () -> {
+					Config.CommandBind b = new Config.CommandBind();
+					b.command = String.valueOf(c.petBinds.size() + 1);
+					c.petBinds.add(b);
+				});
+		y = section(g, x, y, "Scythe effects");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "scythe", "Hide Frozen and Glacial Scythe effects", "Hides the ice trail and the sounds of Frozen and Glacial Scythes, yours and everyone else's.", c.scytheEffects, v -> c.scytheEffects = v);
+		y = toggleRow(g, x, y, w, "scytheparts", "Hide the ice trail", "Hides the particles listed below.", c.scytheHideParticles, v -> c.scytheHideParticles = v);
+		y = toggleRow(g, x, y, w, "scythesounds", "Mute the sounds", "Mutes the sounds listed below.", c.scytheHideSounds, v -> c.scytheHideSounds = v);
+		y = toggleRow(g, x, y, w, "scytheline", "Show the beam as a line", "Draws one thin ice-blue line where the hidden trail was, so you can still see where the beam went.", c.scytheLine, v -> c.scytheLine = v);
+		y = configText(g, x, y, w, "scytheplist", "Particles hidden", "Particle ids, separated by commas. Type /z effects and swing your scythe to see the ones near you, each with a Hide button.",
+				() -> c.scytheParticles, v -> c.scytheParticles = v, 300);
+		y = configText(g, x, y, w, "scytheslist", "Sounds muted", "Sound ids, separated by commas. /z effects lists these too.",
+				() -> c.scytheSounds, v -> c.scytheSounds = v, 300);
 		y = section(g, x, y, "Profile viewer");
 		nextNew = pageFresh;
 		y = noteRow(g, x, y, w, "/z <player> opens a player's DragSim profile: skills, slayers, dungeons, every bag, and their networth and item values from dragsim.co. These settings change how it looks.");
@@ -2287,6 +2426,9 @@ public final class ZenithScreen extends Screen {
 		if (c.profileBar == 2) y = colorRow(g, x, y, w, "pvbarcol", "Bar color", "The color the bars fill with.", null, c.profileBarColor, v -> c.profileBarColor = v & 0xFFFFFF);
 		y = toggleRow(g, x, y, w, "pvmax", "Rainbow when maxed", "A bar turns into a flowing rainbow once that skill or slayer is at its max level.", c.profileMaxRainbow, v -> c.profileMaxRainbow = v);
 		y = buttonRow(g, x, y, w, "pvopen", "Try it on yourself", "Opens your own profile.", "Open", () -> dev.zenith.profile.ProfileViewer.show(minecraft.getUser().getName()));
+		y = section(g, x, y, "Hotbar");
+		y = toggleRow(g, x, y, w, "scrolllock", "Lock hotbar scrolling", "Scrolling stops at the first and last slot instead of jumping from slot 9 back to slot 1 (or 1 to 9).",
+				c.hotbarScrollLock, v -> c.hotbarScrollLock = v);
 		return y;
 	}
 
@@ -2342,7 +2484,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "zfon", "Zenith friends", "Private chat with other Zenith users, sent through Zenith and never the Minecraft server.", c.zenithFriends, v -> c.zenithFriends = v);
 		y = toggleRow(g, x, y, w, "frcmd", "/f list opens the menu", "Typing /f list opens the friends menu instead of printing the list in chat.",
 				c.friendListOpensMenu, v -> c.friendListOpensMenu = v);
-		if (!searching()) {
+		if (!searching() && !folded()) {
 			Config.FriendsStyle[] styles = Config.FriendsStyle.values();
 			String[] names = {"List", "Grid", "Side panel"};
 			int gap = 6, cw = (w - gap * 2) / 3, ch = 62;
@@ -2418,12 +2560,12 @@ public final class ZenithScreen extends Screen {
 		Config c = Config.get();
 		y = section(g, x, y, "Command keybinds");
 		nextNew = pageFresh;
-		if (!searching() || sectionMatch) for (int i = 0; i < c.commandBinds.size(); i++) y = bindRow(g, x, y, w, i, c.commandBinds.get(i));
+		if ((!searching() || sectionMatch) && !folded()) for (int i = 0; i < c.commandBinds.size(); i++) y = bindRow(g, x, y, w, i, c.commandBinds.get(i));
 		y = buttonRow(g, x, y, w, "bindadd", "Add a command keybind", "A key that runs a command, like /warp end or /pets. Set the key, then type the command.",
 				"Add", () -> c.commandBinds.add(new Config.CommandBind()));
 		y = section(g, x, y, "Short commands");
 		nextNew = pageFresh;
-		if (!searching() || sectionMatch) for (int i = 0; i < c.aliases.size(); i++) y = aliasRow(g, x, y, w, i, c.aliases.get(i));
+		if ((!searching() || sectionMatch) && !folded()) for (int i = 0; i < c.aliases.size(); i++) y = aliasRow(g, x, y, w, i, c.aliases.get(i));
 		y = buttonRow(g, x, y, w, "aliasadd", "Add a short command", "A short command that runs a longer one: /w for /warp, so /w end runs /warp end. Anything after it is passed along.",
 				"Add", () -> c.aliases.add(new Config.Alias()));
 		return y;
@@ -2431,6 +2573,7 @@ public final class ZenithScreen extends Screen {
 
 	/** The staff teleport key and the player it goes to. */
 	private int staffTpRow(GuiGraphicsExtractor g, int x, int y, int w) {
+		if (folded()) return y;
 		Config c = Config.get();
 		Config.CommandBind bind = c.staffTpKey;
 		int h = 30;
@@ -2452,6 +2595,7 @@ public final class ZenithScreen extends Screen {
 
 	/** One of your own chat commands: on/off, its name, its answer, and a remove button. */
 	private int customCommandRow(GuiGraphicsExtractor g, int x, int y, int w, int index, Config.CustomCommand cmd) {
+		if (folded()) return y;
 		int h = 30;
 		Draw.round(g, x, y, w, h, R, Theme.CARD);
 		int tog = 26, del = 18, nameW = Math.min(110, w / 4);
@@ -2472,6 +2616,7 @@ public final class ZenithScreen extends Screen {
 
 	/** One command keybind: its key, its command, and a remove button. */
 	private int bindRow(GuiGraphicsExtractor g, int x, int y, int w, int index, Config.CommandBind bind) {
+		if (folded()) return y;
 		int h = 30;
 		Draw.round(g, x, y, w, h, R, Theme.CARD);
 		boolean waiting = bindingCommand == bind;
@@ -2489,8 +2634,31 @@ public final class ZenithScreen extends Screen {
 		return y + h + GAP;
 	}
 
+	/** One pet keybind: its key, the pet slot it summons, and a remove button. */
+	private int petBindRow(GuiGraphicsExtractor g, int x, int y, int w, int index, Config.CommandBind bind) {
+		if (folded()) return y;
+		int h = 30;
+		Draw.round(g, x, y, w, h, R, Theme.CARD);
+		boolean waiting = bindingCommand == bind;
+		String keyName = waiting ? "Press…" : bind.key < 0 ? "Set key" : InputConstants.Type.KEYSYM.getOrCreate(bind.key).getDisplayName().getString();
+		int kw = Math.max(60, font.width(keyName) + 16), del = 18, kx = x + 10;
+		boolean overKey = inView(mouseY) && Draw.inside(mouseX, mouseY, kx, y + 7, kw, 16);
+		Draw.round(g, kx, y + 7, kw, 16, 5, waiting ? Theme.accentSoft(kx, y, 0.25f) : overKey ? Theme.FIELD_HOVER : Theme.FIELD);
+		if (waiting) Draw.roundOutline(g, kx, y + 7, kw, 16, 5, Theme.accent(kx, y));
+		Draw.textCentered(g, font, keyName, kx + kw / 2, y + 11, bind.key < 0 && !waiting ? Theme.FAINT : Theme.TEXT);
+		hits.add(new Hit(kx, y + 7, kw, 16, true, b -> bindingCommand = waiting ? null : bind));
+		int tx = kx + kw + 6;
+		String summons = "→ pet in slot";
+		Draw.text(g, font, summons, tx, y + 11, Theme.FAINT);
+		int bx = tx + font.width(summons) + 6;
+		textBox(g, "petbind" + index, bx, y + 7, 40, field(() -> bind.command, v -> bind.command = v.replaceAll("[^0-9]", ""), 3), "1", "petbind" + index);
+		removeButton(g, x + w - 10 - del, y + 7, () -> c().petBinds.remove(bind));
+		return y + h + GAP;
+	}
+
 	/** One short command: the short one, what it stands for, and a remove button. */
 	private int aliasRow(GuiGraphicsExtractor g, int x, int y, int w, int index, Config.Alias alias) {
+		if (folded()) return y;
 		int h = 30;
 		Draw.round(g, x, y, w, h, R, Theme.CARD);
 		int del = 18, arrow = 14, boxW = (w - 20 - arrow - del - 12) / 2;
@@ -2634,7 +2802,7 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "vancmd", "Chat commands", "Let chat commands answer while you're vanished.", c.vanishChatCommands, v -> c.vanishChatCommands = v);
 		y = section(g, x, y, "Teleport key");
 		y = noteRow(g, x, y, w, "/z tp add <name> binds a player; the key below then runs /tp <name>. /z tp clear forgets them.");
-		if (!searching()) y = staffTpRow(g, x, y, w);
+		if (!searching() && !folded()) y = staffTpRow(g, x, y, w);
 		y = toggleRow(g, x, y, w, "tpnorot", "Keep my head still", "A teleport moves you without turning your head.", c.staffTpNoRotate, v -> c.staffTpNoRotate = v);
 		if (c.staffTpNoRotate) y = toggleRow(g, x, y, w, "tpnorotvan", "Only while vanished", "Keep your head still on teleports only while you're vanished or supervanished.", c.staffTpNoRotateVanished, v -> c.staffTpNoRotateVanished = v);
 		y = toggleRow(g, x, y, w, "tpreset", "Forget on lobby change", "Clear the bound player whenever you change lobby or world.", c.staffTpReset, v -> c.staffTpReset = v);
@@ -2670,6 +2838,7 @@ public final class ZenithScreen extends Screen {
 
 	/** Whether you're up to date, with an Update button when you aren't. */
 	private int updateRow(GuiGraphicsExtractor g, int x, int y, int w) {
+		if (folded()) return y;
 		String description = switch (dev.zenith.update.Updater.state()) {
 			case CHECKING -> "Checking GitHub for a newer version…";
 			case UP_TO_DATE -> "You're on the newest version, v" + Changelog.VERSION + ".";
@@ -2777,14 +2946,61 @@ public final class ZenithScreen extends Screen {
 			return y;
 		}
 		if (searching()) {
-			sectionMatch = label.toLowerCase(java.util.Locale.ROOT).contains(search.trim().toLowerCase(java.util.Locale.ROOT));
-			return sectionMatch ? heading(g, x, y) : y;
+			// An opened search result's settings run to the end of its section (or its page, for a page's main switch).
+			if (searchGroup != null && !searchPageWide) searchGroup = null;
+			sectionMatch = searchGroup != null || matches(label);
+			return sectionMatch && searchGroup == null ? heading(g, x, y) : y;
 		}
-		y += 8;
-		Draw.round(g, x + 2, y - 1, 2, 10, 1, Theme.accent(x, y));
-		Draw.text(g, font, label.toUpperCase(), x + 9, y, Theme.MUTED);
-		return y + 14;
+		// Every section folds: just its name until clicked open. Hovering it says what's inside.
+		String key = (renderingPage == null ? "" : renderingPage.id) + "/" + label;
+		sectionKey = key;
+		boolean open = Config.get().unfoldedSections.contains(key);
+		sectionFolded = !open;
+		Integer rows = sectionRowsShown.get(key);
+		sectionRows.put(key, 0);
+		y += 4;
+		int h = 24;
+		boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, w(x), h);
+		float hov = anim.to(key + "#fold", over);
+		Draw.round(g, x, y, w(x), h, R, Anim.lerpColor(Theme.CARD, Theme.CARD_HOVER, hov * .8f));
+		Draw.round(g, x + 6, y + 7, 2, 10, 1, Theme.accent(x, y));
+		Draw.text(g, font, open ? "▾" : "▸", x + 13, y + 8, over ? Theme.TEXT : Theme.MUTED);
+		Draw.text(g, font, label, x + 24, y + 8, Theme.TEXT);
+		if (nextNew) newPill(g, x + 28 + font.width(label), y + 7);
+		nextNew = false;
+		if (rows != null && rows > 0) {
+			String n = rows + (rows == 1 ? " setting" : " settings");
+			Draw.textRight(g, font, n, x + w(x) - 10, y + 8, Theme.FAINT);
+		}
+		if (over && !open) {
+			String d = sectionDescs.get(key);
+			if (d != null) tooltip = d;
+		}
+		hits.add(new Hit(x, y, w(x), h, true, b -> {
+			MenuSounds.toggle();
+			var set = Config.get().unfoldedSections;
+			if (!set.remove(key)) set.add(key);
+			Config.save();
+		}));
+		return y + h + (open ? 6 : GAP);
 	}
+
+	/** Width of the content column a row at {@code x} sits in. */
+	private int w(int x) {
+		return pw - SIDEBAR - 32 - (x - (px + SIDEBAR + 16));
+	}
+
+	/** Whether rows are being skipped because their section is folded (never while searching or on Favorites). */
+	private boolean folded() {
+		return sectionFolded && !favMode && !searching();
+	}
+
+	private boolean sectionFolded;
+	private String sectionKey;
+	private Page renderingPage;
+	/** Each section's row count this frame, the last frame's (shown on its header), and a description for its tooltip. */
+	private final java.util.Map<String, Integer> sectionRows = new java.util.HashMap<>(), sectionRowsShown = new java.util.HashMap<>();
+	private final java.util.Map<String, String> sectionDescs = new java.util.HashMap<>();
 
 	/**
 	 * A card: its label, its description wrapped onto as many lines as it needs, and room on the right for a
@@ -2808,7 +3024,7 @@ public final class ZenithScreen extends Screen {
 
 	/** A line of plain muted text under a section heading: no card, nothing to click. */
 	private int noteRow(GuiGraphicsExtractor g, int x, int y, int w, String text) {
-		if (searching()) return y;
+		if (searching() || folded()) return y;
 		List<String> lines = Draw.wrap(font, text, w - 14);
 		for (int i = 0; i < lines.size(); i++) Draw.text(g, font, lines.get(i), x + 9, y + i * 10, Theme.FAINT);
 		return y + lines.size() * 10 + 6;
@@ -2824,9 +3040,11 @@ public final class ZenithScreen extends Screen {
 
 	private int toggleRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, boolean value, Consumer<Boolean> set) {
 		boolean starred = Config.get().favoriteToggles.contains(id);
-		boolean main = favMode && starred;
-		if (main) favGroup = unfolded.contains(id) ? id : null;
-		else if (hidden(label, description)) return y;
+		boolean result = searchResult(id, label, description);
+		boolean main = favMode && starred || result;
+		if (favMode && starred) favGroup = unfolded.contains(id) ? id : null;
+		else if (!result && hidden(label, description)) return y;
+		if (result) pageCalls++;
 		y = heading(g, x, y);
 		Card c = card(g, id, x, y, w, label, description, main ? 64 : 44, false, 0);
 		Draw.toggle(g, x + w - 34, y + c.h / 2 - 5, anim.to(id + "on", value), c.hover);
@@ -2854,6 +3072,26 @@ public final class ZenithScreen extends Screen {
 			}));
 		}
 		return y + c.h + GAP;
+	}
+
+	/** The favorites star at (sx, sy) for a row, and on Favorites the ▸ that unfolds its settings beside it. */
+	private void star(GuiGraphicsExtractor g, String id, boolean starred, boolean main, int sx, int sy, float hover) {
+		boolean overStar = inView(mouseY) && Draw.inside(mouseX, mouseY, sx - 3, sy - 3, 14, 15);
+		if (starred || hover > 0.05f) {
+			Draw.text(g, font, starred ? "★" : "☆", sx, sy + 1, starred ? Theme.accent(sx, sy) : overStar ? Theme.TEXT : Anim.withAlpha(Theme.FAINT, Math.max(hover, 0.4f)));
+			if (overStar) tooltip = starred ? "Remove from favorites" : "Add to favorites";
+			hits.add(new Hit(sx - 3, sy - 3, 14, 15, true, b -> toggleFavorite(id)));
+		}
+		if (main) {
+			boolean open = unfolded.contains(id);
+			int ux = sx - 18;
+			boolean overU = inView(mouseY) && Draw.inside(mouseX, mouseY, ux - 3, sy - 3, 14, 15);
+			Draw.text(g, font, open ? "▾" : "▸", ux, sy + 1, overU ? Theme.TEXT : Theme.MUTED);
+			if (overU) tooltip = open ? "Fold its settings" : "Show its settings";
+			hits.add(new Hit(ux - 3, sy - 3, 14, 15, true, b -> {
+				if (!unfolded.remove(id)) unfolded.add(id);
+			}));
+		}
 	}
 
 	private int sliderRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description,
@@ -2886,7 +3124,13 @@ public final class ZenithScreen extends Screen {
 	}
 
 	private int segmentRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, String[] labels, int selected, IntConsumer set) {
-		if (hidden(label, description)) return y;
+		// A choice of modes is a feature switch too (Off / Only me / Everyone), so it can be starred like a toggle.
+		boolean starred = Config.get().favoriteToggles.contains(id);
+		boolean result = searchResult(id, label, description);
+		boolean main = favMode && starred || result;
+		if (favMode && starred) favGroup = unfolded.contains(id) ? id : null;
+		else if (!result && hidden(label, description)) return y;
+		if (result) pageCalls++;
 		y = heading(g, x, y);
 		int segW = 0;
 		for (String l : labels) segW = Math.max(segW, font.width(l) + 16);
@@ -2895,8 +3139,9 @@ public final class ZenithScreen extends Screen {
 		boolean below = total > (w - 24) * 0.45f;
 		if (below) segW = (w - 24) / labels.length;
 		if (below) total = segW * labels.length;
-		Card c = card(g, id, x, y, w, label, description, below ? 0 : total, false, below ? segH + 8 : 0);
+		Card c = card(g, id, x, y, w, label, description, below ? (main ? 40 : 20) : total + (main ? 40 : 20), false, below ? segH + 8 : 0);
 		int sx = x + w - 12 - total, sy = below ? y + c.h - segH - 9 : y + (c.h - segH) / 2;
+		star(g, id, starred, main, below ? x + w - 22 : sx - 18, below ? y + 8 : y + c.h / 2 - 5, c.hover);
 		Draw.round(g, sx, sy, total, segH, 5, Theme.FIELD);
 		float at = anim.to(id + "seg", selected, 20f);
 		int hx = sx + Math.round(at * segW) + 1;
@@ -3079,6 +3324,7 @@ public final class ZenithScreen extends Screen {
 	private Object editingOwner;
 
 	private int addRow(GuiGraphicsExtractor g, int x, int y, int w) {
+		if (folded()) return y;
 		int h = MIN_CARD;
 		Draw.round(g, x, y, w, h, R, Theme.CARD);
 		int bw = 48, fy = y + (h - 16) / 2;
@@ -3102,6 +3348,7 @@ public final class ZenithScreen extends Screen {
 	}
 
 	private int playerList(GuiGraphicsExtractor g, int x, int y, int w) {
+		if (folded()) return y;
 		Config c = Config.get();
 		List<String> names = new ArrayList<>(c.espTargets);
 		if (names.isEmpty()) {

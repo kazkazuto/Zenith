@@ -5,12 +5,34 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.2.0";
+	public static final String VERSION = "4.3.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.3.0", "Dungeon map, terminals and a tidier menu", List.of(
+					"Dungeon Map: the dungeon map on your HUD, drawn clean with room colors, doors, ticks, puzzle names and everyone's head. Your own marker follows you every frame instead of waiting on the map (Dungeons, move it in Edit HUD)",
+					"Terminal Solvers: shows what to click in every Floor 7 terminal and stops wrong clicks. The Nether Star can now be clicked for \"What starts with: N\"",
+					"Custom terminal menu: terminals drawn as Zenith's own bigger, cleaner menu with numbered colored squares, sized how you like. Hold your drop key (Q) and sweep the mouse over it to click fast",
+					"Terminal simulator: practice every terminal anywhere with a ping you pick, with the solvers and blocking working just like in a dungeon (Dungeons → Terminal Solvers → Open)",
+					"Device solvers: Simon Says, Lights and Arrow Align show the right clicks and can block wrong ones, plus highlights for terminals still to do",
+					"Room Glow: only the starred mobs you need to kill glow, and only in the room you're in",
+					"Freelook: hold Left Alt to look all around yourself without turning, while you keep walking the way you were facing (Visuals → Display)",
+					"Every menu section is now folded to just its name (hover for what's inside, click to open), so pages are far shorter. Mode switches like Hide armor can be starred too",
+					"Search ignores spaces and forgives a typo (\"autoclicker\" finds Auto clicker), pages whose name matches come first, and every matched feature has a ▸ that opens all of its settings",
+					"Menu regrouped: Items & Damage moved to DragSim, Pets to Cosmetics, AFK Mode and Utilities to General, and a new Visuals → General page holds Hide armor and Discord activity",
+					"Media player: album covers now load from Spotify, browsers and websites (WebP covers included)",
+
+					"Pet keybinds: a key that summons a pet from /pet, so J can summon the pet in slot 4. It opens the menu, clicks the pet (across pages) and closes it (DragSim → Utilities)",
+					"Hide Frozen and Glacial Scythe effects: the ice trail and sounds from anyone's scythe, with an option to show the beam as one thin line instead",
+					"/z effects: lists the particles and sounds near you for 5 seconds, each with a Hide button",
+					"New Sounds page under General: the wither spawn sound, Meow mode, and Dopamine and Meowmere mode all live there now",
+					"New drop scenes for Warden Heart (the Atoned Horror's heart: a heartbeat, cracks and a TNT blast) and Judgement Core (enderman eyes in the dark, then it teleports in)",
+					"Drop scenes now play even with the server's pop-up set to Keep, and stop the server's pop-up for that drop, so nothing shows the item before the scene does",
+					"Chat filter: a new \"Never hide players' messages\" option (on by default), so a player who mentions a phrase you filter still shows; only the server's own lines get hidden",
+					"Advent Calendar: a present you've already opened no longer shows on the overlay, and the server's \"Advent quest complete\" message always finishes the quest with its pop-up and confetti, even if Zenith's count was behind. Slayer boss quests now count each \"NICE! SLAYER BOSS SLAIN!\""
+			)),
 			new Release("4.2.0", "Name tags and badges", List.of(
 					"Own name tag: see your name tag over your head in third person, rank, colors, rainbow or gold name and all (Visuals → Name Tags)",
 					"Zenith badges: a badge before the names of everyone playing with Zenith, in the tab list and over their heads. Pick from nine (Zenith, Gold Star, Crown, Heart, Diamond, Flame, Moon, Bolt, Shield) in Visuals → Name Tags, plus a gold Pirate badge for pirate token finders",
@@ -381,7 +403,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("nametags", "stafftools", "whatsnew", "updates");
+	public static final Set<String> NEW_PAGES = Set.of("sounds", "utilities", "vgeneral", "whatsnew", "updates");
 
 	private Changelog() {
 	}
