@@ -108,6 +108,17 @@ public final class Terminals extends Feature {
 	private final ActionSetting simulator = add(new ActionSetting("simulator", "Terminal simulator", "Practice every terminal anywhere, with a ping you choose. The solvers, blocking and 0 ping all work in it.", "Open",
 			() -> Minecraft.getInstance().setScreen(new TerminalSimScreen(Minecraft.getInstance().screen))));
 
+	public enum ClickSound {PLING, ORB, CLICK, HAT, CHIME, BELL, MEOW}
+
+	public enum DoneSound {LEVEL_UP, CHALLENGE, ORB, BELLS, OFF}
+
+	private final BoolSetting sounds = add(new BoolSetting("sounds", "Click sounds", "Plays a sound the instant a click counts, before the server answers. Turn off if the server's own sound is enough.", true));
+	private final dev.zenith.setting.ChoiceSetting<ClickSound> clickSound = add(new dev.zenith.setting.ChoiceSetting<>("clickSound", "Click sound", "The sound each click makes.", ClickSound.PLING));
+	private final BoolSetting rising = add(new BoolSetting("rising", "Rising pitch", "Each click in a terminal plays a little higher than the last.", true));
+	private final IntSetting volume = add(new IntSetting("volume", "Sound volume", "How loud the terminal sounds are.", 70, 0, 100, "%"));
+	private final BoolSetting wrongSound = add(new BoolSetting("wrongSound", "Wrong click sound", "A low note when a wrong click is stopped.", true));
+	private final dev.zenith.setting.ChoiceSetting<DoneSound> doneSound = add(new dev.zenith.setting.ChoiceSetting<>("doneSound", "Finished sound", "Plays when a terminal is done.", DoneSound.LEVEL_UP));
+
 	public static Terminals INSTANCE;
 	private final MelodyTiming timing = new MelodyTiming();
 
@@ -120,6 +131,9 @@ public final class Terminals extends Feature {
 	private final List<Flying> flying = new ArrayList<>();
 	private final Deque<int[]> queued = new ArrayDeque<>();
 	private final Map<Integer, Integer> lastSeen = new HashMap<>();
+	/** Clicks counted in this window (for the rising pitch), and whether its finish has been played. */
+	private int clicks;
+	private boolean finished;
 
 	public Terminals() {
 		super("terminals", "Terminal Solvers", "Shows what to click in every Floor 7 terminal, stops wrong clicks, and can draw them as a bigger, cleaner custom menu.", Category.DUNGEONS, true);
@@ -224,12 +238,17 @@ public final class Terminals extends Feature {
 			// The melody button is never stopped (when to press it is a matter of ping); anywhere else is.
 			boolean ok = at == melodyButton(items) || !block.on();
 			if (ok && ours) v.send(at, 0);
+			if (ok) click();
+			else wrong();
 			return ok;
 		}
 		List<Hint> hints = hints(v, items);
 		Hint hint = hints.stream().filter(h -> h.slot == at).findFirst().orElse(null);
 		boolean right = hint != null && (!title.equals("Click in order!") || hint.first) && button == 0;
-		if (!right && block.on()) return false;
+		if (!right && block.on()) {
+			wrong();
+			return false;
+		}
 		if (!right) {
 			if (ours) v.send(at, button);
 			return true;
@@ -237,8 +256,10 @@ public final class Terminals extends Feature {
 		if (zeroPingOn() && (!flying.isEmpty() || !queued.isEmpty())) {
 			// Shown at once, sent when the server has answered the click before it.
 			queued.add(new int[]{at, button});
+			click();
 			return false;
 		}
+		if (right) click();
 		send(v, items, at, button, ours);
 		return !ours;
 	}
@@ -260,6 +281,13 @@ public final class Terminals extends Feature {
 			flying.clear();
 			queued.clear();
 			lastSeen.clear();
+			clicks = 0;
+			finished = false;
+		}
+		// Done: everything solved after you clicked in it (the melody's finish is the server closing it).
+		if (clicks > 0 && !finished && !v.title().equals("Click the button on time!") && solve(v.title(), items).isEmpty()) {
+			finished = true;
+			done();
 		}
 		long now = Util.getMillis(), patience = Math.max(800, v.ping() * 3 + 400);
 		for (Map.Entry<Integer, Integer> e : lastSeen.entrySet()) {
@@ -640,6 +668,60 @@ public final class Terminals extends Feature {
 		int slot = slotAt(v.title(), screenW, screenH, v.items().size(), mx, my);
 		if (slot < 0) return;
 		clicked(v, slot, button, true);
+	}
+
+	// ------------------------------------------------------------------ sounds
+
+	private void play(net.minecraft.sounds.SoundEvent sound, float pitch, float vol) {
+		if (vol <= 0) return;
+		var mc = Minecraft.getInstance();
+		mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, vol * volume.get() / 100f));
+	}
+
+	/** A click that counts. */
+	void click() {
+		if (!sounds.on()) return;
+		float pitch = rising.on() ? Math.min(2f, 0.9f + clicks * 0.06f) : 1f;
+		clicks++;
+		net.minecraft.sounds.SoundEvent ev = switch (clickSound.get()) {
+			case PLING -> net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value();
+			case ORB -> net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP;
+			case CLICK -> net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value();
+			case HAT -> net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value();
+			case CHIME -> net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME;
+			case BELL -> net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value();
+			case MEOW -> dev.zenith.core.Meow.SOUND;
+		};
+		play(ev, pitch, clickSound.get() == ClickSound.CLICK ? 0.5f : 1f);
+	}
+
+	/** A wrong click stopped (or, in the simulator, made). */
+	void wrong() {
+		if (wrongSound.on()) play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 1f);
+	}
+
+	/** A terminal finished. */
+	void done() {
+		switch (doneSound.get()) {
+			case LEVEL_UP -> play(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.2f, 0.8f);
+			case CHALLENGE -> play(net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.3f, 0.6f);
+			case ORB -> play(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 0.7f, 1f);
+			case BELLS -> {
+				play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f, 1f);
+				play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1.26f, 1f);
+				play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1.5f, 1f);
+			}
+			case OFF -> {
+			}
+		}
+	}
+
+	/** The simulator finished a terminal (it plays its own finish, whatever the kind). */
+	void simDone() {
+		if (!finished) {
+			finished = true;
+			done();
+		}
 	}
 
 	/** 0 ping is staff only. */
