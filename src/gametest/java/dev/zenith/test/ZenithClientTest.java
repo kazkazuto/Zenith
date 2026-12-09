@@ -488,6 +488,21 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.runOnClient(mc -> {
 				Config.get().glintCountsEnchanted = true;
 				mc.setScreen(null);
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				mc.player.getInventory().setSelectedSlot(4);
+				mc.player.setXRot(10);
+			});
+			sp.getServer().runCommand("item replace entity @a weapon.offhand with diamond_sword[enchantments={sharpness:1}]");
+			context.waitTicks(15);
+			context.takeScreenshot("outlines-hand");
+			context.runOnClient(mc -> Config.get().outlineRainbow = true);
+			context.waitTicks(6);
+			context.takeScreenshot("outlines-hand-rainbow");
+			context.waitTicks(9);
+			context.takeScreenshot("outlines-hand-rainbow2");
+			context.runOnClient(mc -> {
+				Config.get().outlineRainbow = false;
+				mc.player.getInventory().setSelectedSlot(0);
 			});
 			// The AFK banner, as it shows while AFK mode is on.
 			context.runOnClient(mc -> {
