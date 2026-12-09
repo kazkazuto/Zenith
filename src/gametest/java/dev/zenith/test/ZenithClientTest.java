@@ -451,6 +451,31 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(15);
 			context.takeScreenshot("search-autoclicker-open");
+			// The AFK banner, as it shows while AFK mode is on.
+			context.runOnClient(mc -> {
+				try {
+					var f = dev.zenith.feature.Afk.class.getDeclaredField("active");
+					f.setAccessible(true);
+					f.set(null, true);
+					var t = dev.zenith.feature.Afk.class.getDeclaredField("since");
+					t.setAccessible(true);
+					t.set(null, net.minecraft.util.Util.getMillis() - 754_000L);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				mc.setScreen(null);
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("afk-banner");
+			context.runOnClient(mc -> {
+				try {
+					var f = dev.zenith.feature.Afk.class.getDeclaredField("active");
+					f.setAccessible(true);
+					f.set(null, false);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
 			// Funny Map's block picker, searched.
 			context.runOnClient(mc -> {
 				var scr = new dev.zenith.feature.dungeon.BlockPickerScreen(null);
