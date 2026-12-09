@@ -177,8 +177,10 @@ public final class DungeonMap extends Feature {
 		for (DungeonLayout.Room r : l.rooms) {
 			double[] c = r.centre(l);
 			float cx = mx + (float) c[0], cy = my + (float) c[1];
-			String puzzle = names.on() ? Dungeon.puzzle(r) : null;
-			if (puzzle == null && names.on()) {
+			DungeonLayout.State state = r.state() == DungeonLayout.State.OPEN && Dungeon.clearedHere(r) ? DungeonLayout.State.CLEARED : r.state();
+			boolean done = state == DungeonLayout.State.CLEARED || state == DungeonLayout.State.FAILED;
+			String puzzle = names.on() && !(done && marks.on()) ? Dungeon.puzzle(r) : null;
+			if (puzzle == null && names.on() && !(done && marks.on())) {
 				DungeonScan.Room known = scanned(r);
 				if (known != null && !known.name().isEmpty() && (allNames.on() && Staff.is() || !known.type().equals("NORMAL") && !known.type().equals("RARE") && !known.type().equals("ENTRANCE"))) puzzle = known.name();
 			}
@@ -192,7 +194,7 @@ public final class DungeonMap extends Feature {
 					g.text(font, lines.get(i), -font.width(lines.get(i)) / 2, i * 9 - lines.size() * 9 / 2, 0xFFFFFFFF, true);
 				pose.popMatrix();
 			} else if (marks.on()) {
-				String m = switch (r.state()) {
+				String m = switch (state) {
 					case CLEARED -> "§f✔";
 					case FAILED -> "§c✖";
 					case UNSEEN -> "§7?";
