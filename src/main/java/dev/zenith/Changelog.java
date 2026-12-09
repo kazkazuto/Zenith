@@ -5,12 +5,17 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.4.1";
+	public static final String VERSION = "4.4.2";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.4.2", "Glint color, brightness and speed", List.of(
+					"Enchantment glint (Visuals → General): color the shine on enchanted items, or have it match your enchantment outline (rainbow too), and set how bright it is and how fast it sweeps. It's softer by default, so the outline shows",
+					"Enchantment outlines: turning Rainbow off now really goes back to your chosen color",
+					"/z glint: items you gave a glint always get their outline, even with Only on gear on"
+			)),
 			new Release("4.4.1", "Outline options, /z glint and faster storage checks", List.of(
 					"Enchantment outlines: a new Only on gear setting outlines just weapons, bows, drills and armor",
 					"/z glint: makes the item in your hand shine (and get its outline) when the server sends it without a glint; run it again to take it off, or /z glint clear for all",

@@ -1,6 +1,5 @@
-## Zenith 4.4.1
+## Zenith 4.4.2
 
-- **/follow teleports first:** if the player isn't near you, /follow runs /tp to them, then starts following once they're in sight.
-- **Quicker unsticking:** stuck is noticed much sooner while following (bumping into walls counts triple, and falling far behind teleports you at once).
-- **Noclip while following:** a new option (off by default) to fly straight through blocks while following.
-- **/macrocheck rotate:** now takes a player first, with name suggestions, then the rotation (the server only listed the rotation).
+- **/follow always teleports first:** it runs /tp to the player straight away, wherever they are, then follows once they're in sight.
+- **Noclip while following now works:** it puts you in spectator mode for the follow (the server's own noclip, so walls never catch you) and back to the game mode you were in when you stop.
+- **Nick status after rejoining:** Zenith now reads whether you're nicked from the tab list, a Nick line on the scoreboard, and the staff status menu, not only the chat line when you nick.
