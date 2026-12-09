@@ -77,7 +77,7 @@ public final class ZenithScreen extends Screen {
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
 		SOUNDS("sounds", "Sounds", "The wither spawn sound, Meow mode, and Dopamine and Meowmere mode, which turn the game's sounds into dings or meows.", Group.GENERAL),
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
-		VGENERAL("vgeneral", "General", "Hidden armor, your Discord activity, and Anti-debuff, which takes blindness, darkness and nausea off your screen.", Group.VISUALS),
+		VGENERAL("vgeneral", "General", "Hidden armor and your Discord activity.", Group.VISUALS),
 		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, colored by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
 		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colors, the opening animation, search and the menu key.", Group.VISUALS),
 		ITEMS("items", "Items & Damage", "Rarity marks on item slots (lines, boxes, fills and glows) and the floating damage numbers: shortened, crits only, hidden, or recolored.", Group.SKYBLOCK),
@@ -598,7 +598,7 @@ public final class ZenithScreen extends Screen {
 			case AUTOW -> c.autoWEnabled;
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
 			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock;
-			case VGENERAL -> c.hideArmor != Config.ArmorHide.OFF || c.antiDebuff || c.discordPresence;
+			case VGENERAL -> c.hideArmor != Config.ArmorHide.OFF || c.antiDebuff && Staff.is() || c.discordPresence;
 			case AFK -> dev.zenith.feature.Afk.active();
 			case STORAGE -> c.storagePreview || c.invPreview;
 			case ITEMS -> c.rarityMarks || c.damageNumbers;
@@ -976,7 +976,7 @@ public final class ZenithScreen extends Screen {
 			y = section(g, x, y, f.name);
 			nextNew = pageFresh;
 			y = toggleRow(g, x, y, w, f.id, f.name, f.description, f.enabled(), f::setEnabled);
-			for (Setting<?> s : f.settings()) y = settingRow(g, x, y, w, f.id + "." + s.key, s, !f.enabled());
+			for (Setting<?> s : f.settings()) if (!s.staff() || Staff.is()) y = settingRow(g, x, y, w, f.id + "." + s.key, s, !f.enabled());
 		}
 		return y;
 	}
@@ -2361,6 +2361,7 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Discord");
 		y = toggleRow(g, x, y, w, "discordrpc", "Discord activity", "Tells the Discord app you're playing Minecraft, even when it doesn't spot the game by itself. That also lets Discord offer the game for Go Live.", c.discordPresence, v -> c.discordPresence = v);
 		if (c.discordPresence) y = toggleRow(g, x, y, w, "discordsrv", "Show DragSim in activity", "Shows Playing on DragSim under the game name when you're on DragSim; other servers show as Multiplayer.", c.discordShowServer, v -> c.discordShowServer = v);
+		if (!Staff.is()) return y;
 		y = section(g, x, y, "Anti-debuff");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "antidebuff", "Anti-debuff", "Takes the look of bad effects off your screen: no blindness or darkness fog closing in, no nausea wobble. The effects still apply; you just see clearly through them.", c.antiDebuff, v -> c.antiDebuff = v);

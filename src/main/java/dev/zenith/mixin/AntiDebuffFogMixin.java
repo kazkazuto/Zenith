@@ -20,7 +20,7 @@ abstract class AntiDebuffFogMixin {
 	@Inject(method = "isApplicable", at = @At("HEAD"), cancellable = true)
 	private void zenith$antiDebuff(FogType type, Entity entity, CallbackInfoReturnable<Boolean> cir) {
 		Config c = Config.get();
-		if (!c.antiDebuff) return;
+		if (!c.antiDebuff || !dev.zenith.core.Staff.is()) return;
 		var effect = getMobEffect();
 		if (c.noBlindness && effect.is(MobEffects.BLINDNESS) || c.noDarkness && effect.is(MobEffects.DARKNESS)) cir.setReturnValue(false);
 	}

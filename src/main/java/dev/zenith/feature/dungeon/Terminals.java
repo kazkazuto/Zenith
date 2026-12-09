@@ -93,7 +93,7 @@ public final class Terminals extends Feature {
 	}
 
 	private final BoolSetting block = add(new BoolSetting("block", "Block wrong clicks", "Stops a click on the wrong slot, out of order, or past what a pane needs. The melody terminal's button is never stopped.", true));
-	private final BoolSetting zeroPing = add(new BoolSetting("zeroPing", "0 ping terminals", "Click as fast as you like: each click shows straight away and goes to the server one at a time, the moment it answers the last. You never wait on your ping.", false));
+	private final BoolSetting zeroPing = add(new BoolSetting("zeroPing", "0 ping terminals", "Click as fast as you like: each click shows straight away and goes to the server one at a time, the moment it answers the last. You never wait on your ping.", false)).staffOnly();
 	private final BoolSetting customGui = add(new BoolSetting("customGui", "Custom terminal menu", "Draws terminals as Zenith's own cleaner menu, bigger and centered, showing only what to click.", true));
 	private final IntSetting scale = add(new IntSetting("scale", "Menu size", "How big the custom terminal menu is.", 200, 100, 400, "%"));
 	private final BoolSetting showItems = add(new BoolSetting("items", "Show items", "Also draws each slot's item in the custom menu, not just what to click.", false));
@@ -234,7 +234,7 @@ public final class Terminals extends Feature {
 			if (ours) v.send(at, button);
 			return true;
 		}
-		if (zeroPing.on() && (!flying.isEmpty() || !queued.isEmpty())) {
+		if (zeroPingOn() && (!flying.isEmpty() || !queued.isEmpty())) {
 			// Shown at once, sent when the server has answered the click before it.
 			queued.add(new int[]{at, button});
 			return false;
@@ -275,7 +275,7 @@ public final class Terminals extends Feature {
 			}
 		}
 		flying.removeIf(f -> now - f.at > patience);
-		if (zeroPing.on() && flying.isEmpty() && !queued.isEmpty()) {
+		if (zeroPingOn() && flying.isEmpty() && !queued.isEmpty()) {
 			int[] next = queued.poll();
 			// Still right against what the server shows now (counting the rest of the queue as done)?
 			List<Hint> hints = hints(v, items);
@@ -558,7 +558,7 @@ public final class Terminals extends Feature {
 		int px = x0 + a[1] * cell, py = y0 + a[0] * cell, w = cell * a[3], h = cell * a[2];
 		g.fill(0, 0, screenW, screenH, 0x88000000);
 		int pad = Math.max(5, cell / 4), head = 16;
-		String name = "§8[§dZenith§8] §a" + kind(title) + (zeroPing.on() ? " §8· §70 ping" : "");
+		String name = "§8[§dZenith§8] §a" + kind(title) + (zeroPingOn() ? " §8· §70 ping" : "");
 		String sub = Text.plain(title);
 		int panelW = Math.max(w + pad * 2, font.width(name) + font.width(sub) + 24);
 		int panelX = px + w / 2 - panelW / 2;
@@ -640,6 +640,11 @@ public final class Terminals extends Feature {
 		int slot = slotAt(v.title(), screenW, screenH, v.items().size(), mx, my);
 		if (slot < 0) return;
 		clicked(v, slot, button, true);
+	}
+
+	/** 0 ping is staff only. */
+	private boolean zeroPingOn() {
+		return zeroPing.on() && dev.zenith.core.Staff.is();
 	}
 
 	/** For the simulator and tests. */

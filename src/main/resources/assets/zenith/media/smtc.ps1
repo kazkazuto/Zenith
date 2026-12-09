@@ -8,6 +8,7 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 Add-Type -AssemblyName System.Drawing
+try { Add-Type -AssemblyName PresentationCore } catch {}
 $null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
 $null = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime]
 $null = [Windows.Storage.Streams.DataReader, Windows.Storage.Streams, ContentType = WindowsRuntime]
@@ -52,7 +53,8 @@ function Read-Bytes($stream) {
 		$ms = New-Object System.IO.MemoryStream
 		$net.CopyTo($ms)
 		Close-Quietly $net
-		if ($ms.Length -gt 0) { return $ms.ToArray() }
+		# The comma keeps PowerShell from unrolling the array into thousands of loose objects.
+		if ($ms.Length -gt 0) { return , $ms.ToArray() }
 	} catch { $script:artError = 'stream: ' + $_.Exception.Message }
 	$size = [uint32]$stream.Size
 	if ($size -eq 0) { return $null }
@@ -61,7 +63,7 @@ function Read-Bytes($stream) {
 	$bytes = New-Object byte[] $size
 	$reader.ReadBytes($bytes)
 	Close-Quietly $reader
-	return $bytes
+	return , $bytes
 }
 
 # The cover, cropped to a square and shrunk to 96x96, saved as a PNG the mod can load. Each cover gets a new name, and
@@ -74,17 +76,32 @@ function Save-Art($ref) {
 		$bytes = Read-Bytes $stream
 		Close-Quietly $stream
 		if ($null -eq $bytes -or $bytes.Length -eq 0) { $script:artError = 'cover was empty'; return '' }
-		$img = [System.Drawing.Image]::FromStream((New-Object System.IO.MemoryStream (, $bytes)))
-		$side = [Math]::Min($img.Width, $img.Height)
-		$bmp = New-Object System.Drawing.Bitmap 96, 96
-		$g = [System.Drawing.Graphics]::FromImage($bmp)
-		$g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-		$src = New-Object System.Drawing.Rectangle ([int](($img.Width - $side) / 2)), ([int](($img.Height - $side) / 2)), $side, $side
-		$g.DrawImage($img, (New-Object System.Drawing.Rectangle 0, 0, 96, 96), $src, [System.Drawing.GraphicsUnit]::Pixel)
+		[byte[]]$bytes = $bytes
 		$script:artCount++
 		$path = Join-Path $dir ('art-' + $PID + '-' + $script:artCount + '.png')
-		$bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
-		$g.Dispose(); $bmp.Dispose(); $img.Dispose()
+		$img = $null
+		try { $img = [System.Drawing.Image]::FromStream((New-Object System.IO.MemoryStream (, $bytes))) } catch {}
+		if ($null -ne $img) {
+			$side = [Math]::Min($img.Width, $img.Height)
+			$bmp = New-Object System.Drawing.Bitmap 96, 96
+			$g = [System.Drawing.Graphics]::FromImage($bmp)
+			$g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+			$src = New-Object System.Drawing.Rectangle ([int](($img.Width - $side) / 2)), ([int](($img.Height - $side) / 2)), $side, $side
+			$g.DrawImage($img, (New-Object System.Drawing.Rectangle 0, 0, 96, 96), $src, [System.Drawing.GraphicsUnit]::Pixel)
+			$bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+			$g.Dispose(); $bmp.Dispose(); $img.Dispose()
+		} else {
+			# Formats the old decoder can't read (WebP, used by many websites' covers) go through Windows' own image codecs.
+			$frame = [System.Windows.Media.Imaging.BitmapDecoder]::Create((New-Object System.IO.MemoryStream (, $bytes)), [System.Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad).Frames[0]
+			$side = [Math]::Min($frame.PixelWidth, $frame.PixelHeight)
+			$crop = New-Object System.Windows.Media.Imaging.CroppedBitmap $frame, (New-Object System.Windows.Int32Rect ([int](($frame.PixelWidth - $side) / 2)), ([int](($frame.PixelHeight - $side) / 2)), $side, $side)
+			$scaled = New-Object System.Windows.Media.Imaging.TransformedBitmap $crop, (New-Object System.Windows.Media.ScaleTransform (96.0 / $side), (96.0 / $side))
+			$enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+			$enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($scaled))
+			$fs = [System.IO.File]::Create($path)
+			$enc.Save($fs)
+			$fs.Close()
+		}
 		if ($script:artPath -and (Test-Path $script:artPath)) { Remove-Item $script:artPath -ErrorAction SilentlyContinue }
 		$script:artError = ''
 		return $path

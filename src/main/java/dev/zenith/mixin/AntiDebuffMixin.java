@@ -21,7 +21,7 @@ abstract class AntiDebuffMixin {
 	private void zenith$antiDebuff(Holder<MobEffect> effect, float partialTick, CallbackInfoReturnable<Float> cir) {
 		if ((Object) this != Minecraft.getInstance().player) return;
 		Config c = Config.get();
-		if (!c.antiDebuff) return;
+		if (!c.antiDebuff || !dev.zenith.core.Staff.is()) return;
 		if (c.noBlindness && effect.is(MobEffects.BLINDNESS) || c.noDarkness && effect.is(MobEffects.DARKNESS) || c.noNausea && effect.is(MobEffects.NAUSEA))
 			cir.setReturnValue(0f);
 	}

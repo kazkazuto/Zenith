@@ -216,9 +216,56 @@ public final class MediaPlayer {
 			if (f.length < 5 || f[0].isBlank()) continue;
 			double dur = parse(f[4]);
 			if (app.equals("Spotify")) dur /= 1000.0;
-			return new Track(f[0], f[1], app, f[2].contains("playing"), (long) (parse(f[3]) * 1000), (long) (dur * 1000), "", true, true, Util.getMillis());
+			return new Track(f[0], f[1], app, f[2].contains("playing"), (long) (parse(f[3]) * 1000), (long) (dur * 1000), macArt(app, f[0] + "|" + f[1]), true, true, Util.getMillis());
 		}
 		return null;
+	}
+
+	private static String macArtKey = "", macArtPath = "";
+	private static int macArtTries;
+
+	/**
+	 * The cover on macOS, saved to a file once per song: Spotify gives a link to it (downloaded here), Music its
+	 * picture's bytes (written out by AppleScript).
+	 */
+	private static String macArt(String app, String key) {
+		if (!key.equals(macArtKey)) {
+			macArtKey = key;
+			macArtPath = "";
+			macArtTries = 0;
+		}
+		if (!macArtPath.isEmpty() || macArtTries++ > 5) return macArtPath;
+		try {
+			Path dir = Path.of(System.getProperty("java.io.tmpdir"), "zenith-media");
+			Files.createDirectories(dir);
+			Path file = dir.resolve("art-" + Integer.toHexString(key.hashCode()) + (app.equals("Spotify") ? ".img" : ".dat"));
+			if (app.equals("Spotify")) {
+				String url = run("osascript", "-e", "tell application \"Spotify\" to return artwork url of current track").trim();
+				if (!url.startsWith("http")) {
+					artError = "Spotify gave no cover";
+					return "";
+				}
+				var client = java.net.http.HttpClient.newBuilder().followRedirects(java.net.http.HttpClient.Redirect.NORMAL).connectTimeout(java.time.Duration.ofSeconds(5)).build();
+				var res = client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).timeout(java.time.Duration.ofSeconds(8)).build(), java.net.http.HttpResponse.BodyHandlers.ofFile(file));
+				if (res.statusCode() != 200) {
+					artError = "the cover download failed (" + res.statusCode() + ")";
+					return "";
+				}
+			} else {
+				String posix = file.toString().replace("\"", "");
+				String out = run("osascript", "-e", "tell application \"Music\" to set d to raw data of artwork 1 of current track", "-e",
+						"set f to open for access (POSIX file \"" + posix + "\") with write permission", "-e", "set eof of f to 0", "-e", "write d to f", "-e", "close access f");
+				if (!Files.exists(file) || Files.size(file) == 0) {
+					artError = "Music gave no cover" + (out.isBlank() ? "" : ": " + out);
+					return "";
+				}
+			}
+			artError = "";
+			macArtPath = file.toString();
+		} catch (Exception e) {
+			artError = "couldn't get the cover: " + e.getMessage();
+		}
+		return macArtPath;
 	}
 
 	private static Track pollLinux() throws Exception {
@@ -332,8 +379,8 @@ public final class MediaPlayer {
 		if (path.equals(artLoaded)) return artId;
 		artLoaded = path;
 		artId = null;
-		try (var in = Files.newInputStream(Path.of(path))) {
-			var img = com.mojang.blaze3d.platform.NativeImage.read(in);
+		try {
+			var img = readImage(Path.of(path));
 			long r = 0, gr = 0, b = 0, n = 0;
 			for (int yy = 0; yy < img.getHeight(); yy += 4)
 				for (int xx = 0; xx < img.getWidth(); xx += 4) {
@@ -351,6 +398,21 @@ public final class MediaPlayer {
 			artError = "couldn't load the cover: " + e.getMessage();
 		}
 		return artId;
+	}
+
+	/** A PNG straight in; anything else (JPEG, say) through Java's own decoder. */
+	private static com.mojang.blaze3d.platform.NativeImage readImage(Path file) throws java.io.IOException {
+		byte[] bytes = Files.readAllBytes(file);
+		try {
+			return com.mojang.blaze3d.platform.NativeImage.read(new java.io.ByteArrayInputStream(bytes));
+		} catch (Exception notPng) {
+			var bi = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+			if (bi == null) throw new java.io.IOException("not an image Zenith can read");
+			var img = new com.mojang.blaze3d.platform.NativeImage(bi.getWidth(), bi.getHeight(), false);
+			for (int y = 0; y < bi.getHeight(); y++)
+				for (int x = 0; x < bi.getWidth(); x++) img.setPixel(x, y, bi.getRGB(x, y) | 0xFF000000);
+			return img;
+		}
 	}
 
 	/** A colour with the cover's hue, bright and saturated enough to read on a dark card. */

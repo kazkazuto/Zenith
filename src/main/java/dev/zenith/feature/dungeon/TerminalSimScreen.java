@@ -329,7 +329,7 @@ public final class TerminalSimScreen extends Screen {
 		}
 		int[] minus = bs.get(KINDS.length), plus = bs.get(KINDS.length + 1);
 		Draw.textCentered(g, font, "Ping: " + ping + "ms", (minus[0] + 16 + plus[0]) / 2, minus[1] + 4, 0xFFE6E6EE);
-		String tip = "§7Left and right click like in a dungeon  ·  Esc to go back" + (best >= 0 ? String.format(Locale.ROOT, "  ·  Best: §a%.2fs", best / 1000.0) : "");
+		String tip = "§7Click like in a dungeon, or hold your drop key and sweep the mouse  ·  Esc to go back" + (best >= 0 ? String.format(Locale.ROOT, "  ·  Best: §a%.2fs", best / 1000.0) : "");
 		Draw.textCentered(g, font, tip, width / 2, height - 14, 0xFFFFFFFF);
 		if (!result.isEmpty() && Util.getMillis() - resultAt < 1500) {
 			int w = font.width(result) + 16;
@@ -358,6 +358,12 @@ public final class TerminalSimScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		if (event.key() == 256) {
 			onClose();
+			return true;
+		}
+		// The drop key clicks the slot under the mouse, like in a real terminal: hold it and sweep.
+		if (minecraft.options.keyDrop.matches(event)) {
+			double mx = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()), my = minecraft.mouseHandler.getScaledYPos(minecraft.getWindow());
+			if (!sim.done && !sim.failed) Terminals.INSTANCE.clickCustom(sim, width, height, mx, my, 0);
 			return true;
 		}
 		return super.keyPressed(event);
