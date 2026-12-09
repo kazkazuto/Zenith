@@ -329,6 +329,10 @@ public final class Zenith implements ClientModInitializer {
 							Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.setEdit(false));
 							return 1;
 						}))
+						.then(ClientCommands.literal("core").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.DungeonScan::debugHere);
+							return 1;
+						}))
 						.then(ClientCommands.literal("blocks").executes(c -> {
 							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::openPicker);
 							return 1;
@@ -383,6 +387,10 @@ public final class Zenith implements ClientModInitializer {
 						}))
 						.then(ClientCommands.literal("off").executes(c -> {
 							Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.setEdit(false));
+							return 1;
+						}))
+						.then(ClientCommands.literal("core").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.DungeonScan::debugHere);
 							return 1;
 						}))
 						.then(ClientCommands.literal("blocks").executes(c -> {

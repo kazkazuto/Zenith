@@ -37,6 +37,7 @@ public final class DungeonMap extends Feature {
 	private final BoolSetting marks = add(new BoolSetting("marks", "Room ticks", "A tick on cleared rooms, a cross on failed ones and a ? on rooms nobody has seen into.", true));
 	private final IntSetting opacity = add(new IntSetting("opacity", "Background", "How dark the map's backing is.", 70, 0, 100, "%"));
 	private final BoolSetting scan = add(new BoolSetting("scan", "Scan the whole dungeon", "Reads the dungeon from the world as it loads, so every room and door shows on the map at once, before anyone has been there.", true)).staffOnly();
+	private final BoolSetting allNames = add(new BoolSetting("allNames", "Every room's name", "With the scan, writes every room's name on the map, not just puzzles and special rooms.", false)).staffOnly();
 	private final BoolSetting funny = add(new BoolSetting("funny", "Funny Map edits", "Your own block edits in dungeon rooms, on your screen only, kept for that room in every run however it's turned. Use edit mode to change them.", false)).staffOnly();
 	private final dev.zenith.setting.ActionSetting editMode = add(new dev.zenith.setting.ActionSetting("edit", "Edit mode", "Right-click places the chosen block, left-click removes one, middle-click picks the block you look at. Also /z fmap edit, and /z fmap off to stop.", "Toggle", FunnyMap::toggleEdit)).staffOnly();
 	private final dev.zenith.setting.ActionSetting blocks = add(new dev.zenith.setting.ActionSetting("blocks", "Block picker", "Search every block in the game and choose the one edit mode places. Also /z fmap blocks.", "Open", FunnyMap::openPicker)).staffOnly();
@@ -117,23 +118,28 @@ public final class DungeonMap extends Feature {
 
 	private void drawClean(GuiGraphicsExtractor g, int mx, int my, DungeonLayout l) {
 		int rs = l.roomSize, gap = l.pitch - l.roomSize;
-		// Rooms the world scan found that the map hasn't shown yet, in grey, under everything else.
+		// Rooms the world scan found that the map hasn't shown yet, in their kind's color once recognized (grey if not).
+		java.util.Map<String, double[]> scanNames = new java.util.LinkedHashMap<>();
 		if (scanning()) for (DungeonScan.Cell c : DungeonScan.cells()) {
 			if (l.roomAt(l.originX + c.gx() * l.pitch + rs / 2.0, l.originY + c.gy() * l.pitch + rs / 2.0) != null) continue;
+			DungeonScan.Room known = DungeonScan.room(c.gx(), c.gy());
+			int col = known == null ? UNKNOWN : colorOf(known.type());
 			int px = mx + l.originX + c.gx() * l.pitch, py = my + l.originY + c.gy() * l.pitch;
-			g.fill(px, py, px + rs, py + rs, UNKNOWN);
-			if (c.east() == DungeonScan.Link.ROOM) g.fill(px + rs, py, px + rs + gap, py + rs, UNKNOWN);
-			if (c.south() == DungeonScan.Link.ROOM) g.fill(px, py + rs, px + rs, py + rs + gap, UNKNOWN);
+			if (known != null) scanNames.merge(known.name() + "|" + known.type(), new double[]{px + rs / 2.0, py + rs / 2.0, 1}, (a, b) -> new double[]{a[0] + b[0], a[1] + b[1], a[2] + 1});
+			g.fill(px, py, px + rs, py + rs, col);
+			if (c.east() == DungeonScan.Link.ROOM) g.fill(px + rs, py, px + rs + gap, py + rs, col);
+			if (c.south() == DungeonScan.Link.ROOM) g.fill(px, py + rs, px + rs, py + rs + gap, col);
 			if (c.east() == DungeonScan.Link.ROOM && c.south() == DungeonScan.Link.ROOM) {
 				DungeonScan.Cell e = DungeonScan.cells().stream().filter(o -> o.gx() == c.gx() + 1 && o.gy() == c.gy()).findFirst().orElse(null);
-				if (e != null && e.south() == DungeonScan.Link.ROOM) g.fill(px + rs, py + rs, px + rs + gap, py + rs + gap, UNKNOWN);
+				if (e != null && e.south() == DungeonScan.Link.ROOM) g.fill(px + rs, py + rs, px + rs + gap, py + rs + gap, col);
 			}
 			int dw = Math.max(2, rs / 4);
 			if (c.east() == DungeonScan.Link.DOOR) g.fill(px + rs, py + rs / 2 - dw / 2, px + rs + gap, py + rs / 2 + dw / 2 + 1, 0xFF6A6A72);
 			if (c.south() == DungeonScan.Link.DOOR) g.fill(px + rs / 2 - dw / 2, py + rs, px + rs / 2 + dw / 2 + 1, py + rs + gap, 0xFF6A6A72);
 		}
 		for (DungeonLayout.Room r : l.rooms) {
-			int color = r.state() == DungeonLayout.State.UNSEEN ? UNKNOWN : l.kindOf(r).colour;
+			DungeonScan.Room known = scanned(r);
+			int color = r.state() == DungeonLayout.State.UNSEEN ? (known != null ? colorOf(known.type()) : UNKNOWN) : l.kindOf(r).colour;
 			for (int[] c : r.cells()) {
 				int px = mx + l.originX + c[0] * l.pitch, py = my + l.originY + c[1] * l.pitch;
 				g.fill(px, py, px + rs, py + rs, color);
@@ -156,11 +162,16 @@ public final class DungeonMap extends Feature {
 			int cx = mx + (int) Math.round(d.x()), cy = my + (int) Math.round(d.y());
 			g.fill(cx - dw / 2, cy - dw / 2, cx + dw / 2 + 1, cy + dw / 2 + 1, color);
 		}
+		scanLabels(g, scanNames, rs);
 		Font font = Minecraft.getInstance().font;
 		for (DungeonLayout.Room r : l.rooms) {
 			double[] c = r.centre(l);
 			float cx = mx + (float) c[0], cy = my + (float) c[1];
 			String puzzle = names.on() ? Dungeon.puzzle(r) : null;
+			if (puzzle == null && names.on()) {
+				DungeonScan.Room known = scanned(r);
+				if (known != null && (allNames.on() && Staff.is() || !known.type().equals("NORMAL") && !known.type().equals("RARE") && !known.type().equals("ENTRANCE"))) puzzle = known.name();
+			}
 			if (puzzle != null) {
 				var pose = g.pose();
 				pose.pushMatrix();
@@ -180,6 +191,48 @@ public final class DungeonMap extends Feature {
 				if (!m.isEmpty()) g.text(font, m, (int) cx - font.width(m) / 2, (int) cy - 4, 0xFFFFFFFF, true);
 			}
 		}
+	}
+
+	/** Names of rooms only the scan has found. */
+	private void scanLabels(GuiGraphicsExtractor g, java.util.Map<String, double[]> labels, int rs) {
+		if (!names.on()) return;
+		Font font = Minecraft.getInstance().font;
+		for (var e : labels.entrySet()) {
+			String[] nt = e.getKey().split("\\|");
+			if (!(allNames.on() && Staff.is()) && (nt[1].equals("NORMAL") || nt[1].equals("RARE") || nt[1].equals("ENTRANCE"))) continue;
+			double[] c = e.getValue();
+			var pose = g.pose();
+			pose.pushMatrix();
+			pose.translate((float) (c[0] / c[2]), (float) (c[1] / c[2]));
+			pose.scale(0.5f, 0.5f);
+			List<String> lines = Draw.wrap(font, nt[0], (int) (rs * 2.2f));
+			for (int i = 0; i < lines.size(); i++)
+				g.text(font, lines.get(i), -font.width(lines.get(i)) / 2, i * 9 - lines.size() * 9 / 2, 0xFFFFFFFF, true);
+			pose.popMatrix();
+		}
+	}
+
+	/** The room the scan recognized in any of a map room's cells (staff, with the scan on). */
+	private DungeonScan.Room scanned(DungeonLayout.Room r) {
+		if (!scanning()) return null;
+		for (int[] c : r.cells()) {
+			DungeonScan.Room k = DungeonScan.room(c[0], c[1]);
+			if (k != null) return k;
+		}
+		return null;
+	}
+
+	/** A room kind's map color. */
+	private static int colorOf(String type) {
+		return switch (type) {
+			case "PUZZLE" -> DungeonLayout.Kind.PUZZLE.colour;
+			case "TRAP" -> DungeonLayout.Kind.TRAP.colour;
+			case "BLOOD" -> DungeonLayout.Kind.BLOOD.colour;
+			case "CHAMPION" -> DungeonLayout.Kind.MINIBOSS.colour;
+			case "FAIRY" -> DungeonLayout.Kind.FAIRY.colour;
+			case "ENTRANCE" -> DungeonLayout.Kind.ENTRANCE.colour;
+			default -> DungeonLayout.Kind.NORMAL.colour;
+		};
 	}
 
 	private static boolean has(DungeonLayout.Room r, int x, int y) {

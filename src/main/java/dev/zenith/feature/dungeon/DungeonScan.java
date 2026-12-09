@@ -25,7 +25,15 @@ public final class DungeonScan {
 	public record Cell(int gx, int gy, int top, Link east, Link south) {
 	}
 
+	/** A known dungeon room: its name, kind and shape. */
+	public record Room(String name, String type, String shape) {
+	}
+
 	private static List<Cell> cells = List.of();
+	private static java.util.Map<Integer, Room> byCore;
+	/** Each cell's room once recognized ("gx,gy" → room), and when an unrecognized one was last tried. */
+	private static final java.util.Map<String, Room> named = new java.util.HashMap<>();
+	private static final java.util.Map<String, Integer> tried = new java.util.HashMap<>();
 	private static boolean ready;
 	private static int ticks;
 
@@ -38,6 +46,8 @@ public final class DungeonScan {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (mc.level == null || !Area.inDungeon() || DungeonMap.INSTANCE == null || !DungeonMap.INSTANCE.scanning()) {
 				cells = List.of();
+				named.clear();
+				tried.clear();
 				return;
 			}
 			if (++ticks % 10 == 0) scan(mc.level);
@@ -46,6 +56,99 @@ public final class DungeonScan {
 
 	public static List<Cell> cells() {
 		return cells;
+	}
+
+	/** The room recognized in a cell, or null. */
+	public static Room room(int gx, int gy) {
+		return named.get(gx + "," + gy);
+	}
+
+	private static java.util.Map<Integer, Room> rooms() {
+		if (byCore != null) return byCore;
+		byCore = new java.util.HashMap<>();
+		try (var in = DungeonScan.class.getResourceAsStream("/assets/zenith/dungeon/rooms.json")) {
+			var arr = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray();
+			for (var e : arr) {
+				var o = e.getAsJsonObject();
+				Room r = new Room(o.get("name").getAsString(), o.get("type").getAsString(), o.has("shape") ? o.get("shape").getAsString() : "1x1");
+				for (var c : o.getAsJsonArray("cores")) byCore.put(c.getAsInt(), r);
+			}
+		} catch (Exception ignored) {
+		}
+		return byCore;
+	}
+
+	/**
+	 * Which known room is built in a cell: the blocks down its middle column, read the way every dungeon map mod
+	 * reads them, matched against the list of rooms. The exact middle isn't known to the block, so the spots around
+	 * where the map puts it are tried too.
+	 */
+	private static void identify(ClientLevel level, DungeonLayout l, MapFit fit, int gx, int gy) {
+		String key = gx + "," + gy;
+		if (named.containsKey(key) || ticks - tried.getOrDefault(key, -1000) < 40) return;
+		tried.put(key, ticks);
+		double px = l.originX + gx * l.pitch + l.roomSize / 2.0, py = l.originY + gy * l.pitch + l.roomSize / 2.0;
+		int cx = Mth.floor(fit.worldX(px)), cz = Mth.floor(fit.worldZ(py));
+		var known = rooms();
+		for (int r = 0; r <= 3; r++)
+			for (int dx = -r; dx <= r; dx++)
+				for (int dz = -r; dz <= r; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+					int x = cx + dx, z = cz + dz;
+					if (!level.hasChunk(x >> 4, z >> 4)) return;
+					Room room = known.get(roomCore(level, x, z));
+					if (room != null) {
+						named.put(key, room);
+						return;
+					}
+				}
+	}
+
+	/** For staff checking the scan: the room under you, and the fingerprint of the column you stand on. */
+	public static void debugHere() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || mc.player == null) return;
+		int x = mc.player.getBlockX(), z = mc.player.getBlockZ();
+		int core = roomCore(mc.level, x, z);
+		Room r = rooms().get(core);
+		DungeonLayout l = Dungeon.layout();
+		String cell = "?";
+		if (l != null && Dungeon.fit().ready()) {
+			int gx = (int) Math.floor((Dungeon.fit().mapX(x) - l.originX) / l.pitch), gy = (int) Math.floor((Dungeon.fit().mapY(z) - l.originY) / l.pitch);
+			Room n = room(gx, gy);
+			cell = gx + "," + gy + (n == null ? " (not recognized)" : " = " + n.name());
+		}
+		mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§8[§dZenith§8] §7Cell " + cell + " · column " + x + "," + z + " core §f" + core + (r == null ? " §7(no room has it)" : " §a= " + r.name())));
+	}
+
+	/** The room fingerprint dungeon map mods share: each block's name from the first solid block down, with a few blocks that vary from run to run left out. */
+	static int roomCore(ClientLevel level, int x, int z) {
+		StringBuilder sb = new StringBuilder(1024);
+		boolean found = false;
+		int bedrock = 0;
+		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
+		for (int y = 140; y >= 12; y--) {
+			p.setY(y);
+			BlockState st = level.getBlockState(p);
+			if (!found) {
+				if (!st.isAir() && st.getBlock() != net.minecraft.world.level.block.Blocks.GOLD_BLOCK) found = true;
+				else sb.append('0');
+			}
+			if (found) {
+				if (st.isAir() && bedrock >= 2 && y < 69) {
+					sb.append("0".repeat(y - 11));
+					break;
+				}
+				if (st.getBlock() == net.minecraft.world.level.block.Blocks.BEDROCK) bedrock++;
+				else {
+					bedrock = 0;
+					var b = st.getBlock();
+					if (b == net.minecraft.world.level.block.Blocks.OAK_PLANKS || b == net.minecraft.world.level.block.Blocks.TRAPPED_CHEST || b == net.minecraft.world.level.block.Blocks.CHEST) continue;
+				}
+				sb.append(st.getBlock());
+			}
+		}
+		return sb.toString().hashCode();
 	}
 
 	/** The grid, as many cells as fit on the map from the layout's origin. */
@@ -64,6 +167,7 @@ public final class DungeonScan {
 		for (int gx = 0; gx < n; gx++)
 			for (int gy = 0; gy < m; gy++) {
 				if (tops[gx][gy] == NONE) continue;
+				identify(level, l, fit, gx, gy);
 				Link east = gx + 1 < n && tops[gx + 1][gy] != NONE ? link(level, l, fit, gx, gy, true, tops[gx][gy]) : Link.NONE;
 				Link south = gy + 1 < m && tops[gx][gy + 1] != NONE ? link(level, l, fit, gx, gy, false, tops[gx][gy]) : Link.NONE;
 				out.add(new Cell(gx, gy, tops[gx][gy], east, south));
