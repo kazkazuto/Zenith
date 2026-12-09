@@ -380,6 +380,14 @@ public final class Zenith implements ClientModInitializer {
 											com.mojang.brigadier.arguments.StringArgumentType.getString(c, "id"));
 									return 1;
 								})))))
+				.then(ClientCommands.literal("glint").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.GlintItems::toggleHeld);
+							return 1;
+						})
+						.then(ClientCommands.literal("clear").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.GlintItems::clear);
+							return 1;
+						})))
 				.then(ClientCommands.literal("fmap").requires(s -> dev.zenith.core.Staff.is())
 						.then(ClientCommands.literal("edit").executes(c -> {
 							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::toggleEdit);

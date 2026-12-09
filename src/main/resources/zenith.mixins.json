@@ -42,6 +42,7 @@
     "FunnyMapBlocksMixin",
     "EnchantOutlineMixin",
     "OutlineTintMixin",
+    "GlintItemsMixin",
     "StorageBackdropMixin",
     "StorageChestBackgroundMixin",
     "StorageOverviewContainerMixin",

@@ -70,7 +70,19 @@ public final class StaffFollow {
 		Minecraft mc = Minecraft.getInstance();
 		Player p = find(mc, name);
 		if (p == null) {
-			PlayerEsp.say("§7Can't see §f" + name + "§7 here. You need to be close enough to see them.");
+			// Not near them (they're usually moving fast): teleport there first, then follow once they're in sight.
+			if (mc.player != null && mc.player.connection != null) mc.player.connection.sendCommand("tp " + name);
+			target = name;
+			last = mc.player == null ? Vec3.ZERO : mc.player.position();
+			smPos = last;
+			lastMove = Vec3.ZERO;
+			velocity = Vec3.ZERO;
+			lostTicks = 0;
+			stuckTicks = 0;
+			tpCooldown = 40;
+			lastGap = 0;
+			pausedNoted = false;
+			PlayerEsp.say("§7Teleporting to §b" + name + "§7, then following. §f/follow off§7 to stop.");
 			return;
 		}
 		target = p.getGameProfile().name();
@@ -108,6 +120,10 @@ public final class StaffFollow {
 				target = "";
 			}
 			return;
+		}
+		if (lostTicks > 0 && last.distanceTo(p.position()) > 8) {
+			last = p.position();
+			smPos = last;
 		}
 		lostTicks = 0;
 		// Their speed from how far they moved this tick, smoothed so a jittery update doesn't jerk you.
@@ -155,18 +171,22 @@ public final class StaffFollow {
 		move = lastMove.add(move.subtract(lastMove).scale(Math.max(0.15, alpha)));
 		lastMove = move;
 		mc.player.setDeltaMovement(move);
+		// Noclip (staff): fly straight through blocks instead of getting caught on them.
+		if (Config.get().followNoclip) mc.player.noPhysics = true;
 		// Stuck: far from the spot, trying to move, and not getting any closer for a while, so teleport to them.
 		if (tpCooldown > 0) tpCooldown--;
 		double gap = error.length();
 		boolean trying = gap > 2.5 && move.length() > 0.1;
-		if (trying && gap > lastGap - 0.03) stuckTicks++;
+		// Stuck: bumping into a wall counts triple, and way behind (they're off and away) is stuck at once.
+		if (trying && gap > lastGap - 0.03) stuckTicks += mc.player.horizontalCollision || mc.player.verticalCollision ? 3 : 1;
 		else stuckTicks = 0;
 		lastGap = gap;
-		int limit = Config.get().followStuck * 20;
-		if (limit > 0 && stuckTicks >= limit && tpCooldown == 0 && mc.player.connection != null) {
+		int limit = Math.max(6, Config.get().followStuck * 10);
+		if (gap > 40) stuckTicks = limit;
+		if (Config.get().followStuck > 0 && stuckTicks >= limit && tpCooldown == 0 && mc.player.connection != null) {
 			mc.player.connection.sendCommand("tp " + target);
 			stuckTicks = 0;
-			tpCooldown = 60;
+			tpCooldown = 30;
 			PlayerEsp.say("§7Stuck, so I teleported you to §b" + target + "§7.");
 		}
 	}

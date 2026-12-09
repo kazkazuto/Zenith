@@ -5,12 +5,19 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.4.0";
+	public static final String VERSION = "4.4.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.4.1", "Outline options, /z glint and faster storage checks", List.of(
+					"Enchantment outlines: a new Only on gear setting outlines just weapons, bows, drills and armor",
+					"/z glint: makes the item in your hand shine (and get its outline) when the server sends it without a glint; run it again to take it off, or /z glint clear for all",
+					"Enchantment outlines: the rainbow now flows around the outline instead of the whole outline changing color at once",
+					"Storage: checking every page is much faster: it opens page 1 and clicks each page's own Next page arrow until the last one",
+					"Storage: only the pages your current profile has are shown; pages remembered from another profile and locked pages are hidden"
+			)),
 			new Release("4.4.0", "Enchantment outlines and your own dev hour", List.of(
 					"Enchantment outlines (Visuals → General): with a pack that has them, like the Nebula packs, enchanted items get an outline in the color you pick or a rainbow. \"Shine counts as enchanted\" also outlines items that only shine, like most SkyBlock items",
 					"Pirate token: your own dev hour. Boost your own chance (2x up to 10,000x) on the Jokes page; finds with a boost on are just for fun and don't unlock the pirate collectibles or count on the leaderboard",

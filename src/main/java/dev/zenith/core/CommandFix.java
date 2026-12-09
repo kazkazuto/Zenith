@@ -105,6 +105,7 @@ public final class CommandFix {
 			}
 			serverRoots = roots;
 			namesForPlayers(root, new HashSet<>(), 0);
+			macroRotate(root);
 			if (dirty) saveSoon();
 		} catch (RuntimeException e) {
 			Zenith.LOG.warn("Couldn't read the server's commands", e);
@@ -167,6 +168,35 @@ public final class CommandFix {
 				namesForPlayers(replaced, seen, depth + 1);
 			} else namesForPlayers(child, seen, depth + 1);
 		}
+	}
+
+	/**
+	 * /macrocheck rotate takes a player and then a rotation, but the server lists only the rotation: a player slot (with
+	 * names) goes in front of it.
+	 */
+	@SuppressWarnings({"rawtypes", "unchecked"})
+	private static void macroRotate(CommandNode root) {
+		CommandNode mc = root.getChild("macrocheck");
+		CommandNode rotate = mc == null ? null : mc.getChild("rotate");
+		if (rotate == null || rotate.getChild("player") != null) return;
+		List<CommandNode> after = new ArrayList<>(rotate.getChildren());
+		if (after.isEmpty()) return;
+		RequiredArgumentBuilder b = RequiredArgumentBuilder.argument("player", StringArgumentType.word()).suggests(NAMES);
+		for (CommandNode c : after) b.then(c);
+		CommandNode player = b.build();
+		try {
+			if (children == null) {
+				children = CommandNode.class.getDeclaredField("children");
+				children.setAccessible(true);
+				arguments = CommandNode.class.getDeclaredField("arguments");
+				arguments.setAccessible(true);
+			}
+			((Map) children.get(rotate)).clear();
+			((Map) arguments.get(rotate)).clear();
+		} catch (ReflectiveOperationException e) {
+			return;
+		}
+		rotate.addChild(player);
 	}
 
 	/** Only plain text slots get names (not numbers, or the game's own player slots that already suggest). */

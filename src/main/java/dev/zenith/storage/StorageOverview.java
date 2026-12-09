@@ -153,6 +153,14 @@ public final class StorageOverview {
         }
         count = Math.min(count, 54);
         for (int p = 1; p <= count; p++) found.add(p);
+        // The pages this profile can open, as the Storage menu last listed them: pages remembered from another
+        // profile (more storage upgrades there) and locked ones aren't shown.
+        if (!targets.isEmpty()) {
+            Set<Integer> open = new TreeSet<>();
+            for (MenuPage p : targets.values()) if (p.access() != PageAccess.LOCKED) open.add(p.page());
+            knownPages = open;
+        }
+        if (knownPages != null) found.removeIf(p -> p != StoragePreview.ENDER_CHEST && !knownPages.contains(p));
         pagesScreen = screen;
         menuPages = Map.copyOf(targets);
         return pageCache = List.copyOf(found);
@@ -171,6 +179,15 @@ public final class StorageOverview {
         MenuPage target = menuPages.get(page);
         if (target == null || target.access() == PageAccess.UNKNOWN) return "Unavailable";
         return target.access() == PageAccess.LOCKED ? "Locked" : "";
+    }
+
+    /** The pages this profile has, from the Storage menu's last listing; null until it's been seen. */
+    private static Set<Integer> knownPages;
+
+    /** A new profile (or server): forget which pages there are until Storage lists them again. */
+    public static void forgetPages() {
+        knownPages = null;
+        pagesScreen = null;
     }
 
     /** The pages the Storage menu lets you open, in order (empty until its items have arrived). */
@@ -267,7 +284,8 @@ public final class StorageOverview {
                 || mc.getConnection() == null || mc.gameMode == null) return;
         boolean root = isRoot(source);
         // Said now: waiting on a page a loaded menu does not have would freeze the view for five seconds.
-        if (root && !menuPages.isEmpty() && !menuPages.containsKey(page)) {
+        // (Not while checking every page: the menu may still be filling in, and the request waits for it.)
+        if (root && !menuPages.isEmpty() && !menuPages.containsKey(page) && !AutoCheck.running()) {
             Toast.warn("Storage", "Page " + page + " is not available in the Storage menu");
             return;
         }
