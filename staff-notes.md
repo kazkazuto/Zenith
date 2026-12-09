@@ -1,7 +1,6 @@
-## Zenith 4.2.0
+## Zenith 4.3.0
 
-- **Punish from the profile viewer:** `/z <player>` now has a Staff panel on the right with ban, mute, kick, warn, teleports, server moves, captcha, history and more. Turn it off in Staff Tools → "Punish from the profile viewer".
-- **Custom durations:** the punish dialog has a Custom tile; click it and type any duration (30m, 12h, 3d12h, perm) and it goes straight into the command.
-- **Editable command:** click the command box to change the command by hand before sending it (Ctrl+V pastes). Picking a duration, reason or rule again goes back to the built command.
-- **History pages:** the history beside /punish has page tabs (‹ 1 2 3 ›) that run `/history <name> <page>`.
-- **History in the alt check:** History in the /checkalts menu now opens the same paged history panel, beside the menu when there's room.
+- **Dungeon scan:** the Dungeon Map reads the whole dungeon from the world as it loads, so every room and door shows before anyone has been in it (Dungeons → Dungeon Map → Scan the whole dungeon).
+- **Funny Map edits:** add or remove blocks in dungeon rooms, on your screen only. Edits are saved per room and come back in every run with that room, however it's turned, and survive lobby swaps. Turn on "Funny Map edits", then use Edit mode (or `/z fmap edit`): right-click places, left-click removes, middle-click picks a block. `/z fmap clear` clears the room you're in.
+- **0 ping terminals:** click as fast as you like; each click shows at once and goes to the server the moment it answers the last (Dungeons → Terminal Solvers).
+- **Anti-debuff:** no blindness or darkness fog and no nausea wobble on your screen (Visuals → General).
