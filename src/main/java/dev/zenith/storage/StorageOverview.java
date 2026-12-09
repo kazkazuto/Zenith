@@ -173,6 +173,16 @@ public final class StorageOverview {
         return target.access() == PageAccess.LOCKED ? "Locked" : "";
     }
 
+    /** The pages the Storage menu lets you open, in order (empty until its items have arrived). */
+    static List<Integer> openablePages() {
+        List<Integer> out = new java.util.ArrayList<>();
+        for (MenuPage p : menuPages.values()) if (p.access() == PageAccess.OPEN) out.add(p.page());
+        out.sort(null);
+        return out;
+    }
+
+    static boolean pageRequested() { return pendingPage != null; }
+
     enum PageAccess { OPEN, LOCKED, UNKNOWN }
     record MenuPage(int page, int menuSlot, PageAccess access) { }
     private static final Pattern BLOCKED_PAGE = Pattern.compile(

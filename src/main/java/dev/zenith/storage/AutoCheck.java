@@ -1,0 +1,213 @@
+package dev.zenith.storage;
+
+import dev.zenith.Config;
+import dev.zenith.core.Chat;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+
+/**
+ * Checks every storage page for you: when the Storage menu opens, Zenith opens the ender chest and then each page in
+ * turn, just long enough for its items to arrive and be remembered, then brings you back to Storage. Every card is
+ * then up to date, which matters most after switching profiles, when the remembered pages belong to the other one.
+ * Off, the first time Storage opens after joining or switching profile, or every time. Esc stops it.
+ */
+public final class AutoCheck {
+	private static final long PAGE_TIMEOUT_MS = 4_000, SETTLE_MS = 250, EMPTY_WAIT_MS = 700;
+
+	private enum Phase {IDLE, OPENING, READING, RETURNING}
+
+	private static Phase phase = Phase.IDLE;
+	private static final Deque<Integer> queue = new ArrayDeque<>();
+	private static int target = -1, total, done;
+	private static long phaseAt, filledAt;
+	/** Whether the pages have been checked since you joined or switched profile. */
+	private static boolean checkedThisProfile;
+	/** The root menu that's been offered a check, so reopening it to come back doesn't start another. */
+	private static Object offered;
+	private static long rootSince;
+	private static Object rootScreen;
+
+	private AutoCheck() {
+	}
+
+	public static boolean running() {
+		return phase != Phase.IDLE;
+	}
+
+	public static void init() {
+		ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> checkedThisProfile = false);
+		// A profile switch: the pages you remember are the other profile's now.
+		Chat.listen(line -> {
+			String t = line.text().toLowerCase();
+			if (Chat.fromPlayer(line.text())) return;
+			if (t.contains("switching to profile") || t.contains("you are playing on profile") || t.contains("switched to profile")) checkedThisProfile = false;
+		});
+		ClientTickEvents.END_CLIENT_TICK.register(AutoCheck::tick);
+		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			if (!(screen instanceof AbstractContainerScreen<?>)) return;
+			ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> banner(g));
+			ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> {
+				if (running() && e.key() == GLFW.GLFW_KEY_ESCAPE) {
+					stop("Stopped checking storage");
+					return false;
+				}
+				return true;
+			});
+		});
+	}
+
+	/** Starts checking every page now (the menu button), from the open Storage menu or any page. */
+	public static void start() {
+		Minecraft mc = Minecraft.getInstance();
+		if (running() || !(mc.screen instanceof AbstractContainerScreen<?> screen)) return;
+		begin(screen);
+	}
+
+	private static void begin(AbstractContainerScreen<?> screen) {
+		List<Integer> pages = StorageOverview.openablePages();
+		queue.clear();
+		queue.add(StoragePreview.ENDER_CHEST);
+		queue.addAll(pages);
+		total = queue.size();
+		done = 0;
+		checkedThisProfile = true;
+		next(screen);
+	}
+
+	private static void next(AbstractContainerScreen<?> from) {
+		Minecraft mc = Minecraft.getInstance();
+		if (queue.isEmpty()) {
+			// Back to Storage, as you left it.
+			phase = Phase.RETURNING;
+			phaseAt = now();
+			target = -1;
+			if (mc.getConnection() != null) mc.getConnection().sendCommand("storage");
+			return;
+		}
+		target = queue.poll();
+		phase = Phase.OPENING;
+		phaseAt = now();
+		filledAt = 0;
+		if (target == StoragePreview.ENDER_CHEST) {
+			if (mc.getConnection() != null) mc.getConnection().sendCommand("ec");
+		} else StorageOverview.openPage(from, target);
+	}
+
+	private static void tick(Minecraft mc) {
+		if (mc.player == null) {
+			phase = Phase.IDLE;
+			return;
+		}
+		AbstractContainerScreen<?> screen = mc.screen instanceof AbstractContainerScreen<?> c ? c : null;
+		if (phase == Phase.IDLE) {
+			offerOnOpen(mc, screen);
+			return;
+		}
+		// You closed the menu yourself: stop.
+		if (screen == null && now() - phaseAt > 1_500) {
+			stop(null);
+			return;
+		}
+		switch (phase) {
+			case OPENING -> {
+				if (screen != null && at(screen, target)) {
+					phase = Phase.READING;
+					phaseAt = now();
+				} else if (now() - phaseAt > PAGE_TIMEOUT_MS && screen != null) {
+					// That page wouldn't open (locked, or the server was slow): on to the next.
+					done++;
+					next(screen);
+				}
+			}
+			case READING -> {
+				if (screen == null) return;
+				if (filledAt == 0 && (!empty(screen) || now() - phaseAt > EMPTY_WAIT_MS)) filledAt = now();
+				// Long enough for the page to be remembered (it's read every tick while open).
+				if (filledAt != 0 && now() - filledAt > SETTLE_MS) {
+					done++;
+					next(screen);
+				}
+			}
+			case RETURNING -> {
+				if (screen != null && StoragePreview.isRoot(screen) || now() - phaseAt > PAGE_TIMEOUT_MS) {
+					phase = Phase.IDLE;
+					offered = screen;
+					SnapshotStore.markDirty();
+				}
+			}
+			default -> {
+			}
+		}
+	}
+
+	/** Storage was opened by you: check every page if the setting says so. */
+	private static void offerOnOpen(Minecraft mc, AbstractContainerScreen<?> screen) {
+		int mode = Config.get().storageAutoCheck;
+		if (screen == null || !StoragePreview.isRoot(screen)) {
+			if (screen == null) offered = null;
+			return;
+		}
+		if (offered == screen || mode == 0 || mode == 1 && checkedThisProfile) return;
+		if (StorageOverview.inTransit() || StorageOverview.pageRequested()) return;
+		if (rootScreen != screen) {
+			rootScreen = screen;
+			rootSince = now();
+		}
+		// Wait for the menu's items, so the pages it lists are known.
+		StorageOverview.pages(screen);
+		if (StorageOverview.openablePages().isEmpty() && now() - rootSince < 1_500) return;
+		offered = screen;
+		begin(screen);
+	}
+
+	private static boolean at(AbstractContainerScreen<?> screen, int page) {
+		return page == StoragePreview.ENDER_CHEST ? StoragePreview.isEnderChest(screen) : StoragePreview.isStorageWindow(screen) && !StoragePreview.isRoot(screen) && StoragePreview.currentPage(screen) == page;
+	}
+
+	private static boolean empty(AbstractContainerScreen<?> screen) {
+		for (Slot s : screen.getMenu().slots) {
+			if (s.container instanceof Inventory) break;
+			if (!s.getItem().isEmpty()) return false;
+		}
+		return true;
+	}
+
+	private static void stop(String message) {
+		phase = Phase.IDLE;
+		queue.clear();
+		target = -1;
+		offered = Minecraft.getInstance().screen;
+		if (message != null) Toast.info("Storage", message);
+	}
+
+	/** A small card while checking: which page, how many to go. */
+	private static void banner(GuiGraphicsExtractor g) {
+		if (!running()) return;
+		var font = Minecraft.getInstance().font;
+		String text = phase == Phase.RETURNING ? "Checked every page" : "Checking storage · " + Math.min(done + 1, total) + "/" + total
+				+ (target == StoragePreview.ENDER_CHEST ? " · Ender Chest" : target > 0 ? " · Page " + target : "");
+		String hint = "Esc to stop";
+		int w = Math.max(font.width(text), font.width(hint)) + 20, x = (g.guiWidth() - w) / 2, y = 4;
+		Draw.roundedRect(g, x, y, w, 26, 6, 0xE0101018);
+		float k = total == 0 ? 0 : (float) done / total;
+		Draw.rect(g, x + 6, y + 22, Math.round((w - 12) * k), 2, 0xFFB69CFF);
+		g.text(font, text, x + (w - font.width(text)) / 2, y + 4, 0xFFFFFFFF, true);
+		g.text(font, hint, x + (w - font.width(hint)) / 2, y + 13, 0xFF9A9AA6, false);
+	}
+
+	private static long now() {
+		return System.currentTimeMillis();
+	}
+}

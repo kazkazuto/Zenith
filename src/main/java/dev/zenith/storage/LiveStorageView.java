@@ -419,6 +419,9 @@ public final class LiveStorageView {
         }
         Draw.textRight(g, font, "Vanilla view", l.vanillaRight(), l.vanillaY(),
                 within(mx, my, l.vanillaRight() - 84, l.vanillaY() - 4, 84, 16) ? Theme.accent() : Theme.muted());
+        // Checks every page again, as when Storage opens with "Check every page" on.
+        Draw.textRight(g, font, AutoCheck.running() ? "Checking…" : "Check all pages", l.vanillaRight() - 96, l.vanillaY(),
+                within(mx, my, l.vanillaRight() - 96 - 90, l.vanillaY() - 4, 90, 16) ? Theme.accent() : Theme.muted());
     }
 
     /**
@@ -557,6 +560,10 @@ public final class LiveStorageView {
         }
         if (button != 0) return true;
         if (search != null) search.setFocused(within(x, y, l.searchX(), l.searchY(), SEARCH_W, SEARCH_H));
+        if (within(x, y, l.vanillaRight() - 96 - 90, l.vanillaY() - 4, 90, 16)) {
+            if (canNavigate(screen)) AutoCheck.start();
+            return true;
+        }
         if (within(x, y, l.vanillaRight() - 84, l.vanillaY() - 4, 84, 16)) {
             if (canNavigate(screen)) StorageOverview.showVanilla(screen);
             return true;
