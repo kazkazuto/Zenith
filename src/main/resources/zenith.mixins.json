@@ -35,6 +35,7 @@
     "PlayerSizeMixin",
     "ScrollLockMixin",
     "SlotMarkMixin",
+    "TerminalScreenMixin",
     "StorageBackdropMixin",
     "StorageChestBackgroundMixin",
     "StorageOverviewContainerMixin",

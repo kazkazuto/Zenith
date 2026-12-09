@@ -201,6 +201,8 @@ public final class Config {
 	public int pendingTokenFinds = 0;
 	/** Your own name tag over your head in third person. */
 	public boolean ownNameTag = true;
+	/** Freelook: hold (or toggle) its key to swing the camera around you without turning. */
+	public boolean freelook = true, freelookHold = true, freelookThirdPerson = true;
 	/** Keys that summon a pet from /pet: each bind's key, and as its text the pet's place in the menu. */
 	public java.util.List<CommandBind> petBinds = new java.util.ArrayList<>();
 	/** Frozen and Glacial Scythe effects: hide the ice trail and the sounds, from anyone's scythe. */
@@ -578,6 +580,8 @@ public final class Config {
 	public Set<String> favorites = new java.util.LinkedHashSet<>();
 	/** Starred toggles (by row id): the Favorites page shows just these, each unfoldable to its own settings. */
 	public Set<String> favoriteToggles = new java.util.LinkedHashSet<>();
+	/** Menu sections opened (page/section); every other section stays folded. */
+	public Set<String> unfoldedSections = new java.util.LinkedHashSet<>();
 	// Info HUD elements
 	public boolean hudPing = false;
 	/** How often the ping is measured, in tenths of a second (0.5s to 5s). */
@@ -658,6 +662,7 @@ public final class Config {
 		if (menuAnimation == null) menuAnimation = MenuAnimation.ZOOM;
 		if (favorites == null) favorites = new java.util.LinkedHashSet<>();
 		if (favoriteToggles == null) favoriteToggles = new java.util.LinkedHashSet<>();
+		if (unfoldedSections == null) unfoldedSections = new java.util.LinkedHashSet<>();
 		if (commandBinds == null) commandBinds = new ArrayList<>();
 		if (aliases == null) aliases = new ArrayList<>();
 		customNameSpeed = Math.clamp(customNameSpeed, 1, 10);

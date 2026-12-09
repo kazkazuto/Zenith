@@ -388,6 +388,47 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("own-nametag");
+			// The Dungeons page folded, then with the terminal solvers opened.
+			context.runOnClient(mc -> {
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				try {
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "DUNGEONS"));
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				mc.setScreen(new ZenithScreen());
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("menu-dungeons-folded");
+			context.runOnClient(mc -> {
+				dev.zenith.Config.get().unfoldedSections.add("dungeons/Terminal Solvers");
+				mc.setScreen(new ZenithScreen());
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("menu-terminals");
+			context.runOnClient(mc -> dev.zenith.Config.get().unfoldedSections.remove("dungeons/Terminal Solvers"));
+			// The terminal simulator: every kind, fresh and part solved.
+			String[] simNames = {"numbers", "redgreen", "startswith", "colors", "rubix", "melody"};
+			for (int k = 0; k < 6; k++) {
+				final int kk = k;
+				final dev.zenith.feature.dungeon.TerminalSimScreen[] sim = new dev.zenith.feature.dungeon.TerminalSimScreen[1];
+				context.runOnClient(mc -> {
+					sim[0] = dev.zenith.feature.dungeon.TerminalSimScreen.of(null, kk, 150);
+					mc.setScreen(sim[0]);
+				});
+				context.waitTicks(15);
+				context.takeScreenshot("termsim-" + simNames[k]);
+				if (k < 5) {
+					context.runOnClient(mc -> {
+						sim[0].clickHint();
+						sim[0].clickHint();
+					});
+					context.waitTicks(3);
+					context.takeScreenshot("termsim-" + simNames[k] + "-clicked");
+				}
+			}
 			// The Warden Heart and Judgement Core scenes, caught at a few moments each.
 			context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 			String[][] scenes = {{"Warden Heart", "4", "heart"}, {"Judgement Core", "5", "judgement"}};

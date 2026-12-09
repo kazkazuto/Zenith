@@ -65,6 +65,7 @@ public final class Zenith implements ClientModInitializer {
 	public static final KeyMapping SEETHROUGH_KEY = key("seethrough", GLFW.GLFW_KEY_UNKNOWN);
 	public static final KeyMapping FREECAM_KEY = key("freecam", GLFW.GLFW_KEY_F4);
 	public static final KeyMapping AFK_KEY = key("afk", InputConstants.UNKNOWN.getValue());
+	public static final KeyMapping FREELOOK_KEY = key("freelook", GLFW.GLFW_KEY_LEFT_ALT);
 	public static final KeyMapping LEFT_KEY = key("clickerLeft", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping RIGHT_KEY = key("clickerRight", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping OFFHAND_KEY = key("offhand", InputConstants.UNKNOWN.getValue());
@@ -126,6 +127,12 @@ public final class Zenith implements ClientModInitializer {
 		Features.register(new DropAlerts());
 		Features.register(new RoomTrails());
 		Features.register(new KeyAlerts());
+		Features.register(new dev.zenith.feature.dungeon.RoomGlow());
+		Features.register(new dev.zenith.feature.dungeon.Terminals());
+		Features.register(new dev.zenith.feature.dungeon.TerminalHighlight());
+		Features.register(new dev.zenith.feature.dungeon.SimonSays());
+		Features.register(new dev.zenith.feature.dungeon.Lights());
+		Features.register(new dev.zenith.feature.dungeon.ArrowAlign());
 		Features.load();
 		Area.init();
 		Chat.init();
@@ -175,6 +182,7 @@ public final class Zenith implements ClientModInitializer {
 		dev.zenith.feature.Badges.init();
 		dev.zenith.feature.ScytheEffects.init();
 		dev.zenith.feature.PetBinds.init();
+		dev.zenith.feature.Freelook.init();
 		OffhandGuard.init();
 		dev.zenith.feature.MediaPlayer.init();
 		QuickJoin.init();
