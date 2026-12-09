@@ -1,3 +1,7 @@
+## Zenith 4.3.2
+
+- Dungeon Map: behind-the-scenes improvements to how the map reads the dungeon
+
 ## Zenith 4.3.1
 
 - Terminal sounds: a sound the instant each click counts (Pling, Orb, Click, Hat, Chime, Bell or Meow), with an optional rising pitch, a low note for a stopped wrong click, a finished sound and a volume slider. They play in the terminal simulator too (Dungeons → Terminal Solvers)
