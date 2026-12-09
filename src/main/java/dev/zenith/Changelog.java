@@ -5,12 +5,17 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.3.5";
+	public static final String VERSION = "4.3.6";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.3.6", "Dungeon map ticks", List.of(
+					"Dungeon Map: a room ticks off the moment its starred mobs are all dead, without waiting for the server's map",
+					"Dungeon Map: a finished puzzle shows its tick in place of its name",
+					"Dungeon Map: ticks on L-shaped rooms now sit on the room instead of in the gap of its corner"
+			)),
 			new Release("4.3.5", "Dungeon map fixes", List.of(
 					"Dungeon Map: small fixes"
 			)),

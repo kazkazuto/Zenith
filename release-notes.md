@@ -1,3 +1,9 @@
+## Zenith 4.3.6
+
+- Dungeon Map: a room ticks off the moment its starred mobs are all dead, without waiting for the server's map
+- Dungeon Map: a finished puzzle shows its tick in place of its name
+- Dungeon Map: ticks on L-shaped rooms now sit on the room instead of in the gap of its corner
+
 ## Zenith 4.3.5
 
 - Dungeon Map: small fixes
