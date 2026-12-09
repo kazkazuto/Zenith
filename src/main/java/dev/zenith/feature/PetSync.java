@@ -33,7 +33,6 @@ public final class PetSync {
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(PetSync::tick);
 		ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> {
-			published = null;
 			lastPoll = 0;
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> OTHERS.clear());
