@@ -77,7 +77,7 @@ public final class ArrayListHud implements Hud.Element {
 			case EVERYONE -> "All";
 			case OFF -> "";
 		}));
-		out.add(new Module("pirate", "Pirate Token", false, () -> c.pirateToken, () -> dev.zenith.feature.fun.DevHour.active() ? dev.zenith.feature.fun.DevHour.boostLabel(dev.zenith.feature.fun.DevHour.boost()) : ""));
+		out.add(new Module("pirate", "Pirate Token", false, () -> c.pirateToken, () -> ""));
 		out.add(new Module("jumpscares", "Jumpscares", false, () -> c.jumpscares, () -> "1/" + c.jumpscareOdds));
 		out.add(new Module("storage", "Storage View", false, () -> c.storagePreview, () -> ""));
 		out.add(new Module("invpreview", "Inventory Preview", false, () -> c.invPreview, () -> ""));

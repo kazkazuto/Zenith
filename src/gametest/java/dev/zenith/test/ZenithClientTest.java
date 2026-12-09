@@ -690,13 +690,6 @@ public class ZenithClientTest implements FabricClientGameTest {
 				dev.zenith.feature.fun.PirateToken.stop();
 			});
 			context.runOnClient(mc -> {
-				Config.get().devHourBoost = 5;
-				Config.get().devHourMode = "timed";
-				dev.zenith.feature.fun.DevHour.announce();
-			});
-			context.waitTicks(20);
-			context.takeScreenshot("devhour-popup");
-			context.runOnClient(mc -> {
 				Config.get().dopamine = true;
 				Config.get().dopamineDvd = true;
 			});
@@ -1064,7 +1057,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.takeScreenshot("friends-settings-scrolled");
 			context.runOnClient(mc -> mc.setScreen(new dev.zenith.ui.HudEditorScreen(null)));
 			context.waitTicks(10);
-			context.takeScreenshot("hud-editor-devhour");
+			context.takeScreenshot("hud-editor");
 			context.runOnClient(mc -> {
 				try {
 					var f = ZenithScreen.class.getDeclaredField("page");

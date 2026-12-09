@@ -22,6 +22,9 @@ import java.util.Random;
  * with rays and sparkles behind it and the words over it, to a rising fanfare. Then a line in chat.
  */
 public final class PirateToken {
+	/** The chance of a find on each kill: 1 in this many. */
+	public static final int ODDS = 137_500;
+
 	public static final int ODDS = 137_500;
 	private static final long LENGTH = 6_200;
 	private static final Random RANDOM = new Random();
@@ -45,7 +48,7 @@ public final class PirateToken {
 
 	public static void init() {
 		dev.zenith.feature.Advent.onKill(e -> {
-			if (Config.get().pirateToken && RANDOM.nextInt(DevHour.odds()) == 0) Minecraft.getInstance().execute(() -> {
+			if (Config.get().pirateToken && RANDOM.nextInt(ODDS) == 0) Minecraft.getInstance().execute(() -> {
 				find();
 				// The real thing: the pirate collectibles are yours for good.
 				dev.zenith.feature.Cosmetics.unlock("pirate");
@@ -112,7 +115,7 @@ public final class PirateToken {
 		RUSH.start(now, rush);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null)
-			mc.player.sendSystemMessage(Component.literal("§6§l✦ PIRATE TOKEN! §r§eYou found a §6§lPirate Token§r§e! §7(1 in " + String.format("%,d", DevHour.odds()) + (DevHour.active() ? ", dev hour " + DevHour.boostLabel(DevHour.boost()) : "") + ")"));
+			mc.player.sendSystemMessage(Component.literal("§6§l✦ PIRATE TOKEN! §r§eYou found a §6§lPirate Token§r§e! §7(1 in " + String.format("%,d", ODDS) + ")"));
 	}
 
 	public static void stop() {
@@ -162,7 +165,7 @@ public final class PirateToken {
 				int a = t > len - 500 ? Math.round(255 * (len - t) / 500f) : 255;
 				VIDEO.draw(g, t, a, fixedT >= 0);
 			} else drawn(g, t);
-			GoldRush.draw(g, t, boom, len, DevHour.odds());
+			GoldRush.draw(g, t, boom, len, ODDS);
 		} finally {
 			pose0.popMatrix();
 		}
@@ -270,7 +273,7 @@ public final class PirateToken {
 			pose.popMatrix();
 			float b = clamp01((t - 1_400) / 300f) * out;
 			Draw.textCentered(g, font, "You found treasure!", cx, ty + 30, Anim.withAlpha(0xFFFFFFFF, b));
-			Draw.textCentered(g, font, "1 in " + String.format("%,d", DevHour.odds()), cx, ty + 42, Anim.withAlpha(0xFFFFD34D, b));
+			Draw.textCentered(g, font, "1 in " + String.format("%,d", ODDS), cx, ty + 42, Anim.withAlpha(0xFFFFD34D, b));
 		}
 	}
 
