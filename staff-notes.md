@@ -1,6 +1,6 @@
-## Zenith 4.3.4
+## Zenith 4.3.5
 
-- **Dungeon scan: one way in.** Puzzles, traps, minibosses (Shadow Assassin, Lost Adventurer and the rest) and the blood room keep only one door. The server's map door wins if it shows one; otherwise the door from a plain room.
-- **No extra doors at the entrance:** the scan adds none there; its one way out is on the map already. Doors also only count in the middle of a wall now, where real doors sit.
-- **No more wrong shapes:** a recognized room only joins cells up to its real size (a 1x1 like the fairy room never joins anything, a 1x4 stops at 4), and unrecognized cells only join when the wall between them is almost fully open.
-- **/z fmap cores:** copies the core of every room the scan couldn't recognize to your clipboard. Send it in so those rooms can be added.
+- **The scan learns DragSim's rooms:** when you open a room it didn't recognize, the server's map shows its kind and shape, and Zenith saves the room's fingerprint with them (puzzles keep their name too). From the next run on, that room shows straight away in the right color and shape. Learned rooms are kept in config/zenith/dungeon-rooms.json.
+- **Room shapes:** rooms bigger than one cell may now join up to four cells, since some of DragSim's rooms are shaped differently from the list (Layers is a 2x2, not an L). One-cell rooms still never join anything.
+- **One entrance:** a second room read as an entrance is drawn as a plain room; the real entrance is always on the map.
+- **Labels:** a one-cell room's name sits on its own cell, even when the same room was read in two places.
