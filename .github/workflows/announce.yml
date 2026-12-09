@@ -56,6 +56,9 @@ jobs:
           if curl -sfL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/release-notes.md" -o notes.md && [ "$(head -n 1 notes.md)" = "## Zenith ${TAG#v}" ]; then
             jq --rawfile n notes.md '.body = $n' rel.json > rel2.json && mv rel2.json rel.json
           fi
+          # Only the newest version's notes: everything up to the next "## " heading, so older releases never repeat.
+          jq -r .body rel.json | awk 'NR > 1 && /^## / { exit } { print }' > newest.md
+          jq --rawfile n newest.md '.body = $n' rel.json > rel2.json && mv rel2.json rel.json
           if [ -n "$CHANGELOG_HOOK" ]; then
             # The notes without their "## Zenith x.y.z" heading, which becomes the embed's title.
             jq -n --slurpfile r rel.json '{

@@ -71,8 +71,9 @@ public final class Afk {
 		// The card.
 		long secs = Math.max(0, (now - since) / 1000);
 		String time = secs >= 3600 ? String.format("%dh %02dm", secs / 3600, secs / 60 % 60) : String.format("%dm %02ds", secs / 60, secs % 60);
-		String title = "☾ AFK MODE", sub = "Keeping /afk open · " + time + " · close the menu to stop";
-		int cw = Math.max(font.width(sub) + 24, 150), ch = 34, x = (w - cw) / 2, y = 6;
+		String title = "☾ AFK MODE", sub = "Keeping /afk open · " + time + " · Esc to stop";
+		// Below the dev hour pill and clear of the corners.
+		int cw = Math.max(font.width(sub) + 24, 150), ch = 34, x = (w - cw) / 2, y = 34;
 		dev.zenith.ui.Draw.round(g, x - 2, y - 2, cw + 4, ch + 4, 9, dev.zenith.ui.Anim.withAlpha(glow, 0.25f + 0.35f * pulse));
 		dev.zenith.ui.Draw.round(g, x, y, cw, ch, 8, 0xEE120E1E);
 		var pose = g.pose();
