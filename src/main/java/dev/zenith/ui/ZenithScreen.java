@@ -67,7 +67,7 @@ public final class ZenithScreen extends Screen {
 		SOCIAL("social", "Social", "Your friends list and Zenith friends, boop, hug, poke and slap people, high five other Zenith users, and Meow mode.", Group.SOCIAL),
 		ARCADE("arcade", "Arcade", "Garden Defense, Block Clicker with its casino, Snake, 2048: Ores, Flappy Phantom and Wordle.", Group.SOCIAL),
 		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
-		JOKES("jokes", "Jokes", "Pirate tokens, jumpscares, dopamine and Meowmere mode, big heads and tiny players, and hidden armor.", Group.SOCIAL),
+		JOKES("jokes", "Jokes", "Pirate tokens, jumpscares, big heads and tiny players, and hidden armor.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
@@ -75,11 +75,12 @@ public final class ZenithScreen extends Screen {
 		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking, waypoints, pet keybinds, hiding scythe effects, the DragSim quick join button and how the profile viewer looks.", Group.SKYBLOCK),
 		AFK("afk", "AFK Mode", "Keeps the /afk menu open for its Dragon Loot Credits: reopens it whenever it closes, pauses anything that would get in its way, and reconnects you if you drop.", Group.SKYBLOCK),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
+		SOUNDS("sounds", "Sounds", "The wither spawn sound, Meow mode, and Dopamine and Meowmere mode, which turn the game's sounds into dings or meows.", Group.GENERAL),
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
 		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, colored by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
 		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colors, the opening animation, search and the menu key.", Group.VISUALS),
 		ITEMS("items", "Items & Damage", "Rarity marks on item slots (lines, boxes, fills and glows) and the floating damage numbers: shortened, crits only, hidden, or recolored.", Group.VISUALS),
-		APPEARANCE("appearance", "Display", "Fullbright, the wither spawn sound and the HUD labels.", Group.VISUALS),
+		APPEARANCE("appearance", "Display", "Fullbright, the game window and the HUD labels.", Group.VISUALS),
 		NAMETAGS("nametags", "Name Tags", "See your own name tag over your head in third person, and badges before the names of everyone playing with Zenith (pick yours here).", Group.VISUALS),
 		MEDIA("media", "Media Player", "What's playing on Spotify, YouTube or any other app, on your HUD with its cover, a progress bar and buttons.", Group.VISUALS),
 		UPDATES("updates", "Updates", "Update notices and how often to be reminded.", Group.GENERAL),
@@ -602,9 +603,10 @@ public final class ZenithScreen extends Screen {
 			case STAFF -> StaffTools.vanished() || StaffTools.nicked();
 			case STAFFTOOLS -> false;
 			case SOCIAL -> c.autoBoopBack || c.highFive || c.meowMode;
+			case SOUNDS -> c.dopamine || c.meowmere || c.meowMode || c.witherSound != 0;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
-			case JOKES -> c.pirateToken || c.jumpscares || c.dopamine || c.meowmere || c.playerSize != Config.PlayerSize.OFF || c.hideArmor != Config.ArmorHide.OFF;
+			case JOKES -> c.pirateToken || c.jumpscares || c.playerSize != Config.PlayerSize.OFF || c.hideArmor != Config.ArmorHide.OFF;
 			case COLLECTIBLES -> !c.unlocks.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case ARCADE -> false;
@@ -708,6 +710,7 @@ public final class ZenithScreen extends Screen {
 			case STAFF -> staffPage(g, x, y, w);
 			case STAFFTOOLS -> staffToolsPage(g, x, y, w);
 			case APPEARANCE -> appearancePage(g, x, y, w);
+			case SOUNDS -> soundsPage(g, x, y, w);
 			case NAMETAGS -> nameTagsPage(g, x, y, w);
 			case UPDATES -> updatesPage(g, x, y, w);
 			case WHATSNEW -> whatsNewPage(g, x, y, w);
@@ -1014,14 +1017,6 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "discordrpc", "Discord activity", "Tells the Discord app you're playing Minecraft, even when it doesn't spot the game by itself. That also lets Discord offer the game for Go Live.", c.discordPresence, v -> c.discordPresence = v);
 		if (c.discordPresence) y = toggleRow(g, x, y, w, "discordsrv", "Show DragSim in activity", "Shows Playing on DragSim under the game name when you're on DragSim; other servers show as Multiplayer.", c.discordShowServer, v -> c.discordShowServer = v);
 		y = toggleRow(g, x, y, w, "borderless", "Borderless fullscreen", "Covers the screen with a borderless window instead of true fullscreen, so Discord and other apps can capture the game for screen sharing. Leave game fullscreen off (F11) when using it.", c.borderless, v -> c.borderless = v);
-		y = section(g, x, y, "Wither spawn sound");
-		y = choiceRow(g, x, y, w, "withersound", "Sound", "What plays when a wither spawns, instead of its loud roar. Changing it plays a preview.",
-				dev.zenith.feature.WitherSound.label(c.witherSound), d -> {
-					c.witherSound = Math.floorMod(c.witherSound + d, dev.zenith.feature.WitherSound.NAMES.length);
-					dev.zenith.feature.WitherSound.play(c.witherSound, c.witherVolume / 100f);
-				});
-		if (c.witherSound != dev.zenith.feature.WitherSound.NAMES.length - 1)
-			y = sliderRow(g, x, y, w, "withervol", "Volume", "How loud the wither spawn sound is. 0 mutes it.", c.witherVolume, 0, 100, "%", v -> c.witherVolume = v);
 		y = section(g, x, y, "Fullbright");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "fullbright", "Fullbright", "See clearly in the dark: caves, night and dungeons all look lit. Your video settings aren't changed.",
@@ -1597,8 +1592,18 @@ public final class ZenithScreen extends Screen {
 		return out;
 	}
 
-	private int funSections(GuiGraphicsExtractor g, int x, int y, int w) {
+	private int soundsPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
+		y = section(g, x, y, "Wither spawn sound");
+		y = choiceRow(g, x, y, w, "withersound", "Sound", "What plays when a wither spawns, instead of its loud roar. Changing it plays a preview.",
+				dev.zenith.feature.WitherSound.label(c.witherSound), d -> {
+					c.witherSound = Math.floorMod(c.witherSound + d, dev.zenith.feature.WitherSound.NAMES.length);
+					dev.zenith.feature.WitherSound.play(c.witherSound, c.witherVolume / 100f);
+				});
+		if (c.witherSound != dev.zenith.feature.WitherSound.NAMES.length - 1)
+			y = sliderRow(g, x, y, w, "withervol", "Volume", "How loud the wither spawn sound is. 0 mutes it.", c.witherVolume, 0, 100, "%", v -> c.witherVolume = v);
+		y = section(g, x, y, "Meow mode");
+		y = toggleRow(g, x, y, w, "meowsounds", "Meow mode", "Celebrations, high fives, hugs and Zenith's other built-in sounds meow (Minecraft's cat sound) instead, and fireworks burst into cat faces. Sound pickers also have a Meow choice of their own.", c.meowMode, v -> c.meowMode = v);
 		y = section(g, x, y, "Dopamine mode");
 		y = toggleRow(g, x, y, w, "dopamine", "Dopamine mode", "A satisfying ding every time you click or swing, like the joke feature from the old 1.8.9 clients. Only you hear it.", c.dopamine, v -> c.dopamine = v);
 		if (c.dopamine) {
@@ -1627,6 +1632,11 @@ public final class ZenithScreen extends Screen {
 				y = sliderRow(g, x, y, w, "meowdvdspeed", "Cat speed", "How fast it drifts.", c.meowmereDvdSpeed, 25, 300, "%", v -> c.meowmereDvdSpeed = v);
 			}
 		}
+		return y;
+	}
+
+	private int funSections(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
 		y = section(g, x, y, "Player size");
 		nextNew = pageFresh;
 		String how = switch (c.playerSize) {
