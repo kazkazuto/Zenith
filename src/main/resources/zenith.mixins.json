@@ -38,6 +38,8 @@
     "TerminalScreenMixin",
     "AntiDebuffMixin",
     "AntiDebuffFogMixin",
+    "FunnyMapMixin",
+    "FunnyMapBlocksMixin",
     "StorageBackdropMixin",
     "StorageChestBackgroundMixin",
     "StorageOverviewContainerMixin",
