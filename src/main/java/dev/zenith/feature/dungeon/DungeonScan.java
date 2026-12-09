@@ -210,6 +210,18 @@ public final class DungeonScan {
 
 	private static final int NONE = Integer.MIN_VALUE;
 
+	private static boolean fits(Room r) {
+		int size = switch (r.shape()) {
+			case "1x2" -> 2;
+			case "1x3", "L" -> 3;
+			case "1x4", "2x2" -> 4;
+			default -> 1;
+		};
+		int n = 0;
+		for (Room o : named.values()) if (o == r) n++;
+		return n <= size;
+	}
+
 	private static boolean deadEnd(Room r) {
 		return r != null && (r.type().equals("PUZZLE") || r.type().equals("TRAP") || r.type().equals("CHAMPION") || r.type().equals("BLOOD"));
 	}
@@ -274,7 +286,8 @@ public final class DungeonScan {
 		if (a == null && b == null) return seen;
 		// The entrance has a single way out, which the map already shows.
 		if (a != null && a.type().equals("ENTRANCE") || b != null && b.type().equals("ENTRANCE")) return Link.NONE;
-		if (a != null && b != null) return a == b && !a.shape().equals("1x1") ? Link.ROOM : seen == Link.ROOM ? Link.DOOR : seen;
+		// A room recognized in more cells than it has was misread somewhere: don't join on it.
+		if (a != null && b != null) return a == b && !a.shape().equals("1x1") && fits(a) ? Link.ROOM : seen == Link.ROOM ? Link.DOOR : seen;
 		// One side known, the other not: every cell of a known room is recognized by itself, so an unknown cell is never part of it.
 		return seen == Link.ROOM ? Link.DOOR : seen;
 	}
@@ -320,7 +333,7 @@ public final class DungeonScan {
 		}
 		// The line in map pixels is a cell long; scaled up it covers the cell's 31 blocks a pixel at a time.
 		if (total == 0 || best == 0) return Link.NONE;
-		if (open >= total * 0.55f) return Link.ROOM;
+		if (open >= total * 0.75f) return Link.ROOM;
 		// Doors sit in the middle of the wall: an opening anywhere else is a window or a gap, not a way through.
 		return middleOpen ? Link.DOOR : Link.NONE;
 	}

@@ -147,7 +147,7 @@ public final class DungeonMap extends Feature {
 		}
 		for (DungeonLayout.Room r : l.rooms) {
 			DungeonScan.Room known = scanned(r);
-			int color = r.state() == DungeonLayout.State.UNSEEN ? (known != null ? colorOf(known.type()) : UNKNOWN) : l.kindOf(r).colour;
+			int color = r.state() == DungeonLayout.State.UNSEEN ? (known != null ? colorOf(known.type()) : hinted(l, r)) : l.kindOf(r).colour;
 			for (int[] c : r.cells()) {
 				int px = mx + l.originX + c[0] * l.pitch, py = my + l.originY + c[1] * l.pitch;
 				g.fill(px, py, px + rs, py + rs, color);
@@ -199,6 +199,20 @@ public final class DungeonMap extends Feature {
 				if (!m.isEmpty()) g.text(font, m, (int) cx - font.width(m) / 2, (int) cy - 4, 0xFFFFFFFF, true);
 			}
 		}
+	}
+
+	/**
+	 * An unopened room's color from the doors into it: the server draws a door in the color of the special room
+	 * behind it (pink for the fairy room), so the room takes that color before anyone opens it. Grey otherwise.
+	 */
+	private static int hinted(DungeonLayout l, DungeonLayout.Room r) {
+		for (DungeonLayout.Door d : l.doors)
+			if ((d.a() == r.id() || d.b() == r.id()) && d.hint() != null) {
+				DungeonLayout.Room other = l.room(d.a() == r.id() ? d.b() : d.a());
+				// The hint is about the room it leads into: the unopened side.
+				if (other == null || other.state() != DungeonLayout.State.UNSEEN) return d.hint().colour;
+			}
+		return UNKNOWN;
 	}
 
 	/** Whether the map shows the entrance in a cell. */
