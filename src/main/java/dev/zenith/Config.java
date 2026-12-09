@@ -245,6 +245,8 @@ public final class Config {
 	public boolean rainbowReverse = false;
 	/** Chat lines containing any of these are hidden. */
 	public boolean chatFilterOn = true;
+	/** The chat filter leaves players' messages alone, so mentioning a filtered phrase doesn't hide what they said. */
+	public boolean chatFilterSkipPlayers = true;
 	public List<String> chatFilters = new ArrayList<>();
 	/** Where the shared custom names (and any extra emojis) are read from; empty uses the address built into the mod. */
 	public String dataUrl = "";

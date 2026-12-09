@@ -2233,6 +2233,7 @@ public final class ZenithScreen extends Screen {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "cfilter", "Chat filter", "Hides chat lines that contain any phrase below. Paste part of a message you never want to see; capitals and colors don't matter.", c.chatFilterOn, v -> c.chatFilterOn = v);
 		if (c.chatFilterOn) {
+			y = toggleRow(g, x, y, w, "cfiltplayers", "Never hide players' messages", "Only hides what the server says, like drop messages. A player who mentions a filtered phrase in chat, party or a private message still shows.", c.chatFilterSkipPlayers, v -> c.chatFilterSkipPlayers = v);
 			if (!searching() || sectionMatch) for (int i = 0; i < c.chatFilters.size(); i++) y = listTextRow(g, x, y, w, "cfilt" + i, c.chatFilters, i, "Paste a message or part of one…");
 			y = buttonRow(g, x, y, w, "cfiltadd", "Add a phrase", "Another phrase to hide. " + c.chatFilters.size() + " so far.", "Add", () -> c.chatFilters.add(""));
 		}

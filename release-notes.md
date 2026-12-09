@@ -5,3 +5,4 @@
 - /z effects: lists the particles and sounds near you for 5 seconds, each with a Hide button
 - Advent Calendar: a present you've already opened no longer shows on the overlay, and the server's "Advent quest complete" message always finishes the quest with its pop-up and confetti, even if Zenith's count was behind. Slayer boss quests now count each "NICE! SLAYER BOSS SLAIN!"
 - New Sounds page under General: the wither spawn sound, Meow mode, and Dopamine and Meowmere mode all live there now
+- Chat filter: a new "Never hide players' messages" option (on by default), so a player who mentions a phrase you filter still shows; only the server's own lines get hidden
