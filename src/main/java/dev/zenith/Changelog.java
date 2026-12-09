@@ -5,12 +5,16 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.3.8";
+	public static final String VERSION = "4.3.9";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.3.9", "Storage checks every page", List.of(
+					"Storage: Zenith can check every page for you. When Storage opens, it opens your ender chest and each page in turn, then brings you back with every card up to date, so pages are never empty after switching profiles. Choose Off, First open (after joining or switching profile) or Every open; Esc stops it (Storage → Check every page)",
+					"Storage: a Check all pages button next to Vanilla view, to check every page whenever you like"
+			)),
 			new Release("4.3.8", "Dev hour removed", List.of(
 					"Dev hour has been removed. The pirate token is a steady 1 in 137,500 again",
 					"Your cape and head pet are only sent to Zenith's server when you change them, not every time you join",

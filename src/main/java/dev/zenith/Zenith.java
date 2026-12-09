@@ -173,6 +173,7 @@ public final class Zenith implements ClientModInitializer {
 		dev.zenith.storage.SnapshotStore.init();
 		dev.zenith.storage.StorageSearch.init();
 		dev.zenith.storage.StorageOverview.init();
+		dev.zenith.storage.AutoCheck.init();
 		dev.zenith.storage.InventoryPreview.init();
 		dev.zenith.feature.RarityMarks.init();
 		dev.zenith.feature.DamageNumbers.init();

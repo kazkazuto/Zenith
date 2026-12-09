@@ -2192,6 +2192,8 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "stprev", "Storage preview", "Remembers each storage page when you open it, then shows its items when you hover that page in the Storage menu.", c.storagePreview, v -> c.storagePreview = v);
 		if (c.storagePreview) {
 			y = toggleRow(g, x, y, w, "stover", "Storage overview", "Replaces the Storage menu and its pages with one view of every page as a card, your inventory under them. Click a card to open that page.", c.storageOverview, v -> c.storageOverview = v);
+			y = segmentRow(g, x, y, w, "stauto", "Check every page", "When Storage opens, Zenith quickly opens your ender chest and each page in turn so every card is up to date (no more empty pages after switching profiles), then brings you back. Press Esc to stop it.",
+					new String[]{"Off", "First open", "Every open"}, c.storageAutoCheck, i -> c.storageAutoCheck = i);
 			y = toggleRow(g, x, y, w, "stcap", "Remember pages", "Keeps a copy of each page you open (saved between restarts), so previews and search know what's in it.", c.storageCapture, v -> c.storageCapture = v);
 			y = sliderRow(g, x, y, w, "stdelay", "Preview delay", "How long to hover a page before its preview shows.", c.storageDelay, 0, 800, " ms", v -> c.storageDelay = v);
 			y = toggleRow(g, x, y, w, "stcounts", "Stack sizes", "Show item counts in previews.", c.storageCounts, v -> c.storageCounts = v);

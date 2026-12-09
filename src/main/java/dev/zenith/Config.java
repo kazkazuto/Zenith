@@ -273,6 +273,8 @@ public final class Config {
 	public boolean sceneNecron = true, scenePhoenix = true, sceneEgg = true, sceneVoid = true, sceneHeart = true, sceneJudgement = true;
 	/** Storage preview and overview (ported from Endsight), and the inventory preview. */
 	public boolean storagePreview = true, storageCapture = true, storageCounts = true, storageOverview = true;
+	/** Check every page when Storage opens: 0 off, 1 the first time after joining or switching profile, 2 every time. */
+	public int storageAutoCheck = 1;
 	public int storageDelay = 200;
 	public double storageOpacity = 90;
 	public int storagePanelOpacity = 55;
