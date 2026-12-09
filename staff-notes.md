@@ -1,5 +1,4 @@
-## Zenith 4.4.2
+## Zenith 4.4.3
 
-- **/follow always teleports first:** it runs /tp to the player straight away, wherever they are, then follows once they're in sight.
-- **Noclip while following now works:** it puts you in spectator mode for the follow (the server's own noclip, so walls never catch you) and back to the game mode you were in when you stop.
-- **Nick status after rejoining:** Zenith now reads whether you're nicked from the tab list, a Nick line on the scoreboard, and the staff status menu, not only the chat line when you nick.
+- **Real noclip while following:** no more spectator mode. While you follow someone and fly, you pass straight through blocks and walls never push you out (only while following; turn it on in Staff → Follow → Noclip while following).
+- **Never drop out of flight while following:** if a /tp puts you on the ground, or you brush the floor, flying turns straight back on, like double-tapping space.
