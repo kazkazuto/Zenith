@@ -123,9 +123,11 @@ public final class DungeonMap extends Feature {
 		if (scanning()) for (DungeonScan.Cell c : DungeonScan.cells()) {
 			if (l.roomAt(l.originX + c.gx() * l.pitch + rs / 2.0, l.originY + c.gy() * l.pitch + rs / 2.0) != null) continue;
 			DungeonScan.Room known = DungeonScan.room(c.gx(), c.gy());
-			int col = known == null ? UNKNOWN : colorOf(known.type());
+			// There's one entrance, and the server's map always shows it: a second one read by the scan is a plain room.
+			int col = known == null ? UNKNOWN : known.type().equals("ENTRANCE") ? DungeonLayout.Kind.NORMAL.colour : colorOf(known.type());
 			int px = mx + l.originX + c.gx() * l.pitch, py = my + l.originY + c.gy() * l.pitch;
-			if (known != null) scanNames.merge(known.name() + "|" + known.type(), new double[]{px + rs / 2.0, py + rs / 2.0, 1}, (a, b) -> new double[]{a[0] + b[0], a[1] + b[1], a[2] + 1});
+			// One-cell rooms are labelled on their own cell, even if the same room was read in two places.
+			if (known != null) scanNames.merge(known.name() + "|" + known.type() + (known.shape().equals("1x1") ? "|" + c.gx() + "," + c.gy() : ""), new double[]{px + rs / 2.0, py + rs / 2.0, 1}, (a, b) -> new double[]{a[0] + b[0], a[1] + b[1], a[2] + 1});
 			g.fill(px, py, px + rs, py + rs, col);
 			if (c.east() == DungeonScan.Link.ROOM) g.fill(px + rs, py, px + rs + gap, py + rs, col);
 			if (c.south() == DungeonScan.Link.ROOM) g.fill(px, py + rs, px + rs, py + rs + gap, col);
@@ -178,7 +180,7 @@ public final class DungeonMap extends Feature {
 			String puzzle = names.on() ? Dungeon.puzzle(r) : null;
 			if (puzzle == null && names.on()) {
 				DungeonScan.Room known = scanned(r);
-				if (known != null && (allNames.on() && Staff.is() || !known.type().equals("NORMAL") && !known.type().equals("RARE") && !known.type().equals("ENTRANCE"))) puzzle = known.name();
+				if (known != null && !known.name().isEmpty() && (allNames.on() && Staff.is() || !known.type().equals("NORMAL") && !known.type().equals("RARE") && !known.type().equals("ENTRANCE"))) puzzle = known.name();
 			}
 			if (puzzle != null) {
 				var pose = g.pose();
@@ -227,6 +229,7 @@ public final class DungeonMap extends Feature {
 		Font font = Minecraft.getInstance().font;
 		for (var e : labels.entrySet()) {
 			String[] nt = e.getKey().split("\\|");
+			if (nt[0].isEmpty()) continue;
 			if (!(allNames.on() && Staff.is()) && (nt[1].equals("NORMAL") || nt[1].equals("RARE") || nt[1].equals("ENTRANCE"))) continue;
 			double[] c = e.getValue();
 			var pose = g.pose();

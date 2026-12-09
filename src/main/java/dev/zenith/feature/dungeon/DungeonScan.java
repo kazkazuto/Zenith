@@ -75,7 +75,99 @@ public final class DungeonScan {
 			}
 		} catch (Exception ignored) {
 		}
+		// Rooms learned in earlier runs (DragSim's own, or ones missing from the list).
+		try {
+			if (java.nio.file.Files.exists(LEARNED)) {
+				var o = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(LEARNED)).getAsJsonObject();
+				for (var e : o.entrySet()) {
+					var v = e.getValue().getAsJsonObject();
+					String name = v.get("name").getAsString(), type = v.get("type").getAsString(), shape = v.get("shape").getAsString();
+					Room r = learnedRooms.computeIfAbsent(name + "|" + type + "|" + shape + "|" + v.get("group").getAsString(), k -> new Room(name, type, shape));
+					byCore.putIfAbsent(Integer.parseInt(e.getKey()), r);
+				}
+			}
+		} catch (Exception ignored) {
+		}
 		return byCore;
+	}
+
+	private static final java.nio.file.Path LEARNED = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("dungeon-rooms.json");
+	private static final java.util.Map<String, Room> learnedRooms = new java.util.HashMap<>();
+
+	/**
+	 * Learning rooms the list doesn't know: once a room is opened, the server's map shows its kind and shape, so its
+	 * cells' cores are saved with them. The next run with that room shows it right away. Puzzles also get their name.
+	 */
+	private static void learn(ClientLevel level, DungeonLayout l, MapFit fit) {
+		rooms();
+		for (DungeonLayout.Room r : l.rooms) {
+			if (r.state() == DungeonLayout.State.UNSEEN) continue;
+			boolean unknown = false;
+			for (int[] c : r.cells()) if (room(c[0], c[1]) == null) unknown = true;
+			if (!unknown) continue;
+			String type = switch (l.kindOf(r)) {
+				case ENTRANCE -> "ENTRANCE";
+				case PUZZLE -> "PUZZLE";
+				case MINIBOSS -> "CHAMPION";
+				case TRAP -> "TRAP";
+				case FAIRY -> "FAIRY";
+				case BLOOD -> "BLOOD";
+				default -> "NORMAL";
+			};
+			String name = Dungeon.puzzle(r);
+			if (name == null) name = "";
+			String shape = shapeOf(r.cells());
+			String group = Dungeon.key(r) + "@" + System.currentTimeMillis();
+			Room made = new Room(name, type, shape);
+			com.google.gson.JsonObject file;
+			try {
+				file = java.nio.file.Files.exists(LEARNED) ? com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(LEARNED)).getAsJsonObject() : new com.google.gson.JsonObject();
+			} catch (Exception e) {
+				file = new com.google.gson.JsonObject();
+			}
+			boolean wrote = false;
+			for (int[] c : r.cells()) {
+				double px = l.originX + c[0] * l.pitch + l.roomSize / 2.0, py = l.originY + c[1] * l.pitch + l.roomSize / 2.0;
+				int cx = Mth.floor(fit.worldX(px)), cz = Mth.floor(fit.worldZ(py));
+				int gx = Math.round((cx + 185) / 32f) * 32 - 185, gz = Math.round((cz + 185) / 32f) * 32 - 185;
+				int x = Math.abs(gx - cx) <= 8 && Math.abs(gz - cz) <= 8 ? gx : cx, z = Math.abs(gx - cx) <= 8 && Math.abs(gz - cz) <= 8 ? gz : cz;
+				if (!level.hasChunk(x >> 4, z >> 4)) return;
+				int core = roomCore(level, x, z);
+				if (byCore.containsKey(core)) continue;
+				byCore.put(core, made);
+				named.put(c[0] + "," + c[1], made);
+				var v = new com.google.gson.JsonObject();
+				v.addProperty("name", name);
+				v.addProperty("type", type);
+				v.addProperty("shape", shape);
+				v.addProperty("group", group);
+				file.add(String.valueOf(core), v);
+				wrote = true;
+			}
+			if (wrote) try {
+				java.nio.file.Files.createDirectories(LEARNED.getParent());
+				java.nio.file.Files.writeString(LEARNED, new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(file));
+			} catch (Exception ignored) {
+			}
+		}
+	}
+
+	private static String shapeOf(List<int[]> cells) {
+		int n = cells.size();
+		if (n <= 1) return "1x1";
+		int x0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y0 = Integer.MAX_VALUE, y1 = Integer.MIN_VALUE;
+		for (int[] c : cells) {
+			x0 = Math.min(x0, c[0]);
+			x1 = Math.max(x1, c[0]);
+			y0 = Math.min(y0, c[1]);
+			y1 = Math.max(y1, c[1]);
+		}
+		boolean line = x0 == x1 || y0 == y1;
+		return switch (n) {
+			case 2 -> "1x2";
+			case 3 -> line ? "1x3" : "L";
+			default -> line ? "1x4" : "2x2";
+		};
 	}
 
 	/**
@@ -206,17 +298,15 @@ public final class DungeonScan {
 				out.add(new Cell(gx, gy, tops[gx][gy], east, south));
 			}
 		cells = oneWayIn(out, l);
+		learn(level, l, fit);
 	}
 
 	private static final int NONE = Integer.MIN_VALUE;
 
 	private static boolean fits(Room r) {
-		int size = switch (r.shape()) {
-			case "1x2" -> 2;
-			case "1x3", "L" -> 3;
-			case "1x4", "2x2" -> 4;
-			default -> 1;
-		};
+		// The list's shapes don't always match DragSim's (its Layers is a 2x2, listed as an L), so any room of more
+		// than one cell may take up to four.
+		int size = r.shape().equals("1x1") ? 1 : 4;
 		int n = 0;
 		for (Room o : named.values()) if (o == r) n++;
 		return n <= size;

@@ -1,3 +1,7 @@
+## Zenith 4.3.5
+
+- Dungeon Map: small fixes
+
 ## Zenith 4.3.4
 
 - Dungeon Map: an unopened room takes the color of the door leading into it, so the fairy room shows pink before anyone opens it
