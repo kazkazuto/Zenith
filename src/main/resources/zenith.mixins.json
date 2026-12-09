@@ -43,6 +43,7 @@
     "EnchantOutlineMixin",
     "OutlineTintMixin",
     "GlintItemsMixin",
+    "FollowNoclipMixin",
     "StorageBackdropMixin",
     "StorageChestBackgroundMixin",
     "StorageOverviewContainerMixin",
