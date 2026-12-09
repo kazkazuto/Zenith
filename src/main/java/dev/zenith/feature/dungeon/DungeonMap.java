@@ -175,7 +175,7 @@ public final class DungeonMap extends Feature {
 		scanLabels(g, scanNames, rs);
 		Font font = Minecraft.getInstance().font;
 		for (DungeonLayout.Room r : l.rooms) {
-			double[] c = r.centre(l);
+			double[] c = labelSpot(l, r);
 			float cx = mx + (float) c[0], cy = my + (float) c[1];
 			DungeonLayout.State state = r.state() == DungeonLayout.State.OPEN && Dungeon.clearedHere(r) ? DungeonLayout.State.CLEARED : r.state();
 			boolean done = state == DungeonLayout.State.CLEARED || state == DungeonLayout.State.FAILED;
@@ -217,6 +217,33 @@ public final class DungeonMap extends Feature {
 				if (other == null || other.state() != DungeonLayout.State.UNSEEN) return d.hint().colour;
 			}
 		return UNKNOWN;
+	}
+
+	/**
+	 * Where a room's tick or name goes: its middle, except for an L, whose middle falls in the gap of its crook; there
+	 * it goes on the corner cell.
+	 */
+	private static double[] labelSpot(DungeonLayout l, DungeonLayout.Room r) {
+		double[] c = r.centre(l);
+		if (r.cells().size() != 3) return c;
+		int x0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y0 = Integer.MAX_VALUE, y1 = Integer.MIN_VALUE;
+		for (int[] k : r.cells()) {
+			x0 = Math.min(x0, k[0]);
+			x1 = Math.max(x1, k[0]);
+			y0 = Math.min(y0, k[1]);
+			y1 = Math.max(y1, k[1]);
+		}
+		if (x0 == x1 || y0 == y1) return c;
+		// The corner is the cell with a neighbor both across and down.
+		for (int[] k : r.cells()) {
+			boolean across = false, down = false;
+			for (int[] o : r.cells()) {
+				if (o[1] == k[1] && Math.abs(o[0] - k[0]) == 1) across = true;
+				if (o[0] == k[0] && Math.abs(o[1] - k[1]) == 1) down = true;
+			}
+			if (across && down) return new double[]{l.originX + k[0] * l.pitch + l.roomSize / 2.0, l.originY + k[1] * l.pitch + l.roomSize / 2.0};
+		}
+		return c;
 	}
 
 	/** Whether the map shows the entrance in a cell. */
