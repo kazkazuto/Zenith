@@ -196,10 +196,8 @@ public final class DungeonScan {
 		// The entrance has a single way out, which the map already shows.
 		if (a != null && a.type().equals("ENTRANCE") || b != null && b.type().equals("ENTRANCE")) return Link.NONE;
 		if (a != null && b != null) return a == b && !a.shape().equals("1x1") ? Link.ROOM : seen == Link.ROOM ? Link.DOOR : seen;
-		// One side known: a one-cell room never carries on.
-		Room k = a != null ? a : b;
-		if (k.shape().equals("1x1") && seen == Link.ROOM) return Link.DOOR;
-		return seen;
+		// One side known, the other not: every cell of a known room is recognized by itself, so an unknown cell is never part of it.
+		return seen == Link.ROOM ? Link.DOOR : seen;
 	}
 
 	/** The highest block in a column, or NONE when the column is empty or its chunk isn't loaded yet. */
