@@ -24,7 +24,7 @@ import java.util.List;
  * Off, the first time Storage opens after joining or switching profile, or every time. Esc stops it.
  */
 public final class AutoCheck {
-	private static final long PAGE_TIMEOUT_MS = 4_000, SETTLE_MS = 250, EMPTY_WAIT_MS = 700;
+	private static final long PAGE_TIMEOUT_MS = 4_000;
 
 	private enum Phase {IDLE, OPENING, READING, RETURNING}
 
@@ -42,13 +42,18 @@ public final class AutoCheck {
 	private AutoCheck() {
 	}
 
+	/** You clicked "Switch to Profile": the next Storage open checks every page again. */
+	public static void profileSwitched() {
+		checkedThisProfile = false;
+	}
+
 	public static boolean running() {
 		return phase != Phase.IDLE;
 	}
 
 	public static void init() {
 		ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> checkedThisProfile = false);
-		// A profile switch: the pages you remember are the other profile's now.
+		// A profile switch (also caught from the "Switch to Profile" button): the pages you remember are the other profile's now.
 		Chat.listen(line -> {
 			String t = line.text().toLowerCase();
 			if (Chat.fromPlayer(line.text())) return;
@@ -133,9 +138,11 @@ public final class AutoCheck {
 			}
 			case READING -> {
 				if (screen == null) return;
-				if (filledAt == 0 && (!empty(screen) || now() - phaseAt > EMPTY_WAIT_MS)) filledAt = now();
+				long settle = Config.get().storageCheckDelay;
+				// A page really empty shows nothing however long you wait: give it a little longer than one with items.
+				if (filledAt == 0 && (!empty(screen) || now() - phaseAt > 300 + settle)) filledAt = now();
 				// Long enough for the page to be remembered (it's read every tick while open).
-				if (filledAt != 0 && now() - filledAt > SETTLE_MS) {
+				if (filledAt != 0 && now() - filledAt >= settle) {
 					done++;
 					next(screen);
 				}

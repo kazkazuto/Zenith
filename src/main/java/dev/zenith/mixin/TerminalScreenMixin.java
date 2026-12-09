@@ -19,6 +19,9 @@ abstract class TerminalScreenMixin {
 	@Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
 	private void zenith$terminalClick(Slot slot, int slotId, int button, ContainerInput input, CallbackInfo ci) {
 		var screen = (AbstractContainerScreen<?>) (Object) this;
+		// Switching profile (Profile Management → Switch to Profile): storage pages are the other profile's now.
+		if (slot != null && dev.zenith.core.Text.plain(slot.getItem().getHoverName()).trim().equals("Switch to Profile"))
+			dev.zenith.storage.AutoCheck.profileSwitched();
 		if (Terminals.INSTANCE == null) return;
 		// The drop key (held, it repeats fast) counts as a left click, so you can sweep the mouse over a terminal.
 		if (input == ContainerInput.THROW) button = 0;
