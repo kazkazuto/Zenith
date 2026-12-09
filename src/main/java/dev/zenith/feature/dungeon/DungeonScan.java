@@ -85,21 +85,50 @@ public final class DungeonScan {
 	}
 
 	/**
-	 * The gap between a cell and the next: built up to the roof, the room carries on; built only partway, it's a
-	 * door; empty, the rooms aren't joined.
+	 * How a cell joins the next, read along the whole line between them at walking height: a spot is open when it
+	 * has a floor with two blocks of room above it. Open along most of the line, it's one room carried on; open in a
+	 * short stretch, a door; never open, a wall (or nothing at all).
 	 */
 	private static Link link(ClientLevel level, DungeonLayout l, MapFit fit, int gx, int gy, boolean east, int roof) {
-		double gapPx, gapPy;
-		if (east) {
-			gapPx = l.originX + gx * l.pitch + l.roomSize + (l.pitch - l.roomSize) / 2.0;
-			gapPy = l.originY + gy * l.pitch + l.roomSize / 2.0;
-		} else {
-			gapPx = l.originX + gx * l.pitch + l.roomSize / 2.0;
-			gapPy = l.originY + gy * l.pitch + l.roomSize + (l.pitch - l.roomSize) / 2.0;
+		int open = 0, run = 0, best = 0, total = 0;
+		for (int k = 2; k < l.roomSize - 2; k++) {
+			double px, py;
+			if (east) {
+				px = l.originX + gx * l.pitch + l.roomSize + (l.pitch - l.roomSize) / 2.0;
+				py = l.originY + gy * l.pitch + k + 0.5;
+			} else {
+				px = l.originX + gx * l.pitch + k + 0.5;
+				py = l.originY + gy * l.pitch + l.roomSize + (l.pitch - l.roomSize) / 2.0;
+			}
+			// One map pixel is about a block, but a cell is 31 blocks: step through every block of the line.
+			double wx0 = fit.worldX(px), wz0 = fit.worldZ(py);
+			int x = Mth.floor(wx0), z = Mth.floor(wz0);
+			total++;
+			if (walkable(level, x, z, roof)) {
+				open++;
+				run++;
+				best = Math.max(best, run);
+			} else run = 0;
 		}
-		int top = top(level, Mth.floor(fit.worldX(gapPx)), Mth.floor(fit.worldZ(gapPy)));
-		if (top == NONE) return Link.NONE;
-		return top >= roof - 3 ? Link.ROOM : Link.DOOR;
+		// The line in map pixels is a cell long; scaled up it covers the cell's 31 blocks a pixel at a time.
+		if (total == 0 || best == 0) return Link.NONE;
+		return open >= total * 0.55f ? Link.ROOM : Link.DOOR;
+	}
+
+	/** Whether a column has somewhere to stand below the roof: a solid block with two free blocks above it. */
+	private static boolean walkable(ClientLevel level, int x, int z, int roof) {
+		if (!level.hasChunk(x >> 4, z >> 4)) return false;
+		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
+		boolean free1 = false, free2 = false;
+		for (int y = roof - 1; y > Math.max(level.getMinY(), roof - 60); y--) {
+			p.setY(y);
+			BlockState s = level.getBlockState(p);
+			boolean free = s.isAir() || !s.blocksMotion();
+			if (!free && free1 && free2) return true;
+			free2 = free1;
+			free1 = free;
+		}
+		return false;
 	}
 
 	/** A fingerprint of a column of blocks: which blocks, top to bottom. Air is skipped. */

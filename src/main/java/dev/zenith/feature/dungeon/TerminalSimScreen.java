@@ -277,6 +277,8 @@ public final class TerminalSimScreen extends Screen {
 		if (nextAt == 0 && (sim.done || sim.failed)) {
 			int took = (int) (now - startedAt);
 			if (sim.done && (best < 0 || took < best)) best = took;
+			if (sim.done) Terminals.INSTANCE.simDone();
+			else Terminals.INSTANCE.wrong();
 			result = sim.done ? String.format(Locale.ROOT, "§aSolved in %.2fs", took / 1000.0) : "§cWrong click: that would have failed the terminal";
 			resultAt = now;
 			nextAt = now + (sim.done ? 900 : 1500);

@@ -5,12 +5,16 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.3.0";
+	public static final String VERSION = "4.3.1";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.3.1", "Terminal sounds and Spotify covers", List.of(
+					"Terminal sounds: a sound the instant each click counts (Pling, Orb, Click, Hat, Chime, Bell or Meow), with an optional rising pitch, a low note for a stopped wrong click, a finished sound and a volume slider. They play in the terminal simulator too (Dungeons → Terminal Solvers)",
+					"Media player: Spotify covers now show (Spotify gives its cover in a way the old reader couldn't take), and when an app won't share a cover at all, Zenith finds the song's cover online by its title and artist"
+			)),
 			new Release("4.3.0", "Dungeon map, terminals and a tidier menu", List.of(
 					"Dungeon Map: the dungeon map on your HUD, drawn clean with room colors, doors, ticks, puzzle names and everyone's head. Your own marker follows you every frame instead of waiting on the map (Dungeons, move it in Edit HUD)",
 					"Terminal Solvers: shows what to click in every Floor 7 terminal and stops wrong clicks. The Nether Star can now be clicked for \"What starts with: N\"",

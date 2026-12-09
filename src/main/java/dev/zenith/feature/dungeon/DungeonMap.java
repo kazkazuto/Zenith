@@ -38,7 +38,8 @@ public final class DungeonMap extends Feature {
 	private final IntSetting opacity = add(new IntSetting("opacity", "Background", "How dark the map's backing is.", 70, 0, 100, "%"));
 	private final BoolSetting scan = add(new BoolSetting("scan", "Scan the whole dungeon", "Reads the dungeon from the world as it loads, so every room and door shows on the map at once, before anyone has been there.", true)).staffOnly();
 	private final BoolSetting funny = add(new BoolSetting("funny", "Funny Map edits", "Your own block edits in dungeon rooms, on your screen only, kept for that room in every run however it's turned. Use edit mode to change them.", false)).staffOnly();
-	private final dev.zenith.setting.ActionSetting editMode = add(new dev.zenith.setting.ActionSetting("edit", "Edit mode", "Right-click places a block (the one in your hand, or the last picked), left-click removes one, middle-click picks the block you look at. Also /z fmap edit.", "Toggle", FunnyMap::toggleEdit)).staffOnly();
+	private final dev.zenith.setting.ActionSetting editMode = add(new dev.zenith.setting.ActionSetting("edit", "Edit mode", "Right-click places the chosen block, left-click removes one, middle-click picks the block you look at. Also /z fmap edit, and /z fmap off to stop.", "Toggle", FunnyMap::toggleEdit)).staffOnly();
+	private final dev.zenith.setting.ActionSetting blocks = add(new dev.zenith.setting.ActionSetting("blocks", "Block picker", "Search every block in the game and choose the one edit mode places. Also /z fmap blocks.", "Open", FunnyMap::openPicker)).staffOnly();
 
 	public static DungeonMap INSTANCE;
 	private static final Identifier RAW = Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "dungeon_map");
@@ -123,6 +124,10 @@ public final class DungeonMap extends Feature {
 			g.fill(px, py, px + rs, py + rs, UNKNOWN);
 			if (c.east() == DungeonScan.Link.ROOM) g.fill(px + rs, py, px + rs + gap, py + rs, UNKNOWN);
 			if (c.south() == DungeonScan.Link.ROOM) g.fill(px, py + rs, px + rs, py + rs + gap, UNKNOWN);
+			if (c.east() == DungeonScan.Link.ROOM && c.south() == DungeonScan.Link.ROOM) {
+				DungeonScan.Cell e = DungeonScan.cells().stream().filter(o -> o.gx() == c.gx() + 1 && o.gy() == c.gy()).findFirst().orElse(null);
+				if (e != null && e.south() == DungeonScan.Link.ROOM) g.fill(px + rs, py + rs, px + rs + gap, py + rs + gap, UNKNOWN);
+			}
 			int dw = Math.max(2, rs / 4);
 			if (c.east() == DungeonScan.Link.DOOR) g.fill(px + rs, py + rs / 2 - dw / 2, px + rs + gap, py + rs / 2 + dw / 2 + 1, 0xFF6A6A72);
 			if (c.south() == DungeonScan.Link.DOOR) g.fill(px + rs / 2 - dw / 2, py + rs, px + rs / 2 + dw / 2 + 1, py + rs + gap, 0xFF6A6A72);

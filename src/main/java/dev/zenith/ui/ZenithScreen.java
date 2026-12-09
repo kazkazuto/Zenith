@@ -1186,7 +1186,7 @@ public final class ZenithScreen extends Screen {
 			var t = dev.zenith.feature.MediaPlayer.track();
 			y = noteRow(g, x, y, w, (t == null ? "Nothing playing right now. " : "Now playing: " + t.title() + (t.artist().isEmpty() ? "" : " – " + t.artist()) + ". ")
 					+ dev.zenith.feature.MediaPlayer.status() + " Open chat to click its buttons.");
-			if (!dev.zenith.feature.MediaPlayer.artError().isEmpty() && t != null)
+			if (!dev.zenith.feature.MediaPlayer.artError().isEmpty() && t != null && t.art().isEmpty())
 				y = noteRow(g, x, y, w, "Its cover can't be shown: " + dev.zenith.feature.MediaPlayer.artError() + ".");
 			y = section(g, x, y, "Look");
 			// Themes: from the cover, then the array list's.
