@@ -1,4 +1,6 @@
-## Zenith 4.3.3
+## Zenith 4.3.4
 
-- **Dungeon scan: no more giant merged rooms.** Once both cells are recognized, they only join when they're the same room (1x2, L shapes and so on); different rooms next to each other get a door between them. A recognized one-cell room never joins anything.
-- **More rooms recognized:** the scan tries the spot where room middles normally sit first (every 32 blocks), then searches a wider area around where the map puts each room, so fewer stay grey. Rooms at the edge of your render distance fill in once their chunks arrive.
+- **Dungeon scan: one way in.** Puzzles, traps, minibosses (Shadow Assassin, Lost Adventurer and the rest) and the blood room keep only one door. The server's map door wins if it shows one; otherwise the door from a plain room.
+- **No extra doors at the entrance:** the scan adds none there; its one way out is on the map already. Doors also only count in the middle of a wall now, where real doors sit.
+- **No more wrong shapes:** a recognized room only joins cells up to its real size (a 1x1 like the fairy room never joins anything, a 1x4 stops at 4), and unrecognized cells only join when the wall between them is almost fully open.
+- **/z fmap cores:** copies the core of every room the scan couldn't recognize to your clipboard. Send it in so those rooms can be added.
