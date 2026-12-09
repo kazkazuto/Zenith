@@ -109,6 +109,7 @@ public final class StaffFeatures {
 	@SuppressWarnings("unchecked")
 	public static void commands(CommandDispatcher<FabricClientCommandSource> d) {
 		if (!Staff.is()) return;
+		StaffCommandsMenu.register(d);
 		d.register(ClientCommands.literal("punish").then(ClientCommands.argument("player", StringArgumentType.word()).suggests(dev.zenith.core.CommandFix.names())
 				.executes(ctx -> {
 					Punish.open(StringArgumentType.getString(ctx, "player"));

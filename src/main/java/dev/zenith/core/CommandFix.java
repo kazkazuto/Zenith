@@ -159,7 +159,8 @@ public final class CommandFix {
 		if (depth > MAX_DEPTH || !seen.add(node)) return;
 		for (Object o : new ArrayList<>(node.getChildren())) {
 			CommandNode child = (CommandNode) o;
-			if (child instanceof ArgumentCommandNode arg && playerSlot(arg.getName()) && isText(arg.getType())) {
+			if (depth == 0 && ASK_ROOTS.contains(child.getName().toLowerCase(Locale.ROOT))) askServer(child, new HashSet<>(), 1);
+			else if (child instanceof ArgumentCommandNode arg && arg.getCustomSuggestions() == null && playerSlot(arg.getName()) && isText(arg.getType())) {
 				RequiredArgumentBuilder b = (RequiredArgumentBuilder) arg.createBuilder();
 				b.suggests(NAMES);
 				for (Object c : arg.getChildren()) b.then((CommandNode) c);
@@ -199,6 +200,26 @@ public final class CommandFix {
 		rotate.addChild(player);
 	}
 
+	/** Commands whose names the server itself supplies, for the whole network (every lobby and region). */
+	private static final Set<String> ASK_ROOTS = Set.of("goto");
+
+	/** Makes every text slot under a command ask the server for its suggestions, as the game does for ask-server slots. */
+	@SuppressWarnings({"rawtypes", "unchecked"})
+	private static void askServer(CommandNode node, Set<CommandNode> seen, int depth) {
+		if (depth > MAX_DEPTH || !seen.add(node)) return;
+		for (Object o : new ArrayList<>(node.getChildren())) {
+			CommandNode child = (CommandNode) o;
+			if (child instanceof ArgumentCommandNode arg && isText(arg.getType()) && arg.getCustomSuggestions() == null) {
+				RequiredArgumentBuilder b = (RequiredArgumentBuilder) arg.createBuilder();
+				b.suggests(net.minecraft.commands.synchronization.SuggestionProviders.ASK_SERVER);
+				for (Object c : arg.getChildren()) b.then((CommandNode) c);
+				CommandNode replaced = b.build();
+				replace(node, arg.getName(), replaced);
+				askServer(replaced, seen, depth + 1);
+			} else askServer(child, seen, depth + 1);
+		}
+	}
+
 	/** Only plain text slots get names (not numbers, or the game's own player slots that already suggest). */
 	private static boolean isText(ArgumentType<?> t) {
 		return t instanceof StringArgumentType;
@@ -228,7 +249,10 @@ public final class CommandFix {
 		if (depth > MAX_DEPTH || ++count[0] > MAX_NODES) return null;
 		JsonObject o = new JsonObject();
 		o.addProperty("n", node.getName());
-		if (node instanceof ArgumentCommandNode<?, ?> a) o.addProperty("a", kind(a.getType()));
+		if (node instanceof ArgumentCommandNode<?, ?> a) {
+			o.addProperty("a", kind(a.getType()));
+			if (a.getCustomSuggestions() != null) o.addProperty("s", true);
+		}
 		if (node.getCommand() != null) o.addProperty("x", true);
 		JsonArray kids = new JsonArray();
 		for (CommandNode<?> c : node.getChildren()) {
@@ -255,11 +279,11 @@ public final class CommandFix {
 
 	@SuppressWarnings({"rawtypes", "unchecked"})
 	private static CommandNode build(JsonObject o) {
-		return builder(o, 0).build();
+		return builder(o, 0, ASK_ROOTS.contains(o.get("n").getAsString().toLowerCase(Locale.ROOT))).build();
 	}
 
 	@SuppressWarnings({"rawtypes", "unchecked"})
-	private static ArgumentBuilder builder(JsonObject o, int depth) {
+	private static ArgumentBuilder builder(JsonObject o, int depth, boolean ask) {
 		String name = o.get("n").getAsString();
 		ArgumentBuilder b;
 		if (o.has("a")) {
@@ -272,12 +296,13 @@ public final class CommandFix {
 				default -> StringArgumentType.word();
 			};
 			RequiredArgumentBuilder r = RequiredArgumentBuilder.argument(name, type);
-			if (playerSlot(name) && type instanceof StringArgumentType) r.suggests(NAMES);
+			if (type instanceof StringArgumentType && (ask || o.has("s"))) r.suggests(net.minecraft.commands.synchronization.SuggestionProviders.ASK_SERVER);
+			else if (playerSlot(name) && type instanceof StringArgumentType) r.suggests(NAMES);
 			b = r;
 		} else b = LiteralArgumentBuilder.literal(name);
 		// Only for suggestions: running it still goes to the server.
 		if (o.has("x")) b.executes(c -> 0);
-		if (o.has("c") && depth < MAX_DEPTH) for (var k : o.getAsJsonArray("c")) b.then(builder(k.getAsJsonObject(), depth + 1));
+		if (o.has("c") && depth < MAX_DEPTH) for (var k : o.getAsJsonArray("c")) b.then(builder(k.getAsJsonObject(), depth + 1, ask));
 		return b;
 	}
 
@@ -312,6 +337,14 @@ public final class CommandFix {
 			at.add("c", c);
 			at = k;
 		}
+		// Anything typed after what the menu shows (a reason, a duration) must not turn the command red.
+		JsonObject more = new JsonObject();
+		more.addProperty("n", "args");
+		more.addProperty("a", "greedy");
+		more.addProperty("x", true);
+		JsonArray tail = new JsonArray();
+		tail.add(more);
+		at.add("c", tail);
 		mine.put(root, top);
 		saveSoon();
 	}
