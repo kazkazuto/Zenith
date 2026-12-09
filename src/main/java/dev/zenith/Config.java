@@ -321,6 +321,8 @@ public final class Config {
 	public boolean pirateToken = false;
 	/** Use the fan-made reveal animation (downloaded) instead of the drawn one. */
 	public boolean pirateTokenAnimation = true;
+	/** Your own dev hour: the pirate token chance multiplied by this, for you only (1 is none). */
+	public int pirateBoost = 1;
 	/** Jumpscares: a 1 in jumpscareOdds chance every second, from the kinds switched on. */
 	public boolean jumpscares = false;
 	public int jumpscareOdds = 10_000;
