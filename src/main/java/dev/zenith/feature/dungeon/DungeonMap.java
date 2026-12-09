@@ -179,7 +179,7 @@ public final class DungeonMap extends Feature {
 			String puzzle = names.on() ? Dungeon.puzzle(r) : null;
 			if (puzzle == null && names.on()) {
 				DungeonScan.Room known = scanned(r);
-				if (known != null && (allNames.on() && Staff.is() || !known.type().equals("NORMAL") && !known.type().equals("RARE") && !known.type().equals("ENTRANCE"))) puzzle = known.name();
+				if (known != null && !known.name().isEmpty() && (allNames.on() && Staff.is() || !known.type().equals("NORMAL") && !known.type().equals("RARE") && !known.type().equals("ENTRANCE"))) puzzle = known.name();
 			}
 			if (puzzle != null) {
 				var pose = g.pose();
@@ -228,6 +228,7 @@ public final class DungeonMap extends Feature {
 		Font font = Minecraft.getInstance().font;
 		for (var e : labels.entrySet()) {
 			String[] nt = e.getKey().split("\\|");
+			if (nt[0].isEmpty()) continue;
 			if (!(allNames.on() && Staff.is()) && (nt[1].equals("NORMAL") || nt[1].equals("RARE") || nt[1].equals("ENTRANCE"))) continue;
 			double[] c = e.getValue();
 			var pose = g.pose();
