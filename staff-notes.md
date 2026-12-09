@@ -1,5 +1,6 @@
-## Zenith 4.3.7
+## Zenith 4.4.1
 
-- **Dungeon scan forgets between runs:** one run's rooms no longer carry into the next, which was making whole maps show wrong (names on the wrong rooms, Blood in a plain room).
-- **Only your dungeon:** DragSim runs several dungeons side by side, and the scan was picking up rooms from the one next door (the extra row of rooms at the bottom). It now keeps only the rooms joined to yours.
-- **No made-up doors into opened rooms:** once a room is opened, the server's map draws all of its real doors, so the scan adds none of its own (like the grey door on the fairy room).
+- **/follow teleports first:** if the player isn't near you, /follow runs /tp to them, then starts following once they're in sight.
+- **Quicker unsticking:** stuck is noticed much sooner while following (bumping into walls counts triple, and falling far behind teleports you at once).
+- **Noclip while following:** a new option (off by default) to fly straight through blocks while following.
+- **/macrocheck rotate:** now takes a player first, with name suggestions, then the rotation (the server only listed the rotation).
