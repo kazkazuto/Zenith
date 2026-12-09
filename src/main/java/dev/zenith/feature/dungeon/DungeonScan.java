@@ -90,7 +90,17 @@ public final class DungeonScan {
 		double px = l.originX + gx * l.pitch + l.roomSize / 2.0, py = l.originY + gy * l.pitch + l.roomSize / 2.0;
 		int cx = Mth.floor(fit.worldX(px)), cz = Mth.floor(fit.worldZ(py));
 		var known = rooms();
-		for (int r = 0; r <= 3; r++)
+		// Dungeons are built on a fixed grid (room middles 32 blocks apart, at -185 + 32n): that spot first.
+		int gridX = Math.round((cx + 185) / 32f) * 32 - 185, gridZ = Math.round((cz + 185) / 32f) * 32 - 185;
+		if (Math.abs(gridX - cx) <= 8 && Math.abs(gridZ - cz) <= 8) {
+			if (!level.hasChunk(gridX >> 4, gridZ >> 4)) return;
+			Room room = known.get(roomCore(level, gridX, gridZ));
+			if (room != null) {
+				named.put(key, room);
+				return;
+			}
+		}
+		for (int r = 0; r <= 5; r++)
 			for (int dx = -r; dx <= r; dx++)
 				for (int dz = -r; dz <= r; dz++) {
 					if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
@@ -170,12 +180,25 @@ public final class DungeonScan {
 				identify(level, l, fit, gx, gy);
 				Link east = gx + 1 < n && tops[gx + 1][gy] != NONE ? link(level, l, fit, gx, gy, true, tops[gx][gy]) : Link.NONE;
 				Link south = gy + 1 < m && tops[gx][gy + 1] != NONE ? link(level, l, fit, gx, gy, false, tops[gx][gy]) : Link.NONE;
+				// Recognized rooms decide for themselves: cells join only when they're the same room.
+				east = settle(east, gx, gy, gx + 1, gy);
+				south = settle(south, gx, gy, gx, gy + 1);
 				out.add(new Cell(gx, gy, tops[gx][gy], east, south));
 			}
 		cells = out;
 	}
 
 	private static final int NONE = Integer.MIN_VALUE;
+
+	private static Link settle(Link seen, int ax, int ay, int bx, int by) {
+		Room a = room(ax, ay), b = room(bx, by);
+		if (a == null && b == null) return seen;
+		if (a != null && b != null) return a == b && !a.shape().equals("1x1") ? Link.ROOM : seen == Link.ROOM ? Link.DOOR : seen;
+		// One side known: a one-cell room never carries on.
+		Room k = a != null ? a : b;
+		if (k.shape().equals("1x1") && seen == Link.ROOM) return Link.DOOR;
+		return seen;
+	}
 
 	/** The highest block in a column, or NONE when the column is empty or its chunk isn't loaded yet. */
 	static int top(ClientLevel level, int x, int z) {
