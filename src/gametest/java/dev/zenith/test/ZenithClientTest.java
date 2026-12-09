@@ -451,6 +451,44 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(15);
 			context.takeScreenshot("search-autoclicker-open");
+			// Enchantment outlines: a pack with them, an enchanted sword and pickaxe, and a diamond that only shines.
+			context.runOnClient(mc -> {
+				try (var in = ZenithClientTest.class.getResourceAsStream("/outline-test-pack.zip")) {
+					java.nio.file.Files.copy(in, mc.getResourcePackDirectory().resolve("outline-test.zip"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				var repo = mc.getResourcePackRepository();
+				repo.reload();
+				var ids = new java.util.ArrayList<>(repo.getSelectedIds());
+				ids.add("file/outline-test.zip");
+				repo.setSelected(ids);
+				mc.reloadResourcePacks();
+			});
+			context.waitTicks(120);
+			sp.getServer().runCommand("clear @a");
+			sp.getServer().runCommand("give @a diamond_sword[enchantments={sharpness:1}]");
+			sp.getServer().runCommand("give @a diamond_pickaxe[enchantments={efficiency:1}]");
+			sp.getServer().runCommand("give @a diamond[enchantment_glint_override=true]");
+			sp.getServer().runCommand("give @a diamond_sword");
+			sp.getServer().runCommand("give @a bow[enchantments={power:1}]");
+			context.waitTicks(10);
+			context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+			context.waitTicks(10);
+			context.takeScreenshot("outlines");
+			context.runOnClient(mc -> Config.get().outlineRainbow = true);
+			context.waitTicks(10);
+			context.takeScreenshot("outlines-rainbow");
+			context.runOnClient(mc -> {
+				Config.get().outlineRainbow = false;
+				Config.get().glintCountsEnchanted = false;
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("outlines-glint-off");
+			context.runOnClient(mc -> {
+				Config.get().glintCountsEnchanted = true;
+				mc.setScreen(null);
+			});
 			// The AFK banner, as it shows while AFK mode is on.
 			context.runOnClient(mc -> {
 				try {
