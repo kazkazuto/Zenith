@@ -586,6 +586,10 @@ public final class Config {
 	/** Enchantment outlines (from a pack made for them): items that shine count as enchanted, and the outline's color. */
 	public boolean glintCountsEnchanted = true, enchantOutlines = true, outlineRainbow = false;
 	public int outlineColor = 0xFFC77DFE, outlineRainbowSpeed = 60;
+	/** Outlines only on weapons, bows, drills and armor. */
+	public boolean outlineGearOnly = false;
+	/** Items you gave a glint with /z glint (by server UUID, else id and name). */
+	public java.util.Set<String> glintItems = new java.util.LinkedHashSet<>();
 	public boolean antiDebuff = false;
 	public boolean noBlindness = true;
 	public boolean noDarkness = true;
@@ -671,6 +675,7 @@ public final class Config {
 		if (favorites == null) favorites = new java.util.LinkedHashSet<>();
 		if (favoriteToggles == null) favoriteToggles = new java.util.LinkedHashSet<>();
 		if (unfoldedSections == null) unfoldedSections = new java.util.LinkedHashSet<>();
+		if (glintItems == null) glintItems = new java.util.LinkedHashSet<>();
 		if (commandBinds == null) commandBinds = new ArrayList<>();
 		if (aliases == null) aliases = new ArrayList<>();
 		customNameSpeed = Math.clamp(customNameSpeed, 1, 10);

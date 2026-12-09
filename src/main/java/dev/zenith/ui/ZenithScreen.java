@@ -2329,6 +2329,8 @@ public final class ZenithScreen extends Screen {
 		y = toggleRow(g, x, y, w, "glintench", "Shine counts as enchanted", "Items that shine count as enchanted for resource packs, even with no enchantments on them (SkyBlock items often shine without any). Lets enchantment outline packs outline them.", c.glintCountsEnchanted, v -> c.glintCountsEnchanted = v);
 		y = toggleRow(g, x, y, w, "enchoutline", "Outlines", "Shows the outline from an enchantment outline pack made for Zenith (like the Nebula packs). Off hides it.", c.enchantOutlines, v -> c.enchantOutlines = v);
 		if (c.enchantOutlines) {
+			y = toggleRow(g, x, y, w, "outlinegear", "Only on gear", "Outlines only weapons, bows, drills and armor; everything else that shines doesn't get one.", c.outlineGearOnly, v -> c.outlineGearOnly = v);
+			y = noteRow(g, x, y, w, "Something the server sends without a shine? Hold it and type /z glint to give it one (and its outline). /z glint again takes it off.");
 			y = toggleRow(g, x, y, w, "outlinerainbow", "Rainbow", "Colors flow around the outline.", c.outlineRainbow, v -> c.outlineRainbow = v);
 			if (!c.outlineRainbow) y = colorRow(g, x, y, w, "outlinecolor", "Outline color", "The outline's color.", ColorSetting.PALETTE, c.outlineColor, v -> c.outlineColor = v);
 		}

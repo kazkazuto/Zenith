@@ -45,6 +45,7 @@ public final class AutoCheck {
 	/** You clicked "Switch to Profile": the next Storage open checks every page again. */
 	public static void profileSwitched() {
 		checkedThisProfile = false;
+		StorageOverview.forgetPages();
 	}
 
 	public static boolean running() {
@@ -52,12 +53,12 @@ public final class AutoCheck {
 	}
 
 	public static void init() {
-		ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> checkedThisProfile = false);
+		ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> profileSwitched());
 		// A profile switch (also caught from the "Switch to Profile" button): the pages you remember are the other profile's now.
 		Chat.listen(line -> {
 			String t = line.text().toLowerCase();
 			if (Chat.fromPlayer(line.text())) return;
-			if (t.contains("switching to profile") || t.contains("you are playing on profile") || t.contains("switched to profile")) checkedThisProfile = false;
+			if (t.contains("switching to profile") || t.contains("you are playing on profile") || t.contains("switched to profile")) profileSwitched();
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(AutoCheck::tick);
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {

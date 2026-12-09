@@ -26,6 +26,21 @@ abstract class EnchantOutlineMixin {
 
 	@Inject(method = "get", at = @At("HEAD"), cancellable = true)
 	private void zenith$glintCounts(ItemStack stack, ClientLevel level, LivingEntity entity, int seed, ItemDisplayContext context, CallbackInfoReturnable<Boolean> cir) {
-		if (componentType == DataComponents.ENCHANTMENTS && Config.get().glintCountsEnchanted && stack.hasFoil()) cir.setReturnValue(true);
+		if (componentType != DataComponents.ENCHANTMENTS) return;
+		Config c = Config.get();
+		if (c.outlineGearOnly && !gear(stack)) {
+			cir.setReturnValue(false);
+			return;
+		}
+		if (c.glintCountsEnchanted && stack.hasFoil()) cir.setReturnValue(true);
+	}
+
+	/** Weapons, bows, drills (prismarine shards on SkyBlock) and armor. */
+	private static boolean gear(ItemStack s) {
+		var item = s.getItem();
+		return s.is(net.minecraft.tags.ItemTags.SWORDS) || s.is(net.minecraft.tags.ItemTags.AXES) || s.is(net.minecraft.tags.ItemTags.HEAD_ARMOR)
+				|| s.is(net.minecraft.tags.ItemTags.CHEST_ARMOR) || s.is(net.minecraft.tags.ItemTags.LEG_ARMOR) || s.is(net.minecraft.tags.ItemTags.FOOT_ARMOR)
+				|| item == net.minecraft.world.item.Items.BOW || item == net.minecraft.world.item.Items.CROSSBOW || item == net.minecraft.world.item.Items.TRIDENT
+				|| item == net.minecraft.world.item.Items.MACE || item == net.minecraft.world.item.Items.PRISMARINE_SHARD;
 	}
 }

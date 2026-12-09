@@ -472,6 +472,7 @@ public class ZenithClientTest implements FabricClientGameTest {
 			sp.getServer().runCommand("give @a diamond[enchantment_glint_override=true]");
 			sp.getServer().runCommand("give @a diamond_sword");
 			sp.getServer().runCommand("give @a bow[enchantments={power:1}]");
+			sp.getServer().runCommand("give @a diamond_helmet[enchantments={protection:1}]");
 			context.waitTicks(10);
 			context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
 			context.waitTicks(10);
