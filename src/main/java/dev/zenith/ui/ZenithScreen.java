@@ -2334,6 +2334,14 @@ public final class ZenithScreen extends Screen {
 			y = toggleRow(g, x, y, w, "outlinerainbow", "Rainbow", "Colors flow around the outline.", c.outlineRainbow, v -> c.outlineRainbow = v);
 			if (!c.outlineRainbow) y = colorRow(g, x, y, w, "outlinecolor", "Outline color", "The outline's color.", ColorSetting.PALETTE, c.outlineColor, v -> c.outlineColor = v);
 		}
+		y = section(g, x, y, "Enchantment glint");
+		y = toggleRow(g, x, y, w, "glinttint", "Color the glint", "Recolors the shine that sweeps over enchanted items, keeping its look from your resource pack. Off shows the pack's own.", c.glintTint, v -> c.glintTint = v);
+		if (c.glintTint) {
+			y = toggleRow(g, x, y, w, "glintmatch", "Match the outline", "The glint takes the enchantment outline's color (rainbow too).", c.glintMatchOutline, v -> c.glintMatchOutline = v);
+			if (!c.glintMatchOutline) y = colorRow(g, x, y, w, "glintcolor", "Glint color", "The glint's color.", ColorSetting.PALETTE, c.glintColor, v -> c.glintColor = v);
+		}
+		y = sliderRow(g, x, y, w, "glintstrength", "Glint brightness", "How bright the glint is. Lower lets the outline and the item show through.", c.glintStrength, 0, 100, v -> v + "%", v -> c.glintStrength = v);
+		y = sliderRow(g, x, y, w, "glintspeed", "Glint speed", "How fast (and so how often) the glint sweeps across.", c.glintSpeed, 0, 100, v -> v + "%", v -> c.glintSpeed = v);
 		if (!Staff.is()) return y;
 		y = section(g, x, y, "Anti-debuff");
 		nextNew = pageFresh;
