@@ -36,6 +36,9 @@ public final class Dungeon {
 	private static int still;
 	/** Each puzzle room's name once known, by its first cell ("3,1"). */
 	private static final Map<String, String> puzzles = new HashMap<>();
+	/** Rooms whose starred mobs you've seen and then seen all dead: cleared, ahead of the map's own tick. */
+	private static final java.util.Set<String> cleared = new java.util.HashSet<>(), hadStars = new java.util.HashSet<>();
+	private static int emptyChecks;
 
 	private Dungeon() {
 	}
@@ -73,6 +76,7 @@ public final class Dungeon {
 				fit.pitch(read.pitch);
 			}
 		}
+		if (ticks % 5 == 0) checkCleared(mc);
 		// Your marker says where the map sits, most truly while you stand still.
 		Vec3 here = mc.player.position();
 		still = was != null && was.distanceToSqr(here) < 0.0004 ? still + 1 : 0;
@@ -90,6 +94,35 @@ public final class Dungeon {
 		was = null;
 		fit.clear();
 		puzzles.clear();
+		cleared.clear();
+		hadStars.clear();
+		emptyChecks = 0;
+	}
+
+	/**
+	 * A room is cleared once its starred mobs (✯) are all dead. The room you're in is watched: once it has had
+	 * starred mobs and then has none for a moment, it's ticked off on the map at once.
+	 */
+	private static void checkCleared(Minecraft mc) {
+		DungeonLayout.Room here = roomHere();
+		if (here == null || mc.level == null) return;
+		String key = key(here);
+		if (cleared.contains(key)) return;
+		int stars = 0;
+		for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+			if (!dev.zenith.core.Entities.name(e).contains("✯")) continue;
+			DungeonLayout.Room in = layout.roomAt(fit.mapX(e.getX()), fit.mapY(e.getZ()));
+			if (in != null && key(in).equals(key)) stars++;
+		}
+		if (stars > 0) {
+			hadStars.add(key);
+			emptyChecks = 0;
+		} else if (hadStars.contains(key) && ++emptyChecks >= 3) cleared.add(key);
+	}
+
+	/** Whether you've cleared a room's starred mobs (before the map shows it). */
+	static boolean clearedHere(DungeonLayout.Room r) {
+		return cleared.contains(key(r));
 	}
 
 	/** A marker's byte (-128 to 127, half pixels) as a map pixel. */

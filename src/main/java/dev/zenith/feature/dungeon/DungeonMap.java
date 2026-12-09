@@ -175,10 +175,12 @@ public final class DungeonMap extends Feature {
 		scanLabels(g, scanNames, rs);
 		Font font = Minecraft.getInstance().font;
 		for (DungeonLayout.Room r : l.rooms) {
-			double[] c = r.centre(l);
+			double[] c = labelSpot(l, r);
 			float cx = mx + (float) c[0], cy = my + (float) c[1];
-			String puzzle = names.on() ? Dungeon.puzzle(r) : null;
-			if (puzzle == null && names.on()) {
+			DungeonLayout.State state = r.state() == DungeonLayout.State.OPEN && Dungeon.clearedHere(r) ? DungeonLayout.State.CLEARED : r.state();
+			boolean done = state == DungeonLayout.State.CLEARED || state == DungeonLayout.State.FAILED;
+			String puzzle = names.on() && !(done && marks.on()) ? Dungeon.puzzle(r) : null;
+			if (puzzle == null && names.on() && !(done && marks.on())) {
 				DungeonScan.Room known = scanned(r);
 				if (known != null && !known.name().isEmpty() && (allNames.on() && Staff.is() || !known.type().equals("NORMAL") && !known.type().equals("RARE") && !known.type().equals("ENTRANCE"))) puzzle = known.name();
 			}
@@ -192,7 +194,7 @@ public final class DungeonMap extends Feature {
 					g.text(font, lines.get(i), -font.width(lines.get(i)) / 2, i * 9 - lines.size() * 9 / 2, 0xFFFFFFFF, true);
 				pose.popMatrix();
 			} else if (marks.on()) {
-				String m = switch (r.state()) {
+				String m = switch (state) {
 					case CLEARED -> "§f✔";
 					case FAILED -> "§c✖";
 					case UNSEEN -> "§7?";
@@ -215,6 +217,33 @@ public final class DungeonMap extends Feature {
 				if (other == null || other.state() != DungeonLayout.State.UNSEEN) return d.hint().colour;
 			}
 		return UNKNOWN;
+	}
+
+	/**
+	 * Where a room's tick or name goes: its middle, except for an L, whose middle falls in the gap of its crook; there
+	 * it goes on the corner cell.
+	 */
+	private static double[] labelSpot(DungeonLayout l, DungeonLayout.Room r) {
+		double[] c = r.centre(l);
+		if (r.cells().size() != 3) return c;
+		int x0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y0 = Integer.MAX_VALUE, y1 = Integer.MIN_VALUE;
+		for (int[] k : r.cells()) {
+			x0 = Math.min(x0, k[0]);
+			x1 = Math.max(x1, k[0]);
+			y0 = Math.min(y0, k[1]);
+			y1 = Math.max(y1, k[1]);
+		}
+		if (x0 == x1 || y0 == y1) return c;
+		// The corner is the cell with a neighbor both across and down.
+		for (int[] k : r.cells()) {
+			boolean across = false, down = false;
+			for (int[] o : r.cells()) {
+				if (o[1] == k[1] && Math.abs(o[0] - k[0]) == 1) across = true;
+				if (o[0] == k[0] && Math.abs(o[1] - k[1]) == 1) down = true;
+			}
+			if (across && down) return new double[]{l.originX + k[0] * l.pitch + l.roomSize / 2.0, l.originY + k[1] * l.pitch + l.roomSize / 2.0};
+		}
+		return c;
 	}
 
 	/** Whether the map shows the entrance in a cell. */
