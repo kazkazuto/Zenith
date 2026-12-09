@@ -393,6 +393,10 @@ public class ZenithClientTest implements FabricClientGameTest {
 				dev.zenith.staff.WatchList.remove("Steve");
 				dev.zenith.core.Staff.force = false;
 				System.out.println("NAMESTEST " + dev.zenith.core.Names.all());
+				var opened = dev.zenith.feature.Advent.parse("Present Day 7", java.util.List.of("December 7", "", "\u2714 PRESENT OPENED", "NORMAL REWARD POOL", "",
+						"Your daily quests", "Enderman slain \u25a0\u25a0\u25a0 3,000/3,000", "Watchers slain \u25a0\u25a0 1,000/1,000", "Special Zealots spawned \u25a0 5/5",
+						"", "This present is already yours."));
+				System.out.println("ADVENTTEST opened=" + (opened != null && opened.claimed) + " quests=" + (opened == null ? -1 : opened.quests.size()));
 			});
 			// A command Zenith sends by itself is logged with where it came from.
 			context.runOnClient(mc -> dev.zenith.feature.Friends.refresh());
