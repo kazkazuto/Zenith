@@ -40,6 +40,8 @@
     "AntiDebuffFogMixin",
     "FunnyMapMixin",
     "FunnyMapBlocksMixin",
+    "EnchantOutlineMixin",
+    "OutlineTintMixin",
     "StorageBackdropMixin",
     "StorageChestBackgroundMixin",
     "StorageOverviewContainerMixin",

@@ -583,6 +583,9 @@ public final class Config {
 	/** Menu sections opened (page/section); every other section stays folded. */
 	public Set<String> unfoldedSections = new java.util.LinkedHashSet<>();
 	/** Anti-debuff: effects whose look is removed from your screen. */
+	/** Enchantment outlines (from a pack made for them): items that shine count as enchanted, and the outline's color. */
+	public boolean glintCountsEnchanted = true, enchantOutlines = true, outlineRainbow = false;
+	public int outlineColor = 0xFFC77DFE, outlineRainbowSpeed = 60;
 	public boolean antiDebuff = false;
 	public boolean noBlindness = true;
 	public boolean noDarkness = true;

@@ -2325,6 +2325,14 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Discord");
 		y = toggleRow(g, x, y, w, "discordrpc", "Discord activity", "Tells the Discord app you're playing Minecraft, even when it doesn't spot the game by itself. That also lets Discord offer the game for Go Live.", c.discordPresence, v -> c.discordPresence = v);
 		if (c.discordPresence) y = toggleRow(g, x, y, w, "discordsrv", "Show DragSim in activity", "Shows Playing on DragSim under the game name when you're on DragSim; other servers show as Multiplayer.", c.discordShowServer, v -> c.discordShowServer = v);
+		y = section(g, x, y, "Enchantment outlines");
+		y = toggleRow(g, x, y, w, "glintench", "Shine counts as enchanted", "Items that shine count as enchanted for resource packs, even with no enchantments on them (SkyBlock items often shine without any). Lets enchantment outline packs outline them.", c.glintCountsEnchanted, v -> c.glintCountsEnchanted = v);
+		y = toggleRow(g, x, y, w, "enchoutline", "Outlines", "Shows the outline from an enchantment outline pack made for Zenith (like the Nebula packs). Off hides it.", c.enchantOutlines, v -> c.enchantOutlines = v);
+		if (c.enchantOutlines) {
+			y = toggleRow(g, x, y, w, "outlinerainbow", "Rainbow", "The outline cycles through every color.", c.outlineRainbow, v -> c.outlineRainbow = v);
+			if (c.outlineRainbow) y = sliderRow(g, x, y, w, "outlinespeed", "Rainbow speed", "How fast the colors cycle.", c.outlineRainbowSpeed, 0, 100, v -> v + "%", v -> c.outlineRainbowSpeed = v);
+			else y = colorRow(g, x, y, w, "outlinecolor", "Outline color", "The outline's color.", ColorSetting.PALETTE, c.outlineColor, v -> c.outlineColor = v);
+		}
 		if (!Staff.is()) return y;
 		y = section(g, x, y, "Anti-debuff");
 		nextNew = pageFresh;
