@@ -343,8 +343,8 @@ public final class Zenith implements ClientModInitializer {
 									return b.buildFuture();
 								})
 								.executes(c -> {
-									String name = StringArgumentType.getString(c, "block");
-									Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.chooseByName(name));
+									String blockName = StringArgumentType.getString(c, "block");
+									Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.chooseByName(blockName));
 									return 1;
 								})))
 						.then(ClientCommands.literal("clear").executes(c -> {
@@ -399,8 +399,8 @@ public final class Zenith implements ClientModInitializer {
 									return b.buildFuture();
 								})
 								.executes(c -> {
-									String name = StringArgumentType.getString(c, "block");
-									Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.chooseByName(name));
+									String blockName = StringArgumentType.getString(c, "block");
+									Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.chooseByName(blockName));
 									return 1;
 								})))
 						.then(ClientCommands.literal("clear").executes(c -> {
