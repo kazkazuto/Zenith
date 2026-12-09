@@ -321,6 +321,18 @@ public final class Zenith implements ClientModInitializer {
 									dev.zenith.feature.StaffTeleport.set(StringArgumentType.getString(c, "player"));
 									return 1;
 								})))
+						.then(ClientCommands.literal("on").executes(c -> {
+							Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.setEdit(true));
+							return 1;
+						}))
+						.then(ClientCommands.literal("off").executes(c -> {
+							Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.setEdit(false));
+							return 1;
+						}))
+						.then(ClientCommands.literal("blocks").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::openPicker);
+							return 1;
+						}))
 						.then(ClientCommands.literal("clear").executes(c -> {
 							dev.zenith.feature.StaffTeleport.clear();
 							PlayerEsp.say("§7Teleport key cleared.");
@@ -349,6 +361,18 @@ public final class Zenith implements ClientModInitializer {
 				.then(ClientCommands.literal("fmap").requires(s -> dev.zenith.core.Staff.is())
 						.then(ClientCommands.literal("edit").executes(c -> {
 							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::toggleEdit);
+							return 1;
+						}))
+						.then(ClientCommands.literal("on").executes(c -> {
+							Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.setEdit(true));
+							return 1;
+						}))
+						.then(ClientCommands.literal("off").executes(c -> {
+							Minecraft.getInstance().execute(() -> dev.zenith.feature.dungeon.FunnyMap.setEdit(false));
+							return 1;
+						}))
+						.then(ClientCommands.literal("blocks").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::openPicker);
 							return 1;
 						}))
 						.then(ClientCommands.literal("clear").executes(c -> {

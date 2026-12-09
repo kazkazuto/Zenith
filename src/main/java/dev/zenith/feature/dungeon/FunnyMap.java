@@ -19,7 +19,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,8 +39,8 @@ import java.util.Map;
  * from a handful of marker columns, so the same edits come back in every run that has that room, however it's
  * rotated, and they survive lobby swaps and the server resending blocks.
  *
- * Edit mode: right-click places your block (the block in your hand, or the last one picked), left-click removes a
- * block, middle-click picks the block you're looking at.
+ * Edit mode: right-click places the chosen block, left-click removes a block, middle-click picks the block you're
+ * looking at. The block picker (/z fmap blocks) chooses any block in the game by search.
  */
 public final class FunnyMap {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -109,12 +108,44 @@ public final class FunnyMap {
 	}
 
 	public static void toggleEdit() {
-		if (!on()) {
-			say("§cTurn on Funny Map in the Dungeon Map settings first.");
+		setEdit(!edit);
+	}
+
+	public static void setEdit(boolean on) {
+		if (on && !on()) {
+			say("§cTurn on Funny Map edits in the Dungeon Map settings first.");
 			return;
 		}
-		edit = !edit;
-		say(edit ? "§aEdit mode on. §7Right-click places, left-click removes, middle-click picks a block." : "§7Edit mode off.");
+		edit = on;
+		say(edit ? "§aEdit mode on. §7Right-click places §f" + picked.getBlock().getName().getString() + "§7, left-click removes, middle-click picks a block. §f/z fmap blocks §7to choose any block, §f/z fmap off §7to stop."
+				: "§7Edit mode off.");
+	}
+
+	private static final java.util.LinkedList<net.minecraft.world.level.block.Block> RECENT = new java.util.LinkedList<>();
+
+	public static BlockState picked() {
+		return picked;
+	}
+
+	/** The blocks placed lately, newest first. */
+	public static List<net.minecraft.world.level.block.Block> recent() {
+		return RECENT;
+	}
+
+	/** Chooses the block to place. */
+	public static void choose(BlockState state) {
+		picked = state;
+		RECENT.remove(state.getBlock());
+		RECENT.addFirst(state.getBlock());
+		while (RECENT.size() > 18) RECENT.removeLast();
+		say("§7Placing §f" + state.getBlock().getName().getString());
+	}
+
+	/** Opens the block picker. */
+	public static void openPicker() {
+		if (!Staff.is()) return;
+		Minecraft mc = Minecraft.getInstance();
+		mc.setScreen(new BlockPickerScreen(mc.screen));
 	}
 
 	static void init() {
@@ -134,8 +165,7 @@ public final class FunnyMap {
 		});
 		UseBlockCallback.EVENT.register((player, lvl, hand, hit) -> {
 			if (!lvl.isClientSide() || !editing()) return InteractionResult.PASS;
-			BlockState state = player.getItemInHand(hand).getItem() instanceof BlockItem bi ? bi.getBlock().defaultBlockState() : picked;
-			if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) set(hit.getBlockPos().relative(hit.getDirection()), state);
+			if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) set(hit.getBlockPos().relative(hit.getDirection()), picked);
 			return InteractionResult.FAIL;
 		});
 		AttackBlockCallback.EVENT.register((player, lvl, hand, pos, dir) -> {
@@ -150,8 +180,7 @@ public final class FunnyMap {
 		if (!editing()) return false;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.hitResult instanceof BlockHitResult bh && bh.getType() == HitResult.Type.BLOCK && mc.level != null) {
-			picked = mc.level.getBlockState(bh.getBlockPos());
-			say("§7Placing §f" + picked.getBlock().getName().getString());
+			choose(mc.level.getBlockState(bh.getBlockPos()));
 		}
 		return true;
 	}

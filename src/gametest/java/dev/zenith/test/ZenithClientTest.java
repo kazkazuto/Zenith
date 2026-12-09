@@ -451,6 +451,25 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(15);
 			context.takeScreenshot("search-autoclicker-open");
+			// Funny Map's block picker, searched.
+			context.runOnClient(mc -> {
+				var scr = new dev.zenith.feature.dungeon.BlockPickerScreen(null);
+				mc.setScreen(scr);
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("fmap-blocks");
+			context.runOnClient(mc -> {
+				try {
+					var f = dev.zenith.feature.dungeon.BlockPickerScreen.class.getDeclaredField("search");
+					f.setAccessible(true);
+					((net.minecraft.client.gui.components.EditBox) f.get(mc.screen)).setValue("glass");
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(10);
+			context.takeScreenshot("fmap-blocks-glass");
+			context.runOnClient(mc -> mc.setScreen(null));
 			// The new General page under Visuals, opened up.
 			context.runOnClient(mc -> {
 				var cfg = dev.zenith.Config.get();
