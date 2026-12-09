@@ -1,3 +1,3 @@
-## Zenith 4.4.4
+## Zenith 4.4.5
 
-- Fixed a crash on startup in 4.4.3
+- Small fixes
