@@ -28,6 +28,11 @@ abstract class EnchantOutlineMixin {
 	private void zenith$glintCounts(ItemStack stack, ClientLevel level, LivingEntity entity, int seed, ItemDisplayContext context, CallbackInfoReturnable<Boolean> cir) {
 		if (componentType != DataComponents.ENCHANTMENTS) return;
 		Config c = Config.get();
+		// Items you gave a glint yourself (/z glint) always get their outline, gear or not.
+		if (dev.zenith.feature.GlintItems.has(stack)) {
+			cir.setReturnValue(true);
+			return;
+		}
 		if (c.outlineGearOnly && !gear(stack)) {
 			cir.setReturnValue(false);
 			return;
