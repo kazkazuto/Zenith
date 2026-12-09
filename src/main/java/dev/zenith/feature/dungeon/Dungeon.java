@@ -94,6 +94,7 @@ public final class Dungeon {
 		was = null;
 		fit.clear();
 		puzzles.clear();
+		DungeonScan.reset();
 		cleared.clear();
 		hadStars.clear();
 		emptyChecks = 0;

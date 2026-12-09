@@ -41,6 +41,48 @@ public final class Afk {
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(Afk::tick);
+		// The AFK banner: over the HUD in game, and over any menu (the /afk menu included).
+		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(net.minecraft.resources.Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "afk_banner"), (g, d) -> {
+			if (Minecraft.getInstance().screen == null) banner(g);
+		});
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) ->
+				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((sc, g, mx, my, delta) -> banner(g)));
+	}
+
+	private static long since;
+
+	/** A banner you can't miss while AFK mode is on: a glowing card at the top, and the screen's edges softly pulsing. */
+	static void banner(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+		if (!active) return;
+		Minecraft mc = Minecraft.getInstance();
+		var font = mc.font;
+		int w = g.guiWidth(), h = g.guiHeight();
+		long now = Util.getMillis();
+		float pulse = 0.5f + 0.5f * (float) Math.sin(now / 600.0);
+		int glow = 0xFFB69CFF;
+		// Edges.
+		for (int i = 0; i < 8; i++) {
+			int c = dev.zenith.ui.Anim.withAlpha(glow, (0.10f + 0.10f * pulse) * (1 - i / 8f));
+			dev.zenith.ui.Draw.rect(g, 0, i * 2, w, 2, c);
+			dev.zenith.ui.Draw.rect(g, 0, h - i * 2 - 2, w, 2, c);
+			dev.zenith.ui.Draw.rect(g, i * 2, 0, 2, h, c);
+			dev.zenith.ui.Draw.rect(g, w - i * 2 - 2, 0, 2, h, c);
+		}
+		// The card.
+		long secs = Math.max(0, (now - since) / 1000);
+		String time = secs >= 3600 ? String.format("%dh %02dm", secs / 3600, secs / 60 % 60) : String.format("%dm %02ds", secs / 60, secs % 60);
+		String title = "☾ AFK MODE", sub = "Keeping /afk open · " + time + " · Esc to stop";
+		// Below the dev hour pill and clear of the corners.
+		int cw = Math.max(font.width(sub) + 24, 150), ch = 34, x = (w - cw) / 2, y = 34;
+		dev.zenith.ui.Draw.round(g, x - 2, y - 2, cw + 4, ch + 4, 9, dev.zenith.ui.Anim.withAlpha(glow, 0.25f + 0.35f * pulse));
+		dev.zenith.ui.Draw.round(g, x, y, cw, ch, 8, 0xEE120E1E);
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(w / 2f, y + 5);
+		pose.scale(1.5f, 1.5f);
+		g.text(font, title, -font.width(title) / 2, 0, dev.zenith.ui.Anim.lerpColor(0xFFB69CFF, 0xFFFFFFFF, pulse), true);
+		pose.popMatrix();
+		dev.zenith.ui.Draw.textCentered(g, font, "§7" + sub, w / 2, y + 22, 0xFFFFFFFF);
 	}
 
 	public static boolean active() {
@@ -57,6 +99,7 @@ public final class Afk {
 		tries = 0;
 		lastTry = 0;
 		if (on) {
+			since = Util.getMillis();
 			// Nothing that flies the camera or clicks for you while you're away.
 			if (Freecam.active()) Freecam.toggle();
 			Toasts.show("§d☾ §fAFK mode §aon§7 · keeping /afk open", 0xFFB69CFF);

@@ -54,6 +54,13 @@ public final class DungeonScan {
 		});
 	}
 
+	/** Forgets the run: called whenever the dungeon changes, so one run's rooms never carry into the next. */
+	static void reset() {
+		cells = List.of();
+		named.clear();
+		tried.clear();
+	}
+
 	public static List<Cell> cells() {
 		return cells;
 	}
@@ -297,7 +304,7 @@ public final class DungeonScan {
 				south = settle(south, gx, gy, gx, gy + 1);
 				out.add(new Cell(gx, gy, tops[gx][gy], east, south));
 			}
-		cells = oneWayIn(out, l);
+		cells = ours(oneWayIn(out, l), l);
 		learn(level, l, fit);
 	}
 
@@ -310,6 +317,36 @@ public final class DungeonScan {
 		int n = 0;
 		for (Room o : named.values()) if (o == r) n++;
 		return n <= size;
+	}
+
+	/**
+	 * Only the cells of this dungeon: those reachable from the rooms the server's map shows, through doors or a room
+	 * carrying on. DragSim runs several dungeons side by side, and the one next door must not show up on your map.
+	 */
+	private static List<Cell> ours(List<Cell> in, DungeonLayout l) {
+		java.util.Map<String, Cell> at = new java.util.HashMap<>();
+		for (Cell c : in) at.put(c.gx() + "," + c.gy(), c);
+		java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>();
+		java.util.Set<String> keep = new java.util.HashSet<>();
+		for (DungeonLayout.Room r : l.rooms) for (int[] c : r.cells()) {
+			String k = c[0] + "," + c[1];
+			if (keep.add(k)) q.add(k);
+		}
+		while (!q.isEmpty()) {
+			String k = q.poll();
+			String[] p = k.split(",");
+			int x = Integer.parseInt(p[0]), y = Integer.parseInt(p[1]);
+			Cell c = at.get(k), w = at.get((x - 1) + "," + y), n = at.get(x + "," + (y - 1));
+			List<String> next = new ArrayList<>();
+			if (c != null && c.east() != Link.NONE) next.add((x + 1) + "," + y);
+			if (c != null && c.south() != Link.NONE) next.add(x + "," + (y + 1));
+			if (w != null && w.east() != Link.NONE) next.add((x - 1) + "," + y);
+			if (n != null && n.south() != Link.NONE) next.add(x + "," + (y - 1));
+			for (String o : next) if (at.containsKey(o) && keep.add(o)) q.add(o);
+		}
+		List<Cell> out = new ArrayList<>();
+		for (Cell c : in) if (keep.contains(c.gx() + "," + c.gy())) out.add(c);
+		return out;
 	}
 
 	private static boolean deadEnd(Room r) {
