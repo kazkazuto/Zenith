@@ -1,5 +1,4 @@
-## Zenith 4.3.2
+## Zenith 4.3.3
 
-- **Dungeon scan now recognizes rooms:** each room is fingerprinted from the blocks down its middle (its "core"), the same way IllegalMap, FunnyMap and Odin do it, and matched against a list of about 140 dungeon rooms. Rooms show in their kind's color (blood, puzzle, trap, miniboss, fairy) before anyone opens them, and puzzles and special rooms get their names written on the map.
-- **Every room's name:** a new option in Dungeon Map that writes the names of plain rooms too.
-- **/z fmap core:** shows which cell you're in, the core of the column you're standing on, and whether any known room has it. If rooms stay grey, run it in the middle of a room so its core can be added.
+- **Dungeon scan: no more giant merged rooms.** Once both cells are recognized, they only join when they're the same room (1x2, L shapes and so on); different rooms next to each other get a door between them. A recognized one-cell room never joins anything.
+- **More rooms recognized:** the scan tries the spot where room middles normally sit first (every 32 blocks), then searches a wider area around where the map puts each room, so fewer stay grey. Rooms at the edge of your render distance fill in once their chunks arrive.

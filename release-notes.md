@@ -1,3 +1,7 @@
+## Zenith 4.3.3
+
+- Dungeon Map: more fixes to how the map reads the dungeon
+
 ## Zenith 4.3.2
 
 - Dungeon Map: behind-the-scenes improvements to how the map reads the dungeon
