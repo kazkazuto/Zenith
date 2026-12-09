@@ -193,6 +193,8 @@ public final class DungeonScan {
 	private static Link settle(Link seen, int ax, int ay, int bx, int by) {
 		Room a = room(ax, ay), b = room(bx, by);
 		if (a == null && b == null) return seen;
+		// The entrance has a single way out, which the map already shows.
+		if (a != null && a.type().equals("ENTRANCE") || b != null && b.type().equals("ENTRANCE")) return Link.NONE;
 		if (a != null && b != null) return a == b && !a.shape().equals("1x1") ? Link.ROOM : seen == Link.ROOM ? Link.DOOR : seen;
 		// One side known: a one-cell room never carries on.
 		Room k = a != null ? a : b;
@@ -217,7 +219,8 @@ public final class DungeonScan {
 	 * short stretch, a door; never open, a wall (or nothing at all).
 	 */
 	private static Link link(ClientLevel level, DungeonLayout l, MapFit fit, int gx, int gy, boolean east, int roof) {
-		int open = 0, run = 0, best = 0, total = 0;
+		int open = 0, run = 0, best = 0, total = 0, mid = l.roomSize / 2;
+		boolean middleOpen = false;
 		for (int k = 2; k < l.roomSize - 2; k++) {
 			double px, py;
 			if (east) {
@@ -232,6 +235,7 @@ public final class DungeonScan {
 			int x = Mth.floor(wx0), z = Mth.floor(wz0);
 			total++;
 			if (walkable(level, x, z, roof)) {
+				if (Math.abs(k - mid) <= 1) middleOpen = true;
 				open++;
 				run++;
 				best = Math.max(best, run);
@@ -239,7 +243,9 @@ public final class DungeonScan {
 		}
 		// The line in map pixels is a cell long; scaled up it covers the cell's 31 blocks a pixel at a time.
 		if (total == 0 || best == 0) return Link.NONE;
-		return open >= total * 0.55f ? Link.ROOM : Link.DOOR;
+		if (open >= total * 0.55f) return Link.ROOM;
+		// Doors sit in the middle of the wall: an opening anywhere else is a window or a gap, not a way through.
+		return middleOpen ? Link.DOOR : Link.NONE;
 	}
 
 	/** Whether a column has somewhere to stand below the roof: a solid block with two free blocks above it. */

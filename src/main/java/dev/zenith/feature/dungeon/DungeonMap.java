@@ -134,6 +134,14 @@ public final class DungeonMap extends Feature {
 				if (e != null && e.south() == DungeonScan.Link.ROOM) g.fill(px + rs, py + rs, px + rs + gap, py + rs + gap, col);
 			}
 			int dw = Math.max(2, rs / 4);
+			// No made-up doors into the entrance: its one way out is on the map already.
+			if (entranceAt(l, c.gx() + 1, c.gy()) || entranceAt(l, c.gx(), c.gy() + 1) || entranceAt(l, c.gx() - 1, c.gy()) || entranceAt(l, c.gx(), c.gy() - 1)) {
+				if (c.east() == DungeonScan.Link.DOOR && !entranceAt(l, c.gx() + 1, c.gy()))
+					g.fill(px + rs, py + rs / 2 - dw / 2, px + rs + gap, py + rs / 2 + dw / 2 + 1, 0xFF6A6A72);
+				if (c.south() == DungeonScan.Link.DOOR && !entranceAt(l, c.gx(), c.gy() + 1))
+					g.fill(px + rs / 2 - dw / 2, py + rs, px + rs / 2 + dw / 2 + 1, py + rs + gap, 0xFF6A6A72);
+				continue;
+			}
 			if (c.east() == DungeonScan.Link.DOOR) g.fill(px + rs, py + rs / 2 - dw / 2, px + rs + gap, py + rs / 2 + dw / 2 + 1, 0xFF6A6A72);
 			if (c.south() == DungeonScan.Link.DOOR) g.fill(px + rs / 2 - dw / 2, py + rs, px + rs / 2 + dw / 2 + 1, py + rs + gap, 0xFF6A6A72);
 		}
@@ -191,6 +199,12 @@ public final class DungeonMap extends Feature {
 				if (!m.isEmpty()) g.text(font, m, (int) cx - font.width(m) / 2, (int) cy - 4, 0xFFFFFFFF, true);
 			}
 		}
+	}
+
+	/** Whether the map shows the entrance in a cell. */
+	private static boolean entranceAt(DungeonLayout l, int gx, int gy) {
+		DungeonLayout.Room r = l.roomAt(l.originX + gx * l.pitch + l.roomSize / 2.0, l.originY + gy * l.pitch + l.roomSize / 2.0);
+		return r != null && l.kindOf(r) == DungeonLayout.Kind.ENTRANCE;
 	}
 
 	/** Names of rooms only the scan has found. */
