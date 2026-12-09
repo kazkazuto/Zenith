@@ -409,6 +409,64 @@ public class ZenithClientTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("menu-terminals");
 			context.runOnClient(mc -> dev.zenith.Config.get().unfoldedSections.remove("dungeons/Terminal Solvers"));
+			// Search without spaces finds the auto clicker, and its ▸ opens every one of its settings.
+			context.runOnClient(mc -> {
+				var scr = new ZenithScreen();
+				try {
+					var f = ZenithScreen.class.getDeclaredField("search");
+					f.setAccessible(true);
+					f.set(scr, "autoclicker");
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				mc.setScreen(scr);
+			});
+			context.waitTicks(15);
+			context.takeScreenshot("search-autoclicker");
+			context.runOnClient(mc -> {
+				try {
+					var f = ZenithScreen.class.getDeclaredField("unfolded");
+					f.setAccessible(true);
+					((java.util.Set<String>) f.get(mc.screen)).add("ac");
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+			});
+			context.waitTicks(15);
+			context.takeScreenshot("search-autoclicker-open");
+			// The new General page under Visuals, opened up.
+			context.runOnClient(mc -> {
+				var cfg = dev.zenith.Config.get();
+				cfg.unfoldedSections.add("vgeneral/Hide armor");
+				cfg.unfoldedSections.add("vgeneral/Discord");
+				cfg.unfoldedSections.add("vgeneral/Anti-debuff");
+				cfg.antiDebuff = true;
+				try {
+					var f = ZenithScreen.class.getDeclaredField("page");
+					f.setAccessible(true);
+					f.set(null, Enum.valueOf((Class) f.getType(), "VGENERAL"));
+				} catch (Exception e) {
+					throw new RuntimeException(e);
+				}
+				mc.setScreen(new ZenithScreen());
+			});
+			context.waitTicks(20);
+			context.takeScreenshot("menu-vgeneral");
+			// Anti-debuff: blindness on, and seen through.
+			context.runOnClient(mc -> {
+				mc.setScreen(null);
+				mc.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 400));
+				mc.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NAUSEA, 400));
+			});
+			context.waitTicks(40);
+			context.takeScreenshot("antidebuff-on");
+			context.runOnClient(mc -> dev.zenith.Config.get().antiDebuff = false);
+			context.waitTicks(20);
+			context.takeScreenshot("antidebuff-off");
+			context.runOnClient(mc -> {
+				mc.player.removeAllEffects();
+				for (String k : new String[]{"vgeneral/Hide armor", "vgeneral/Discord", "vgeneral/Anti-debuff"}) dev.zenith.Config.get().unfoldedSections.remove(k);
+			});
 			// The terminal simulator: every kind, fresh and part solved.
 			String[] simNames = {"numbers", "redgreen", "startswith", "colors", "rubix", "melody"};
 			for (int k = 0; k < 6; k++) {

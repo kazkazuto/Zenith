@@ -291,15 +291,24 @@ public final class TerminalSimScreen extends Screen {
 	/** The bar of controls along the top: kinds, then ping. */
 	private List<int[]> buttons() {
 		List<int[]> out = new ArrayList<>();
-		int x = 8;
+		int total = 0;
+		for (String k : KINDS) total += font.width(k) + 16;
+		int pingW = 16 + 4 + font.width("Ping: 000ms") + 4 + 16;
+		// One row when it fits, otherwise the ping controls get a row of their own; centered either way.
+		boolean oneRow = total + 14 + pingW <= width - 16;
+		int x = (width - (oneRow ? total + 14 + pingW : total)) / 2, y = 6;
 		for (int i = 0; i < KINDS.length; i++) {
 			int w = font.width(KINDS[i]) + 12;
-			out.add(new int[]{x, 6, w, 16, i});
+			out.add(new int[]{x, y, w, 16, i});
 			x += w + 4;
 		}
-		x += 10;
-		out.add(new int[]{x, 6, 16, 16, 100});
-		out.add(new int[]{x + 20 + font.width("Ping: 000ms") + 8, 6, 16, 16, 101});
+		if (oneRow) x += 10;
+		else {
+			x = (width - pingW) / 2;
+			y += 20;
+		}
+		out.add(new int[]{x, y, 16, 16, 100});
+		out.add(new int[]{x + pingW - 16, y, 16, 16, 101});
 		return out;
 	}
 
@@ -307,16 +316,19 @@ public final class TerminalSimScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		sim.tick();
 		Terminals t = Terminals.INSTANCE;
+		List<int[]> bs = buttons();
+		t.reserveTop = bs.get(bs.size() - 1)[1] + 20;
+		t.reserveBottom = 22;
 		t.drawCustom(g, sim, width, height, mouseX, mouseY);
-		for (int[] b : buttons()) {
+		for (int[] b : bs) {
 			boolean hover = mouseX >= b[0] && mouseX < b[0] + b[2] && mouseY >= b[1] && mouseY < b[1] + b[3];
 			boolean on = b[4] == kind;
 			Draw.round(g, b[0], b[1], b[2], b[3], 4, on ? 0xFF6B3FB8 : hover ? 0xFF2A2A34 : 0xFF1A1A20);
 			String label = b[4] < 100 ? KINDS[b[4]] : b[4] == 100 ? "-" : "+";
 			Draw.textCentered(g, font, label, b[0] + b[2] / 2, b[1] + 4, 0xFFE6E6EE);
 		}
-		int[] minus = buttons().get(KINDS.length);
-		g.text(font, "Ping: " + ping + "ms", minus[0] + 22, minus[1] + 4, 0xFFE6E6EE, true);
+		int[] minus = bs.get(KINDS.length), plus = bs.get(KINDS.length + 1);
+		Draw.textCentered(g, font, "Ping: " + ping + "ms", (minus[0] + 16 + plus[0]) / 2, minus[1] + 4, 0xFFE6E6EE);
 		String tip = "§7Left and right click like in a dungeon  ·  Esc to go back" + (best >= 0 ? String.format(Locale.ROOT, "  ·  Best: §a%.2fs", best / 1000.0) : "");
 		Draw.textCentered(g, font, tip, width / 2, height - 14, 0xFFFFFFFF);
 		if (!result.isEmpty() && Util.getMillis() - resultAt < 1500) {
@@ -336,6 +348,8 @@ public final class TerminalSimScreen extends Screen {
 			} else ping = Math.clamp(ping + (b[4] == 100 ? -25 : 25), 0, 500);
 			return true;
 		}
+		Terminals.INSTANCE.reserveTop = buttons().get(KINDS.length + 1)[1] + 20;
+		Terminals.INSTANCE.reserveBottom = 22;
 		if (!sim.done && !sim.failed) Terminals.INSTANCE.clickCustom(sim, width, height, event.x(), event.y(), event.button());
 		return true;
 	}
@@ -352,6 +366,12 @@ public final class TerminalSimScreen extends Screen {
 	@Override
 	public void onClose() {
 		minecraft.setScreen(parent);
+	}
+
+	@Override
+	public void removed() {
+		Terminals.INSTANCE.reserveTop = 0;
+		Terminals.INSTANCE.reserveBottom = 0;
 	}
 
 	@Override

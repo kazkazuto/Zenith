@@ -66,20 +66,21 @@ public final class ZenithScreen extends Screen {
 		CHATTOOLS("chattools", "Chat Tools", "Emoji autocomplete, custom names for chosen players, and fake messages only you can see.", Group.CHAT),
 		SOCIAL("social", "Social", "Your friends list and Zenith friends, boop, hug, poke and slap people, high five other Zenith users, and Meow mode.", Group.SOCIAL),
 		ARCADE("arcade", "Arcade", "Garden Defense, Block Clicker with its casino, Snake, 2048: Ores, Flappy Phantom and Wordle.", Group.SOCIAL),
-		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
+		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.CAPES),
 		JOKES("jokes", "Jokes", "Pirate tokens, jumpscares, and big heads and tiny players.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
 		ADVENT("advent", "Advent Calendar", "Tracks your advent calendar quests on screen. Open the calendar once to read them; Zenith counts your kills until you open it again.", Group.SKYBLOCK),
-		UTILITIES("utilities", "Utilities", "Hidden armor, fire sales, off-hand placement blocking, waypoints, pet keybinds, hiding scythe effects, the DragSim quick join button, how the profile viewer looks and hotbar scroll lock.", Group.SKYBLOCK),
-		AFK("afk", "AFK Mode", "Keeps the /afk menu open for its Dragon Loot Credits: reopens it whenever it closes, pauses anything that would get in its way, and reconnects you if you drop.", Group.SKYBLOCK),
+		UTILITIES("utilities", "Utilities", "Fire sales, off-hand placement blocking, waypoints, pet keybinds, hiding scythe effects, the DragSim quick join button, how the profile viewer looks and hotbar scroll lock.", Group.GENERAL),
+		AFK("afk", "AFK Mode", "Keeps the /afk menu open for its Dragon Loot Credits: reopens it whenever it closes, pauses anything that would get in its way, and reconnects you if you drop.", Group.GENERAL),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
 		SOUNDS("sounds", "Sounds", "The wither spawn sound, Meow mode, and Dopamine and Meowmere mode, which turn the game's sounds into dings or meows.", Group.GENERAL),
 		COMMANDS("commands", "Commands", "Keys that run commands, and short commands that stand for longer ones.", Group.GENERAL),
+		VGENERAL("vgeneral", "General", "Hidden armor, your Discord activity, and Anti-debuff, which takes blindness, darkness and nausea off your screen.", Group.VISUALS),
 		ARRAYLIST("arraylist", "Array List", "A list of what's switched on, sliding in and out, colored by a flowing theme. Pick what it shows; anything it shows leaves the Status HUD.", Group.VISUALS),
 		MENUTHEME("menutheme", "Menu Theme", "Themes (seasonal, animated and presets), decorations, colors, the opening animation, search and the menu key.", Group.VISUALS),
-		ITEMS("items", "Items & Damage", "Rarity marks on item slots (lines, boxes, fills and glows) and the floating damage numbers: shortened, crits only, hidden, or recolored.", Group.VISUALS),
+		ITEMS("items", "Items & Damage", "Rarity marks on item slots (lines, boxes, fills and glows) and the floating damage numbers: shortened, crits only, hidden, or recolored.", Group.SKYBLOCK),
 		APPEARANCE("appearance", "Display", "Freelook, fullbright, the game window and the HUD labels.", Group.VISUALS),
 		NAMETAGS("nametags", "Name Tags", "See your own name tag over your head in third person, and badges before the names of everyone playing with Zenith (pick yours here).", Group.VISUALS),
 		MEDIA("media", "Media Player", "What's playing on Spotify, YouTube or any other app, on your HUD with its cover, a progress bar and buttons.", Group.VISUALS),
@@ -596,7 +597,8 @@ public final class ZenithScreen extends Screen {
 			case AUTOGG -> c.autoGgEnabled;
 			case AUTOW -> c.autoWEnabled;
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
-			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock || c.hideArmor != Config.ArmorHide.OFF;
+			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock;
+			case VGENERAL -> c.hideArmor != Config.ArmorHide.OFF || c.antiDebuff || c.discordPresence;
 			case AFK -> dev.zenith.feature.Afk.active();
 			case STORAGE -> c.storagePreview || c.invPreview;
 			case ITEMS -> c.rarityMarks || c.damageNumbers;
@@ -670,6 +672,9 @@ public final class ZenithScreen extends Screen {
 		sectionFolded = false;
 		sectionKey = null;
 		renderingPage = p;
+		searchGroup = null;
+		searchPageWide = false;
+		pageCalls = 0;
 		return switch (p) {
 			case FREECAM -> freecamPage(g, x, y, w);
 			case ESP -> espPage(g, x, y, w);
@@ -709,6 +714,7 @@ public final class ZenithScreen extends Screen {
 			case JOKES -> jokesPage(g, x, y, w);
 			case ARRAYLIST -> arrayListPage(g, x, y, w);
 			case UTILITIES -> utilitiesPage(g, x, y, w);
+			case VGENERAL -> visualGeneralPage(g, x, y, w);
 			case AFK -> afkPage(g, x, y, w);
 			case ADVENT -> adventPage(g, x, y, w);
 			case STORAGE -> storagePage(g, x, y, w);
@@ -800,18 +806,85 @@ public final class ZenithScreen extends Screen {
 	/** While searching: whether a row is hidden, because neither its name nor its description holds the search. */
 	private boolean hidden(String label, String description) {
 		if (favMode) return favGroup == null;
-		if (!searching() && !folded()) {
+		if (!searching()) {
 			if (sectionKey != null) {
 				sectionRows.merge(sectionKey, 1, Integer::sum);
 				if (description != null && !description.isBlank()) sectionDescs.putIfAbsent(sectionKey, label + ": " + description);
 			}
 			return sectionFolded;
 		}
-		String q = search.trim().toLowerCase(java.util.Locale.ROOT);
-		boolean match = label.toLowerCase(java.util.Locale.ROOT).contains(q) || description != null && description.toLowerCase(java.util.Locale.ROOT).contains(q);
-		// A match shows the rest of its section too, so a feature's own options (lists, add buttons) come with it.
-		if (match) sectionMatch = true;
-		return !(match || sectionMatch);
+		pageCalls++;
+		// Inside an opened result, or a section whose name matched: everything shows.
+		if (searchGroup != null || sectionMatch) return false;
+		return !(matches(label) || description != null && matchesLoose(description));
+	}
+
+	/** The search result whose settings are opened below it (its ▸), while searching. */
+	private String searchGroup;
+	/** Whether that result is its page's main switch, so its settings run to the end of the page. */
+	private boolean searchPageWide;
+	/** Rows looked at so far on the page being drawn: 0 means the next is the page's first, its main switch. */
+	private int pageCalls;
+
+	/** Lowercase letters and digits only, so "autoclicker", "auto clicker" and "Auto-Clicker" are all the same. */
+	private static String squash(String s) {
+		StringBuilder b = new StringBuilder(s.length());
+		for (char ch : s.toLowerCase(java.util.Locale.ROOT).toCharArray()) if (Character.isLetterOrDigit(ch)) b.append(ch);
+		return b.toString();
+	}
+
+	/** Whether a name answers the search: spaces and punctuation don't matter, and one slip of a letter is forgiven in longer searches. */
+	private boolean matches(String label) {
+		String q = squash(search), l = squash(label);
+		if (q.isEmpty()) return false;
+		if (l.contains(q)) return true;
+		if (q.length() < 5) return false;
+		for (int len = q.length() - 1; len <= q.length() + 1; len++)
+			for (int i = 0; i + len <= l.length(); i++) if (within1(l.substring(i, i + len), q)) return true;
+		return false;
+	}
+
+	/** Descriptions: the search's words, ignoring spaces, but without typo forgiveness (too many false hits). */
+	private boolean matchesLoose(String text) {
+		String q = squash(search);
+		return !q.isEmpty() && squash(text).contains(q);
+	}
+
+	/** Whether two words are at most one letter apart (one added, removed or changed). */
+	private static boolean within1(String a, String b) {
+		if (Math.abs(a.length() - b.length()) > 1) return false;
+		int i = 0, j = 0, edits = 0;
+		while (i < a.length() && j < b.length()) {
+			if (a.charAt(i) == b.charAt(j)) {
+				i++;
+				j++;
+				continue;
+			}
+			if (++edits > 1) return false;
+			if (a.length() > b.length()) i++;
+			else if (a.length() < b.length()) j++;
+			else {
+				i++;
+				j++;
+			}
+		}
+		return edits + (a.length() - i) + (b.length() - j) <= 1;
+	}
+
+	/**
+	 * While searching: a feature switch that matched gets a ▸ to open its settings below it. Returns whether it's a
+	 * direct match (so it gets the ▸); opens the group when it's unfolded.
+	 */
+	private boolean searchResult(String id, String label, String description) {
+		if (favMode || search.isBlank() || searchGroup != null || sectionMatch) return false;
+		boolean first = pageCalls == 0;
+		if (!(matches(label) || description != null && matchesLoose(description))) return false;
+		if (unfolded.contains(id)) {
+			searchGroup = id;
+			searchPageWide = first;
+			sectionMatch = true;
+		}
+		return true;
 	}
 
 	/** While searching: whether the section being drawn matched (by its name or an earlier row), so its rows all show. */
@@ -1026,8 +1099,6 @@ public final class ZenithScreen extends Screen {
 			c.plainWindowTitle = v;
 			minecraft.updateTitle();
 		});
-		y = toggleRow(g, x, y, w, "discordrpc", "Discord activity", "Tells the Discord app you're playing Minecraft, even when it doesn't spot the game by itself. That also lets Discord offer the game for Go Live.", c.discordPresence, v -> c.discordPresence = v);
-		if (c.discordPresence) y = toggleRow(g, x, y, w, "discordsrv", "Show DragSim in activity", "Shows Playing on DragSim under the game name when you're on DragSim; other servers show as Multiplayer.", c.discordShowServer, v -> c.discordShowServer = v);
 		y = toggleRow(g, x, y, w, "borderless", "Borderless fullscreen", "Covers the screen with a borderless window instead of true fullscreen, so Discord and other apps can capture the game for screen sharing. Leave game fullscreen off (F11) when using it.", c.borderless, v -> c.borderless = v);
 		y = section(g, x, y, "Freelook");
 		nextNew = pageFresh;
@@ -2269,7 +2340,7 @@ public final class ZenithScreen extends Screen {
 		return y;
 	}
 
-	private int utilitiesPage(GuiGraphicsExtractor g, int x, int y, int w) {
+	private int visualGeneralPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Hide armor");
 		y = segmentRow(g, x, y, w, "harmor", "Hide armor", switch (c.hideArmor) {
@@ -2284,6 +2355,22 @@ public final class ZenithScreen extends Screen {
 			y = toggleRow(g, x, y, w, "hlegs", "Hide leggings", "", c.hideLeggings, v -> c.hideLeggings = v);
 			y = toggleRow(g, x, y, w, "hboots", "Hide boots", "", c.hideBoots, v -> c.hideBoots = v);
 		}
+		y = section(g, x, y, "Discord");
+		y = toggleRow(g, x, y, w, "discordrpc", "Discord activity", "Tells the Discord app you're playing Minecraft, even when it doesn't spot the game by itself. That also lets Discord offer the game for Go Live.", c.discordPresence, v -> c.discordPresence = v);
+		if (c.discordPresence) y = toggleRow(g, x, y, w, "discordsrv", "Show DragSim in activity", "Shows Playing on DragSim under the game name when you're on DragSim; other servers show as Multiplayer.", c.discordShowServer, v -> c.discordShowServer = v);
+		y = section(g, x, y, "Anti-debuff");
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "antidebuff", "Anti-debuff", "Takes the look of bad effects off your screen: no blindness or darkness fog closing in, no nausea wobble. The effects still apply; you just see clearly through them.", c.antiDebuff, v -> c.antiDebuff = v);
+		if (c.antiDebuff) {
+			y = toggleRow(g, x, y, w, "noblind", "No blindness", "No black fog from Blindness.", c.noBlindness, v -> c.noBlindness = v);
+			y = toggleRow(g, x, y, w, "nodark", "No darkness", "No pulsing dark from Darkness.", c.noDarkness, v -> c.noDarkness = v);
+			y = toggleRow(g, x, y, w, "nonausea", "No nausea", "No screen wobble from Nausea.", c.noNausea, v -> c.noNausea = v);
+		}
+		return y;
+	}
+
+	private int utilitiesPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		Config c = Config.get();
 		y = section(g, x, y, "Fire sale");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "firesale", "Auto fire sale", "Runs /firesale the instant the server announces \"⚔ FIRE SALE! Limited stock\".", c.firesaleAuto, v -> c.firesaleAuto = v);
@@ -2855,8 +2942,10 @@ public final class ZenithScreen extends Screen {
 			return y;
 		}
 		if (searching()) {
-			sectionMatch = label.toLowerCase(java.util.Locale.ROOT).contains(search.trim().toLowerCase(java.util.Locale.ROOT));
-			return sectionMatch ? heading(g, x, y) : y;
+			// An opened search result's settings run to the end of its section (or its page, for a page's main switch).
+			if (searchGroup != null && !searchPageWide) searchGroup = null;
+			sectionMatch = searchGroup != null || matches(label);
+			return sectionMatch && searchGroup == null ? heading(g, x, y) : y;
 		}
 		// Every section folds: just its name until clicked open. Hovering it says what's inside.
 		String key = (renderingPage == null ? "" : renderingPage.id) + "/" + label;
@@ -2947,9 +3036,11 @@ public final class ZenithScreen extends Screen {
 
 	private int toggleRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, boolean value, Consumer<Boolean> set) {
 		boolean starred = Config.get().favoriteToggles.contains(id);
-		boolean main = favMode && starred;
-		if (main) favGroup = unfolded.contains(id) ? id : null;
-		else if (hidden(label, description)) return y;
+		boolean result = searchResult(id, label, description);
+		boolean main = favMode && starred || result;
+		if (favMode && starred) favGroup = unfolded.contains(id) ? id : null;
+		else if (!result && hidden(label, description)) return y;
+		if (result) pageCalls++;
 		y = heading(g, x, y);
 		Card c = card(g, id, x, y, w, label, description, main ? 64 : 44, false, 0);
 		Draw.toggle(g, x + w - 34, y + c.h / 2 - 5, anim.to(id + "on", value), c.hover);
@@ -3031,9 +3122,11 @@ public final class ZenithScreen extends Screen {
 	private int segmentRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, String[] labels, int selected, IntConsumer set) {
 		// A choice of modes is a feature switch too (Off / Only me / Everyone), so it can be starred like a toggle.
 		boolean starred = Config.get().favoriteToggles.contains(id);
-		boolean main = favMode && starred;
-		if (main) favGroup = unfolded.contains(id) ? id : null;
-		else if (hidden(label, description)) return y;
+		boolean result = searchResult(id, label, description);
+		boolean main = favMode && starred || result;
+		if (favMode && starred) favGroup = unfolded.contains(id) ? id : null;
+		else if (!result && hidden(label, description)) return y;
+		if (result) pageCalls++;
 		y = heading(g, x, y);
 		int segW = 0;
 		for (String l : labels) segW = Math.max(segW, font.width(l) + 16);

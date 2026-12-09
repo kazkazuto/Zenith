@@ -36,6 +36,7 @@
     "ScrollLockMixin",
     "SlotMarkMixin",
     "TerminalScreenMixin",
+    "AntiDebuffMixin",
     "StorageBackdropMixin",
     "StorageChestBackgroundMixin",
     "StorageOverviewContainerMixin",

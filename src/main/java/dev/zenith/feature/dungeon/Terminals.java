@@ -523,15 +523,27 @@ public final class Terminals extends Feature {
 		return "";
 	}
 
-	/** Where the custom menu sits: x, y, cell size. */
-	private int[] layout(int screenW, int screenH, int size) {
+	/** Room kept clear above and below the custom menu (the simulator's controls). */
+	public int reserveTop, reserveBottom;
+
+	/** The part of the window worth drawing: the inner grid (the melody terminal also needs its marker rows). Row/col from, row/col count. */
+	private static int[] area(String title, int size) {
 		int rows = size / 9;
+		if (title.equals("Click the button on time!")) return new int[]{0, 1, rows - 1, 7};
+		return new int[]{1, 1, rows - 2, 7};
+	}
+
+	/** Where the custom menu sits: the screen position of slot 0 (which may be off the panel), and the cell size. */
+	private int[] layout(String title, int screenW, int screenH, int size) {
+		int[] a = area(title, size);
 		float s = scale.get() / 100f;
 		int cell = Math.max(10, Math.round(18 * s));
-		// Never bigger than fits the screen.
-		cell = Math.min(cell, Math.min((screenW - 40) / 9, (screenH - 60) / Math.max(1, rows)));
-		int w = cell * 9, h = cell * rows;
-		return new int[]{(screenW - w) / 2, (screenH - h) / 2 + 8, cell};
+		// Never bigger than fits the screen, with room for the title.
+		int availH = screenH - reserveTop - reserveBottom - 40, availW = screenW - 40;
+		cell = Math.max(8, Math.min(cell, Math.min(availW / a[3], availH / Math.max(1, a[2]))));
+		int w = cell * a[3], h = cell * a[2];
+		int ax = (screenW - w) / 2, ay = reserveTop + (screenH - reserveTop - reserveBottom - h) / 2 + 8;
+		return new int[]{ax - a[1] * cell, ay - a[0] * cell, cell};
 	}
 
 	/** Draws a terminal as Zenith's custom menu, over the whole screen. */
@@ -542,16 +554,19 @@ public final class Terminals extends Feature {
 		List<Hint> hints = hints(v, items);
 		Font font = Minecraft.getInstance().font;
 		int rows = items.size() / 9;
-		int[] l = layout(screenW, screenH, items.size());
-		int x0 = l[0], y0 = l[1], cell = l[2], w = cell * 9, h = cell * rows;
+		int[] l = layout(title, screenW, screenH, items.size()), a = area(title, items.size());
+		int x0 = l[0], y0 = l[1], cell = l[2];
+		int px = x0 + a[1] * cell, py = y0 + a[0] * cell, w = cell * a[3], h = cell * a[2];
 		g.fill(0, 0, screenW, screenH, 0x88000000);
-		int pad = Math.max(4, cell / 4), head = Math.max(14, cell * 2 / 3);
-		Draw.round(g, x0 - pad, y0 - pad - head, w + pad * 2, h + pad * 2 + head, 6, background.argb() | 0xFF000000);
-		Draw.roundOutline(g, x0 - pad, y0 - pad - head, w + pad * 2, h + pad * 2 + head, 6, 0x40FFFFFF);
+		int pad = Math.max(5, cell / 4), head = 16;
 		String name = "§8[§dZenith§8] §a" + kind(title) + (zeroPing.on() ? " §8· §70 ping" : "");
-		g.text(font, name, x0, y0 - head - pad / 2 + 3, 0xFFFFFFFF, true);
 		String sub = Text.plain(title);
-		g.text(font, "§7" + sub, x0 + w - font.width(sub), y0 - head - pad / 2 + 3, 0xFFFFFFFF, true);
+		int panelW = Math.max(w + pad * 2, font.width(name) + font.width(sub) + 24);
+		int panelX = px + w / 2 - panelW / 2;
+		Draw.round(g, panelX, py - pad - head, panelW, h + pad * 2 + head, 6, background.argb() | 0xFF000000);
+		Draw.roundOutline(g, panelX, py - pad - head, panelW, h + pad * 2 + head, 6, 0x40FFFFFF);
+		g.text(font, name, panelX + pad, py - pad - head + 5, 0xFFFFFFFF, true);
+		g.text(font, "§7" + sub, panelX + panelW - pad - font.width(sub), py - pad - head + 5, 0xFFFFFFFF, true);
 		float textScale = Math.max(1f, cell / 18f);
 		int inset = Math.max(1, cell / 18);
 		boolean melody = title.equals("Click the button on time!");
@@ -567,6 +582,7 @@ public final class Terminals extends Feature {
 			}
 		}
 		for (int i = 0; i < items.size(); i++) {
+			if (!inArea(a, i)) continue;
 			int cx = x0 + (i % 9) * cell, cy = y0 + (i / 9) * cell;
 			boolean inner = i / 9 > 0 && i / 9 < rows - 1 && i % 9 > 0 && i % 9 < 8;
 			if (inner && !melody) g.fill(cx + inset, cy + inset, cx + cell - inset, cy + cell - inset, 0x18FFFFFF);
@@ -594,7 +610,7 @@ public final class Terminals extends Feature {
 			}
 		}
 		// The hovered slot gets a faint ring.
-		int hs = slotAt(screenW, screenH, items.size(), mx, my);
+		int hs = slotAt(title, screenW, screenH, items.size(), mx, my);
 		if (hs >= 0) {
 			int cx = x0 + (hs % 9) * cell, cy = y0 + (hs / 9) * cell;
 			Draw.roundOutline(g, cx, cy, cell, cell, 2, 0x70FFFFFF);
@@ -607,16 +623,22 @@ public final class Terminals extends Feature {
 	}
 
 	/** The slot under the mouse in the custom menu, or -1. */
-	public int slotAt(int screenW, int screenH, int size, double mx, double my) {
-		int[] l = layout(screenW, screenH, size);
+	public int slotAt(String title, int screenW, int screenH, int size, double mx, double my) {
+		int[] l = layout(title, screenW, screenH, size);
 		int col = (int) Math.floor((mx - l[0]) / l[2]), row = (int) Math.floor((my - l[1]) / l[2]);
 		if (col < 0 || col > 8 || row < 0 || row >= size / 9) return -1;
-		return row * 9 + col;
+		int slot = row * 9 + col;
+		return inArea(area(title, size), slot) ? slot : -1;
+	}
+
+	private static boolean inArea(int[] a, int slot) {
+		int r = slot / 9, c = slot % 9;
+		return r >= a[0] && r < a[0] + a[2] && c >= a[1] && c < a[1] + a[3];
 	}
 
 	/** A click in the custom menu: worked out to its slot and handled like any terminal click. */
 	public void clickCustom(View v, int screenW, int screenH, double mx, double my, int button) {
-		int slot = slotAt(screenW, screenH, v.items().size(), mx, my);
+		int slot = slotAt(v.title(), screenW, screenH, v.items().size(), mx, my);
 		if (slot < 0) return;
 		clicked(v, slot, button, true);
 	}

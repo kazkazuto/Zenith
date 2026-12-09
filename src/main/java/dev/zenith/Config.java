@@ -582,6 +582,11 @@ public final class Config {
 	public Set<String> favoriteToggles = new java.util.LinkedHashSet<>();
 	/** Menu sections opened (page/section); every other section stays folded. */
 	public Set<String> unfoldedSections = new java.util.LinkedHashSet<>();
+	/** Anti-debuff: effects whose look is removed from your screen. */
+	public boolean antiDebuff = false;
+	public boolean noBlindness = true;
+	public boolean noDarkness = true;
+	public boolean noNausea = true;
 	// Info HUD elements
 	public boolean hudPing = false;
 	/** How often the ping is measured, in tenths of a second (0.5s to 5s). */
