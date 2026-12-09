@@ -61,6 +61,24 @@ final class DropSceneSound {
                     new Cue(1_200, () -> SoundEvents.END_PORTAL_SPAWN, 1.25f, .3f),
                     new Cue(1_200, () -> SoundEvents.ENDERMAN_TELEPORT, .6f, .6f),
                     new Cue(1_320, () -> SoundEvents.BEACON_ACTIVATE, 1.3f, .6f));
+            // Warden Heart: the Warden's own heartbeat on each beat, then its sonic boom when the heart lands, and it
+            // keeps beating.
+            case HEART -> List.of(
+                    new Cue(320, () -> SoundEvents.WARDEN_HEARTBEAT, 1.0f, 1f),
+                    new Cue(820, () -> SoundEvents.WARDEN_HEARTBEAT, 1.1f, 1f),
+                    new Cue(1_000, () -> SoundEvents.SCULK_SHRIEKER_SHRIEK, 1.3f, .35f),
+                    new Cue(1_200, () -> SoundEvents.WARDEN_SONIC_BOOM, 1.0f, .55f),
+                    new Cue(1_200, () -> SoundEvents.PLAYER_LEVELUP, 1.2f, .4f),
+                    new Cue(2_100, () -> SoundEvents.WARDEN_HEARTBEAT, 1.0f, .9f),
+                    new Cue(3_000, () -> SoundEvents.WARDEN_HEARTBEAT, 1.0f, .8f));
+            // Judgement Core: endermen staring, a portal's hum, a scream as they vanish, then the core teleports in.
+            case JUDGEMENT -> List.of(
+                    new Cue(0, () -> SoundEvents.PORTAL_AMBIENT, 1.3f, .4f),
+                    new Cue(250, () -> SoundEvents.ENDERMAN_STARE, 1.0f, .55f),
+                    new Cue(1_050, () -> SoundEvents.ENDERMAN_SCREAM, 1.2f, .4f),
+                    new Cue(1_250, () -> SoundEvents.ENDERMAN_TELEPORT, .8f, .9f),
+                    new Cue(1_250, () -> SoundEvents.BEACON_ACTIVATE, 1.4f, .5f),
+                    new Cue(1_330, () -> SoundEvents.AMETHYST_BLOCK_CHIME, .8f, .8f));
         };
     }
 

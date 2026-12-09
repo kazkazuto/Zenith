@@ -681,6 +681,8 @@ public final class ZenithScreen extends Screen {
 					yy = toggleRow(g, x, yy, w, "scphoenix", "Phoenix scene", "Play the scene for Phoenix pet drops.", c.scenePhoenix, v -> c.scenePhoenix = v);
 					yy = toggleRow(g, x, yy, w, "scegg", "Golden Egg scene", "Play the scene for Golden Egg drops.", c.sceneEgg, v -> c.sceneEgg = v);
 					yy = toggleRow(g, x, yy, w, "scvoid", "Void Core scene", "Play the scene for Void Core drops.", c.sceneVoid, v -> c.sceneVoid = v);
+					yy = toggleRow(g, x, yy, w, "scheart", "Warden Heart scene", "Play the scene for Warden Heart drops.", c.sceneHeart, v -> c.sceneHeart = v);
+					yy = toggleRow(g, x, yy, w, "scjudge", "Judgement Core scene", "Play the scene for Judgement Core drops.", c.sceneJudgement, v -> c.sceneJudgement = v);
 				}
 				yy = buttonRow(g, x, yy, w, "dropscenepv", "Preview scenes", "Closes the menu and plays a scene over the game. Right-click for the next one, left-click to replay, Esc to come back.", "Preview",
 						() -> minecraft.setScreen(new DropPreviewScreen(this, DropPreviewScreen.Kind.SCENE)));

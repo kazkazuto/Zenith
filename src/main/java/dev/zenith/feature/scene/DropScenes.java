@@ -36,6 +36,8 @@ public final class DropScenes {
 			case PHOENIX -> c.scenePhoenix;
 			case EGG -> c.sceneEgg;
 			case VOID -> c.sceneVoid;
+			case HEART -> c.sceneHeart;
+			case JUDGEMENT -> c.sceneJudgement;
 		};
 	}
 

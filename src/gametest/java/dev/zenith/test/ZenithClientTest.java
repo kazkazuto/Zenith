@@ -388,6 +388,33 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("own-nametag");
+			// The Warden Heart and Judgement Core scenes, caught at a few moments each.
+			context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			String[][] scenes = {{"Warden Heart", "4", "heart"}, {"Judgement Core", "5", "judgement"}};
+			for (String[] sc : scenes) {
+				net.minecraft.world.item.ItemStack[] item = new net.minecraft.world.item.ItemStack[1];
+				context.runOnClient(mc -> item[0] = dev.zenith.ui.DropPreviewScreen.stand(Integer.parseInt(sc[1])));
+				context.waitTicks(40); // let the head's skin download
+				for (int at : new int[]{450, 900, 1150, 1350, 1700, 2600}) {
+					context.runOnClient(mc -> {
+						dev.zenith.feature.scene.DropScenes.preview("CRAZY RARE", sc[0], () -> item[0]);
+						try {
+							var c = dev.zenith.feature.scene.DropScenes.class;
+							var started = c.getDeclaredField("startedAt");
+							started.setAccessible(true);
+							var until = c.getDeclaredField("until");
+							until.setAccessible(true);
+							long now = System.currentTimeMillis();
+							started.setLong(null, now - at);
+							until.setLong(null, now - at + 3_600);
+						} catch (Exception e) {
+							throw new RuntimeException(e);
+						}
+					});
+					context.takeScreenshot("scene-" + sc[2] + "-" + at);
+				}
+			}
+			context.runOnClient(mc -> dev.zenith.feature.scene.DropScenes.stop());
 			context.runOnClient(mc -> {
 				mc.setScreen(null);
 				dev.zenith.staff.WatchList.remove("Steve");
