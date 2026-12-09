@@ -275,6 +275,8 @@ public final class Config {
 	public boolean storagePreview = true, storageCapture = true, storageCounts = true, storageOverview = true;
 	/** Check every page when Storage opens: 0 off, 1 the first time after joining or switching profile, 2 every time. */
 	public int storageAutoCheck = 1;
+	/** How long each page stays open while checking, after its items arrive, in milliseconds. */
+	public int storageCheckDelay = 50;
 	public int storageDelay = 200;
 	public double storageOpacity = 90;
 	public int storagePanelOpacity = 55;
@@ -319,6 +321,8 @@ public final class Config {
 	public boolean pirateToken = false;
 	/** Use the fan-made reveal animation (downloaded) instead of the drawn one. */
 	public boolean pirateTokenAnimation = true;
+	/** Your own dev hour: the pirate token chance multiplied by this, for you only (1 is none). */
+	public int pirateBoost = 1;
 	/** Jumpscares: a 1 in jumpscareOdds chance every second, from the kinds switched on. */
 	public boolean jumpscares = false;
 	public int jumpscareOdds = 10_000;
@@ -579,6 +583,9 @@ public final class Config {
 	/** Menu sections opened (page/section); every other section stays folded. */
 	public Set<String> unfoldedSections = new java.util.LinkedHashSet<>();
 	/** Anti-debuff: effects whose look is removed from your screen. */
+	/** Enchantment outlines (from a pack made for them): items that shine count as enchanted, and the outline's color. */
+	public boolean glintCountsEnchanted = true, enchantOutlines = true, outlineRainbow = false;
+	public int outlineColor = 0xFFC77DFE, outlineRainbowSpeed = 60;
 	public boolean antiDebuff = false;
 	public boolean noBlindness = true;
 	public boolean noDarkness = true;

@@ -2116,6 +2116,14 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Pirate token");
 		y = toggleRow(g, x, y, w, "pirate", "Pirate token", "Every mob you kill has a 1 in 137,500 chance to find a pirate token: a gold coin bursts onto your screen in a beam of light with a fanfare, and a line in chat. Only you see it.", c.pirateToken, v -> c.pirateToken = v);
 		y = toggleRow(g, x, y, w, "pirateanim", "Reveal animation", "The fan-made reveal animation with its own sound (downloads once, about 12 MB). Off uses Zenith's drawn coin and fanfare. Fan content, not official and not endorsed by Epic.", c.pirateTokenAnimation, v -> c.pirateTokenAnimation = v);
+		if (c.pirateToken) {
+			int cur = 0;
+			for (int i = 0; i < dev.zenith.feature.fun.PirateToken.BOOSTS.length; i++) if (dev.zenith.feature.fun.PirateToken.BOOSTS[i] == c.pirateBoost) cur = i;
+			final int at = cur;
+			y = choiceRow(g, x, y, w, "pirateboost", "Your own dev hour", "Boosts your pirate token chance, for you only. Finds with a boost on are just for fun: they don't unlock the pirate collectibles or count on the leaderboard.",
+					(c.pirateBoost <= 1 ? "Off" : c.pirateBoost + "x") + "  (1 in " + String.format("%,d", dev.zenith.feature.fun.PirateToken.odds()) + ")",
+					step -> c.pirateBoost = dev.zenith.feature.fun.PirateToken.BOOSTS[Math.floorMod(at + step, dev.zenith.feature.fun.PirateToken.BOOSTS.length)]);
+		}
 		y = buttonRow(g, x, y, w, "piratetry", "Preview", "Plays the pirate token over the game. Esc goes back to the menu.", "Preview",
 				() -> minecraft.setScreen(new FunPreviewScreen(this, () -> dev.zenith.feature.fun.PirateToken.find(), dev.zenith.feature.fun.PirateToken::stop)));
 		y = section(g, x, y, "Jumpscares");
@@ -2194,6 +2202,8 @@ public final class ZenithScreen extends Screen {
 			y = toggleRow(g, x, y, w, "stover", "Storage overview", "Replaces the Storage menu and its pages with one view of every page as a card, your inventory under them. Click a card to open that page.", c.storageOverview, v -> c.storageOverview = v);
 			y = segmentRow(g, x, y, w, "stauto", "Check every page", "When Storage opens, Zenith quickly opens your ender chest and each page in turn so every card is up to date (no more empty pages after switching profiles), then brings you back. Press Esc to stop it.",
 					new String[]{"Off", "First open", "Every open"}, c.storageAutoCheck, i -> c.storageAutoCheck = i);
+			if (c.storageAutoCheck != 0) y = sliderRow(g, x, y, w, "stautodelay", "Time on each page", "How long each page stays open once its items have arrived. Lower is faster; raise it if pages come up empty.",
+					c.storageCheckDelay, 0, 500, v -> v + "ms", v -> c.storageCheckDelay = v / 10 * 10);
 			y = toggleRow(g, x, y, w, "stcap", "Remember pages", "Keeps a copy of each page you open (saved between restarts), so previews and search know what's in it.", c.storageCapture, v -> c.storageCapture = v);
 			y = sliderRow(g, x, y, w, "stdelay", "Preview delay", "How long to hover a page before its preview shows.", c.storageDelay, 0, 800, " ms", v -> c.storageDelay = v);
 			y = toggleRow(g, x, y, w, "stcounts", "Stack sizes", "Show item counts in previews.", c.storageCounts, v -> c.storageCounts = v);
@@ -2315,6 +2325,14 @@ public final class ZenithScreen extends Screen {
 		y = section(g, x, y, "Discord");
 		y = toggleRow(g, x, y, w, "discordrpc", "Discord activity", "Tells the Discord app you're playing Minecraft, even when it doesn't spot the game by itself. That also lets Discord offer the game for Go Live.", c.discordPresence, v -> c.discordPresence = v);
 		if (c.discordPresence) y = toggleRow(g, x, y, w, "discordsrv", "Show DragSim in activity", "Shows Playing on DragSim under the game name when you're on DragSim; other servers show as Multiplayer.", c.discordShowServer, v -> c.discordShowServer = v);
+		y = section(g, x, y, "Enchantment outlines");
+		y = toggleRow(g, x, y, w, "glintench", "Shine counts as enchanted", "Items that shine count as enchanted for resource packs, even with no enchantments on them (SkyBlock items often shine without any). Lets enchantment outline packs outline them.", c.glintCountsEnchanted, v -> c.glintCountsEnchanted = v);
+		y = toggleRow(g, x, y, w, "enchoutline", "Outlines", "Shows the outline from an enchantment outline pack made for Zenith (like the Nebula packs). Off hides it.", c.enchantOutlines, v -> c.enchantOutlines = v);
+		if (c.enchantOutlines) {
+			y = toggleRow(g, x, y, w, "outlinerainbow", "Rainbow", "The outline cycles through every color.", c.outlineRainbow, v -> c.outlineRainbow = v);
+			if (c.outlineRainbow) y = sliderRow(g, x, y, w, "outlinespeed", "Rainbow speed", "How fast the colors cycle.", c.outlineRainbowSpeed, 0, 100, v -> v + "%", v -> c.outlineRainbowSpeed = v);
+			else y = colorRow(g, x, y, w, "outlinecolor", "Outline color", "The outline's color.", ColorSetting.PALETTE, c.outlineColor, v -> c.outlineColor = v);
+		}
 		if (!Staff.is()) return y;
 		y = section(g, x, y, "Anti-debuff");
 		nextNew = pageFresh;

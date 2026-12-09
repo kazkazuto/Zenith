@@ -24,6 +24,13 @@ import java.util.Random;
 public final class PirateToken {
 
 	public static final int ODDS = 137_500;
+	/** The boosts you can give yourself (your own dev hour), 1 being none. */
+	public static final int[] BOOSTS = {1, 2, 5, 10, 25, 50, 100, 1_000, 10_000};
+
+	/** Your chance right now: 1 in this many, with your own boost. */
+	public static int odds() {
+		return Math.max(1, Math.round(ODDS / (float) Math.max(1, Config.get().pirateBoost)));
+	}
 	private static final long LENGTH = 6_200;
 	private static final Random RANDOM = new Random();
 	private static final Sfx SFX = new Sfx();
@@ -46,11 +53,14 @@ public final class PirateToken {
 
 	public static void init() {
 		dev.zenith.feature.Advent.onKill(e -> {
-			if (Config.get().pirateToken && RANDOM.nextInt(ODDS) == 0) Minecraft.getInstance().execute(() -> {
+			if (Config.get().pirateToken && RANDOM.nextInt(odds()) == 0) Minecraft.getInstance().execute(() -> {
 				find();
-				// The real thing: the pirate collectibles are yours for good.
-				dev.zenith.feature.Cosmetics.unlock("pirate");
-				TokenBoard.found();
+				// The real thing: the pirate collectibles are yours for good. A find with your own boost on is just
+				// for fun: it doesn't unlock them or count on the leaderboard.
+				if (Config.get().pirateBoost <= 1) {
+					dev.zenith.feature.Cosmetics.unlock("pirate");
+					TokenBoard.found();
+				}
 			});
 		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Zenith.ID, "pirate_token"), (g, d) -> draw(g));
@@ -113,7 +123,7 @@ public final class PirateToken {
 		RUSH.start(now, rush);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null)
-			mc.player.sendSystemMessage(Component.literal("§6§l✦ PIRATE TOKEN! §r§eYou found a §6§lPirate Token§r§e! §7(1 in " + String.format("%,d", ODDS) + ")"));
+			mc.player.sendSystemMessage(Component.literal("§6§l✦ PIRATE TOKEN! §r§eYou found a §6§lPirate Token§r§e! §7(1 in " + String.format("%,d", odds()) + (Config.get().pirateBoost > 1 ? ", your " + Config.get().pirateBoost + "x boost: just for fun, it doesn't count" : "") + ")"));
 	}
 
 	public static void stop() {
@@ -163,7 +173,7 @@ public final class PirateToken {
 				int a = t > len - 500 ? Math.round(255 * (len - t) / 500f) : 255;
 				VIDEO.draw(g, t, a, fixedT >= 0);
 			} else drawn(g, t);
-			GoldRush.draw(g, t, boom, len, ODDS);
+			GoldRush.draw(g, t, boom, len, odds());
 		} finally {
 			pose0.popMatrix();
 		}
@@ -271,7 +281,7 @@ public final class PirateToken {
 			pose.popMatrix();
 			float b = clamp01((t - 1_400) / 300f) * out;
 			Draw.textCentered(g, font, "You found treasure!", cx, ty + 30, Anim.withAlpha(0xFFFFFFFF, b));
-			Draw.textCentered(g, font, "1 in " + String.format("%,d", ODDS), cx, ty + 42, Anim.withAlpha(0xFFFFD34D, b));
+			Draw.textCentered(g, font, "1 in " + String.format("%,d", odds()), cx, ty + 42, Anim.withAlpha(0xFFFFD34D, b));
 		}
 	}
 
