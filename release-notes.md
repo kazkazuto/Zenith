@@ -1,5 +1,4 @@
-## Zenith 4.3.8
+## Zenith 4.3.9
 
-- Dev hour has been removed. The pirate token is a steady 1 in 137,500 again
-- Your cape and head pet are only sent to Zenith's server when you change them, not every time you join
-- The AFK banner now sits at the very top of the screen
+- Storage: Zenith can check every page for you. When Storage opens, it opens your ender chest and each page in turn, then brings you back with every card up to date, so pages are never empty after switching profiles. Choose Off, First open (after joining or switching profile) or Every open; Esc stops it (Storage → Check every page)
+- Storage: a Check all pages button next to Vanilla view, to check every page whenever you like
