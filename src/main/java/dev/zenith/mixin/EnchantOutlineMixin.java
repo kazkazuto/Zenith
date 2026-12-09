@@ -26,8 +26,18 @@ abstract class EnchantOutlineMixin {
 
 	@Inject(method = "get", at = @At("HEAD"), cancellable = true)
 	private void zenith$glintCounts(ItemStack stack, ClientLevel level, LivingEntity entity, int seed, ItemDisplayContext context, CallbackInfoReturnable<Boolean> cir) {
-		if (componentType != DataComponents.ENCHANTMENTS) return;
 		Config c = Config.get();
+		// Outline packs made for Zenith ask this (an item never has it) to pick the rainbow outline over the plain one.
+		if (componentType == DataComponents.CREATIVE_SLOT_LOCK) {
+			cir.setReturnValue(c.outlineRainbow);
+			return;
+		}
+		if (componentType != DataComponents.ENCHANTMENTS) return;
+		// Outlines off: nothing counts as enchanted for the packs.
+		if (!c.enchantOutlines) {
+			cir.setReturnValue(false);
+			return;
+		}
 		// Items you gave a glint yourself (/z glint) always get their outline, gear or not.
 		if (dev.zenith.feature.GlintItems.has(stack)) {
 			cir.setReturnValue(true);
