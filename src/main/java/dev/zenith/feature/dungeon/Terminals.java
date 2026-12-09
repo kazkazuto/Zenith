@@ -396,8 +396,8 @@ public final class Terminals extends Feature {
 	static boolean picked(ItemStack s) {
 		ItemEnchantments ench = s.get(DataComponents.ENCHANTMENTS);
 		if (ench != null && !ench.isEmpty()) return true;
-		var patched = s.getComponentsPatch().get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
-		if (patched != null && patched.isPresent() && patched.get()) return true;
+		for (var e : s.getComponentsPatch().entrySet())
+			if (e.getKey() == DataComponents.ENCHANTMENT_GLINT_OVERRIDE && e.getValue().isPresent() && Boolean.TRUE.equals(e.getValue().get())) return true;
 		return !SHINY.contains(id(s)) && s.hasFoil();
 	}
 
