@@ -1,3 +1,8 @@
+## Zenith 4.3.1
+
+- Terminal sounds: a sound the instant each click counts (Pling, Orb, Click, Hat, Chime, Bell or Meow), with an optional rising pitch, a low note for a stopped wrong click, a finished sound and a volume slider. They play in the terminal simulator too (Dungeons → Terminal Solvers)
+- Media player: Spotify covers now show (Spotify gives its cover in a way the old reader couldn't take), and when an app won't share a cover at all, Zenith finds the song's cover online by its title and artist
+
 ## Zenith 4.3.0
 
 - Dungeon Map: the dungeon map on your HUD, drawn clean with room colors, doors, ticks, puzzle names and everyone's head. Your own marker follows you every frame instead of waiting on the map (Dungeons, move it in Edit HUD)
