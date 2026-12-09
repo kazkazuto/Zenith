@@ -48,8 +48,8 @@ final class DropScene {
         if (name.contains("phoenix")) return new Theme(Kind.PHOENIX, 0xFF8A1E, 0xFFD86A, 0x3A0A04);
         if (name.contains("golden egg")) return new Theme(Kind.EGG, 0xFFC93D, 0xFFF3C4, 0x3A2804);
         if (name.contains("void core")) return new Theme(Kind.VOID, 0xA070FF, 0xE6DBFF, 0x12061F);
-        if (name.contains("warden heart")) return new Theme(Kind.HEART, 0x19C4C9, 0xFFD45A, 0x03141A);
-        if (name.contains("judgement core") || name.contains("judgment core")) return new Theme(Kind.JUDGEMENT, 0xB54CFF, 0xFFD45A, 0x12041C);
+        if (name.contains("warden heart")) return new Theme(Kind.HEART, 0xB8242C, 0xFFD45A, 0x0A1207);
+        if (name.contains("judgement core") || name.contains("judgment core")) return new Theme(Kind.JUDGEMENT, 0xB54CFF, 0xF6F2FF, 0x12041C);
         return null;
     }
 
@@ -76,7 +76,7 @@ final class DropScene {
         float dimIn = outCubic(t / (th.kind == Kind.VOID || th.kind == Kind.JUDGEMENT ? 1_000f : 500f)) * out;
         float veil = switch (th.kind) { case VOID -> .62f; case JUDGEMENT -> .58f; case HEART -> .55f; case NECRON -> .45f; case EGG -> .42f; default -> .32f; };
         g.nextStratum();
-        g.fill(0, 0, width, height, alpha(th.kind == Kind.VOID || th.kind == Kind.JUDGEMENT ? 0x07020F : th.kind == Kind.HEART ? 0x010A0C : 0x000000, veil * dimIn));
+        g.fill(0, 0, width, height, alpha(th.kind == Kind.VOID || th.kind == Kind.JUDGEMENT ? 0x07020F : th.kind == Kind.HEART ? 0x030802 : 0x000000, veil * dimIn));
         sprite(g, VIGNETTE, 256, 160, cx, height / 2f, width, height, 0, alpha(th.deep, .92f * dimIn));
 
         // The landing shakes everything but the dim: 220 ms, dying away.
@@ -119,7 +119,7 @@ final class DropScene {
         if (flashes && t >= hit && t < hit + 160) {
             float k = 1f - (t - hit) / 160f;
             g.nextStratum();
-            int flash = th.kind == Kind.NECRON ? 0xFFFFFF : th.kind == Kind.HEART ? 0xBFFBFF : th.kind == Kind.JUDGEMENT ? 0xE7B8FF : th.light;
+            int flash = th.kind == Kind.NECRON ? 0xFFFFFF : th.kind == Kind.HEART ? 0xFFE2B0 : th.kind == Kind.JUDGEMENT ? 0xE7B8FF : th.light;
             g.fill(0, 0, width, height, alpha(flash, (th.kind == Kind.NECRON ? .8f : .6f) * k * k));
         }
     }
@@ -420,10 +420,11 @@ final class DropScene {
     // ---------------------------------------------------------------- Warden Heart: the heartbeat
 
     /*
-     * Warden Heart: the heartbeat. Sculk veins crawl in from the edges toward the middle, glowing on every beat:
-     * lub-dub, lub-dub, faster, and on the third the heart lands with the Warden's sonic boom, three rings of sound
-     * rolling out. From then on it keeps beating: each beat swells the heart, brightens the veins (now turning gold,
-     * its rarity) and sends a faint ring out. Sculk souls drift up past it the whole time.
+     * Warden Heart: the Atoned Horror's heart. A rotten green fog rolls in along the ground and blood-red cracks
+     * split toward the middle, glowing on every beat: lub-dub, lub-dub, and a fuse hisses. On the third beat the heart
+     * lands with a TNT blast (the Atoned Horror's own weapon), fire and smoke thrown out. From then on it keeps
+     * beating: each beat swells it, brightens the cracks (now turning gold, its rarity) and sends a faint ring out.
+     * Rotten spores drift up past it the whole time.
      */
 
     /** How hard the heart is beating right now, 0 to 1: lub-dub pairs before the landing, then one every 900 ms. */
@@ -447,6 +448,13 @@ final class DropScene {
     private static void heartBack(GuiGraphicsExtractor g, Theme th, float t, int hit, float cx, float cy, float r, float out, int w, int h) {
         float beat = heartBeat(t, hit), gold = seg(t, hit, hit + 900);
         int veinColour = lerp(th.main, th.light, gold * .85f);
+        // Rotten fog rolling along the bottom of the screen.
+        g.nextStratum();
+        for (int i = 0; i < 12; i++) {
+            float drift = ((t / 6_000f + rnd(i, 91)) % 1f) * (w + r * 2) - r;
+            float fy = h * (.82f + rnd(i, 92) * .16f), size = r * (1.1f + rnd(i, 93) * .8f);
+            sprite(g, GLOW, 64, 64, drift, fy, size * 1.6f, size, 0, alpha(i % 3 == 0 ? 0x3F5E22 : 0x24361A, .45f * seg(t, 0, 700) * out));
+        }
         // The veins: crooked lines of light crawling in from the screen's edges, each a chain of dots.
         int veins = 9;
         float reach = Math.max(w, h) * .62f;
@@ -465,7 +473,7 @@ final class DropScene {
                 float size = r * (.035f + .03f * u) * (1 + beat * .5f);
                 float glow = (.35f + .65f * beat) * (.4f + .6f * u) * out * (t > hit ? .55f + .45f * (1 - gold) : 1f);
                 sprite(g, GLOW, 64, 64, x, y, size * 2.6f, size * 2.6f, 0, alpha(veinColour, .45f * glow));
-                if (j % 2 == 0) sprite(g, GLOW, 64, 64, x, y, size, size, 0, alpha(lerp(0xBFFBFF, th.light, gold), glow));
+                if (j % 2 == 0) sprite(g, GLOW, 64, 64, x, y, size, size, 0, alpha(lerp(0xFF8E6E, th.light, gold), glow));
             }
             // A branch off each vein near its tip.
             for (int j = 0; j < 10; j++) {
@@ -482,13 +490,15 @@ final class DropScene {
         float swell = .9f + .35f * beat;
         sprite(g, GLOW, 64, 64, cx, cy, r * 1.25f * swell, r * 1.25f * swell, 0, alpha(th.main, (.18f + .3f * beat) * out));
         if (t >= hit) sprite(g, GLOW, 64, 64, cx, cy, r * .8f * swell, r * .8f * swell, 0, alpha(th.light, (.1f + .25f * beat) * gold * out));
-        // The sonic boom: three rings rolling out one after another.
-        for (int i = 0; i < 3; i++) {
-            float s = seg(t, hit + i * 110, hit + i * 110 + 800);
+        // The TNT blast: a white-hot ring, then an orange one, rolling out.
+        for (int i = 0; i < 2; i++) {
+            float s = seg(t, hit + i * 90, hit + i * 90 + 750);
             if (s <= 0 || s >= 1) continue;
             float d = r * (.3f + 2.3f * outCubic(s));
-            sprite(g, RING, 512, 512, cx, cy, d, d, 0, alpha(i == 1 ? th.light : th.main, (1 - s) * .9f * out));
+            sprite(g, RING, 512, 512, cx, cy, d, d, 0, alpha(i == 0 ? 0xFFF1D0 : 0xFF8A2A, (1 - s) * .9f * out));
         }
+        float blast = seg(t, hit, hit + 140) * (1 - seg(t, hit + 140, hit + 600));
+        if (blast > 0) sprite(g, GLOW, 64, 64, cx, cy, r * 2.2f, r * 2.2f, 0, alpha(0xFFB040, .6f * blast * out));
         // Afterwards each beat sends out a faint gold ring.
         if (t > hit + 900) {
             float p = ((t - hit) % 900f) / 700f;
@@ -500,7 +510,7 @@ final class DropScene {
     }
 
     private static void heartFront(GuiGraphicsExtractor g, Theme th, float t, int hit, float cx, float cy, float r, float out, int w, int h) {
-        // Sculk souls drifting up the screen the whole time, swaying as they go.
+        // Rotten spores drifting up the screen the whole time, swaying as they go.
         for (int i = 0; i < 26; i++) {
             if (i % 24 == 0) g.nextStratum();
             float st = rnd(i, 51) * 2_800, life = seg(t, st, st + 1_600 + rnd(i, 52) * 800);
@@ -509,20 +519,27 @@ final class DropScene {
             float y = h * (.95f - life * .75f);
             float a = Mth.sin(life * Mth.PI) * out;
             float size = 3f + rnd(i, 54) * 3.5f;
-            sprite(g, GLOW, 64, 64, x, y, size * 2.2f, size * 2.2f, 0, alpha(th.main, .35f * a));
-            sprite(g, GLOW, 64, 64, x, y, size, size, 0, alpha(0xCFFFFF, .85f * a));
+            sprite(g, GLOW, 64, 64, x, y, size * 2.2f, size * 2.2f, 0, alpha(0x4E7A28, .4f * a));
+            sprite(g, GLOW, 64, 64, x, y, size, size, 0, alpha(0xB6E07A, .85f * a));
         }
         if (t < hit) return;
-        // Gold sparks thrown out by the landing.
+        // The blast: fire puffs thrown out that cool into smoke and rise, with gold sparks among them.
         g.nextStratum();
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 48; i++) {
             if (i % 24 == 0) g.nextStratum();
-            float life = seg(t, hit + rnd(i, 55) * 120, hit + 900 + rnd(i, 56) * 700);
+            float life = seg(t, hit + rnd(i, 55) * 100, hit + 1_000 + rnd(i, 56) * 900);
             if (life <= 0 || life >= 1) continue;
-            float a = rnd(i, 57) * Mth.TWO_PI, sp = r * (.35f + rnd(i, 58) * .9f), o = outCubic(life);
-            float x = cx + Mth.cos(a) * sp * o, y = cy + Mth.sin(a) * sp * o + r * .25f * life * life;
-            float size = 2.5f + rnd(i, 59) * 3f;
-            sprite(g, GLOW, 64, 64, x, y, size, size, 0, alpha(i % 3 == 0 ? 0xFFFFFF : th.light, (1 - life) * out));
+            float a = rnd(i, 57) * Mth.TWO_PI, sp = r * (.3f + rnd(i, 58) * .95f), o = outCubic(life);
+            float x = cx + Mth.cos(a) * sp * o, y = cy + Mth.sin(a) * sp * o * .8f - life * r * .35f;
+            boolean spark = i % 4 == 0;
+            if (spark) {
+                float sz = 2.5f + rnd(i, 59) * 3f;
+                sprite(g, GLOW, 64, 64, x, y, sz, sz, 0, alpha(i % 8 == 0 ? 0xFFFFFF : th.light, (1 - life) * out));
+            } else {
+                float sz = r * (.1f + life * .22f);
+                int c = lerp(lerp(0xFFE08A, 0xFF6A1A, Math.min(1f, life * 3f)), 0x3A3A36, Math.min(1f, life * 2.2f));
+                sprite(g, GLOW, 64, 64, x, y, sz, sz, 0, alpha(c, (1 - life) * .8f * out));
+            }
         }
     }
 

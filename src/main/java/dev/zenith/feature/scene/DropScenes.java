@@ -53,6 +53,11 @@ public final class DropScenes {
 		soundUpTo = -1;
 	}
 
+	/** The drop's tier, once the chat line names it (a scene started from the server's pop-up doesn't know it yet). */
+	public static void retitle(String tier) {
+		if (!tier.isBlank()) heading = DropScene.heading(tier);
+	}
+
 	/** Plays a scene for the menu's preview button, whether or not scenes are switched on. */
 	public static void preview(String tier, String itemName, Supplier<ItemStack> landed) {
 		start(tier, itemName, landed);

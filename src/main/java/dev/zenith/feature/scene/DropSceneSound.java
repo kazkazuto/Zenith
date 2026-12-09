@@ -61,13 +61,14 @@ final class DropSceneSound {
                     new Cue(1_200, () -> SoundEvents.END_PORTAL_SPAWN, 1.25f, .3f),
                     new Cue(1_200, () -> SoundEvents.ENDERMAN_TELEPORT, .6f, .6f),
                     new Cue(1_320, () -> SoundEvents.BEACON_ACTIVATE, 1.3f, .6f));
-            // Warden Heart: the Warden's own heartbeat on each beat, then its sonic boom when the heart lands, and it
-            // keeps beating.
+            // Warden Heart (the Atoned Horror's): a zombie's groan, a heartbeat on each beat, a TNT fuse hissing, then
+            // the blast when the heart lands, and it keeps beating.
             case HEART -> List.of(
+                    new Cue(0, () -> SoundEvents.ZOMBIE_AMBIENT, .55f, .8f),
                     new Cue(320, () -> SoundEvents.WARDEN_HEARTBEAT, 1.0f, 1f),
+                    new Cue(700, () -> SoundEvents.TNT_PRIMED, .9f, .7f),
                     new Cue(820, () -> SoundEvents.WARDEN_HEARTBEAT, 1.1f, 1f),
-                    new Cue(1_000, () -> SoundEvents.SCULK_SHRIEKER_SHRIEK, 1.3f, .35f),
-                    new Cue(1_200, () -> SoundEvents.WARDEN_SONIC_BOOM, 1.0f, .55f),
+                    new Cue(1_200, () -> SoundEvents.GENERIC_EXPLODE.value(), .8f, .55f),
                     new Cue(1_200, () -> SoundEvents.PLAYER_LEVELUP, 1.2f, .4f),
                     new Cue(2_100, () -> SoundEvents.WARDEN_HEARTBEAT, 1.0f, .9f),
                     new Cue(3_000, () -> SoundEvents.WARDEN_HEARTBEAT, 1.0f, .8f));

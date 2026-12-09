@@ -67,12 +67,12 @@ public final class ZenithScreen extends Screen {
 		SOCIAL("social", "Social", "Your friends list and Zenith friends, boop, hug, poke and slap people, high five other Zenith users, and Meow mode.", Group.SOCIAL),
 		ARCADE("arcade", "Arcade", "Garden Defense, Block Clicker with its casino, Snake, 2048: Ores, Flappy Phantom and Wordle.", Group.SOCIAL),
 		PETS("pets", "Pets", "A floating pet and a pet on your head, with a live preview. Only you see the floating one.", Group.SOCIAL),
-		JOKES("jokes", "Jokes", "Pirate tokens, jumpscares, big heads and tiny players, and hidden armor.", Group.SOCIAL),
+		JOKES("jokes", "Jokes", "Pirate tokens, jumpscares, and big heads and tiny players.", Group.SOCIAL),
 		DROPS("drops", "Drop Alerts", "A sound, a flash and a pop-up for the drops you care about.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "Trails to the rooms still to do, and alerts for keys.", Group.SKYBLOCK),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.SKYBLOCK),
 		ADVENT("advent", "Advent Calendar", "Tracks your advent calendar quests on screen. Open the calendar once to read them; Zenith counts your kills until you open it again.", Group.SKYBLOCK),
-		UTILITIES("utilities", "Utilities", "Hotbar scroll lock, fire sales, off-hand placement blocking, waypoints, pet keybinds, hiding scythe effects, the DragSim quick join button and how the profile viewer looks.", Group.SKYBLOCK),
+		UTILITIES("utilities", "Utilities", "Hidden armor, fire sales, off-hand placement blocking, waypoints, pet keybinds, hiding scythe effects, the DragSim quick join button, how the profile viewer looks and hotbar scroll lock.", Group.SKYBLOCK),
 		AFK("afk", "AFK Mode", "Keeps the /afk menu open for its Dragon Loot Credits: reopens it whenever it closes, pauses anything that would get in its way, and reconnects you if you drop.", Group.SKYBLOCK),
 		CLICKER("clicker", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
 		SOUNDS("sounds", "Sounds", "The wither spawn sound, Meow mode, and Dopamine and Meowmere mode, which turn the game's sounds into dings or meows.", Group.GENERAL),
@@ -595,7 +595,7 @@ public final class ZenithScreen extends Screen {
 			case AUTOGG -> c.autoGgEnabled;
 			case AUTOW -> c.autoWEnabled;
 			case CHATTOOLS -> c.emojiEnabled || c.customNamesEnabled;
-			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock;
+			case UTILITIES -> c.offhandBlock || c.hotbarScrollLock || c.hideArmor != Config.ArmorHide.OFF;
 			case AFK -> dev.zenith.feature.Afk.active();
 			case STORAGE -> c.storagePreview || c.invPreview;
 			case ITEMS -> c.rarityMarks || c.damageNumbers;
@@ -606,7 +606,7 @@ public final class ZenithScreen extends Screen {
 			case SOUNDS -> c.dopamine || c.meowmere || c.meowMode || c.witherSound != 0;
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty();
 			case PETS -> c.petEnabled || !c.headPet.isEmpty();
-			case JOKES -> c.pirateToken || c.jumpscares || c.playerSize != Config.PlayerSize.OFF || c.hideArmor != Config.ArmorHide.OFF;
+			case JOKES -> c.pirateToken || c.jumpscares || c.playerSize != Config.PlayerSize.OFF;
 			case COLLECTIBLES -> !c.unlocks.isEmpty();
 			case ARRAYLIST -> c.arrayList;
 			case ARCADE -> false;
@@ -1663,20 +1663,6 @@ public final class ZenithScreen extends Screen {
 		if (c.playerSize == Config.PlayerSize.TINY || c.playerSize == Config.PlayerSize.BOBBLEHEADS) {
 			y = sliderRow(g, x, y, w, "ptinysize", "Body size", "How big players are, as a share of normal.", c.tinySize, 20, 90, "%", v -> c.tinySize = v);
 		}
-		y = section(g, x, y, "Hide armor");
-		nextNew = pageFresh;
-		y = segmentRow(g, x, y, w, "harmor", "Hide armor", switch (c.hideArmor) {
-			case OFF -> "Armor shows normally.";
-			case ME -> "Only your armor is hidden (third person and your inventory). Only on your screen.";
-			case OTHERS -> "Everyone else's armor is hidden; yours shows. Only on your screen.";
-			case EVERYONE -> "Everyone's armor is hidden, yours included. Only on your screen.";
-		}, new String[]{"Off", "Only me", "Others", "Everyone"}, c.hideArmor.ordinal(), i -> c.hideArmor = Config.ArmorHide.values()[i]);
-		if (c.hideArmor != Config.ArmorHide.OFF) {
-			y = toggleRow(g, x, y, w, "hhelm", "Hide helmet", "Also hides heads and blocks worn on the head.", c.hideHelmet, v -> c.hideHelmet = v);
-			y = toggleRow(g, x, y, w, "hchest", "Hide chestplate", "Capes that match your armor still use it.", c.hideChestplate, v -> c.hideChestplate = v);
-			y = toggleRow(g, x, y, w, "hlegs", "Hide leggings", "", c.hideLeggings, v -> c.hideLeggings = v);
-			y = toggleRow(g, x, y, w, "hboots", "Hide boots", "", c.hideBoots, v -> c.hideBoots = v);
-		}
 		return y;
 	}
 
@@ -2266,9 +2252,19 @@ public final class ZenithScreen extends Screen {
 
 	private int utilitiesPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		y = section(g, x, y, "Hotbar");
-		y = toggleRow(g, x, y, w, "scrolllock", "Lock hotbar scrolling", "Scrolling stops at the first and last slot instead of jumping from slot 9 back to slot 1 (or 1 to 9).",
-				c.hotbarScrollLock, v -> c.hotbarScrollLock = v);
+		y = section(g, x, y, "Hide armor");
+		y = segmentRow(g, x, y, w, "harmor", "Hide armor", switch (c.hideArmor) {
+			case OFF -> "Armor shows normally.";
+			case ME -> "Only your armor is hidden (third person and your inventory). Only on your screen.";
+			case OTHERS -> "Everyone else's armor is hidden; yours shows. Only on your screen.";
+			case EVERYONE -> "Everyone's armor is hidden, yours included. Only on your screen.";
+		}, new String[]{"Off", "Only me", "Others", "Everyone"}, c.hideArmor.ordinal(), i -> c.hideArmor = Config.ArmorHide.values()[i]);
+		if (c.hideArmor != Config.ArmorHide.OFF) {
+			y = toggleRow(g, x, y, w, "hhelm", "Hide helmet", "Also hides heads and blocks worn on the head.", c.hideHelmet, v -> c.hideHelmet = v);
+			y = toggleRow(g, x, y, w, "hchest", "Hide chestplate", "Capes that match your armor still use it.", c.hideChestplate, v -> c.hideChestplate = v);
+			y = toggleRow(g, x, y, w, "hlegs", "Hide leggings", "", c.hideLeggings, v -> c.hideLeggings = v);
+			y = toggleRow(g, x, y, w, "hboots", "Hide boots", "", c.hideBoots, v -> c.hideBoots = v);
+		}
 		y = section(g, x, y, "Fire sale");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "firesale", "Auto fire sale", "Runs /firesale the instant the server announces \"⚔ FIRE SALE! Limited stock\".", c.firesaleAuto, v -> c.firesaleAuto = v);
@@ -2320,6 +2316,9 @@ public final class ZenithScreen extends Screen {
 		if (c.profileBar == 2) y = colorRow(g, x, y, w, "pvbarcol", "Bar color", "The color the bars fill with.", null, c.profileBarColor, v -> c.profileBarColor = v & 0xFFFFFF);
 		y = toggleRow(g, x, y, w, "pvmax", "Rainbow when maxed", "A bar turns into a flowing rainbow once that skill or slayer is at its max level.", c.profileMaxRainbow, v -> c.profileMaxRainbow = v);
 		y = buttonRow(g, x, y, w, "pvopen", "Try it on yourself", "Opens your own profile.", "Open", () -> dev.zenith.profile.ProfileViewer.show(minecraft.getUser().getName()));
+		y = section(g, x, y, "Hotbar");
+		y = toggleRow(g, x, y, w, "scrolllock", "Lock hotbar scrolling", "Scrolling stops at the first and last slot instead of jumping from slot 9 back to slot 1 (or 1 to 9).",
+				c.hotbarScrollLock, v -> c.hotbarScrollLock = v);
 		return y;
 	}
 
