@@ -1,0 +1,19 @@
+name: Post Zenith info
+# Posts info.md as a Discord embed. Runs only when started by hand from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    branches: [post-info]
+    paths: [.post]
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post embed
+        env:
+          HOOK: ${{ secrets.DISCORD_INFO_WEBHOOK }}
+        run: |
+          [ -n "$HOOK" ] || { echo "Add the DISCORD_INFO_WEBHOOK secret first"; exit 1; }
+          jq -n --rawfile d info.md '{embeds:[{title:"What is Zenith?",description:$d,color:13073918}]}' > payload.json
+          curl -fsS -H "Content-Type: application/json" -d @payload.json "$HOOK"
