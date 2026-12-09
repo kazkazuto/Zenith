@@ -122,7 +122,7 @@ public final class Terminals extends Feature {
 	private final Map<Integer, Integer> lastSeen = new HashMap<>();
 
 	public Terminals() {
-		super("terminals", "Terminal Solvers", "Shows what to click in every Floor 7 terminal, stops wrong clicks, and can draw a bigger custom menu with 0 ping clicking.", Category.DUNGEONS, true);
+		super("terminals", "Terminal Solvers", "Shows what to click in every Floor 7 terminal, stops wrong clicks, and can draw them as a bigger, cleaner custom menu.", Category.DUNGEONS, true);
 		INSTANCE = this;
 	}
 
