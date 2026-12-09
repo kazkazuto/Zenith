@@ -125,7 +125,8 @@ public final class DungeonMap extends Feature {
 			DungeonScan.Room known = DungeonScan.room(c.gx(), c.gy());
 			int col = known == null ? UNKNOWN : colorOf(known.type());
 			int px = mx + l.originX + c.gx() * l.pitch, py = my + l.originY + c.gy() * l.pitch;
-			if (known != null) scanNames.merge(known.name() + "|" + known.type(), new double[]{px + rs / 2.0, py + rs / 2.0, 1}, (a, b) -> new double[]{a[0] + b[0], a[1] + b[1], a[2] + 1});
+			// One-cell rooms are labelled on their own cell, even if the same room was read in two places.
+			if (known != null) scanNames.merge(known.name() + "|" + known.type() + (known.shape().equals("1x1") ? "|" + c.gx() + "," + c.gy() : ""), new double[]{px + rs / 2.0, py + rs / 2.0, 1}, (a, b) -> new double[]{a[0] + b[0], a[1] + b[1], a[2] + 1});
 			g.fill(px, py, px + rs, py + rs, col);
 			if (c.east() == DungeonScan.Link.ROOM) g.fill(px + rs, py, px + rs + gap, py + rs, col);
 			if (c.south() == DungeonScan.Link.ROOM) g.fill(px, py + rs, px + rs, py + rs + gap, col);
