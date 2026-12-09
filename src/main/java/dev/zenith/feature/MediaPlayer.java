@@ -171,9 +171,50 @@ public final class MediaPlayer {
 			track = null;
 			return;
 		}
+		String art = str(o, "art");
+		if (art.isEmpty()) art = online(title, str(o, "artist"));
 		track = new Track(title, str(o, "artist"), str(o, "app"), o.has("playing") && o.get("playing").getAsBoolean(),
-				o.has("pos") ? o.get("pos").getAsLong() : 0, o.has("dur") ? o.get("dur").getAsLong() : 0, str(o, "art"),
+				o.has("pos") ? o.get("pos").getAsLong() : 0, o.has("dur") ? o.get("dur").getAsLong() : 0, art,
 				!o.has("canPrev") || o.get("canPrev").getAsBoolean(), !o.has("canNext") || o.get("canNext").getAsBoolean(), Util.getMillis());
+	}
+
+	/** Covers looked up online, by "title|artist": the saved file, "" while looking, or "-" when none was found. */
+	private static final java.util.Map<String, String> ONLINE = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/**
+	 * When the app doesn't share its cover (or it can't be read), the song's cover from Apple's public music search,
+	 * found by its title and artist. Returns the saved file once it's ready, "" until then.
+	 */
+	private static String online(String title, String artist) {
+		if (title.isBlank()) return "";
+		String key = title + "|" + artist;
+		String got = ONLINE.get(key);
+		if (got != null) return got.equals("-") ? "" : got;
+		ONLINE.put(key, "");
+		Thread t = new Thread(() -> {
+			try {
+				String term = java.net.URLEncoder.encode((artist + " " + title).trim(), StandardCharsets.UTF_8);
+				var client = java.net.http.HttpClient.newBuilder().followRedirects(java.net.http.HttpClient.Redirect.NORMAL).connectTimeout(java.time.Duration.ofSeconds(5)).build();
+				var res = client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://itunes.apple.com/search?media=music&entity=song&limit=1&term=" + term))
+						.timeout(java.time.Duration.ofSeconds(8)).build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+				var results = JsonParser.parseString(res.body()).getAsJsonObject().getAsJsonArray("results");
+				if (results == null || results.isEmpty()) {
+					ONLINE.put(key, "-");
+					return;
+				}
+				String url = results.get(0).getAsJsonObject().get("artworkUrl100").getAsString().replace("100x100bb", "300x300bb");
+				Path dir = Path.of(System.getProperty("java.io.tmpdir"), "zenith-media");
+				Files.createDirectories(dir);
+				Path file = dir.resolve("online-" + Integer.toHexString(key.hashCode()) + ".jpg");
+				var img = client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).timeout(java.time.Duration.ofSeconds(8)).build(), java.net.http.HttpResponse.BodyHandlers.ofFile(file));
+				ONLINE.put(key, img.statusCode() == 200 ? file.toString() : "-");
+			} catch (Exception e) {
+				ONLINE.put(key, "-");
+			}
+		}, "Zenith cover lookup");
+		t.setDaemon(true);
+		t.start();
+		return "";
 	}
 
 	private static String str(JsonObject o, String k) {

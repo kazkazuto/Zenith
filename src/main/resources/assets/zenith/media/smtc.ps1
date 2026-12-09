@@ -56,26 +56,35 @@ function Read-Bytes($stream) {
 		# The comma keeps PowerShell from unrolling the array into thousands of loose objects.
 		if ($ms.Length -gt 0) { return , $ms.ToArray() }
 	} catch { $script:artError = 'stream: ' + $_.Exception.Message }
-	$size = [uint32]$stream.Size
-	if ($size -eq 0) { return $null }
-	$reader = New-Object Windows.Storage.Streams.DataReader ($stream.GetInputStreamAt(0))
-	$null = Await ($reader.LoadAsync($size)) ([uint32])
-	$bytes = New-Object byte[] $size
-	$reader.ReadBytes($bytes)
-	Close-Quietly $reader
-	return , $bytes
+	# Windows' own reader. Some apps (Spotify) give a cover whose size reads as 0, so it's read in pieces until it ends.
+	$ms2 = New-Object System.IO.MemoryStream
+	try {
+		$reader = New-Object Windows.Storage.Streams.DataReader ($stream.GetInputStreamAt(0))
+		$reader.InputStreamOptions = [Windows.Storage.Streams.InputStreamOptions]::Partial
+		for ($i = 0; $i -lt 256; $i++) {
+			$n = Await ($reader.LoadAsync(65536)) ([uint32])
+			if ($null -eq $n -or $n -eq 0) { break }
+			$chunk = New-Object byte[] $n
+			$reader.ReadBytes($chunk)
+			$ms2.Write($chunk, 0, $chunk.Length)
+		}
+		Close-Quietly $reader
+	} catch { $script:artError = 'reader: ' + $_.Exception.Message }
+	if ($ms2.Length -eq 0) { return $null }
+	return , $ms2.ToArray()
 }
 
 # The cover, cropped to a square and shrunk to 96x96, saved as a PNG the mod can load. Each cover gets a new name, and
 # the one before is deleted.
 function Save-Art($ref) {
 	if ($null -eq $ref) { $script:artError = 'no cover yet'; return '' }
+	$script:artError = ''
 	try {
 		$stream = Await ($ref.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
 		if ($null -eq $stream) { $script:artError = 'cover did not open'; return '' }
 		$bytes = Read-Bytes $stream
 		Close-Quietly $stream
-		if ($null -eq $bytes -or $bytes.Length -eq 0) { $script:artError = 'cover was empty'; return '' }
+		if ($null -eq $bytes -or $bytes.Length -eq 0) { if (-not $script:artError) { $script:artError = 'cover was empty' }; return '' }
 		[byte[]]$bytes = $bytes
 		$script:artCount++
 		$path = Join-Path $dir ('art-' + $PID + '-' + $script:artCount + '.png')
