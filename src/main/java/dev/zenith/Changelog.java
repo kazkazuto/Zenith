@@ -5,12 +5,15 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.3.1";
+	public static final String VERSION = "4.3.2";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.3.2", "Dungeon map improvements", List.of(
+					"Dungeon Map: behind-the-scenes improvements to how the map reads the dungeon"
+			)),
 			new Release("4.3.1", "Terminal sounds and Spotify covers", List.of(
 					"Terminal sounds: a sound the instant each click counts (Pling, Orb, Click, Hat, Chime, Bell or Meow), with an optional rising pitch, a low note for a stopped wrong click, a finished sound and a volume slider. They play in the terminal simulator too (Dungeons → Terminal Solvers)",
 					"Media player: Spotify covers now show (Spotify gives its cover in a way the old reader couldn't take), and when an app won't share a cover at all, Zenith finds the song's cover online by its title and artist"
