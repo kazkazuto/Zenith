@@ -1,4 +1,5 @@
-## Zenith 4.3.9
+## Zenith 4.4.0
 
-- Storage: Zenith can check every page for you. When Storage opens, it opens your ender chest and each page in turn, then brings you back with every card up to date, so pages are never empty after switching profiles. Choose Off, First open (after joining or switching profile) or Every open; Esc stops it (Storage → Check every page)
-- Storage: a Check all pages button next to Vanilla view, to check every page whenever you like
+- Enchantment outlines (Visuals → General): with a pack that has them, like the Nebula packs, enchanted items get an outline in the color you pick or a rainbow. "Shine counts as enchanted" also outlines items that only shine, like most SkyBlock items
+- Pirate token: your own dev hour. Boost your own chance (2x up to 10,000x) on the Jokes page; finds with a boost on are just for fun and don't unlock the pirate collectibles or count on the leaderboard
+- Storage: checking every page is much faster, with a Time on each page slider, and it checks again after you switch profile with the Switch to Profile button
