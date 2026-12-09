@@ -1,3 +1,5 @@
-## Zenith 4.3.7
+## Zenith 4.3.8
 
-- AFK Mode: a banner you can't miss while it's on, at the top of the screen and over the /afk menu, with how long you've been AFK and softly glowing screen edges
+- Dev hour has been removed. The pirate token is a steady 1 in 137,500 again
+- Your cape and head pet are only sent to Zenith's server when you change them, not every time you join
+- The AFK banner now sits at the very top of the screen

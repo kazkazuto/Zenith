@@ -5,12 +5,17 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.3.7";
+	public static final String VERSION = "4.3.8";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.3.8", "Dev hour removed", List.of(
+					"Dev hour has been removed. The pirate token is a steady 1 in 137,500 again",
+					"Your cape and head pet are only sent to Zenith's server when you change them, not every time you join",
+					"The AFK banner now sits at the very top of the screen"
+			)),
 			new Release("4.3.7", "AFK banner", List.of(
 					"AFK Mode: a banner you can't miss while it's on, at the top of the screen and over the /afk menu, with how long you've been AFK and softly glowing screen edges"
 			)),
