@@ -136,7 +136,7 @@ public final class Capes {
 		t.start();
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Capes::tick);
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> {
-			publishedId = null;
+			// What you wear is already on the server: joining again doesn't send it again (that cost a write per join).
 			lastPoll = 0;
 		});
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> OTHERS.clear());
