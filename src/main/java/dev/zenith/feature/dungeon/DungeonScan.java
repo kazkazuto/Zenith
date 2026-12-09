@@ -304,12 +304,9 @@ public final class DungeonScan {
 	private static final int NONE = Integer.MIN_VALUE;
 
 	private static boolean fits(Room r) {
-		int size = switch (r.shape()) {
-			case "1x2" -> 2;
-			case "1x3", "L" -> 3;
-			case "1x4", "2x2" -> 4;
-			default -> 1;
-		};
+		// The list's shapes don't always match DragSim's (its Layers is a 2x2, listed as an L), so any room of more
+		// than one cell may take up to four.
+		int size = r.shape().equals("1x1") ? 1 : 4;
 		int n = 0;
 		for (Room o : named.values()) if (o == r) n++;
 		return n <= size;
