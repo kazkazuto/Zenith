@@ -290,7 +290,6 @@ public final class Terminals extends Feature {
 		Map<Integer, Integer> pending = new HashMap<>();
 		for (Flying f : flying) pending.merge(f.slot, 1, Integer::sum);
 		for (int[] q : queued) pending.merge(q[0], 1, Integer::sum);
-		if (pending.isEmpty()) return raw;
 		List<Hint> out = new ArrayList<>();
 		boolean order = v.title().equals("Click in order!");
 		for (Hint h : raw) {

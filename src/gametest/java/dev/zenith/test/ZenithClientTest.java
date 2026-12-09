@@ -408,6 +408,23 @@ public class ZenithClientTest implements FabricClientGameTest {
 			});
 			context.waitTicks(20);
 			context.takeScreenshot("menu-terminals");
+			for (int part = 1; part <= 3; part++) {
+				final int pp = part;
+				context.runOnClient(mc -> {
+					try {
+						var f = ZenithScreen.class.getDeclaredField("scroll");
+						f.setAccessible(true);
+						f.set(null, 170f * pp + 60f);
+						var f2 = ZenithScreen.class.getDeclaredField("scrollShown");
+						f2.setAccessible(true);
+						f2.set(mc.screen, 170f * pp + 60f);
+					} catch (Exception e) {
+						throw new RuntimeException(e);
+					}
+				});
+				context.waitTicks(10);
+				context.takeScreenshot("menu-terminals-" + pp);
+			}
 			context.runOnClient(mc -> dev.zenith.Config.get().unfoldedSections.remove("dungeons/Terminal Solvers"));
 			// Search without spaces finds the auto clicker, and its ▸ opens every one of its settings.
 			context.runOnClient(mc -> {

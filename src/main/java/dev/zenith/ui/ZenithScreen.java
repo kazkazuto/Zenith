@@ -762,7 +762,10 @@ public final class ZenithScreen extends Screen {
 	/** Every setting on every page whose name or description holds the search, under its page's name. */
 	private int searchResults(GuiGraphicsExtractor g, int x, int y, int w) {
 		matches = 0;
-		for (Page p : visiblePages()) {
+		// Pages whose own name answers the search come first (searching "autoclicker" leads with the Auto Clicker page).
+		List<Page> order = new ArrayList<>(visiblePages());
+		order.sort(java.util.Comparator.comparingInt(p -> matches(p.title) ? 0 : 1));
+		for (Page p : order) {
 			if (p == Page.FAVORITES || p == Page.WHATSNEW) continue;
 			pendingHeader = p.title;
 			sectionMatch = false;
