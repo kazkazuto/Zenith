@@ -588,6 +588,8 @@ public final class Config {
 	public int outlineColor = 0xFFC77DFE, outlineRainbowSpeed = 60;
 	/** Outlines only on weapons, bows, drills and armor. */
 	public boolean outlineGearOnly = false;
+	/** Staff /follow: pass through blocks while following. */
+	public boolean followNoclip = false;
 	/** Items you gave a glint with /z glint (by server UUID, else id and name). */
 	public java.util.Set<String> glintItems = new java.util.LinkedHashSet<>();
 	public boolean antiDebuff = false;
