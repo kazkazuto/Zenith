@@ -588,6 +588,9 @@ public final class Config {
 	public int outlineColor = 0xFFC77DFE, outlineRainbowSpeed = 60;
 	/** Outlines only on weapons, bows, drills and armor. */
 	public boolean outlineGearOnly = false;
+	/** The enchantment glint: recolored (any color, or matching the outline), and its brightness and speed in percent. */
+	public boolean glintTint = true, glintMatchOutline = true;
+	public int glintColor = 0xFFC77DFE, glintStrength = 45, glintSpeed = 35;
 	/** Staff /follow: pass through blocks while following. */
 	public boolean followNoclip = false;
 	/** Items you gave a glint with /z glint (by server UUID, else id and name). */

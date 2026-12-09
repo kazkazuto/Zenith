@@ -30,10 +30,6 @@ abstract class OutlineTintMixin {
 		if (value != MARKER && value != RAINBOW) return;
 		Config c = Config.get();
 		boolean rainbow = value == RAINBOW;
-		if (!c.enchantOutlines || c.outlineRainbow != rainbow) {
-			cir.setReturnValue(0x00FFFFFF);
-			return;
-		}
 		cir.setReturnValue(rainbow ? 0xFFFFFFFF : 0xFF000000 | c.outlineColor & 0xFFFFFF);
 	}
 }
