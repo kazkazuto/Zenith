@@ -44,6 +44,7 @@
     "OutlineTintMixin",
     "GlintItemsMixin",
     "FollowNoclipMixin",
+    "FollowNoclipPushMixin",
     "StorageBackdropMixin",
     "StorageChestBackgroundMixin",
     "StorageOverviewContainerMixin",
