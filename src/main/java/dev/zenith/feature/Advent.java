@@ -575,6 +575,7 @@ public final class Advent {
 	}
 
 	/** The server's own word that a quest is done: "❄ Advent quest complete: Wardens slain (Day 3)". */
+	private static final Pattern SLAYER_SLAIN = Pattern.compile("(?i)NICE!\\s*SLAYER BOSS SLAIN!");
 	private static final Pattern QUEST_DONE = Pattern.compile("(?i)Advent quest complete[d!]*:?\\s*(.+?)(?:\\s*\\(Day (\\d{1,2})\\))?\\s*$");
 
 	private static void chat(String text) {
@@ -594,6 +595,12 @@ public final class Advent {
 						completed(p, q);
 					}
 			}
+			return;
+		}
+		// "☠ NICE! SLAYER BOSS SLAIN!" for each slayer boss you kill. A chat mod may stack repeats as "(x6)", but
+		// lines arrive here from the server one at a time, before any stacking, so each counts once.
+		if (SLAYER_SLAIN.matcher(t).find()) {
+			event("slayer boss", true);
 			return;
 		}
 		if (t.startsWith("This ability is on cooldown")) {
@@ -646,6 +653,7 @@ public final class Advent {
 		String l = quest.toLowerCase(Locale.ROOT).trim();
 		if (l.contains("spawned") && l.contains("special zealot")) return "#special zealot";
 		if (l.contains("dungeon") && (l.contains("run") || l.contains("complet"))) return "#dungeon run";
+		if (l.contains("slayer") && l.contains("boss")) return "#slayer boss";
 		l = l.replaceAll("\\b(slain|kills|killed|defeated|killed by you)\\b", "").trim();
 		StringBuilder b = new StringBuilder();
 		for (String w : l.split("\\s+")) {
