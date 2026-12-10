@@ -135,18 +135,8 @@ public final class DungeonMap extends Feature {
 				DungeonScan.Cell e = DungeonScan.cells().stream().filter(o -> o.gx() == c.gx() + 1 && o.gy() == c.gy()).findFirst().orElse(null);
 				if (e != null && e.south() == DungeonScan.Link.ROOM) g.fill(px + rs, py + rs, px + rs + gap, py + rs + gap, col);
 			}
-			int dw = Math.max(2, rs / 4);
-			// No made-up doors into the entrance or an opened room: the map shows their real doors already.
-			if (entranceAt(l, c.gx() + 1, c.gy()) || entranceAt(l, c.gx(), c.gy() + 1) || entranceAt(l, c.gx() - 1, c.gy()) || entranceAt(l, c.gx(), c.gy() - 1)) {
-				if (c.east() == DungeonScan.Link.DOOR && !entranceAt(l, c.gx() + 1, c.gy()))
-					g.fill(px + rs, py + rs / 2 - dw / 2, px + rs + gap, py + rs / 2 + dw / 2 + 1, 0xFF6A6A72);
-				if (c.south() == DungeonScan.Link.DOOR && !entranceAt(l, c.gx(), c.gy() + 1))
-					g.fill(px + rs / 2 - dw / 2, py + rs, px + rs / 2 + dw / 2 + 1, py + rs + gap, 0xFF6A6A72);
-				continue;
-			}
-			if (c.east() == DungeonScan.Link.DOOR) g.fill(px + rs, py + rs / 2 - dw / 2, px + rs + gap, py + rs / 2 + dw / 2 + 1, 0xFF6A6A72);
-			if (c.south() == DungeonScan.Link.DOOR) g.fill(px + rs / 2 - dw / 2, py + rs, px + rs / 2 + dw / 2 + 1, py + rs + gap, 0xFF6A6A72);
 		}
+		scanDoors(g, mx, my, l);
 		for (DungeonLayout.Room r : l.rooms) {
 			DungeonScan.Room known = scanned(r);
 			int color = r.state() == DungeonLayout.State.UNSEEN ? (known != null ? colorOf(known.type()) : hinted(l, r)) : l.kindOf(r).colour;
@@ -204,6 +194,36 @@ public final class DungeonMap extends Feature {
 					default -> "";
 				};
 				if (!m.isEmpty()) g.text(font, m, (int) cx - font.width(m) / 2, (int) cy - 4, 0xFFFFFFFF, true);
+			}
+		}
+	}
+
+	/**
+	 * The scan's doors, drawn where the map doesn't draw them itself. At the start of a run the map leaves off the entrance's
+	 * door and the shut wither doors beyond it until you're near; the scan fills them in, black for a wither door (coal), red
+	 * for the blood door. A door between two rooms the map has is left to the map.
+	 */
+	private void scanDoors(GuiGraphicsExtractor g, int mx, int my, DungeonLayout l) {
+		if (!scanning()) return;
+		int rs = l.roomSize, gap = l.pitch - l.roomSize, dw = Math.max(2, rs / 4);
+		for (DungeonScan.Cell c : DungeonScan.cells()) {
+			for (int side = 0; side < 2; side++) {
+				boolean east = side == 0;
+				if ((east ? c.east() : c.south()) != DungeonScan.Link.DOOR) continue;
+				int bx = east ? c.gx() + 1 : c.gx(), by = east ? c.gy() : c.gy() + 1;
+				DungeonLayout.Room ra = l.roomAt(l.originX + c.gx() * l.pitch + rs / 2.0, l.originY + c.gy() * l.pitch + rs / 2.0);
+				DungeonLayout.Room rb = l.roomAt(l.originX + bx * l.pitch + rs / 2.0, l.originY + by * l.pitch + rs / 2.0);
+				boolean entrance = ra != null && l.kindOf(ra) == DungeonLayout.Kind.ENTRANCE || rb != null && l.kindOf(rb) == DungeonLayout.Kind.ENTRANCE;
+				// Two rooms the map has: it knows whether there's a door between them.
+				if (!entrance && ra != null && rb != null) continue;
+				if (DungeonScan.mapDoor(l, new int[]{c.gx(), c.gy(), east ? 1 : 0, bx, by})) continue;
+				int kind = DungeonScan.doorKind(c, east);
+				// Beside a room the map has, only a door its blocks really show: the map leaves a shut wither door off until you're near.
+				if (!entrance && (ra != null || rb != null) && kind == 0) continue;
+				int px = mx + l.originX + c.gx() * l.pitch, py = my + l.originY + c.gy() * l.pitch;
+				int color = entrance || kind == 2 ? WITHER : kind == 3 ? BLOOD : 0xFF6A6A72;
+				if (east) g.fill(px + rs, py + rs / 2 - dw / 2, px + rs + gap, py + rs / 2 + dw / 2 + 1, color);
+				else g.fill(px + rs / 2 - dw / 2, py + rs, px + rs / 2 + dw / 2 + 1, py + rs + gap, color);
 			}
 		}
 	}

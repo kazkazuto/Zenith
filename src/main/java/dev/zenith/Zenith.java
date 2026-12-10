@@ -346,6 +346,14 @@ public final class Zenith implements ClientModInitializer {
 							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.DungeonScan::doorDump);
 							return 1;
 						}))
+						.then(ClientCommands.literal("roof").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.DungeonScan::roofDump);
+							return 1;
+						}))
+						.then(ClientCommands.literal("roofat").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.DungeonScan::roofPatch);
+							return 1;
+						}))
 						.then(ClientCommands.literal("blocks").executes(c -> {
 							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.FunnyMap::openPicker);
 							return 1;
@@ -424,6 +432,14 @@ public final class Zenith implements ClientModInitializer {
 						}))
 						.then(ClientCommands.literal("door").executes(c -> {
 							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.DungeonScan::doorDump);
+							return 1;
+						}))
+						.then(ClientCommands.literal("roof").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.DungeonScan::roofDump);
+							return 1;
+						}))
+						.then(ClientCommands.literal("roofat").executes(c -> {
+							Minecraft.getInstance().execute(dev.zenith.feature.dungeon.DungeonScan::roofPatch);
 							return 1;
 						}))
 						.then(ClientCommands.literal("blocks").executes(c -> {

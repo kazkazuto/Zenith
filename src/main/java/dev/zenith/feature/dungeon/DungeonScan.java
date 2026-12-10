@@ -299,6 +299,9 @@ public final class DungeonScan {
 				identify(level, l, fit, gx, gy);
 				Link east = gx + 1 < n && tops[gx + 1][gy] != NONE ? link(level, l, fit, gx, gy, true, tops[gx][gy]) : Link.NONE;
 				Link south = gy + 1 < m && tops[gx][gy + 1] != NONE ? link(level, l, fit, gx, gy, false, tops[gx][gy]) : Link.NONE;
+				// A shut door (coal, the blood door, bars) can't be walked through, so it isn't an opening: it's read from its blocks.
+				if (east == Link.NONE && gx + 1 < n && tops[gx + 1][gy] != NONE) east = shut(level, l, fit, gx, gy, true, tops[gx][gy]);
+				if (south == Link.NONE && gy + 1 < m && tops[gx][gy + 1] != NONE) south = shut(level, l, fit, gx, gy, false, tops[gx][gy]);
 				// Recognized rooms decide for themselves: cells join only when they're the same room.
 				east = settle(east, gx, gy, gx + 1, gy);
 				south = settle(south, gx, gy, gx, gy + 1);
@@ -359,13 +362,13 @@ public final class DungeonScan {
 		DungeonLayout.Room m = l.roomAt(l.originX + gx * l.pitch + l.roomSize / 2.0, l.originY + gy * l.pitch + l.roomSize / 2.0);
 		if (m == null) return null;
 		return switch (l.kindOf(m)) {
-			case PUZZLE, MINIBOSS, TRAP, FAIRY, BLOOD -> "map" + m.id();
+			case PUZZLE, MINIBOSS, TRAP, FAIRY, BLOOD, ENTRANCE -> "map" + m.id();
 			default -> null;
 		};
 	}
 
 	private static boolean deadEnd(Room r) {
-		return r != null && (r.type().equals("PUZZLE") || r.type().equals("TRAP") || r.type().equals("CHAMPION") || r.type().equals("BLOOD"));
+		return r != null && (r.type().equals("PUZZLE") || r.type().equals("TRAP") || r.type().equals("CHAMPION") || r.type().equals("BLOOD") || r.type().equals("ENTRANCE"));
 	}
 
 	/**
@@ -426,7 +429,7 @@ public final class DungeonScan {
 	}
 
 	/** Whether the server's map draws a door in this gap. */
-	private static boolean mapDoor(DungeonLayout l, int[] d) {
+	static boolean mapDoor(DungeonLayout l, int[] d) {
 		double x = d[2] == 1 ? l.originX + d[0] * l.pitch + l.roomSize + (l.pitch - l.roomSize) / 2.0 : l.originX + d[0] * l.pitch + l.roomSize / 2.0;
 		double y = d[2] == 0 ? l.originY + d[1] * l.pitch + l.roomSize + (l.pitch - l.roomSize) / 2.0 : l.originY + d[1] * l.pitch + l.roomSize / 2.0;
 		for (DungeonLayout.Door door : l.doors) if (Math.abs(door.x() - x) < 2.5 && Math.abs(door.y() - y) < 2.5) return true;
@@ -436,8 +439,6 @@ public final class DungeonScan {
 	private static Link settle(Link seen, int ax, int ay, int bx, int by) {
 		Room a = room(ax, ay), b = room(bx, by);
 		if (a == null && b == null) return seen;
-		// The entrance has a single way out, which the map already shows.
-		if (a != null && a.type().equals("ENTRANCE") || b != null && b.type().equals("ENTRANCE")) return Link.NONE;
 		// A room recognized in more cells than it has was misread somewhere: don't join on it.
 		if (a != null && b != null) return a == b && !a.shape().equals("1x1") && fits(a) ? Link.ROOM : seen == Link.ROOM ? Link.DOOR : seen;
 		// One side known, the other not: every cell of a known room is recognized by itself, so an unknown cell is never part of it.
@@ -478,10 +479,15 @@ public final class DungeonScan {
 	 * window elsewhere along the wall isn't taken for a door.
 	 */
 	private static boolean doorAt(ClientLevel level, int mx, int mz, boolean east, int roof) {
+		return doorKind(level, mx, mz, east, roof) != 0;
+	}
+
+	/** 0 for no door in the gap, 1 an open doorway, 2 a shut wither door (coal), 3 the blood door (red terracotta), 4 a shut door of iron bars. */
+	private static int doorKind(ClientLevel level, int mx, int mz, boolean east, int roof) {
 		int gx = east ? mx + 16 : mx, gz = east ? mz : mz + 16;
 		int sx = east ? 0 : 1, sz = east ? 1 : 0, tx = east ? 1 : 0, tz = east ? 0 : 1;
 		for (int d = -3; d <= 3; d += 3)
-			if (!level.hasChunk((gx + d * tx + d * sx) >> 4, (gz + d * tz + d * sz) >> 4)) return false;
+			if (!level.hasChunk((gx + d * tx + d * sx) >> 4, (gz + d * tz + d * sz) >> 4)) return 0;
 		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
 		int low = Math.max(level.getMinY(), roof - 60);
 		for (int y = roof - 1; y > low; y--) {
@@ -494,12 +500,28 @@ public final class DungeonScan {
 						p.set(gx + o * sx, y + h, gz + o * sz);
 						all = level.getBlockState(p).getBlock() == block;
 					}
-				if (all) return true;
+				if (all) return block == net.minecraft.world.level.block.Blocks.COAL_BLOCK ? 2 : block == net.minecraft.world.level.block.Blocks.RED_TERRACOTTA ? 3 : 4;
 			}
 			if (standing(level, p, gx, y, gz) && standing(level, p, gx - 3 * tx, y, gz - 3 * tz) && standing(level, p, gx + 3 * tx, y, gz + 3 * tz)
-					&& wall(level, p, gx + 2 * sx, y, gz + 2 * sz) && wall(level, p, gx - 2 * sx, y, gz - 2 * sz)) return true;
+					&& wall(level, p, gx + 2 * sx, y, gz + 2 * sz) && wall(level, p, gx - 2 * sx, y, gz - 2 * sz)) return 1;
 		}
-		return false;
+		return 0;
+	}
+
+	/** What the gap east or south of a scanned cell holds, by its blocks (see doorKind); 0 when nothing can be read. */
+	public static int doorKind(Cell c, boolean east) {
+		Minecraft mc = Minecraft.getInstance();
+		DungeonLayout l = Dungeon.layout();
+		MapFit fit = Dungeon.fit();
+		if (mc.level == null || l == null || !fit.ready()) return 0;
+		int[] m = middleOf(l, fit, c.gx(), c.gy());
+		return doorKind(mc.level, m[0], m[1], east, c.top());
+	}
+
+	/** A shut door in the gap, which no one can walk through, so the walking test never sees it: found by its own blocks. */
+	private static Link shut(ClientLevel level, DungeonLayout l, MapFit fit, int gx, int gy, boolean east, int roof) {
+		int[] m = middleOf(l, fit, gx, gy);
+		return doorKind(level, m[0], m[1], east, roof) >= 2 ? Link.DOOR : Link.NONE;
 	}
 
 	private static DungeonLayout.Room mapRoomAt(DungeonLayout l, int gx, int gy) {
@@ -603,6 +625,124 @@ public final class DungeonScan {
 		}
 		if (last != null) sb.append(last).append(n > 1 ? " x" + n : "");
 		return sb.toString();
+	}
+
+	/**
+	 * For staff: what's on the dungeon's roof, the flat layer seen from above in freecam. Reads the top block of every column
+	 * within 192 blocks of the camera (you, unless freecam is on) (the whole dungeon from anywhere in it), says which block makes up the layer and lists every column that isn't it (the markers drawn on
+	 * it), and every entity up there (name tags, item frames, displays). Written to config/zenith/roof-dump.txt and copied.
+	 */
+	public static void roofDump() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || mc.player == null) return;
+		ClientLevel level = mc.level;
+		BlockPos camera = mc.gameRenderer.getMainCamera().blockPosition();
+		int px = camera.getX(), pz = camera.getZ(), r = 192;
+		java.util.Map<String, Integer> names = new java.util.HashMap<>();
+		java.util.Map<Integer, Integer> heights = new java.util.HashMap<>();
+		java.util.List<int[]> hits = new ArrayList<>();
+		java.util.List<String> hitNames = new ArrayList<>();
+		for (int x = px - r; x <= px + r; x++)
+			for (int z = pz - r; z <= pz + r; z++) {
+				int y = top(level, x, z);
+				if (y == NONE) continue;
+				String n = BuiltInRegistries.BLOCK.getKey(level.getBlockState(new BlockPos(x, y, z)).getBlock()).getPath();
+				names.merge(n, 1, Integer::sum);
+				heights.merge(y, 1, Integer::sum);
+				hits.add(new int[]{x, y, z});
+				hitNames.add(n);
+			}
+		if (hits.isEmpty()) {
+			mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§8[§dZenith§8] §7No loaded blocks around you."));
+			return;
+		}
+		String base = names.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).get().getKey();
+		int roof = heights.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).get().getKey();
+		StringBuilder out = new StringBuilder("Around " + px + "," + pz + " (" + (2 * r + 1) + " x " + (2 * r + 1) + "): the top layer is mostly " + base + " at y" + roof + "\nTop block counts:\n");
+		names.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(30).forEach(e -> out.append("  ").append(e.getKey()).append(' ').append(e.getValue()).append('\n'));
+		out.append("Top layer heights: ");
+		heights.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8).forEach(e -> out.append("y").append(e.getKey()).append(" x").append(e.getValue()).append("  "));
+		out.append("\nColumns that aren't the base block, by block (spots, up to 300 each):\n");
+		java.util.Map<String, List<String>> spots = new java.util.TreeMap<>();
+		for (int i = 0; i < hits.size(); i++) {
+			if (hitNames.get(i).equals(base) && hits.get(i)[1] == roof) continue;
+			var l = spots.computeIfAbsent(hitNames.get(i), k -> new ArrayList<>());
+			if (l.size() < 300) l.add(hits.get(i)[0] + "," + hits.get(i)[1] + "," + hits.get(i)[2]);
+		}
+		spots.forEach((k, v) -> out.append("  ").append(k).append(" (").append(names.get(k)).append("): ").append(String.join("  ", v)).append('\n'));
+		out.append("Entities at or above y").append(roof - 3).append(" within the area:\n");
+		java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+		int listed = 0;
+		for (net.minecraft.world.entity.Entity e : level.entitiesForRendering()) {
+			if (Math.abs(e.getX() - px) > r || Math.abs(e.getZ() - pz) > r || e.getY() < roof - 3) continue;
+			String type = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath();
+			kinds.merge(type, 1, Integer::sum);
+			if (listed++ >= 120) continue;
+			String extra = "";
+			if (e instanceof net.minecraft.world.entity.item.ItemEntity ie) extra = " item=" + dev.zenith.core.Text.plain(ie.getItem().getHoverName());
+			String nm = dev.zenith.core.Entities.name(e);
+			out.append(String.format("  %s at %.1f,%.1f,%.1f%s%s%n", type, e.getX(), e.getY(), e.getZ(), nm.isEmpty() ? "" : " name=\"" + nm + "\"", extra));
+		}
+		out.append("Entity kinds up there: ").append(kinds).append('\n');
+		String text = out.toString();
+		mc.keyboardHandler.setClipboard(text);
+		try {
+			java.nio.file.Path f = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("roof-dump.txt");
+			java.nio.file.Files.createDirectories(f.getParent());
+			java.nio.file.Files.writeString(f, text, java.nio.charset.StandardCharsets.UTF_8);
+		} catch (Exception ignored) {
+		}
+		mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§8[§dZenith§8] §7Roof read: mostly " + base + " at y" + roof + ", " + spots.size() + " other block kind" + (spots.size() == 1 ? "" : "s")
+				+ ", " + kinds.values().stream().mapToInt(Integer::intValue).sum() + " entities up there. Copied, and saved to config/zenith/roof-dump.txt."));
+	}
+
+	/**
+	 * For staff: a close look at the roof under the camera (your freecam, when it's on): a 31 x 31 square of its top blocks, one
+	 * letter for each kind, with what each letter is and how high. For reading one marker, like a doorway's white block and the
+	 * colored squares in it, exactly. Written to config/zenith/roof-patch.txt and copied.
+	 */
+	public static void roofPatch() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || mc.player == null) return;
+		ClientLevel level = mc.level;
+		BlockPos at = mc.gameRenderer.getMainCamera().blockPosition();
+		int r = 15;
+		java.util.Map<String, Character> letters = new java.util.LinkedHashMap<>();
+		java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+		java.util.Map<String, java.util.TreeSet<Integer>> ys = new java.util.HashMap<>();
+		String alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+		StringBuilder grid = new StringBuilder();
+		for (int z = at.getZ() - r; z <= at.getZ() + r; z++) {
+			for (int x = at.getX() - r; x <= at.getX() + r; x++) {
+				int y = top(level, x, z);
+				if (y == NONE) {
+					grid.append('?');
+					continue;
+				}
+				String n = BuiltInRegistries.BLOCK.getKey(level.getBlockState(new BlockPos(x, y, z)).getBlock()).getPath();
+				Character c = letters.get(n);
+				if (c == null) {
+					c = letters.size() < alphabet.length() ? alphabet.charAt(letters.size()) : '#';
+					letters.put(n, c);
+				}
+				counts.merge(n, 1, Integer::sum);
+				ys.computeIfAbsent(n, k -> new java.util.TreeSet<>()).add(y);
+				grid.append(c);
+			}
+			grid.append("   z").append(z).append('\n');
+		}
+		StringBuilder out = new StringBuilder("Roof under the camera at " + at.getX() + "," + at.getY() + "," + at.getZ() + ": x runs left to right from " + (at.getX() - r) + ", z down from " + (at.getZ() - r) + "\n");
+		out.append(grid).append("Key (letter = top block, how many, at which y):\n");
+		letters.forEach((n, c) -> out.append("  ").append(c).append(" = ").append(n).append(" x").append(counts.get(n)).append(" at y").append(ys.get(n)).append('\n'));
+		String text = out.toString();
+		mc.keyboardHandler.setClipboard(text);
+		try {
+			java.nio.file.Path f = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("roof-patch.txt");
+			java.nio.file.Files.createDirectories(f.getParent());
+			java.nio.file.Files.writeString(f, text, java.nio.charset.StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+		} catch (Exception ignored) {
+		}
+		mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§8[§dZenith§8] §7Roof patch at " + at.getX() + "," + at.getZ() + ": " + letters.size() + " block kind" + (letters.size() == 1 ? "" : "s") + ". Copied, and added to config/zenith/roof-patch.txt."));
 	}
 
 	/** The highest block in a column, or NONE when the column is empty or its chunk isn't loaded yet. */
