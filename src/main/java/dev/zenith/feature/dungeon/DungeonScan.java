@@ -304,7 +304,7 @@ public final class DungeonScan {
 				south = settle(south, gx, gy, gx, gy + 1);
 				out.add(new Cell(gx, gy, tops[gx][gy], east, south));
 			}
-		cells = ours(oneWayIn(out, l), l);
+		cells = ours(oneWayIn(out, l, level, fit), l);
 		learn(level, l, fit);
 	}
 
@@ -372,7 +372,7 @@ public final class DungeonScan {
 	 * Puzzles, traps, minibosses and the blood room have a single way in: when the scan sees more than one door,
 	 * only one is kept. The map's own door wins if it shows one; otherwise the door from a plain room.
 	 */
-	private static List<Cell> oneWayIn(List<Cell> in, DungeonLayout l) {
+	private static List<Cell> oneWayIn(List<Cell> in, DungeonLayout l, ClientLevel level, MapFit fit) {
 		java.util.Map<String, Cell> at = new java.util.HashMap<>();
 		for (Cell c : in) at.put(c.gx() + "," + c.gy(), c);
 		// Doors as {west/north cell x, y, east?}.
@@ -394,7 +394,16 @@ public final class DungeonScan {
 			if (doors.size() <= 1) continue;
 			int[] keep = null;
 			for (int[] d : doors) if (mapDoor(l, d)) keep = d;
+			// The blocks: a doorway that's really there beats one the scan only half saw.
+			List<int[]> pool = new ArrayList<>();
 			if (keep == null) for (int[] d : doors) {
+				Cell at0 = at.get(d[0] + "," + d[1]);
+				int[] m = middleOf(l, fit, d[0], d[1]);
+				if (at0 != null && doorAt(level, m[0], m[1], d[2] == 1, at0.top())) pool.add(d);
+			}
+			if (pool.isEmpty()) pool = doors;
+			if (keep == null && pool.size() == 1) keep = pool.getFirst();
+			if (keep == null) for (int[] d : pool) {
 				boolean mine = r.equals(deadKey(l, d[0], d[1]));
 				int ox = d[2] == 1 ? (mine ? d[0] + 1 : d[0]) : d[0], oy = d[2] == 0 ? (mine ? d[1] + 1 : d[1]) : d[1];
 				Room other = room(ox, oy);
@@ -403,7 +412,7 @@ public final class DungeonScan {
 					break;
 				}
 			}
-			if (keep == null) keep = doors.getFirst();
+			if (keep == null) keep = pool.getFirst();
 			for (int[] d : doors) if (d != keep) drop.add(d[0] + "," + d[1] + "," + d[2]);
 		}
 		if (drop.isEmpty()) return in;
@@ -433,6 +442,167 @@ public final class DungeonScan {
 		if (a != null && b != null) return a == b && !a.shape().equals("1x1") && fits(a) ? Link.ROOM : seen == Link.ROOM ? Link.DOOR : seen;
 		// One side known, the other not: every cell of a known room is recognized by itself, so an unknown cell is never part of it.
 		return seen == Link.ROOM ? Link.DOOR : seen;
+	}
+
+	// ------------------------------------------------------------------ doors from the blocks
+
+	/** The middle of a cell's room in the world, snapped to the dungeon's fixed grid (room middles 32 blocks apart, at -185 + 32n). */
+	private static int[] middleOf(DungeonLayout l, MapFit fit, int gx, int gy) {
+		double px = l.originX + gx * l.pitch + l.roomSize / 2.0, py = l.originY + gy * l.pitch + l.roomSize / 2.0;
+		int cx = Mth.floor(fit.worldX(px)), cz = Mth.floor(fit.worldZ(py));
+		int gridX = Math.round((cx + 185) / 32f) * 32 - 185, gridZ = Math.round((cz + 185) / 32f) * 32 - 185;
+		return Math.abs(gridX - cx) <= 8 && Math.abs(gridZ - cz) <= 8 ? new int[]{gridX, gridZ} : new int[]{cx, cz};
+	}
+
+	private static boolean standing(ClientLevel level, BlockPos.MutableBlockPos p, int x, int y, int z) {
+		p.set(x, y - 1, z);
+		if (!level.getBlockState(p).blocksMotion()) return false;
+		p.set(x, y, z);
+		if (level.getBlockState(p).blocksMotion()) return false;
+		p.set(x, y + 1, z);
+		return !level.getBlockState(p).blocksMotion();
+	}
+
+	private static boolean wall(ClientLevel level, BlockPos.MutableBlockPos p, int x, int y, int z) {
+		p.set(x, y, z);
+		if (!level.getBlockState(p).blocksMotion()) return false;
+		p.set(x, y + 1, z);
+		return level.getBlockState(p).blocksMotion();
+	}
+
+	/**
+	 * Whether the gap between a room and the next (east or south of the room whose middle is mx,mz) holds a door, read from
+	 * its blocks alone. A door sits in the one-block gap, in the middle of the room's side: either a shut one (a three-wide,
+	 * three-high patch of iron bars, coal or red terracotta) or an open doorway, a spot to stand with a wall block either
+	 * side of it and the same floor a few blocks on in both rooms. Only the gap's own middle is looked at, so a ledge or
+	 * window elsewhere along the wall isn't taken for a door.
+	 */
+	private static boolean doorAt(ClientLevel level, int mx, int mz, boolean east, int roof) {
+		int gx = east ? mx + 16 : mx, gz = east ? mz : mz + 16;
+		int sx = east ? 0 : 1, sz = east ? 1 : 0, tx = east ? 1 : 0, tz = east ? 0 : 1;
+		for (int d = -3; d <= 3; d += 3)
+			if (!level.hasChunk((gx + d * tx + d * sx) >> 4, (gz + d * tz + d * sz) >> 4)) return false;
+		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+		int low = Math.max(level.getMinY(), roof - 60);
+		for (int y = roof - 1; y > low; y--) {
+			p.set(gx, y, gz);
+			var block = level.getBlockState(p).getBlock();
+			if (block == net.minecraft.world.level.block.Blocks.IRON_BARS || block == net.minecraft.world.level.block.Blocks.COAL_BLOCK || block == net.minecraft.world.level.block.Blocks.RED_TERRACOTTA) {
+				boolean all = true;
+				for (int o = -1; o <= 1 && all; o++)
+					for (int h = 0; h < 3 && all; h++) {
+						p.set(gx + o * sx, y + h, gz + o * sz);
+						all = level.getBlockState(p).getBlock() == block;
+					}
+				if (all) return true;
+			}
+			if (standing(level, p, gx, y, gz) && standing(level, p, gx - 3 * tx, y, gz - 3 * tz) && standing(level, p, gx + 3 * tx, y, gz + 3 * tz)
+					&& wall(level, p, gx + 2 * sx, y, gz + 2 * sz) && wall(level, p, gx - 2 * sx, y, gz - 2 * sz)) return true;
+		}
+		return false;
+	}
+
+	private static DungeonLayout.Room mapRoomAt(DungeonLayout l, int gx, int gy) {
+		return l.roomAt(l.originX + gx * l.pitch + l.roomSize / 2.0, l.originY + gy * l.pitch + l.roomSize / 2.0);
+	}
+
+	/**
+	 * For staff: how the scan's doors compare with the server's map, over every pair of neighboring rooms the map has opened
+	 * (it draws all of an opened room's doors, so it's the truth there). Says how often the scan, and the door test on the
+	 * blocks alone, get each right, lists the ones they don't, and flags rooms that can only have one door but show more.
+	 * Copied to the clipboard.
+	 */
+	public static void check() {
+		Minecraft mc = Minecraft.getInstance();
+		DungeonLayout l = Dungeon.layout();
+		MapFit fit = Dungeon.fit();
+		if (mc.level == null || mc.player == null || l == null || !fit.ready()) return;
+		int pairs = 0, scanRight = 0, blocksRight = 0;
+		List<String> wrong = new ArrayList<>();
+		for (Cell c : cells) {
+			for (int side = 0; side < 2; side++) {
+				boolean east = side == 0;
+				int bx = east ? c.gx() + 1 : c.gx(), by = east ? c.gy() : c.gy() + 1;
+				DungeonLayout.Room ra = mapRoomAt(l, c.gx(), c.gy()), rb = mapRoomAt(l, bx, by);
+				if (ra == null || rb == null || ra == rb) continue;
+				if (ra.state() == DungeonLayout.State.UNSEEN || rb.state() == DungeonLayout.State.UNSEEN) continue;
+				pairs++;
+				boolean truth = mapDoor(l, new int[]{c.gx(), c.gy(), east ? 1 : 0, bx, by});
+				boolean scan = (east ? c.east() : c.south()) == Link.DOOR;
+				int[] m = middleOf(l, fit, c.gx(), c.gy());
+				boolean blocks = doorAt(mc.level, m[0], m[1], east, c.top());
+				if (scan == truth) scanRight++;
+				if (blocks == truth) blocksRight++;
+				if (scan != truth || blocks != truth)
+					wrong.add(c.gx() + "," + c.gy() + " " + (east ? "east" : "south") + " to " + bx + "," + by + ": map " + (truth ? "door" : "wall") + ", scan " + (scan ? "door" : "wall")
+							+ ", blocks " + (blocks ? "door" : "wall") + " (gap at " + (east ? m[0] + 16 : m[0]) + "," + (east ? m[1] : m[1] + 16) + ")");
+			}
+		}
+		StringBuilder out = new StringBuilder();
+		out.append("Pairs of opened rooms: ").append(pairs).append("; scan right ").append(scanRight).append(", blocks alone right ").append(blocksRight).append('\n');
+		for (String w : wrong) out.append(w).append('\n');
+		int crowded = 0;
+		for (DungeonLayout.Room r : l.rooms) {
+			switch (l.kindOf(r)) {
+				case PUZZLE, MINIBOSS, TRAP, FAIRY -> {
+				}
+				default -> {
+					continue;
+				}
+			}
+			int n = 0;
+			for (DungeonLayout.Door d : l.doors) if (d.a() == r.id() || d.b() == r.id()) n++;
+			if (n > 1) {
+				crowded++;
+				int[] at = r.cells().getFirst();
+				out.append("one-way-in room ").append(l.kindOf(r)).append(" at ").append(at[0]).append(',').append(at[1]).append(" shows ").append(n).append(" doors on the map\n");
+			}
+		}
+		int unknown = 0;
+		for (Cell c : cells) if (room(c.gx(), c.gy()) == null) unknown++;
+		out.append("Unrecognized cells: ").append(unknown).append('\n');
+		mc.keyboardHandler.setClipboard(out.toString());
+		mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§8[§dZenith§8] §7" + pairs + " door gaps checked: scan right " + scanRight + ", blocks alone right " + blocksRight
+				+ ", " + wrong.size() + " to look at, " + crowded + " one-way room" + (crowded == 1 ? "" : "s") + " with extra doors, " + unknown + " unrecognized. Copied to your clipboard."));
+	}
+
+	/** For staff: the blocks across the doorway nearest you (seven columns along the wall, and the floor a few blocks either side), copied to the clipboard. */
+	public static void doorDump() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || mc.player == null) return;
+		int px = mc.player.getBlockX(), pz = mc.player.getBlockZ(), py = mc.player.getBlockY();
+		int mx = Math.round((px + 185) / 32f) * 32 - 185, mz = Math.round((pz + 185) / 32f) * 32 - 185;
+		int[][] gaps = {{mx + 16, mz, 1}, {mx - 16, mz, 1}, {mx, mz + 16, 0}, {mx, mz - 16, 0}};
+		int[] best = gaps[0];
+		for (int[] g : gaps) if (Math.pow(g[0] - px, 2) + Math.pow(g[1] - pz, 2) < Math.pow(best[0] - px, 2) + Math.pow(best[1] - pz, 2)) best = g;
+		boolean east = best[2] == 1;
+		int sx = east ? 0 : 1, sz = east ? 1 : 0, tx = east ? 1 : 0, tz = east ? 0 : 1;
+		StringBuilder out = new StringBuilder("Doorway at " + best[0] + "," + best[1] + (east ? " (east-west)" : " (north-south)") + ", you at " + px + "," + py + "," + pz + "; blocks from y" + (py - 2) + " up\n");
+		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+		for (int o = -3; o <= 3; o++) out.append("along ").append(o).append(": ").append(column(mc.level, p, best[0] + o * sx, best[1] + o * sz, py - 2, py + 6)).append('\n');
+		for (int t : new int[]{-3, -2, -1, 1, 2, 3}) out.append("through ").append(t).append(": ").append(column(mc.level, p, best[0] + t * tx, best[1] + t * tz, py - 2, py + 6)).append('\n');
+		mc.keyboardHandler.setClipboard(out.toString());
+		mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§8[§dZenith§8] §7Blocks across the doorway at " + best[0] + "," + best[1] + " copied to your clipboard."));
+	}
+
+	/** A column of blocks, bottom to top, repeats counted: "stone_bricks x2, air x4". */
+	private static String column(ClientLevel level, BlockPos.MutableBlockPos p, int x, int z, int y0, int y1) {
+		StringBuilder sb = new StringBuilder();
+		String last = null;
+		int n = 0;
+		for (int y = y0; y <= y1; y++) {
+			p.set(x, y, z);
+			String name = BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).getPath();
+			if (name.equals(last)) {
+				n++;
+				continue;
+			}
+			if (last != null) sb.append(last).append(n > 1 ? " x" + n : "").append(", ");
+			last = name;
+			n = 1;
+		}
+		if (last != null) sb.append(last).append(n > 1 ? " x" + n : "");
+		return sb.toString();
 	}
 
 	/** The highest block in a column, or NONE when the column is empty or its chunk isn't loaded yet. */

@@ -5,12 +5,15 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "4.4.7";
+	public static final String VERSION = "4.4.8";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("4.4.8", "Key beam", List.of(
+					"Key Alerts: a tall beam of light now rises above a dropped Wither or Blood Key, like a beacon, so it's easy to spot. Turn it off with Key beam, or have it show only in the room the key is in with Beam through walls"
+			)),
 			new Release("4.4.7", "Room Glow and fairy door fixes", List.of(
 					"Room Glow: tall mobs like Endermen now glow when they're starred (their name tag floats too high above them to be matched before)",
 					"Dungeon map: an opened fairy room keeps only the pink door you came in by; the way on shows as a wither door, and Room Trails stops pointing at a second fairy room"
