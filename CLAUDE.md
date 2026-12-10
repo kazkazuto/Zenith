@@ -15,7 +15,8 @@ Release ONLY when the user says "release".
 1. Bump the version in gradle.properties (`mod_version`), Changelog.java (`VERSION`, plus a new
    `Release` entry), release-notes.md and .github/workflows/check.yml (the jar name).
 2. Put only the new version in release-notes.md. Discord posts only the newest release.
-3. Put staff-only changes ONLY in staff-notes.md, under a "## Zenith X.Y.Z" header. They must never
+3. Put staff-only changes ONLY in staff-notes.md, under a "## Zenith X.Y.Z" header. Replace the whole file each release (like release-notes.md): the staff Discord post sends the whole file, so
+   older versions in it get reposted. They must never
    appear in release-notes.md, Changelog.java or the README.
 4. Commit on dev, check that CI passes, then run `tools/release.sh`.
 5. The publish workflow posts to Discord. Check it with `gh run list --workflow publish.yml`.

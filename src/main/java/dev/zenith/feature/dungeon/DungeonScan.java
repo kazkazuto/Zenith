@@ -349,6 +349,21 @@ public final class DungeonScan {
 		return out;
 	}
 
+	/**
+	 * What stands for a dead-end room at a cell: the room the scan recognized, or else the room the server's map draws in a
+	 * puzzle, mini boss, trap or fairy color (a room the scan hasn't recognized yet is still one way in). Null for any other.
+	 */
+	private static Object deadKey(DungeonLayout l, int gx, int gy) {
+		Room r = room(gx, gy);
+		if (deadEnd(r)) return r;
+		DungeonLayout.Room m = l.roomAt(l.originX + gx * l.pitch + l.roomSize / 2.0, l.originY + gy * l.pitch + l.roomSize / 2.0);
+		if (m == null) return null;
+		return switch (l.kindOf(m)) {
+			case PUZZLE, MINIBOSS, TRAP, FAIRY, BLOOD -> "map" + m.id();
+			default -> null;
+		};
+	}
+
 	private static boolean deadEnd(Room r) {
 		return r != null && (r.type().equals("PUZZLE") || r.type().equals("TRAP") || r.type().equals("CHAMPION") || r.type().equals("BLOOD"));
 	}
@@ -362,13 +377,13 @@ public final class DungeonScan {
 		for (Cell c : in) at.put(c.gx() + "," + c.gy(), c);
 		// Doors as {west/north cell x, y, east?}.
 		java.util.Set<String> drop = new java.util.HashSet<>();
-		java.util.Set<Room> seen = new java.util.HashSet<>();
+		java.util.Set<Object> seen = new java.util.HashSet<>();
 		for (Cell c : in) {
-			Room r = room(c.gx(), c.gy());
-			if (!deadEnd(r) || !seen.add(r)) continue;
+			Object r = deadKey(l, c.gx(), c.gy());
+			if (r == null || !seen.add(r)) continue;
 			List<int[]> doors = new ArrayList<>();
 			for (Cell o : in) {
-				if (room(o.gx(), o.gy()) != r) continue;
+				if (!r.equals(deadKey(l, o.gx(), o.gy()))) continue;
 				int x = o.gx(), y = o.gy();
 				if (o.east() == Link.DOOR) doors.add(new int[]{x, y, 1, x + 1, y});
 				if (o.south() == Link.DOOR) doors.add(new int[]{x, y, 0, x, y + 1});
@@ -380,9 +395,10 @@ public final class DungeonScan {
 			int[] keep = null;
 			for (int[] d : doors) if (mapDoor(l, d)) keep = d;
 			if (keep == null) for (int[] d : doors) {
-				int ox = d[2] == 1 ? (room(d[0], d[1]) == r ? d[0] + 1 : d[0]) : d[0], oy = d[2] == 0 ? (room(d[0], d[1]) == r ? d[1] + 1 : d[1]) : d[1];
+				boolean mine = r.equals(deadKey(l, d[0], d[1]));
+				int ox = d[2] == 1 ? (mine ? d[0] + 1 : d[0]) : d[0], oy = d[2] == 0 ? (mine ? d[1] + 1 : d[1]) : d[1];
 				Room other = room(ox, oy);
-				if (other != null && !deadEnd(other) && !other.type().equals("ENTRANCE")) {
+				if (deadKey(l, ox, oy) == null && (other == null || !other.type().equals("ENTRANCE"))) {
 					keep = d;
 					break;
 				}

@@ -163,7 +163,10 @@ public final class DungeonMap extends Feature {
 			}
 		}
 		int dw = Math.max(2, rs / 4);
+		// Staff with the scan on only.
+		java.util.Set<DungeonLayout.Door> impossible = scanning() ? impossibleDoors(l) : java.util.Set.of();
 		for (DungeonLayout.Door d : l.doors) {
+			if (impossible.contains(d)) continue;
 			int color = switch (d.lock()) {
 				case WITHER -> WITHER;
 				case BLOOD -> BLOOD;
@@ -203,6 +206,53 @@ public final class DungeonMap extends Feature {
 				if (!m.isEmpty()) g.text(font, m, (int) cx - font.width(m) / 2, (int) cy - 4, 0xFFFFFFFF, true);
 			}
 		}
+	}
+
+	/**
+	 * Doors that can't be real: a puzzle, mini boss, trap or fairy room has a single way in, but the server's map can draw
+	 * more than one door on one nobody has opened yet. Of those, the door from a room already seen into (the way you came)
+	 * is kept, and the rest are left off until the room is opened and the map shows its real doors.
+	 */
+	private static java.util.Set<DungeonLayout.Door> impossibleDoors(DungeonLayout l) {
+		java.util.Set<DungeonLayout.Door> out = new java.util.HashSet<>();
+		for (DungeonLayout.Room r : l.rooms) {
+			if (r.state() != DungeonLayout.State.UNSEEN) continue;
+			switch (l.kindOf(r)) {
+				case PUZZLE, MINIBOSS, TRAP, FAIRY -> {
+				}
+				default -> {
+					continue;
+				}
+			}
+			java.util.List<DungeonLayout.Door> mine = new java.util.ArrayList<>();
+			for (DungeonLayout.Door d : l.doors) if (d.a() == r.id() || d.b() == r.id()) mine.add(d);
+			if (mine.size() < 2) continue;
+			// The real door is the one nearest you: the room you stand in, or the fewest doors from it (not counting a way
+			// through the dead end itself).
+			DungeonLayout.Room here = Dungeon.roomHere();
+			java.util.List<DungeonLayout.Door> others = new java.util.ArrayList<>(l.doors);
+			others.removeAll(mine);
+			DungeonLayout.Door keep = null;
+			int best = Integer.MAX_VALUE;
+			for (DungeonLayout.Door d : mine) {
+				int id = d.a() == r.id() ? d.b() : d.a();
+				DungeonLayout.Room other = l.room(id);
+				if (other == null || other.state() == DungeonLayout.State.UNSEEN) continue;
+				int away = 0;
+				if (here != null && here.id() != id) {
+					java.util.List<DungeonLayout.Door> way = DungeonLayout.route(others, here.id(), id);
+					away = way == null ? 1000 : way.size();
+				}
+				if (away < best) {
+					best = away;
+					keep = d;
+				}
+			}
+			// With no seen room beside it there's nothing to say which door is real: all stay.
+			if (keep == null) continue;
+			for (DungeonLayout.Door d : mine) if (d != keep) out.add(d);
+		}
+		return out;
 	}
 
 	/**
