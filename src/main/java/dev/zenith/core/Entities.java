@@ -6,6 +6,7 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
 
@@ -32,7 +33,11 @@ public final class Entities {
 		double bestD = 9;
 		for (Entity e : mc.level.getEntities(tag, new AABB(tag.position(), tag.position()).inflate(2, 4, 2))) {
 			if (!kind.test(e)) continue;
-			double d = e.position().distanceToSqr(tag.position());
+			// From the tag to the mob's whole body, not its feet: a tall mob (an Enderman) carries its tag well above them.
+			AABB b = e.getBoundingBox();
+			Vec3 t = tag.position();
+			double dx = Math.max(Math.max(b.minX - t.x, 0), t.x - b.maxX), dy = Math.max(Math.max(b.minY - t.y, 0), t.y - b.maxY), dz = Math.max(Math.max(b.minZ - t.z, 0), t.z - b.maxZ);
+			double d = dx * dx + dy * dy + dz * dz;
 			if (d < bestD) {
 				bestD = d;
 				best = e;

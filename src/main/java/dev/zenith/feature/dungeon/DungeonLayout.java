@@ -270,6 +270,16 @@ public final class DungeonLayout {
 				case ORANGE -> Kind.TRAP;
 				default -> null;
 			};
+			// A fairy room that's been opened has one pink door, the one you came in by. A pink door from it into a room nobody
+			// has been in is the way on, the wither door: it's no sign of another fairy room, and it's locked.
+			if (hint == Kind.FAIRY) {
+				Room ra = rooms.get(a), rb = rooms.get(b);
+				if (ra.kind() == Kind.FAIRY && ra.state() != State.UNSEEN && rb.state() == State.UNSEEN
+						|| rb.kind() == Kind.FAIRY && rb.state() != State.UNSEEN && ra.state() == State.UNSEEN) {
+					hint = null;
+					lock = Lock.WITHER;
+				}
+			}
 			doors.add(new Door(a, b, lock, g.x(), g.y(), hint));
 		}
 		return new DungeonLayout(size, pitch, ox, oy, rooms, doors);
