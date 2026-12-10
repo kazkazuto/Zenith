@@ -43,21 +43,26 @@ import java.util.Set;
  */
 public final class KeyAlerts extends Feature {
 	enum Key {
-		WITHER("Wither Key", 0xFF202020, "§8§lWITHER KEY"), BLOOD("Blood Key", 0xFFFF3030, "§c§lBLOOD KEY");
+		WITHER("Wither Key", 0xFF202020, 0xFFB388FF, "§8§lWITHER KEY"), BLOOD("Blood Key", 0xFFFF3030, 0xFFFF3030, "§c§lBLOOD KEY");
 
 		final String name;
 		final int color;
+		/** The beam's color: the Wither Key's own box is near black, which a beam of light can't be. */
+		final int beam;
 		final String alert;
 
-		Key(String name, int color, String alert) {
+		Key(String name, int color, int beam, String alert) {
 			this.name = name;
 			this.color = color;
+			this.beam = beam;
 			this.alert = alert;
 		}
 	}
 
 	private final BoolSetting alert = add(new BoolSetting("alert", "Alert", "A notification and a sound when a key drops.", true));
 	private final BoolSetting outline = add(new BoolSetting("outline", "Outline keys", "Draws a box around the key so it's easy to spot.", true));
+	private final BoolSetting beam = add(new BoolSetting("beam", "Key beam", "A tall beam of light above a dropped key, like a beacon, so you can spot it from across the room.", true));
+	private final BoolSetting beamWalls = add(new BoolSetting("beamWalls", "Beam through walls", "Show the beam through walls too, so you can tell which way the key is from another room.", true));
 	private final BoolSetting pickup = add(new BoolSetting("pickup", "Pickup alert", "Shows who picked up a key, in big text across the screen.", true));
 	private final ColorSetting witherLine = add(new ColorSetting("witherLine", "Wither door line", "Color of the line leading to a Wither door.", 0xFF101010));
 	private final ColorSetting bloodLine = add(new ColorSetting("bloodLine", "Blood door line", "Color of the line leading to the Blood door.", 0xFFFF5555));
@@ -171,11 +176,18 @@ public final class KeyAlerts extends Feature {
 			keys = now;
 		});
 		World.paint(() -> {
-			if (!enabled() || !outline.on() || keys.isEmpty()) return;
+			if (!enabled() || !(outline.on() || beam.on()) || keys.isEmpty()) return;
 			Minecraft mc = Minecraft.getInstance();
 			keys.forEach((id, k) -> {
 				Entity e = mc.level.getEntity(id);
-				if (e != null) World.box(keyBox(e), k.color, true, true, false);
+				if (e == null) return;
+				AABB box = keyBox(e);
+				if (outline.on()) World.box(box, k.color, true, true, false);
+				if (beam.on()) {
+					// A thin column rising from the key, taller than any room.
+					double x = (box.minX + box.maxX) / 2, z = (box.minZ + box.maxZ) / 2;
+					World.box(new AABB(x - 0.12, box.minY, z - 0.12, x + 0.12, box.minY + 40, z + 0.12), k.beam, true, true, beamWalls.on());
+				}
 			});
 		});
 	}

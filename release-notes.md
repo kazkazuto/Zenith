@@ -1,4 +1,3 @@
-## Zenith 4.4.7
+## Zenith 4.4.8
 
-- Room Glow: tall mobs like Endermen now glow when they're starred (their name tag floats too high above them to be matched before)
-- Dungeon map: an opened fairy room keeps only the pink door you came in by; the way on shows as a wither door, and Room Trails stops pointing at a second fairy room
+- Key Alerts: a tall beam of light now rises above a dropped Wither or Blood Key, like a beacon, so it's easy to spot. Turn it off with Key beam, or have it show only in the room the key is in with Beam through walls
