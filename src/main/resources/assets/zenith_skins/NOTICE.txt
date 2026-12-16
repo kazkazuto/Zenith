@@ -1,0 +1,8 @@
+Item skin artwork and models: from Endsight, used with its developer's permission.
+skyblock_dyes.json: from meowdding/meowdding-repo, MIT License, Copyright (c) 2026 meowdding.
+skyblock_skins.json: from NotEnoughUpdates-REPO, MIT License, Copyright (c) NotEnoughUpdates contributors.
+
+MIT License: permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files, to deal in it without restriction, including the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies, subject to this copyright notice and permission notice being included in all
+copies or substantial portions. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

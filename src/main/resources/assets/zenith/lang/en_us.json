@@ -1,0 +1,20 @@
+{
+  "key.category.zenith.zenith": "Zenith",
+  "key.zenith.lock_slot": "Lock or bind slot (hold over a slot)",
+  "key.zenith.menu": "Open Zenith menu",
+  "key.zenith.afk": "Toggle DragSim AFK mode",
+  "key.zenith.freelook": "Freelook (look around without turning)",
+  "key.zenith.seethrough": "Toggle see-through window",
+  "key.zenith.clickerLeft": "Toggle left auto clicker",
+  "key.zenith.clickerRight": "Toggle right auto clicker",
+  "key.zenith.offhand": "Toggle disable off hand",
+  "key.zenith.highFive": "High five",
+  "key.zenith.wormholeMap": "Open the wormhole map",
+  "key.zenith.friends": "Open friends list",
+  "key.zenith.friendsPanel": "Friends side panel",
+  "key.zenith.attack": "Attack/destroy (extra key)",
+  "key.zenith.use": "Use item/place block (extra key)",
+  "key.zenith.media_toggle": "Media: play / pause",
+  "key.zenith.media_next": "Media: next",
+  "key.zenith.media_prev": "Media: previous"
+}

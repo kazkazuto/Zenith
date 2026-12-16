@@ -1,0 +1,285 @@
+package dev.zenith.feature.dungeon;
+
+import dev.zenith.core.Area;
+import dev.zenith.core.Category;
+import dev.zenith.core.Feature;
+import dev.zenith.core.Staff;
+import dev.zenith.setting.BoolSetting;
+import dev.zenith.setting.IntSetting;
+import dev.zenith.ui.Draw;
+import dev.zenith.ui.Hud;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.saveddata.maps.MapDecoration;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+
+import java.util.List;
+
+/**
+ * The dungeon map on your HUD, drawn clean from the run's map: rooms in their colors, doors, ticks and crosses, puzzle
+ * names, and everyone's head. Your own marker follows where you really are, every frame (no waiting on the map to
+ * update), and teammates in sight move smoothly too.
+ */
+public final class DungeonMap extends Feature {
+	private final BoolSetting clean = add(new BoolSetting("clean", "Clean rooms", "Draws the rooms as neat colored squares. Off: shows the map exactly as the server draws it.", true));
+	private final BoolSetting heads = add(new BoolSetting("heads", "Player heads", "Shows each player as their head, turned the way they're facing.", true));
+	private final BoolSetting names = add(new BoolSetting("names", "Puzzle names", "Writes each puzzle's name on its room once it's known.", true));
+	private final BoolSetting marks = add(new BoolSetting("marks", "Room ticks", "A tick on cleared rooms, a cross on failed ones and a ? on rooms nobody has seen into.", true));
+
+	public static DungeonMap INSTANCE;
+	private static final Identifier RAW = Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "dungeon_map");
+	private DynamicTexture raw;
+	private int rawHash;
+
+	public DungeonMap() {
+		super("dungeonmap", "Dungeon Map", "The dungeon map on your HUD: clean rooms, doors, ticks, puzzle names and everyone's head, with your own marker moving the moment you do.", Category.DUNGEONS, true);
+		INSTANCE = this;
+	}
+
+	@Override
+	public void init() {
+		Dungeon.init();
+		Hud.register(new Widget());
+	}
+
+	private static final int SIZE = 128, PAD = 4;
+
+	private final class Widget implements Hud.Element {
+		@Override
+		public boolean switchedOn() {
+			return DungeonMap.this.enabled();
+		}
+
+		public String id() {
+			return "dungeonmap";
+		}
+
+		public String name() {
+			return "Dungeon map";
+		}
+
+		public float defaultX() {
+			return 0.005f;
+		}
+
+		public float defaultY() {
+			return 0.25f;
+		}
+
+		public int[] size(boolean sample) {
+			if (sample) return new int[]{SIZE + PAD * 2, SIZE + PAD * 2};
+			Minecraft mc = Minecraft.getInstance();
+			if (!enabled() || mc.options.hideGui || !Area.inDungeon() || Dungeon.data(mc) == null) return null;
+			return new int[]{SIZE + PAD * 2, SIZE + PAD * 2};
+		}
+
+		public void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
+			Minecraft mc = Minecraft.getInstance();
+			dev.zenith.ui.HudStyle.panel(g, x, y, SIZE + PAD * 2, SIZE + PAD * 2);
+			int mx = x + PAD, my = y + PAD;
+			MapItemSavedData data = sample ? null : Dungeon.data(mc);
+			DungeonLayout layout = Dungeon.layout();
+			if (sample || data == null) {
+				Draw.textCentered(g, mc.font, "Dungeon map", x + PAD + SIZE / 2, y + PAD + SIZE / 2 - 4, 0xFF9A9AA6);
+				return;
+			}
+			if (clean.on() && layout != null) drawClean(g, mx, my, layout);
+			else drawRaw(g, mx, my, data);
+			drawPlayers(g, mc, mx, my, data, layout);
+		}
+	}
+
+	// ------------------------------------------------------------------ rooms
+
+	private static final int DOOR = 0xFF5C3A1E, WITHER = 0xFF1A1A1A, BLOOD = 0xFFE01B1B, UNKNOWN = 0xFF3E3E46;
+
+	private void drawClean(GuiGraphicsExtractor g, int mx, int my, DungeonLayout l) {
+		int rs = l.roomSize, gap = l.pitch - l.roomSize;
+		for (DungeonLayout.Room r : l.rooms) {
+			int color = r.state() == DungeonLayout.State.UNSEEN ? hinted(l, r) : l.kindOf(r).colour;
+			for (int[] c : r.cells()) {
+				int px = mx + l.originX + c[0] * l.pitch, py = my + l.originY + c[1] * l.pitch;
+				g.fill(px, py, px + rs, py + rs, color);
+				// Joined cells of one room are drawn as one block.
+				for (int[] o : r.cells()) {
+					if (o[0] == c[0] + 1 && o[1] == c[1]) g.fill(px + rs, py, px + rs + gap, py + rs, color);
+					if (o[1] == c[1] + 1 && o[0] == c[0]) g.fill(px, py + rs, px + rs, py + rs + gap, color);
+				}
+				// The middle of a 2x2 room.
+				if (has(r, c[0] + 1, c[1]) && has(r, c[0], c[1] + 1) && has(r, c[0] + 1, c[1] + 1)) g.fill(px + rs, py + rs, px + rs + gap, py + rs + gap, color);
+			}
+		}
+		int dw = Math.max(2, rs / 4);
+		for (DungeonLayout.Door d : l.doors) {
+			int color = switch (d.lock()) {
+				case WITHER -> WITHER;
+				case BLOOD -> BLOOD;
+				default -> d.hint() != null ? d.hint().colour : DOOR;
+			};
+			int cx = mx + (int) Math.round(d.x()), cy = my + (int) Math.round(d.y());
+			g.fill(cx - dw / 2, cy - dw / 2, cx + dw / 2 + 1, cy + dw / 2 + 1, color);
+		}
+		Font font = Minecraft.getInstance().font;
+		for (DungeonLayout.Room r : l.rooms) {
+			double[] c = labelSpot(l, r);
+			float cx = mx + (float) c[0], cy = my + (float) c[1];
+			DungeonLayout.State state = r.state() == DungeonLayout.State.OPEN && Dungeon.clearedHere(r) ? DungeonLayout.State.CLEARED : r.state();
+			boolean done = state == DungeonLayout.State.CLEARED || state == DungeonLayout.State.FAILED;
+			String puzzle = names.on() && !(done && marks.on()) ? Dungeon.puzzle(r) : null;
+			if (puzzle != null) {
+				var pose = g.pose();
+				pose.pushMatrix();
+				pose.translate(cx, cy);
+				pose.scale(0.5f, 0.5f);
+				List<String> lines = Draw.wrap(font, puzzle, (int) (rs * 2.2f));
+				for (int i = 0; i < lines.size(); i++)
+					g.text(font, lines.get(i), -font.width(lines.get(i)) / 2, i * 9 - lines.size() * 9 / 2, 0xFFFFFFFF, true);
+				pose.popMatrix();
+			} else if (marks.on()) {
+				String m = switch (state) {
+					case CLEARED -> "§f✔";
+					case FAILED -> "§c✖";
+					case UNSEEN -> "§7?";
+					default -> "";
+				};
+				if (!m.isEmpty()) g.text(font, m, (int) cx - font.width(m) / 2, (int) cy - 4, 0xFFFFFFFF, true);
+			}
+		}
+	}
+
+	/**
+	 * An unopened room's color from the doors into it: the server draws a door in the color of the special room
+	 * behind it (pink for the fairy room), so the room takes that color before anyone opens it. Grey otherwise.
+	 */
+	private static int hinted(DungeonLayout l, DungeonLayout.Room r) {
+		for (DungeonLayout.Door d : l.doors)
+			if ((d.a() == r.id() || d.b() == r.id()) && d.hint() != null) {
+				DungeonLayout.Room other = l.room(d.a() == r.id() ? d.b() : d.a());
+				// The hint is about the room it leads into: the unopened side.
+				if (other == null || other.state() != DungeonLayout.State.UNSEEN) return d.hint().colour;
+			}
+		return UNKNOWN;
+	}
+
+	/**
+	 * Where a room's tick or name goes: its middle, except for an L, whose middle falls in the gap of its crook; there
+	 * it goes on the corner cell.
+	 */
+	private static double[] labelSpot(DungeonLayout l, DungeonLayout.Room r) {
+		double[] c = r.centre(l);
+		if (r.cells().size() != 3) return c;
+		int x0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y0 = Integer.MAX_VALUE, y1 = Integer.MIN_VALUE;
+		for (int[] k : r.cells()) {
+			x0 = Math.min(x0, k[0]);
+			x1 = Math.max(x1, k[0]);
+			y0 = Math.min(y0, k[1]);
+			y1 = Math.max(y1, k[1]);
+		}
+		if (x0 == x1 || y0 == y1) return c;
+		// The corner is the cell with a neighbor both across and down.
+		for (int[] k : r.cells()) {
+			boolean across = false, down = false;
+			for (int[] o : r.cells()) {
+				if (o[1] == k[1] && Math.abs(o[0] - k[0]) == 1) across = true;
+				if (o[0] == k[0] && Math.abs(o[1] - k[1]) == 1) down = true;
+			}
+			if (across && down) return new double[]{l.originX + k[0] * l.pitch + l.roomSize / 2.0, l.originY + k[1] * l.pitch + l.roomSize / 2.0};
+		}
+		return c;
+	}
+
+	private static boolean has(DungeonLayout.Room r, int x, int y) {
+		for (int[] c : r.cells()) if (c[0] == x && c[1] == y) return true;
+		return false;
+	}
+
+	/** The map exactly as the server draws it, as one picture, updated only when it changes. */
+	private void drawRaw(GuiGraphicsExtractor g, int mx, int my, MapItemSavedData data) {
+		int hash = java.util.Arrays.hashCode(data.colors);
+		if (raw == null || hash != rawHash) {
+			rawHash = hash;
+			if (raw == null) {
+				raw = new DynamicTexture(() -> "Zenith dungeon map", SIZE, SIZE, false);
+				Minecraft.getInstance().getTextureManager().register(RAW, raw);
+			}
+			var img = raw.getPixels();
+			for (int i = 0; i < SIZE * SIZE && i < data.colors.length; i++) {
+				int packed = data.colors[i] & 0xFF;
+				img.setPixel(i % SIZE, i / SIZE, packed / 4 == 0 ? 0 : MapColor.getColorFromPackedId(packed) | 0xFF000000);
+			}
+			raw.upload();
+		}
+		g.blit(RenderPipelines.GUI_TEXTURED, RAW, mx, my, 0f, 0f, SIZE, SIZE, SIZE, SIZE, SIZE, SIZE);
+	}
+
+	// ------------------------------------------------------------------ players
+
+	private void drawPlayers(GuiGraphicsExtractor g, Minecraft mc, int mx, int my, MapItemSavedData data, DungeonLayout layout) {
+		MapFit fit = Dungeon.fit();
+		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+		if (fit.ready() && mc.level != null) {
+			// Everyone in sight, where they really are this frame; you last, on top.
+			List<AbstractClientPlayer> players = mc.level.players();
+			java.util.Set<Long> drawn = new java.util.HashSet<>();
+			for (AbstractClientPlayer p : players) {
+				if (p == mc.player || p.isInvisible() || p.getUUID().version() != 4) continue;
+				drawn.add(mark(fit, p, pt));
+				head(g, mx, my, fit, p, pt, 0xFF2E2E36);
+			}
+			// Markers on the map with nobody in sight to match them: teammates too far away.
+			for (MapDecoration d : data.getDecorations()) {
+				double px = Dungeon.pixel(d.x()), py = Dungeon.pixel(d.y());
+				boolean near = Math.hypot(px - fit.mapX(mc.player.getX()), py - fit.mapY(mc.player.getZ())) < 3;
+				if (near || drawn.stream().anyMatch(k -> Math.hypot((k >> 32) / 10.0 - px, (int) (long) k / 10.0 - py) < 4)) continue;
+				arrow(g, mx + (float) px, my + (float) py, d.rot() * 22.5f, 0xFF4FA3FF);
+			}
+			head(g, mx, my, fit, mc.player, pt, 0xFF55FF55);
+		} else {
+			for (MapDecoration d : data.getDecorations()) arrow(g, mx + (float) Dungeon.pixel(d.x()), my + (float) Dungeon.pixel(d.y()), d.rot() * 22.5f, 0xFFFFFFFF);
+		}
+	}
+
+	private static long mark(MapFit fit, Player p, float pt) {
+		double x = fit.mapX(Mth.lerp(pt, p.xo, p.getX())), y = fit.mapY(Mth.lerp(pt, p.zo, p.getZ()));
+		return ((long) Math.round(x * 10) << 32) | (Math.round(y * 10) & 0xFFFFFFFFL);
+	}
+
+	private void head(GuiGraphicsExtractor g, int mx, int my, MapFit fit, AbstractClientPlayer p, float pt, int ring) {
+		double x = fit.mapX(Mth.lerp(pt, p.xo, p.getX())), y = fit.mapY(Mth.lerp(pt, p.zo, p.getZ()));
+		if (x < -4 || y < -4 || x > SIZE + 4 || y > SIZE + 4) return;
+		float yaw = Mth.lerp(pt, p.yRotO, p.getYRot());
+		float cx = mx + (float) x, cy = my + (float) y;
+		if (!heads.on()) {
+			arrow(g, cx, cy, yaw + 180, ring);
+			return;
+		}
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(cx, cy);
+		pose.rotate((float) Math.toRadians(yaw + 180));
+		g.fill(-5, -5, 5, 5, ring);
+		PlayerFaceExtractor.extractRenderState(g, p.getSkin(), -4, -4, 8);
+		// A notch on the side they're facing.
+		g.fill(-1, -7, 1, -5, ring);
+		pose.popMatrix();
+	}
+
+	private static void arrow(GuiGraphicsExtractor g, float cx, float cy, float deg, int color) {
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(cx, cy);
+		pose.rotate((float) Math.toRadians(deg));
+		for (int i = 0; i < 5; i++) g.fill(-i / 2 - 1, -3 + i, i / 2 + 1, -2 + i, color);
+		g.fill(-1, 2, 1, 4, color);
+		pose.popMatrix();
+	}
+}

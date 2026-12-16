@@ -1,0 +1,31 @@
+# item	where it drops (dragsim.co/wiki)
+Arcane Dragon Fragment	Arcane Dragon
+Berserk Dragon Fragment	Berserk Dragon
+Chaotic Dragon Fragment	Chaotic Dragon
+Ancestral Scale	Arcane, Berserk and Chaotic Dragons
+Dragon Scale	Arcane, Berserk and Chaotic Dragons
+Dragon Claw	Arcane, Berserk and Chaotic Dragons
+Arcane Heart	Arcane Dragon
+Berserk Fang	Berserk Dragon
+Chaotic Stinger	Chaotic Dragon
+Golden Droplet	Golden Dragon
+Midas Jewel	Golden Dragon
+Golden Fragment	Golden Dragon
+Null Ovoid	Zealots and Zealot Bruisers
+InfiniEye	Zealots and Zealot Bruisers
+Hot Potato Book	Warden, Endstone Protector, Arcane, Berserk and Chaotic Dragons
+Rift Goo	Goop, The Disturbed
+Gooey Talisman	Goop
+Undead Catalyst	Revenant Horror 2-5
+Revenant Catalyst	Revenant Horror 2, 4 and 5
+Revenant Viscera	Revenant Horror
+Beheaded Horror	Revenant Horror 3-5
+Shard of the Shredded	Revenant Horror 4 and 5
+Rose of Lies	Revenant Horror 5
+Tier Boost Core	Warden, Endstone Protector
+Golem Upgrader	Warden
+Endstone Rose Bush	Warden, Endstone Protector
+Golden Eye	Special Zealots, Voidgloom Seraph 3 and 4, Riftborn Seraph
+Summoning Eye	Voidgloom Seraph, Riftborn Seraph
+Zombie Talisman	Crypt Ghouls
+Defender Talisman	Obsidian Defender

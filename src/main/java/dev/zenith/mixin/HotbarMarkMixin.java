@@ -1,0 +1,27 @@
+package dev.zenith.mixin;
+
+import dev.zenith.feature.RarityMarks;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Rarity marks on the hotbar: the fill behind each item, the box and line over it and under its count. */
+@Mixin(Gui.class)
+abstract class HotbarMarkMixin {
+	@Inject(method = "extractSlot", at = @At("HEAD"), require = 0)
+	private void zenith$behind(GuiGraphicsExtractor g, int x, int y, DeltaTracker delta, Player player, ItemStack stack, int seed, CallbackInfo ci) {
+		RarityMarks.behind(g, stack, x, y, RarityMarks.Where.HOTBAR);
+	}
+
+	@Inject(method = "extractSlot", require = 0, at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;itemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V"))
+	private void zenith$front(GuiGraphicsExtractor g, int x, int y, DeltaTracker delta, Player player, ItemStack stack, int seed, CallbackInfo ci) {
+		RarityMarks.front(g, stack, x, y, RarityMarks.Where.HOTBAR);
+	}
+}

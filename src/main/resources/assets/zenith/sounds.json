@@ -1,0 +1,15 @@
+{
+  "friend_message": {
+    "sounds": [
+      "zenith:friend_message"
+    ]
+  },
+  "pirate_token": {
+    "sounds": [
+      {
+        "name": "zenith:pirate_token",
+        "stream": true
+      }
+    ]
+  }
+}

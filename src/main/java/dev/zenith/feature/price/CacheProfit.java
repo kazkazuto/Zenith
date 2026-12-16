@@ -1,0 +1,122 @@
+package dev.zenith.feature.price;
+
+import dev.zenith.core.Area;
+import dev.zenith.core.Chat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Crypt Caches, called Porier's Presents for now: how many you've opened and what came out. */
+public final class CacheProfit extends Tracker {
+	/** The line over a reward; the items follow it, indented. */
+	private static final Pattern OPENED = Pattern.compile("^[✦☠]\\s*(?:Porier's Present|Crypt Cache)(?: \\(x\\d+\\))?$");
+	private static final Pattern SET_DOWN = Pattern.compile("^[✦☠]\\s*You set down (?:a Crypt Cache|Porier's Present)\\b");
+	private static final Pattern REWARD = Pattern.compile("^ {2,}(.+?)(?: \\(x\\d+\\))?$");
+	private boolean reading;
+
+	public CacheProfit() {
+		super("cacheTracker", "Cache Profit", "Crypt Caches (Porier's Presents for now) opened, everything they gave and what it's worth. Shows while you're opening them.", "caches.json");
+		resets(() -> {
+		});
+	}
+
+	@Override
+	public void init() {
+		super.init();
+		Chat.listen(l -> {
+			if (!enabled()) return;
+			for (String raw : l.component().getString().replaceAll("§.", "").split("\\R")) line(raw, System.currentTimeMillis());
+		});
+	}
+
+	/** Caches opened and what they gave, from Dragsim Utils' totals. */
+	public void importTotals(int opened, Map<String, Integer> drops) {
+		addTotals(Map.of("opened", opened), drops, 0);
+	}
+
+	void line(String raw, long now) {
+		String line = raw.strip();
+		Matcher reward = REWARD.matcher(raw.stripTrailing());
+		if (reading && reward.matches()) {
+			Loot.add(this, reward.group(1), now);
+			return;
+		}
+		reading = false;
+		if (OPENED.matcher(line).matches()) {
+			reading = true;
+			touch(now);
+			expect(now, 4_000);
+			count("opened", 1);
+			save();
+		} else if (SET_DOWN.matcher(line).find()) {
+			touch(now);
+		}
+	}
+
+	/**
+	 * What a cache can give besides the Revenant and Voidgloom drops: every dragon drop but the armor and the dragons' own fragments, from the DragSim
+	 * wiki, and a few more seen coming out of them.
+	 */
+	private static final List<String> LOOT = List.of(
+			"Frozen Fragment", "Frozen Core", "Crystal Fragment", "Ender Dragon", "Tiger", "Sheep", "Enderman", "Black Cat",
+			"Dragon Scale", "Dragon Claw", "Aspect of the Dragons", "Mysterious Handle", "Mythic Carrot", "Hot Potato Book", "Draconic Talisman",
+			"Ancestral Scale", "Maxor's Wand", "Storm's Wand", "Dwarf Turtle Shelmet", "Jolly Pink Rock", "Pure Seeds", "Hardened Scales",
+			"Fierce Feather", "Suspicious Vial", "Travel Scroll to Dragon Nest", "Spirit Stone", "Optical Lens", "Rapid Cannon", "Necron's Aegis",
+			"Iron Claws", "Sharpened Claws", "Heroic Stone", "Textbook", "Crown of Greed", "Necromancer's Brooch", "Golden Gun", "Lucky Clover",
+			"Dragon Horn", "Golden Egg", "Golden Droplet", "Midas Jewel", "Recombobulator 3000", "Golden Hot Potato Book", "Arcane Heart",
+			"Chaotic Stinger", "Berserk Fang", "Enderman Cortex Rewriter", "Magical Wool Coat", "Canned Cat Food", "Swallowed Pickaxe");
+
+	@Override
+	List<String> known() {
+		// Another cache is among the slayer drops: one can come out of a cache.
+		return java.util.stream.Stream.concat(SlayerProfit.bossDrops().stream(), LOOT.stream()).filter(item -> !item.endsWith("Dragon Fragment")).distinct().toList();
+	}
+
+	/** No odds to go by here, so the dearest come first. */
+	@Override
+	public List<String> choices() {
+		List<String> out = new java.util.ArrayList<>(super.choices());
+		out.sort(java.util.Comparator.comparingDouble((String item) -> price(item)).reversed());
+		return out;
+	}
+
+	@Override
+	boolean countsUnknown() {
+		return true;
+	}
+
+	@Override
+	boolean active() {
+		return !Area.inDungeon() && recent();
+	}
+
+	@Override
+	String title() {
+		return "Caches §8· §7" + view.get().label;
+	}
+
+	@Override
+	List<Row> rows() {
+		Stats s = shown();
+		double value = worth(s.drops);
+		int opened = s.count("opened");
+		List<Row> out = new ArrayList<>();
+		out.add(new Row("Opened", Integer.toString(opened), WHITE));
+		out.addAll(dropRows(s.drops));
+		out.add(Row.divider());
+		out.add(new Row("Profit", signed(value), GREEN));
+		out.add(new Row("Per cache", opened == 0 ? "..." : signed(value / opened), GREEN));
+		out.add(new Row("Per hour", hourly(value, s.activeMs), GREEN));
+		return out;
+	}
+
+	@Override
+	List<Row> sample() {
+		return List.of(new Row("Opened", "64", WHITE), new Row("Dragon Claw", "21M", GOLD, "Dragon Claw", 9),
+				new Row("Summoning Eye", "8.4M", GOLD, "Summoning Eye", 7), Row.divider(),
+				new Row("Profit", "+29.4M", GREEN), new Row("Per cache", "+459k", GREEN), new Row("Per hour", "+117M", GREEN));
+	}
+}

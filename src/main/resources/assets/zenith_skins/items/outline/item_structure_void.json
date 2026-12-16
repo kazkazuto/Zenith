@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:condition","property":"minecraft:has_component","component":"minecraft:creative_slot_lock","ignore_default":true,"on_true":{"type":"minecraft:model","model":"zenith_outline:item/item_structure_void_rainbow"},"on_false":{"type":"minecraft:model","model":"zenith_outline:item/item_structure_void","tints":[{"type":"minecraft:constant","value":-3703298}]}}}
