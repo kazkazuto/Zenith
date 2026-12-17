@@ -17,6 +17,11 @@ public final class Hud {
 
 		String name();
 
+		/** What its position and scale are saved under; differs from the id where each look has its own layout. */
+		default String layoutKey() {
+			return id();
+		}
+
 		float defaultX();
 
 		float defaultY();
@@ -51,6 +56,11 @@ public final class Hud {
 			return false;
 		}
 
+		/** Whether its opacity can be changed: the health and mana bars stay solid. */
+		default boolean fades() {
+			return true;
+		}
+
 		/** Whether the editor's trash bin can switch it off. */
 		default boolean removable() {
 			return this instanceof dev.zenith.core.Feature;
@@ -59,6 +69,18 @@ public final class Hud {
 		/** Switches it off (the trash bin); it comes back from its setting. */
 		default void turnOff() {
 			if (this instanceof dev.zenith.core.Feature f) f.setEnabled(false);
+		}
+
+		/** The part of it that can be stretched, {width, height}; null when it can only be scaled. */
+		default int[] stretch() {
+			return null;
+		}
+
+		default void stretch(int w, int h) {
+		}
+
+		/** Back to the size it started at. */
+		default void unstretch() {
 		}
 
 		/** Shown in the editor even when "hide what's not on screen" is on. */
@@ -73,6 +95,11 @@ public final class Hud {
 
 	static Config.HudLook look() {
 		return drawing == null ? new Config.HudLook() : Config.get().hudLook(drawing.id());
+	}
+
+	/** How solid the box behind the element being drawn is; its text stays as it is. */
+	static float drawingOpacity() {
+		return drawing == null ? 1f : opacity(drawing);
 	}
 
 	static float drawingScale() {
@@ -133,7 +160,7 @@ public final class Hud {
 
 	/** Where an element of this size goes on a screen of this size, kept fully on screen. */
 	public static int[] place(Element e, int w, int h, int screenW, int screenH) {
-		float[] f = Config.get().hud.get(e.id());
+		float[] f = Config.get().hud.get(e.layoutKey());
 		float fx = f == null || f.length < 2 ? e.defaultX() : f[0], fy = f == null || f.length < 2 ? e.defaultY() : f[1];
 		int x = Math.round(fx * screenW) - (e.centered() ? w / 2 : 0), y = Math.round(fy * screenH);
 		return new int[]{Math.clamp(x, 0, Math.max(0, screenW - w)), Math.clamp(y, 0, Math.max(0, screenH - h))};
@@ -152,28 +179,44 @@ public final class Hud {
 		// Kept as where it would be with no bar.
 		int bar = dev.zenith.feature.TopBar.height();
 		if (dev.zenith.feature.TopBar.atBottom() && lifted(e, y + bar, h, screenH)) y += bar;
-		Config.get().hud.put(e.id(), new float[]{x / (float) Math.max(1, screenW), y / (float) Math.max(1, screenH)});
+		Config.get().hud.put(e.layoutKey(), new float[]{x / (float) Math.max(1, screenW), y / (float) Math.max(1, screenH)});
 	}
 
 	public static void reset(Element e) {
-		Config.get().hud.remove(e.id());
-		Config.get().hudScale.remove(e.id());
+		Config.get().hud.remove(e.layoutKey());
+		Config.get().hudScale.remove(e.layoutKey());
+		e.unstretch();
 	}
 
 	public static final float MIN_SCALE = 0.5f, MAX_SCALE = 3f;
 
 	/** An element's size: 1 is normal. */
 	public static float scale(Element e) {
-		Float s = Config.get().hudScale.get(e.id());
+		Float s = Config.get().hudScale.get(e.layoutKey());
 		return s == null ? 1f : Math.clamp(s, MIN_SCALE, MAX_SCALE);
+	}
+
+	/** How solid an element is, 0.1 to 1. */
+	public static float opacity(Element e) {
+		if (!e.fades()) return 1f;
+		Float o = Config.get().hudOpacity.get(e.layoutKey());
+		return o == null ? 1f : Math.clamp(o, 0.1f, 1f);
+	}
+
+	/** Makes an element more solid (positive steps) or more see-through, 5% at a time. */
+	public static void fade(Element e, int steps) {
+		if (!e.fades()) return;
+		float next = Math.clamp(Math.round((opacity(e) + steps * 0.05f) * 20) / 20f, 0.1f, 1f);
+		if (next > 0.999f) Config.get().hudOpacity.remove(e.layoutKey());
+		else Config.get().hudOpacity.put(e.layoutKey(), next);
 	}
 
 	/** Makes an element bigger (positive steps) or smaller, a tenth at a time. */
 	public static void resize(Element e, int steps) {
 		float next = Math.round((scale(e) + steps * 0.1f) * 10) / 10f;
 		next = Math.clamp(next, MIN_SCALE, MAX_SCALE);
-		if (Math.abs(next - 1f) < 0.001f) Config.get().hudScale.remove(e.id());
-		else Config.get().hudScale.put(e.id(), next);
+		if (Math.abs(next - 1f) < 0.001f) Config.get().hudScale.remove(e.layoutKey());
+		else Config.get().hudScale.put(e.layoutKey(), next);
 	}
 
 	/** Where an element sits on screen at its size: {x, y, w, h}, or null when it has nothing to show. */

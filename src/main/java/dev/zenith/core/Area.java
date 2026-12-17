@@ -36,6 +36,8 @@ public final class Area {
 				colored = List.of();
 				return;
 			}
+			// The rift's own boss bar says where you are, whatever the sidebar calls it.
+			if (dev.zenith.feature.rift.Rift.clock() != null) place = Place.RIFT;
 			if (++ticks % 20 != 0) return;
 			sidebar = readSidebar(mc);
 			// Unknown when no line names a place, so leaving for somewhere unlisted doesn't
@@ -48,7 +50,7 @@ public final class Area {
 					break;
 				}
 			}
-			place = found;
+			place = dev.zenith.feature.rift.Rift.clock() != null ? Place.RIFT : found;
 		});
 	}
 

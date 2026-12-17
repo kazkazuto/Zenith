@@ -27,6 +27,8 @@ public final class DragonTimer extends Panel {
 
 	private final BoolSetting who = add(new BoolSetting("who", "Who placed eyes", "Lists everyone who placed an eye this time, and how many.", true));
 
+	private final BoolSetting oneLine = add(new BoolSetting("oneLine", "One line while a dragon is up", "Drops the \"Dragon Timer\" title while a dragon is alive, leaving its name and time.", false));
+
 	private final Map<String, Integer> placers = new LinkedHashMap<>();
 	private final Set<Integer> counted = new HashSet<>();
 	private int eyes, needed = 8;
@@ -93,6 +95,11 @@ public final class DragonTimer extends Panel {
 		} else if (line.contains("Sleeping Eyes have been awoken")) {
 			eyes = needed;
 		}
+	}
+
+	@Override
+	protected boolean titled(boolean sample) {
+		return !(oneLine.on() && dragon != null && Area.inEnd());
 	}
 
 	@Override

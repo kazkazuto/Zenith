@@ -1,4 +1,8 @@
-# result	count	nine cells as count*name
+# result	count	nine cells as count*name. Scanned from /recipe.
+Abyssalwalker Helmet	1	1*Fine Umbrite	1*Fine Umbrite	1*Fine Umbrite	1*Fine Umbrite	8*Rift Coagulant	1*Fine Umbrite			
+Abyssalwalker Chestplate	1	1*Fine Voidglass	8*Rift Coagulant	1*Fine Voidglass	1*Fine Voidglass	1*Fine Voidglass	1*Fine Voidglass	1*Fine Voidglass	1*Fine Voidglass	1*Fine Voidglass
+Abyssalwalker Leggings	1	1*Fine Fractalite	1*Fine Fractalite	1*Fine Fractalite	1*Fine Fractalite	8*Rift Coagulant	1*Fine Fractalite	1*Fine Fractalite		1*Fine Fractalite
+Abyssalwalker Boots	1				1*Fine Abyssalite	8*Rift Coagulant	1*Fine Abyssalite	1*Fine Abyssalite		1*Fine Abyssalite
 Amethyst Helmet	1	8*Fine Amethyst	8*Fine Amethyst	8*Fine Amethyst	8*Fine Amethyst	1*Crying Obsidian Helmet	8*Fine Amethyst			
 Amethyst Chestplate	1	8*Fine Amethyst	1*Crying Obsidian Chestplate	8*Fine Amethyst	8*Fine Amethyst	8*Fine Amethyst	8*Fine Amethyst	8*Fine Amethyst	8*Fine Amethyst	8*Fine Amethyst
 Amethyst Leggings	1	8*Fine Amethyst	8*Fine Amethyst	8*Fine Amethyst	8*Fine Amethyst	1*Crying Obsidian Leggings	8*Fine Amethyst	8*Fine Amethyst		8*Fine Amethyst
@@ -7,18 +11,18 @@ Arcane Dragon Helmet	1	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Ar
 Arcane Dragon Chestplate	1	12*Arcane Dragon Fragment		12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment
 Arcane Dragon Leggings	1	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment		12*Arcane Dragon Fragment	12*Arcane Dragon Fragment		12*Arcane Dragon Fragment
 Arcane Dragon Boots	1				12*Arcane Dragon Fragment		12*Arcane Dragon Fragment	12*Arcane Dragon Fragment		12*Arcane Dragon Fragment
-Nightfall Helmet	1	1*Shadow Assassin Helmet	1*Abyssal Seal							
-Nightfall Chestplate	1	1*Shadow Assassin Chestplate	1*Abyssal Seal							
-Nightfall Leggings	1	1*Shadow Assassin Leggings	1*Abyssal Seal							
-Nightfall Boots	1	1*Shadow Assassin Boots	1*Abyssal Seal							
-Gravebinder Helmet	1	1*Necromancer Lord Helmet	1*Abyssal Seal							
-Gravebinder Chestplate	1	1*Necromancer Lord Chestplate	1*Abyssal Seal							
-Gravebinder Leggings	1	1*Necromancer Lord Leggings	1*Abyssal Seal							
-Gravebinder Boots	1	1*Necromancer Lord Boots	1*Abyssal Seal							
-Dawnwarden Helmet	1	1*Oathguard Helmet	1*Abyssal Seal							
-Dawnwarden Chestplate	1	1*Oathguard Chestplate	1*Abyssal Seal							
-Dawnwarden Leggings	1	1*Oathguard Leggings	1*Abyssal Seal							
-Dawnwarden Boots	1	1*Oathguard Boots	1*Abyssal Seal							
+Nightfall Helmet	1		1*Abyssal Seal			1*Shadow Assassin Helmet				
+Nightfall Chestplate	1		1*Abyssal Seal			1*Shadow Assassin Chestplate				
+Nightfall Leggings	1		1*Abyssal Seal			1*Shadow Assassin Leggings				
+Nightfall Boots	1		1*Abyssal Seal			1*Shadow Assassin Boots				
+Gravebinder Helmet	1		1*Abyssal Seal			1*Necromancer Lord Helmet				
+Gravebinder Chestplate	1		1*Abyssal Seal			1*Necromancer Lord Chestplate				
+Gravebinder Leggings	1		1*Abyssal Seal			1*Necromancer Lord Leggings				
+Gravebinder Boots	1		1*Abyssal Seal			1*Necromancer Lord Boots				
+Dawnwarden Helmet	1		1*Abyssal Seal			1*Oathguard Helmet				
+Dawnwarden Chestplate	1		1*Abyssal Seal			1*Oathguard Chestplate				
+Dawnwarden Leggings	1		1*Abyssal Seal			1*Oathguard Leggings				
+Dawnwarden Boots	1		1*Abyssal Seal			1*Oathguard Boots				
 Berserk Dragon Helmet	1	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment		12*Berserk Dragon Fragment			
 Berserk Dragon Chestplate	1	12*Berserk Dragon Fragment		12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment
 Berserk Dragon Leggings	1	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment		12*Berserk Dragon Fragment	12*Berserk Dragon Fragment		12*Berserk Dragon Fragment
@@ -27,6 +31,7 @@ Chaotic Dragon Helmet	1	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12
 Chaotic Dragon Chestplate	1	12*Chaotic Dragon Fragment		12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment
 Chaotic Dragon Leggings	1	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment		12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment		12*Chaotic Dragon Fragment
 Chaotic Dragon Boots	1				12*Chaotic Dragon Fragment		12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment		12*Chaotic Dragon Fragment
+Crown of Nihility	1	2*Flawless Umbrite	1*Empyrean			1*Sovereign Crown			2*Worldshard	
 Crying Obsidian Helmet	1	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Obsidian Miner Helmet	1*Refined Crying Obsidian			
 Crying Obsidian Chestplate	1	1*Refined Crying Obsidian	1*Obsidian Miner Chestplate	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian
 Crying Obsidian Leggings	1	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Obsidian Miner Leggings	1*Refined Crying Obsidian	1*Refined Crying Obsidian		1*Refined Crying Obsidian
@@ -46,6 +51,10 @@ Frozen Blaze Helmet	1	10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment	1
 Frozen Blaze Chestplate	1	10*Frozen Fragment		10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment
 Frozen Blaze Leggings	1	10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment		10*Frozen Fragment	10*Frozen Fragment		10*Frozen Fragment
 Frozen Blaze Boots	1	10*Frozen Fragment		10*Frozen Fragment	10*Frozen Fragment		10*Frozen Fragment			
+Gaffhand Helmet	1	38*Inkscale	19*Sunken Scrap	2*Gloomray Wing						
+Gaffhand Chestplate	1	61*Inkscale	31*Sunken Scrap	3*Gloomray Wing						
+Gaffhand Leggings	1	54*Inkscale	27*Sunken Scrap	2*Gloomray Wing						
+Gaffhand Boots	1	38*Inkscale	19*Sunken Scrap	2*Gloomray Wing						
 Golden Dragon Helmet	1	10*Golden Fragment	10*Golden Fragment	10*Golden Fragment	10*Golden Fragment		10*Golden Fragment			
 Golden Dragon Chestplate	1	10*Golden Fragment		10*Golden Fragment	10*Golden Fragment	10*Golden Fragment	10*Golden Fragment	10*Golden Fragment	10*Golden Fragment	10*Golden Fragment
 Golden Dragon Leggings	1	10*Golden Fragment	10*Golden Fragment	10*Golden Fragment	10*Golden Fragment		10*Golden Fragment	10*Golden Fragment		10*Golden Fragment
@@ -54,10 +63,13 @@ Goldor's Helmet	1		1*Jolly Pink Rock			1*Frozen Blaze Helmet			1*Jolly Pink Rock
 Goldor's Chestplate	1		1*Jolly Pink Rock			1*Frozen Blaze Chestplate			1*Jolly Pink Rock	
 Goldor's Leggings	1		1*Jolly Pink Rock			1*Frozen Blaze Leggings			1*Jolly Pink Rock	
 Goldor's Boots	1		1*Jolly Pink Rock			1*Frozen Blaze Boots			1*Jolly Pink Rock	
+Heart of Nihility	1	2*Flawless Voidglass	1*Empyrean		64*Rift Coagulant	1*Sovereign Plate	64*Rift Coagulant		2*Worldshard	
 Holy Dragon Helmet	1	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment		10*Holy Dragon Fragment			
 Holy Dragon Chestplate	1	10*Holy Dragon Fragment		10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment
 Holy Dragon Leggings	1	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment		10*Holy Dragon Fragment	10*Holy Dragon Fragment		10*Holy Dragon Fragment
 Holy Dragon Boots	1				10*Holy Dragon Fragment		10*Holy Dragon Fragment	10*Holy Dragon Fragment		10*Holy Dragon Fragment
+Leggings of Nihility	1	2*Flawless Fractalite	1*Empyrean		32*Rift Coagulant	1*Sovereign Greaves	32*Rift Coagulant		2*Worldshard	
+Mask of the False King	1	64*Enchanted Obsidian	16*Enchanted Diamond Block	64*Enchanted Obsidian		1*False King's Binding		64*Enchanted Obsidian	16*Enchanted Diamond Block	64*Enchanted Obsidian
 Storm Helmet	1		1*Storm's Wand			1*Frozen Blaze Helmet			1*Storm's Wand	
 Storm Chestplate	1		1*Storm's Wand			1*Frozen Blaze Chestplate			1*Storm's Wand	
 Storm Leggings	1		1*Storm's Wand			1*Frozen Blaze Leggings			1*Storm's Wand	
@@ -94,11 +106,20 @@ Riftwalker Helmet	1		3*Seraph Plating			1*Final Destination Helmet			16*Null Ato
 Riftwalker Chestplate	1		5*Seraph Plating			1*Final Destination Chestplate			24*Null Atom	
 Riftwalker Leggings	1		4*Seraph Plating			1*Final Destination Leggings			20*Null Atom	
 Riftwalker Boots	1		2*Seraph Plating			1*Final Destination Boots			12*Null Atom	
-Skeletal Goggles	1	1*Wither Goggles	1*Skeletal Lens							
+Skeletal Goggles	1		1*Skeletal Lens			1*Wither Goggles				
+Snorkeler Helmet	1	38*Inkscale	19*Sunken Scrap	2*Gloomray Wing						
+Snorkeler Chestplate	1	61*Inkscale	31*Sunken Scrap	3*Gloomray Wing						
+Snorkeler Leggings	1	54*Inkscale	27*Sunken Scrap	2*Gloomray Wing						
+Snorkeler Boots	1	38*Inkscale	19*Sunken Scrap	2*Gloomray Wing						
 Sorrow Helmet	1		1*Lament		2*Golden Droplet	1*Superior Dragon Helmet	8*Endstone Rose Bush			
 Sorrow Chestplate	1		1*Lament		2*Golden Droplet	1*Superior Dragon Chestplate	8*Endstone Rose Bush			
 Sorrow Leggings	1		1*Lament		2*Golden Droplet	1*Superior Dragon Leggings	8*Endstone Rose Bush			
 Sorrow Boots	1		1*Lament		2*Golden Droplet	1*Superior Dragon Boots	8*Endstone Rose Bush			
+Sovereign Crown	1		1*Worldshard		32*Cystblob	1*Abyssalwalker Helmet	32*Cystblob			
+Sovereign Greaves	1		1*Worldshard		40*Rift Coagulant	1*Abyssalwalker Leggings	40*Rift Coagulant			
+Sovereign Plate	1		1*Worldshard		48*Rift Coagulant	1*Abyssalwalker Chestplate	48*Rift Coagulant			
+Sovereign Treads	1		1*Worldshard		16*Rift Coagulant	1*Abyssalwalker Boots	16*Rift Coagulant			
+Steps of Nihility	1		1*Empyrean			1*Sovereign Treads			1*Worldshard	
 Strong Dragon Helmet	1	10*Strong Dragon Fragment	10*Strong Dragon Fragment	10*Strong Dragon Fragment	10*Strong Dragon Fragment		10*Strong Dragon Fragment			
 Strong Dragon Chestplate	1	10*Strong Dragon Fragment		10*Strong Dragon Fragment	10*Strong Dragon Fragment	10*Strong Dragon Fragment	10*Strong Dragon Fragment	10*Strong Dragon Fragment	10*Strong Dragon Fragment	10*Strong Dragon Fragment
 Strong Dragon Leggings	1	10*Strong Dragon Fragment	10*Strong Dragon Fragment	10*Strong Dragon Fragment	10*Strong Dragon Fragment		10*Strong Dragon Fragment	10*Strong Dragon Fragment		10*Strong Dragon Fragment
@@ -107,55 +128,79 @@ Superior Dragon Helmet	1	10*Superior Dragon Fragment	10*Superior Dragon Fragment
 Superior Dragon Chestplate	1	10*Superior Dragon Fragment		10*Superior Dragon Fragment	10*Superior Dragon Fragment	10*Superior Dragon Fragment	10*Superior Dragon Fragment	10*Superior Dragon Fragment	10*Superior Dragon Fragment	10*Superior Dragon Fragment
 Superior Dragon Leggings	1	10*Superior Dragon Fragment	10*Superior Dragon Fragment	10*Superior Dragon Fragment	10*Superior Dragon Fragment		10*Superior Dragon Fragment	10*Superior Dragon Fragment		10*Superior Dragon Fragment
 Superior Dragon Boots	1	10*Superior Dragon Fragment		10*Superior Dragon Fragment	10*Superior Dragon Fragment		10*Superior Dragon Fragment			
+Tidewalker Helmet	1	38*Inkscale	19*Sunken Scrap	2*Gloomray Wing						
+Tidewalker Chestplate	1	61*Inkscale	31*Sunken Scrap	3*Gloomray Wing						
+Tidewalker Leggings	1	54*Inkscale	27*Sunken Scrap	2*Gloomray Wing						
+Tidewalker Boots	1	38*Inkscale	19*Sunken Scrap	2*Gloomray Wing						
 Unstable Dragon Helmet	1	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment		10*Unstable Dragon Fragment			
 Unstable Dragon Chestplate	1	10*Unstable Dragon Fragment		10*Unstable Dragon Fragment	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment
 Unstable Dragon Leggings	1	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment	10*Unstable Dragon Fragment		10*Unstable Dragon Fragment	10*Unstable Dragon Fragment		10*Unstable Dragon Fragment
 Unstable Dragon Boots	1	10*Unstable Dragon Fragment		10*Unstable Dragon Fragment	10*Unstable Dragon Fragment		10*Unstable Dragon Fragment			
-Helmet of the Void	1	2*Void Fragment	2*Void Fragment	2*Void Fragment	4*Fine Amethyst		4*Fine Amethyst			
-Chestplate of the Void	1	4*Fine Amethyst		4*Fine Amethyst	2*Void Fragment	2*Void Fragment	2*Void Fragment	2*Void Fragment	2*Void Fragment	2*Void Fragment
-Leggings of the Void	1	2*Void Fragment	2*Void Fragment	2*Void Fragment	2*Fine Amethyst		2*Fine Amethyst	2*Fine Amethyst		2*Fine Amethyst
-Boots of the Void	1	2*Void Fragment		2*Void Fragment	4*Fine Amethyst		4*Fine Amethyst			
+Argonaut Helmet	1	2*Laurel Wreath	5*Phoenix Feather	3*Laurel Wreath	4*Fleece Spool		3*Scale Bundle			
+Argonaut Chestplate	1	4*Laurel Wreath		4*Laurel Wreath	7*Fleece Spool	8*Phoenix Feather	5*Scale Bundle			
+Argonaut Leggings	1	3*Laurel Wreath	7*Phoenix Feather	4*Laurel Wreath	6*Fleece Spool		4*Scale Bundle			
+Argonaut Boots	1				2*Laurel Wreath	4*Gorgon Scale	2*Laurel Wreath	3*Fleece Spool	4*Phoenix Feather	2*Scale Bundle
 Wise Dragon Helmet	1	10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment		10*Wise Dragon Fragment			
 Wise Dragon Chestplate	1	10*Wise Dragon Fragment		10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment
 Wise Dragon Leggings	1	10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment		10*Wise Dragon Fragment	10*Wise Dragon Fragment		10*Wise Dragon Fragment
 Wise Dragon Boots	1	10*Wise Dragon Fragment		10*Wise Dragon Fragment	10*Wise Dragon Fragment		10*Wise Dragon Fragment			
-Wither Goggles	1	1*Shadow Goggles	1*Wither Lens							
+Wither Goggles	1		1*Wither Lens			1*Shadow Goggles				
 Young Dragon Helmet	1	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment		10*Young Dragon Fragment			
 Young Dragon Chestplate	1	10*Young Dragon Fragment		10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment
 Young Dragon Leggings	1	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment		10*Young Dragon Fragment	10*Young Dragon Fragment		10*Young Dragon Fragment
 Young Dragon Boots	1	10*Young Dragon Fragment		10*Young Dragon Fragment	10*Young Dragon Fragment		10*Young Dragon Fragment			
+Abyssal Mace	1		1*Crystal Mace Head		4*Brine Core	1*Tidebrand	4*Brine Core			
+Abyssreaver	1		2*Worldshard		32*Rift Coagulant	1*Voidfang Cleaver	16*Cystblob		4*End Sludgestone	
 Aspect of the Draconic	1	20*Berserk Dragon Fragment	1*Berserk Fang	20*Berserk Dragon Fragment	3*Ancestral Scale	1*Aspect of the Dragons	2*Ancestral Scale	20*Berserk Dragon Fragment	1*Dragon Claw	20*Berserk Dragon Fragment
 Astraea	1	1*Jolly Pink Rock	1*Giant's Core	1*Jolly Pink Rock	1*Jolly Pink Rock	1*Necron's Blade (Unrefined)	1*Jolly Pink Rock	1*Jolly Pink Rock	1*Warden Core	1*Jolly Pink Rock
-Nightfall	1	1*Nightfall	2*Overlord Star							
-Dawnbreaker	1	1*Dawnbreaker	2*Overlord Star							
+Nightfall	1		1*Overlord Star			1*Nightfall			1*Overlord Star	
+Dawnbreaker	1		1*Overlord Star			1*Dawnbreaker			1*Overlord Star	
 Axe of the Shredded	1	32*Revenant Viscera	1*Shard of the Shredded	32*Revenant Viscera	1*Shard of the Shredded	1*Reaper Falchion	1*Shard of the Shredded	32*Revenant Viscera	1*Shard of the Shredded	32*Revenant Viscera
 Blinding Sword	1	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet		1*Mysterious Handle	
 Bouquet of Lies	1	1*Endstone Rose Bush	1*Rose of Lies	1*Endstone Rose Bush		1*Flower of Truth		1*Endstone Rose Bush	1*Rose of Lies	1*Endstone Rose Bush
 Dark Claymore	1	8*Wither Catalyst	1*Hardened Clay	8*Wither Catalyst	1*Withered Orb	1*Giant's Sword	1*Withered Orb	8*Wither Catalyst	1*Withered Orb	8*Wither Catalyst
+Devourer's Scythe	1		1*Devourer's Heart		2*Rift Crystal		4*Stalker Fang		8*Void Essence	
 Dreadlord Sword	1	10*Arcane Dragon Fragment	1*Arcane Heart	10*Arcane Dragon Fragment	2*Ancestral Scale	1*End Sword	1*Ancestral Scale	10*Arcane Dragon Fragment	10*Crystal Fragment	10*Arcane Dragon Fragment
+Eclipsed Voidrender	1	4*Worldshard	1*Riftspirit		1*Empyrean	1*Abyssreaver	1*Peak of the Void		2*Rune-etched Blade	
 Edible Mace	1			10*Frozen Fragment			10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment
 Fleshrend Dagger	1		1*Flesh Fang		64*Revenant Viscera	1*Axe of the Shredded	64*Revenant Viscera		16*Null Atom	
 Flower of Truth	1	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*End Stone Rose	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush
+Bronze Xiphos	1		2*Gorgon Scale		8*Golden Fleece	64*Laurel Leaf	12*Burrow Shard			
 Frozen Scythe	1	20*Frozen Fragment	20*Frozen Fragment	20*Frozen Fragment			20*Frozen Fragment			20*Frozen Fragment
 Giant's Sword	1		1*Giant's Core		1*Endstone Rose Bush	1*Livid Dagger	1*Endstone Rose Bush		1*Endstone Rose Bush	
 Glacial Scythe	1	1*Golden Droplet	1*Frozen Core	1*Golden Droplet	64*Golden Fragment	1*Frozen Scythe	64*Golden Fragment	1*Golden Droplet	64*Golden Fragment	1*Golden Droplet
 Golden Sceptre	1	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet		1*Mysterious Handle			1*Mysterious Handle	
 Hyperion	1	1*Storm's Wand	64*Frozen Fragment	1*Storm's Wand	1*Storm's Wand	2*Frozen Core	1*Storm's Wand	1*Storm's Wand	1*Necron's Blade (Unrefined)	1*Storm's Wand
+Katana of the Stars	1		32*Cystblob			1*Scimitar of the Eclipse			2*End Sludgestone	
 Midas Staff	1	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Mysterious Handle	1*Mysterious Handle	1*Mysterious Handle
 Necron's Blade (Unrefined)	1		64*Rift Goo			1*Corrupted Core			1*Necron's Handle	
+Rapier of the Void	1		32*Enchanted End Stone			12*Rift Coagulant				
 Riftrender Katana	1	8*Seraph Plating	4*Void Fang	8*Seraph Plating	2*Riftstring	1*Atomsplit Katana	2*Riftstring		4*Flesh Fang	
+Scimitar of the Eclipse	1		64*Rift Coagulant			1*Rapier of the Void			8*Cystblob	
 Scylla	1	1*Maxor's Wand	2*Void Upgrade Stone	1*Maxor's Wand	1*Maxor's Wand	2*Judgement Core	1*Maxor's Wand	1*Maxor's Wand	1*Necron's Blade (Unrefined)	1*Maxor's Wand
+Soulrend	1		1*Peak of the Void			1*Riftspirit			2*Mysterious Handle	
+Starforge	1		1*Rune-etched Blade			1*Katana of the Stars			1*Slimy Engraving	
+Starsmash	1		1*Riftspirit		24*Cystblob	1*Mysterious Handle	24*Cystblob		1*Mysterious Handle	
+Tidebrand	1		8*Brine Core			8*Brine Core			64*Drowned Sigil	
 Valkyrie	1	1*Necron Aegis	2*Shard of the Shredded	1*Necron Aegis	1*Necron Aegis	2*Warden Heart	1*Necron Aegis	1*Necron Aegis	1*Necron's Blade (Unrefined)	1*Necron Aegis
+Voidfang Cleaver	1		3*End Sludgestone			16*Cystblob			16*Rift Coagulant	
 Voidfang Dagger	1		1*Void Fang		64*Null Ovoid	1*Atomsplit Katana	64*Null Ovoid		16*Null Atom	
+Voidforge	1		2*Rune-etched Blade		2*Slimy Engraving	1*Starforge	2*Enquickening		2*Mana Soulstone	
+Wrath of Olympus	1	20*Laurel Wreath	36*Phoenix Feather	14*Scale Bundle	16*Fleece Spool	1*Gorgon's Edge	64*Burrow Relic	64*Burrow Relic	3*Manticore Fang	1*Sovereign Crest
+Wormhole Blade	1		2*Stalker Fang		4*Rift Fragment		2*Dimensional Tear		1*Portal Rune	
 Anchorbreaker	1		1*Riftstring			1*Runaan's Bow			32*Null Atom	
+Apocalypse	1		1*Judgement Core		32*Cystblob	1*Rift Apex	32*Cystblob	1*Mysterious Handle	1*Riftspirit	1*Mysterious Handle
 Bonemerang	1		1*Flesh Fang			1*Flesh Fang			1*Flesh Fang	
 Golden Cannon	1		1*Mysterious Handle	1*Golden Droplet	1*Mysterious Handle	1*Golden Gun	1*Golden Droplet		1*Mysterious Handle	1*Golden Droplet
-Gravebinder	1	1*Gravebinder	2*Overlord Star							
+Gravebinder	1		1*Overlord Star			1*Gravebinder			1*Overlord Star	
 Ooze Scepter	1		16*Gelatinous Membrane		2*Gelatinous Glob	1*Corrupted Core	2*Gelatinous Glob		64*Rift Goo	
-Permafrost Wand	1	1*Ice Spray Wand	1*Icy Stone							
+Permafrost Wand	1		1*Icy Stone			1*Ice Spray Wand				
+Puppeteer's Grimoire	1	2*Shattered Reflection	64*Enchanted Obsidian	2*Shattered Reflection	4*Puppeteer's Thread	2*Shadow Core	4*Puppeteer's Thread	2*Bound Soul	64*Enchanted Obsidian	2*Bound Soul
+Staff of Displacement	1		1*Core of Displacement		2*Spatial Tear		2*Eye of the Wormhole		1*Dimensional Core	
 Aspect of the Void	1		8*Null Ovoid		8*Null Ovoid	1*Aspect of the End	8*Null Ovoid		8*Null Ovoid	
 Atomsplit Katana	1	24*Null Ovoid	16*Null Atom	24*Null Ovoid	24*Null Ovoid	16*Null Atom	24*Null Ovoid	24*Null Ovoid	1*Vorpal Katana	24*Null Ovoid
 Bigger Teeth	1		1*Big Teeth		1*Big Teeth	1*Big Teeth	1*Big Teeth		1*Big Teeth	
+Gorgon's Edge	1		7*Laurel Wreath	5*Phoenix Feather	3*Scale Bundle	1*Bronze Xiphos	6*Fleece Spool	4*Gorgon Scale	64*Burrow Relic	
 Gold Claws	1		1*Iron Claws		1*Iron Claws	1*Iron Claws	1*Iron Claws		1*Iron Claws	
 Mosquito Shortbow	1	20*Chaotic Dragon Fragment	1*Chaotic Stinger	20*Chaotic Dragon Fragment	3*Ancestral Scale	1*Mosquito Bow	2*Ancestral Scale	20*Chaotic Dragon Fragment	1*Dragon Claw	20*Chaotic Dragon Fragment
 Null Atom	1		8*Null Ovoid		8*Null Ovoid	8*Null Ovoid	8*Null Ovoid		8*Null Ovoid	
@@ -164,6 +209,7 @@ Reaper Scythe	1		1*Scythe Blade	1*Scythe Blade		64*Revenant Viscera			1*Reaper F
 Revenant Falchion	1		1*Crystallized Heart			1*Undead Catalyst			1*Dragon Claw	
 Serrated Claws	1		1*Sharpened Claws		1*Sharpened Claws	1*Sharpened Claws	1*Sharpened Claws		1*Sharpened Claws	
 Terminator	1		32*Null Atom		64*Null Ovoid	1*Judgement Core	64*Null Ovoid	64*Null Ovoid	1*Golden Cannon	64*Null Ovoid
+⚚ Terminator	1		16*Voidgloom Fragment	32*Null Ovoid	16*Voidgloom Fragment		1*Terminator		16*Voidgloom Fragment	32*Null Ovoid
 Voidedge Katana	1		1*Shard of the Shredded			8*Null Ovoid			1*Mysterious Handle	
 Voodoo Doll	1		10*Frozen Fragment		10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment		10*Frozen Fragment	
 Vorpal Katana	1		2*Null Atom			48*Null Ovoid			1*Voidedge Katana	
@@ -194,14 +240,17 @@ Berserk Artifact	1	25*Berserk Dragon Fragment	4*Ancestral Scale	25*Berserk Drago
 Berserk Ring	1	12*Berserk Dragon Fragment	3*Ancestral Scale	12*Berserk Dragon Fragment	1*Berserk Fang	1*Berserk Talisman	1*Berserk Fang	12*Berserk Dragon Fragment	2*Ancestral Scale	12*Berserk Dragon Fragment
 Berserk Talisman	1	6*Berserk Dragon Fragment	6*Berserk Dragon Fragment	6*Berserk Dragon Fragment	6*Berserk Dragon Fragment		6*Berserk Dragon Fragment	6*Berserk Dragon Fragment	6*Berserk Dragon Fragment	6*Berserk Dragon Fragment
 Big Loan	1		1*Scythe Blade		1*Shard of the Shredded	1*Small Loan	1*Judgement Core		1*High Class Archfiend Dice	
-Blood Lust Artifact	1	1*Blood Lust Talisman								
-Boneguard Crest	1	1*Boneguard Emblem								
+Blood Lust Artifact	1					1*Blood Lust Talisman				
+Boneguard Crest	1					1*Boneguard Emblem				
+Cape of the Night	1		8*Enchanted Gold Block		1*Puppeteer's Thread	1*Puppeteer's Thread	1*Puppeteer's Thread	32*Enchanted Obsidian	2*Bound Soul	32*Enchanted Obsidian
 Catacombs Expert Ring	1	3*Wither Catalyst	3*Wither Catalyst	3*Wither Catalyst	3*Wither Catalyst	1*Withered Orb	3*Wither Catalyst	3*Wither Catalyst	3*Wither Catalyst	3*Wither Catalyst
 Chaotic Artifact	1	25*Chaotic Dragon Fragment	4*Ancestral Scale	25*Chaotic Dragon Fragment	1*Chaotic Stinger	1*Chaotic Ring	1*Chaotic Stinger	25*Chaotic Dragon Fragment	3*Ancestral Scale	25*Chaotic Dragon Fragment
 Chaotic Ring	1	12*Chaotic Dragon Fragment	3*Ancestral Scale	12*Chaotic Dragon Fragment	1*Chaotic Stinger	1*Chaotic Talisman	1*Chaotic Stinger	12*Chaotic Dragon Fragment	2*Ancestral Scale	12*Chaotic Dragon Fragment
 Chaotic Talisman	1	6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment		6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment
 Overlord Sigil	1		8*Soulfire Shard		8*Soulfire Shard	1*Colossus Core	8*Soulfire Shard		8*Soulfire Shard	
+Crest of the Deep	1		16*Drowned Sigil			1*Paladin's Crest			16*Drowned Sigil	
 Crystal Cluster	1		10*Crystal Fragment		10*Crystal Fragment	10*Crystal Fragment	10*Crystal Fragment		10*Crystal Fragment	
+Dimensional Anchor	1				7*Dimensional Core		8*Compressed Voidstone	1*Dimensional Sigil		1*Dimensional Sigil
 Draconic Artifact	1		1*Golden Droplet			1*Draconic Ring				
 Draconic Ring	1		1*Dragon Horn			1*Draconic Talisman				
 Draconic Talisman	1	8*Dragon Scale	8*Dragon Scale	8*Dragon Scale	8*Dragon Claw	8*Dragon Claw	8*Dragon Claw	8*Dragon Scale	8*Dragon Scale	8*Dragon Scale
@@ -209,34 +258,65 @@ Ender Artifact	1	2*Null Atom	2*Null Atom	2*Null Atom	2*Null Atom	1*Ender Ring	2*
 Ender Relic	1	4*Null Atom	4*Null Atom	4*Null Atom	4*Null Atom	1*Ender Artifact	4*Null Atom	4*Null Atom	4*Null Atom	4*Null Atom
 Ender Ring	1	32*Null Ovoid	32*Null Ovoid	32*Null Ovoid	32*Null Ovoid	1*Ender Talisman	32*Null Ovoid	32*Null Ovoid	32*Null Ovoid	32*Null Ovoid
 Ender Talisman	1	32*Null Ovoid		32*Null Ovoid				32*Null Ovoid		32*Null Ovoid
+Endstone Artifact	1	48*Enchanted End Stone	6*Refined End Stone	48*Enchanted End Stone	48*Enchanted End Stone	1*Endstone Ring	48*Enchanted End Stone	48*Enchanted End Stone	6*Refined End Stone	48*Enchanted End Stone
+Endstone Relic	1	64*Enchanted End Stone	12*Refined End Stone	64*Enchanted End Stone	64*Enchanted End Stone	1*Endstone Artifact	64*Enchanted End Stone	64*Enchanted End Stone	12*Refined End Stone	64*Enchanted End Stone
+Endstone Ring	1	32*Enchanted End Stone	3*Refined End Stone	32*Enchanted End Stone	32*Enchanted End Stone	1*Endstone Talisman	32*Enchanted End Stone	32*Enchanted End Stone	3*Refined End Stone	32*Enchanted End Stone
+Endstone Talisman	1	16*Enchanted End Stone	1*Refined End Stone	16*Enchanted End Stone	16*Enchanted End Stone		16*Enchanted End Stone	16*Enchanted End Stone	1*Refined End Stone	16*Enchanted End Stone
+Eye of the Livid	1	3*Shattered Reflection	64*Enchanted Diamond Block	2*Shattered Reflection	3*Livid Fragment	1*Shadow Core	3*Livid Fragment	1*Bound Soul	64*Enchanted Diamond Block	1*Bound Soul
 Frozen Urn	1	5*Frozen Fragment		5*Frozen Fragment	5*Frozen Fragment		5*Frozen Fragment	5*Frozen Fragment	5*Frozen Fragment	5*Frozen Fragment
+Gelatinous Soul	1	1*Unstable Slime Core	2*Unstable Slime Core	1*Corrupted Core		1*Gelatinous Heart		1*Heart of the Slime Rift	2*Unstable Slime Core	1*Unstable Slime Core
 Gilded Ring	1	1*Midas Jewel	1*Midas Jewel	1*Midas Jewel	1*Midas Jewel	1*Golden Hot Potato Book	1*Midas Jewel	1*Midas Jewel	1*Midas Jewel	1*Midas Jewel
+Glacial Urn	1	20*Frozen Fragment	1*Frozen Core	20*Frozen Fragment	20*Frozen Fragment	1*Frozen Urn	20*Frozen Fragment	20*Frozen Fragment	20*Frozen Fragment	20*Frozen Fragment
+Gleaning Aura	1		1*Empyrean		64*Cystblob	1*Riftspirit	64*Cystblob		1*Rune-etched Blade	
 Gooey Artifact	1	64*Rift Goo	64*Rift Goo	64*Rift Goo	64*Rift Goo	1*Gooey Ring	64*Rift Goo		2*Goop	
+Gooey Relic	1	1*Goop	1*Heart of the Slime Rift	1*Goop	1*Goop	1*Gooey Artifact	1*Goop	1*Goop	1*Goop	1*Goop
 Gooey Ring	1	64*Rift Goo	64*Rift Goo	32*Rift Goo		1*Gooey Talisman			8*Null Atom	
 The Greediest of Them All	1	1*Midas Jewel	1*Golden Egg	1*Midas Jewel	1*Golden Droplet	1*High Greed	1*Golden Droplet	1*Midas Jewel	1*Golden Droplet	1*Midas Jewel
 High Greed	1		1*Scythe Blade		1*Tier Boost	1*Average Greed	1*Void Upgrade Stone			
+Livid's Prism	1	5*Enchanted Diamond Block	5*Enchanted Diamond Block		64*Enchanted Obsidian	1*Eye of the Livid	64*Enchanted Obsidian	1*Shattered Reflection	4*Livid Fragment	1*Shattered Reflection
 Low Greed	1		1*Lucky Clover			1*Weak Greedness				
+Mirror of Deception	1	4*Shattered Reflection	2*Livid Fragment	4*Shattered Reflection	64*Enchanted Obsidian	1*Shadow Core	64*Enchanted Obsidian	1*Bound Soul	2*Livid Fragment	1*Bound Soul
+Mostly Repaired Pickaxe	1				1*Slightly Repaired Pickaxe		32*Amethyst Mixture			
+Obsidian Artifact	1	2*Refined Obsidian	1*Refined Obsidian	64*Enchanted Obsidian	2*Refined Obsidian	1*Obsidian Ring	2*Refined Obsidian	64*Enchanted Obsidian	1*Refined Obsidian	2*Refined Obsidian
+Obsidian Relic	1	5*Refined Obsidian	64*Enchanted Obsidian	4*Refined Obsidian		1*Obsidian Artifact		4*Refined Obsidian	64*Enchanted Obsidian	5*Refined Obsidian
+Obsidian Ring	1	2*Refined Obsidian	16*Enchanted Obsidian		8*Enchanted Obsidian	1*Obsidian Talisman	8*Enchanted Obsidian		16*Enchanted Obsidian	2*Refined Obsidian
+Obsidian Talisman	1	3*Enchanted Obsidian		9*Enchanted Obsidian		1*Bejeweled Handle				27*Enchanted Obsidian
 Personal Compactor 4000	1	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone		8*Enchanted End Stone	8*Enchanted End Stone	1*Refined End Stone	8*Enchanted End Stone
 Personal Compactor 5000	1	1*Refined End Stone	1*Refined End Stone	1*Refined End Stone	1*Refined End Stone		1*Refined End Stone	1*Refined End Stone	1*Personal Compactor 4000	1*Refined End Stone
 Personal Compactor 6000	1	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian		1*Refined Obsidian	1*Refined Obsidian	1*Personal Compactor 5000	1*Refined Obsidian
 Personal Compactor 7000	1	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian		1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Personal Compactor 6000	1*Refined Crying Obsidian
+Olympus Charm	1		6*Fleece Spool		8*Phoenix Feather	1*Spark of Olympus	4*Scale Bundle		5*Laurel Wreath	
 Protector's Shield	1		1*Giant's Core			1*Defender Talisman				
 Reaper Orb	1	1*Scythe Blade		1*Scythe Blade	1*Scythe Blade	1*Shard of the Shredded	1*Scythe Blade	1*Scythe Blade		1*Scythe Blade
+Refurbished Pickaxe	1				1*Mostly Repaired Pickaxe		8*Jolly Pink Rock			
 Revenant Talisman	1	1*Undead Catalyst		1*Undead Catalyst	1*Revenant Catalyst		1*Revenant Catalyst	1*Undead Catalyst		1*Undead Catalyst
 Revenant Ring	1	32*Revenant Viscera	8*Beheaded Horror	32*Revenant Viscera		1*Revenant Talisman		32*Revenant Viscera	8*End Stone Rose	32*Revenant Viscera
 Revenant Artifact	1	64*Revenant Viscera	16*End Stone Rose	64*Revenant Viscera		1*Revenant Ring		64*Revenant Viscera	16*Beheaded Horror	64*Revenant Viscera
+Rift Stabilizer	1		8*Dimensional Tear		2*Wormhole Residue		2*Portal Rune		1*Dimensional Core	
+Riftbound Emblem	1		1*Riftspirit		1*Voidbound Wormhole Cell		1*Enquickening		1*Rune-etched Blade	
+Ring of the Forgotten	1	2*Puppeteer's Thread	16*Enchanted Gold Block	1*Puppeteer's Thread	16*Enchanted Gold Block	2*Bound Soul	16*Enchanted Gold Block	1*Shattered Reflection	16*Enchanted Gold Block	1*Shattered Reflection
 Ritualist's Artifact	1	3*Ritual Residue	3*Ritual Residue	3*Ritual Residue	3*Ritual Residue	1*Ritualist's Ring	3*Ritual Residue	3*Ritual Residue	3*Ritual Residue	3*Ritual Residue
+Ritualist's Relic	1		1*Ritualist's Artifact		8*Ritual Residue	1*Sovereign Crest	8*Ritual Residue		8*Ritual Residue	
 Ritualist's Ring	1	1*Ritual Residue	1*Ritual Residue	1*Ritual Residue	1*Ritual Residue	1*Ritualist's Talisman	1*Ritual Residue	1*Ritual Residue	1*Ritual Residue	1*Ritual Residue
 Rose Artifact	1	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Rose Ring	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush
 Rose Relic	1	1*Tier Boost Core	2*Endstone Rose Bush	1*Tier Boost Core	2*Endstone Rose Bush	1*Rose Artifact	2*Endstone Rose Bush	1*Tier Boost Core	2*Endstone Rose Bush	1*Tier Boost Core
 Rose Ring	1	4*End Stone Rose	4*End Stone Rose	4*End Stone Rose	4*End Stone Rose	1*Rose Talisman	4*End Stone Rose	4*End Stone Rose	4*End Stone Rose	4*End Stone Rose
 Rose Talisman	1	1*End Stone Rose	1*End Stone Rose	1*End Stone Rose	1*End Stone Rose	1*End Stone Rose	1*End Stone Rose	1*End Stone Rose	1*End Stone Rose	1*End Stone Rose
-Scarf's Grimoire	1	1*Scarf's Thesis	1*Scarf's Thesis	1*Scarf's Thesis	1*Scarf's Thesis					
-Scarf's Thesis	1	1*Scarf's Studies	1*Scarf's Studies	1*Scarf's Studies	1*Scarf's Studies					
+Scarf's Grimoire	1		1*Scarf's Thesis		1*Scarf's Thesis	1*Scarf's Thesis			1*Scarf's Thesis	
+Scarf's Thesis	1		1*Scarf's Studies		1*Scarf's Studies	1*Scarf's Studies			1*Scarf's Studies	
+Seraph’s Notebook	1		1*Seraph Quill	1*Seraph Quill	1*Seraph Quill		1*Seraph Quill	1*Seraph Quill	1*Seraph Quill	
+Shadow Ribbon	1	2*Puppeteer's Thread		2*Puppeteer's Thread	32*Enchanted Diamond Block	1*Livid Fragment	32*Enchanted Diamond Block		3*Shattered Reflection	
+Slightly Repaired Pickaxe	1				1*Swallowed Pickaxe	4*Spatial Tear	4*Void Plate			
 Small Loan	1	16*Null Atom	2*Etherwarp Conduit	16*Null Atom		1*Spare Change Talisman		16*Null Atom	2*Transmission Tuner	16*Null Atom
+Labyrinth Artifact	1		6*Laurel Wreath		5*Fleece Spool	1*Labyrinth Ring	4*Scale Bundle		12*Phoenix Feather	
+Labyrinth Relic	1		14*Laurel Wreath		12*Fleece Spool	1*Labyrinth Artifact	9*Scale Bundle	4*Labyrinth Core	30*Phoenix Feather	
+Labyrinth Ring	1		3*Laurel Wreath		1*Fleece Spool	1*Labyrinth Talisman	4*Gorgon Scale		40*Burrow Relic	
+Labyrinth Talisman	1		12*Laurel Leaf			4*Burrow Shard			12*Laurel Leaf	
 Soulflow Battery	1		18*Null Ovoid			1*Soulflow Pile			18*Null Ovoid	
 Soulflow Supercell	1	4*Null Atom		4*Null Atom		1*Soulflow Battery		4*Null Atom		4*Null Atom
 Spare Change Talisman	1	64*Revenant Viscera	4*Beheaded Horror	64*Revenant Viscera	4*Revenant Catalyst	1*Shard of the Shredded	4*Undead Catalyst	64*Revenant Viscera	4*End Stone Rose	64*Revenant Viscera
+Steadfast Charm	1				7*Goop	1*Voidstalker Carapace	1*Dwarf Turtle Shelmet			
+Trailfinder Ring	1		2*Burrow Inlay		2*Burrow Inlay	1*Trailfinder Talisman	2*Burrow Inlay		2*Burrow Inlay	
 Treasure Artifact	1	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring
 Treasure Ring	1	1*Treasure Talisman	1*Treasure Talisman	1*Treasure Talisman	1*Treasure Talisman		1*Treasure Talisman	1*Treasure Talisman	1*Treasure Talisman	1*Treasure Talisman
 Void Artifact	1	8*Null Atom	8*Null Atom	8*Null Atom	8*Null Atom	1*Void Ring	8*Null Atom	8*Null Atom	8*Null Atom	8*Null Atom
@@ -260,72 +340,114 @@ Zombie Ring	1	16*Revenant Viscera	16*Revenant Viscera	16*Revenant Viscera	16*Rev
 [Lvl 1] Endermite	1	32*End Stone	32*End Stone	32*End Stone	32*End Stone	1*Null Ovoid	32*End Stone	32*End Stone	32*End Stone	32*End Stone
 [Lvl 1] Golden Dragon	1	1*Golden Droplet	1*Golden Egg	1*Golden Droplet	64*Golden Fragment	1*[Lvl 1] Ender Dragon	64*Golden Fragment	1*Golden Droplet	64*Golden Fragment	1*Golden Droplet
 [Lvl 1] Goldor	1	1*Withered Orb	1*Jolly Pink Rock	1*Withered Orb	1*Jolly Pink Rock	1*Wither Core	1*Jolly Pink Rock	1*Withered Orb	1*Jolly Pink Rock	1*Withered Orb
+[Lvl 1] Illusionist	1	2*Shattered Reflection	2*Puppeteer's Thread	3*Shattered Reflection	64*Enchanted Obsidian	3*Shadow Core	64*Enchanted Obsidian	3*Livid Fragment	2*Puppeteer's Thread	3*Livid Fragment
+[Lvl 1] Livid	1		1*Livid Fragment		1*Livid Fragment	1*Shadow Core	1*Livid Fragment	32*Enchanted Obsidian	1*Livid Fragment	32*Enchanted Obsidian
 [Lvl 1] Maxor	1	1*Withered Orb	1*Maxor's Wand	1*Withered Orb	1*Maxor's Wand	1*Wither Core	1*Maxor's Wand	1*Withered Orb	1*Maxor's Wand	1*Withered Orb
 [Lvl 1] Necron	1	1*Withered Orb	1*Necron Aegis	1*Withered Orb	1*Necron Aegis	1*Wither Core	1*Necron Aegis	1*Withered Orb	1*Necron Aegis	1*Withered Orb
 [Lvl 1] Obsidian Golem	1	32*Obsidian	32*Obsidian	32*Obsidian	32*Obsidian	1*Null Ovoid	32*Obsidian	32*Obsidian	32*Obsidian	32*Obsidian
+Chimera's Heart	1	1*Chimera Charm	1*Dwarf Turtle Shelmet	1*Chimera Charm	1*Dwarf Turtle Shelmet	4*Lucky Clover	1*Dwarf Turtle Shelmet	1*Chimera Charm	1*Dwarf Turtle Shelmet	1*Chimera Charm
 Tier Boost	1		1*Endstone Rose Bush		1*Endstone Rose Bush	1*Tier Boost Core	1*Endstone Rose Bush		1*Endstone Rose Bush	
+[Lvl 1] Phantom	1	2*Shattered Reflection	64*Enchanted Diamond Block	2*Shattered Reflection	1*Shadow Core	1*Livid Fragment	1*Shadow Core	2*Bound Soul	64*Enchanted Diamond Block	2*Bound Soul
 Reinforced Scales	1		1*Hardened Scales		1*Hardened Scales	1*Hardened Scales	1*Hardened Scales		1*Hardened Scales	
 [Lvl 1] Silverfish	1	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	1*Null Ovoid	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone
 [Lvl 1] Storm	1	1*Withered Orb	1*Storm's Wand	1*Withered Orb	1*Storm's Wand	1*Wither Core	1*Storm's Wand	1*Withered Orb	1*Storm's Wand	1*Withered Orb
-Amethyst Geode	1		16*Flawed Amethyst						64*Enchanted End Stone	
-Amethyst Jewel	1		16*Flawed Amethyst						4*Refined Obsidian	
+Astralite	1	1*Dimensional Core		1*Dimensional Core		2*Rift Crystal		1*Dimensional Core		1*Dimensional Core
+Ambrosia	1		2*Gorgon Scale			1*Phoenix Feather			48*Laurel Leaf	
 Golden Hot Potato Book	1		16*Golden Fragment		16*Golden Fragment	1*Hot Potato Book	16*Golden Fragment		16*Golden Fragment	
 Lament	1	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	2*Golden Droplet	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush
-Pure Obsidian	1					2*Refined Obsidian				
-Void Shard	1		1*Fine Amethyst			1*Refined End Stone			2*Refined Obsidian	
-Amethyst Fuel Tank	1		10*Amethyst Mixture			1*Obsidian-Infused Fuel Tank			4*Obsidian Plate	
+Magmatic Gear	1		48*Enchanted Obsidian	48*Enchanted Obsidian		2*Magma Core		48*Enchanted Obsidian	48*Enchanted Obsidian	
+Relic Shard	1	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	8*Ancient Relic Fragment	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone
+Resonating Crystal	1	32*Fine Amethyst	1*Resonance Core		32*Fine Amethyst		32*Fine Amethyst		1*Resonance Core	32*Fine Amethyst
+Weeping Fragment	1		64*Enchanted Crying Obsidian		2*Refined Crying Obsidian	64*Enchanted Crying Obsidian	2*Refined Crying Obsidian		64*Enchanted Crying Obsidian	
+Wormhole Extender	1				8*Wormhole Residue	4*Dimensional Tear	2*Riftbound Gel			
+Abyssalite Mixture	1		6*Fine Abyssalite		1*Flawless Abyssalite		2*Refined Obsidian			
 Amethyst Gauntlet	1	1*Fine Amethyst	1*Fine Amethyst	1*Fine Amethyst	1*Fine Amethyst	16*Refined Obsidian	1*Fine Amethyst	1*Fine Amethyst	1*Fine Amethyst	1*Fine Amethyst
-Amethyst Mixture	1		16*Flawed Amethyst						32*Enchanted Obsidian	
-Amethyst-Polished Engine	1		5*Drill Motor		4*Obsidian Plate	1*Obsidian-Plated Engine	1*Fine Amethyst			
-Bejeweled Handle	1					4*Enchanted Obsidian				
-Blazing Omelette	1		1*Fine Amethyst		64*Enchanted Crying Obsidian	1*Ender Omelette	32*Enchanted Crying Obsidian			
-Crying Drill CD-12	1	1*Drill Motor	1*Fuel Tank	24*Flawed Amethyst				6*Amethyst Mixture	1*Fine Amethyst	5*Refined Crying Obsidian
-Crying Obsidian Pickaxe	1		2*Refined Crying Obsidian			1*Refined Obsidian Pickaxe			8*Flawed Amethyst	
-Crying-Polished Engine	1		16*Refined Crying Obsidian		5*Drill Motor	1*Amethyst-Polished Engine	3*Fine Amethyst		8*Obsidian Plate	
-Dragon Seasoning	1		64*Enchanted Obsidian						16*Null Atom	
-Drill Motor	1		4*Refined End Stone			2*Refined Obsidian			8*Null Ovoid	
+Barbed Gaff	1	1*Gaffpole	1*Enchanted Inkscale	1*Enchanted Bloom Pearl	64*Sunken Scrap	1*Squatter Shell	1*Lantern Bulb			
+Chimera's Soul	1		1*Labyrinth Core			1*Chimera Charm			4*Phoenix Feather	
+Collapsed Portal Fragment	1		8*Rift Fragment			1*Eye of the Watcher			2*Spatial Tear	
+Collapsing Wormhole	1		12*Ender Fossil		8*Wormhole Residue	1*Fractured End Crystal	16*Void Dust		48*Slimeball	
+Commander's Focus	1	2*Puppeteer's Thread	32*Enchanted Iron Block	2*Puppeteer's Thread	1*Shattered Reflection	1*Livid Fragment	1*Shattered Reflection		32*Enchanted Iron Block	2*Bound Soul
+Compressed Voidstone	1				16*Obsidian Shard		4*Void Ooze			
+Core Compass	1		1*Eye of the Wormhole		5*Wormhole Core	1*Rift Compass	5*Wormhole Core		4*Dimensional Core	
+Dormant Rift Eye	1				2*Corrupted Pearl	1*Stalker's Eye	4*Unstable Core			
+Dragon Sack	1	8*Old Dragon Fragment		8*Old Dragon Fragment	8*Old Dragon Fragment		8*Old Dragon Fragment	8*Old Dragon Fragment	8*Old Dragon Fragment	8*Old Dragon Fragment
+Enchanted Bloom Pearl	1	32*Bloom Pearl	32*Bloom Pearl	32*Bloom Pearl	32*Bloom Pearl	32*Bloom Pearl				
 Enchanted Bone	1		32*Bone		32*Bone	32*Bone	32*Bone		32*Bone	
+Enchanted Clinker Slag	1	32*Clinker Slag	32*Clinker Slag	32*Clinker Slag	32*Clinker Slag	32*Clinker Slag				
+Enchanted Coal	1		32*Coal		32*Coal	32*Coal	32*Coal		32*Coal	
+Enchanted Coal Block	1		32*Enchanted Coal		32*Enchanted Coal	32*Enchanted Coal	32*Enchanted Coal		32*Enchanted Coal	
 Enchanted Crying Obsidian	1		32*Crying Obsidian		32*Crying Obsidian	32*Crying Obsidian	32*Crying Obsidian		32*Crying Obsidian	
+Enchanted Diamond	1		32*Diamond		32*Diamond	32*Diamond	32*Diamond		32*Diamond	
 Enchanted Diamond Block	1		32*Enchanted Diamond		32*Enchanted Diamond	32*Enchanted Diamond	32*Enchanted Diamond		32*Enchanted Diamond	
+Enchanted Emerald	1		32*Emerald		32*Emerald	32*Emerald	32*Emerald		32*Emerald	
+Enchanted Emerald Block	1		32*Enchanted Emerald		32*Enchanted Emerald	32*Enchanted Emerald	32*Enchanted Emerald		32*Enchanted Emerald	
 Enchanted End Stone	1		32*End Stone		32*End Stone	32*End Stone	32*End Stone		32*End Stone	
+Enchanted Gold Ingot	1		32*Gold Ingot		32*Gold Ingot	32*Gold Ingot	32*Gold Ingot		32*Gold Ingot	
+Enchanted Gold Block	1		32*Enchanted Gold Ingot		32*Enchanted Gold Ingot	32*Enchanted Gold Ingot	32*Enchanted Gold Ingot		32*Enchanted Gold Ingot	
+Enchanted Hollow Scale	1	32*Hollow Scale	32*Hollow Scale	32*Hollow Scale	32*Hollow Scale	32*Hollow Scale				
+Enchanted Inkscale	1	32*Inkscale	32*Inkscale	32*Inkscale	32*Inkscale	32*Inkscale				
+Enchanted Iron Ingot	1		32*Iron Ingot		32*Iron Ingot	32*Iron Ingot	32*Iron Ingot		32*Iron Ingot	
+Enchanted Iron Block	1		32*Enchanted Iron Ingot		32*Enchanted Iron Ingot	32*Enchanted Iron Ingot	32*Enchanted Iron Ingot		32*Enchanted Iron Ingot	
 Enchanted Obsidian	1		32*Obsidian		32*Obsidian	32*Obsidian	32*Obsidian		32*Obsidian	
 Enchanted Rotten Flesh	1		32*Rotten Flesh		32*Rotten Flesh	32*Rotten Flesh	32*Rotten Flesh		32*Rotten Flesh	
-End-Infused Fuel Tank	1		10*Refined End Stone			5*Flawed Amethyst			5*Fuel Tank	
-End-Plated Engine	1		2*Drill Motor						1*Void Plate	
-Ender Omelette	1		64*Enchanted End Stone			32*Enchanted End Stone			16*Null Ovoid	
-Enderite Drill EX-226	1		3*Refined End Stone			1*Drill Motor			1*Fuel Tank	
-Enderite Drill EX-326	1		5*Void Plate			1*Enderite Drill EX-226			1*Obsidian Plate	
+Enchanted Slime Ball	1		32*Slimeball		32*Slimeball	32*Slimeball	32*Slimeball		32*Slimeball	
+Enchanted Slime Block	1		32*Enchanted Slime Ball		32*Enchanted Slime Ball	32*Enchanted Slime Ball	32*Enchanted Slime Ball		32*Enchanted Slime Ball	
+Enchanted Sunken Scrap	1	32*Sunken Scrap	32*Sunken Scrap	32*Sunken Scrap	32*Sunken Scrap	32*Sunken Scrap				
+Enchanted Void Thread	1	32*Void Thread	32*Void Thread	32*Void Thread	32*Void Thread	32*Void Thread				
 Enderite Pickaxe	1	1*Refined End Stone	1*Refined End Stone	1*Refined End Stone		1*Bejeweled Handle			1*Bejeweled Handle	
 Endstone Rose Bush	1		10*End Stone Rose		10*End Stone Rose	10*End Stone Rose	10*End Stone Rose		10*End Stone Rose	
+Hydra Venom	1		6*Golden Fleece			1*Phoenix Feather			12*Burrow Relic	
+False King's Binding	1	5*Shattered Reflection	4*Bound Soul	5*Shattered Reflection	8*Livid Fragment	4*Shadow Core	8*Livid Fragment	3*Puppeteer's Thread	4*Bound Soul	3*Puppeteer's Thread
+Forge Catalyst	1		6*Golden Fleece			1*Gorgon Scale			32*Laurel Leaf	
+Fine Abyssalite	1		16*Flawed Abyssalite		16*Flawed Abyssalite	16*Flawed Abyssalite	16*Flawed Abyssalite		16*Flawed Abyssalite	
 Fine Amethyst	1		16*Flawed Amethyst		16*Flawed Amethyst	16*Flawed Amethyst	16*Flawed Amethyst		16*Flawed Amethyst	
+Fine Fractalite	1		16*Flawed Fractalite		16*Flawed Fractalite	16*Flawed Fractalite	16*Flawed Fractalite		16*Flawed Fractalite	
+Fine Umbrite	1		16*Flawed Umbrite		16*Flawed Umbrite	16*Flawed Umbrite	16*Flawed Umbrite		16*Flawed Umbrite	
+Fine Voidglass	1		16*Flawed Voidglass		16*Flawed Voidglass	16*Flawed Voidglass	16*Flawed Voidglass		16*Flawed Voidglass	
+Flawed Abyssalite	1		16*Rough Abyssalite		16*Rough Abyssalite	16*Rough Abyssalite	16*Rough Abyssalite		16*Rough Abyssalite	
 Flawed Amethyst	1		16*Rough Amethyst		16*Rough Amethyst	16*Rough Amethyst	16*Rough Amethyst		16*Rough Amethyst	
+Flawed Fractalite	1		16*Rough Fractalite		16*Rough Fractalite	16*Rough Fractalite	16*Rough Fractalite		16*Rough Fractalite	
+Flawed Umbrite	1		16*Rough Umbrite		16*Rough Umbrite	16*Rough Umbrite	16*Rough Umbrite		16*Rough Umbrite	
+Flawed Voidglass	1		16*Rough Voidglass		16*Rough Voidglass	16*Rough Voidglass	16*Rough Voidglass		16*Rough Voidglass	
+Flawless Abyssalite	1		16*Fine Abyssalite		16*Fine Abyssalite	16*Fine Abyssalite	16*Fine Abyssalite		16*Fine Abyssalite	
 Flawless Amethyst	1		16*Fine Amethyst		16*Fine Amethyst	16*Fine Amethyst	16*Fine Amethyst		16*Fine Amethyst	
-Fuel Tank	1		2*Refined Obsidian						32*Enchanted End Stone	
+Flawless Fractalite	1		16*Fine Fractalite		16*Fine Fractalite	16*Fine Fractalite	16*Fine Fractalite		16*Fine Fractalite	
+Flawless Umbrite	1		16*Fine Umbrite		16*Fine Umbrite	16*Fine Umbrite	16*Fine Umbrite		16*Fine Umbrite	
+Flawless Voidglass	1		16*Fine Voidglass		16*Fine Voidglass	16*Fine Voidglass	16*Fine Voidglass		16*Fine Voidglass	
+Fractured End Crystal	1				8*Endermite Mandible	8*Ender Fossil	16*Void Dust			
+Aegis Plating	1		4*Golden Fleece			1*Gorgon Scale			16*Laurel Leaf	
+Fleece Spool	1					16*Golden Fleece				
+Oracle's Arcana	1		6*Golden Fleece		2*Phoenix Feather	3*Gorgon Scale			3*Gorgon Scale	
+Gaffpole	1	48*Inkscale	24*Sunken Scrap	2*Gloomray Wing						
+Gemstone Mining Sack	1	16*Flawed Amethyst		16*Flawed Amethyst	16*Flawed Amethyst		16*Flawed Amethyst	16*Flawed Amethyst	16*Flawed Amethyst	16*Flawed Amethyst
+Gloomlure Rod	1	48*Inkscale	24*Sunken Scrap	2*Gloomray Wing						
 Goop	1	64*Rift Goo	64*Rift Goo	32*Rift Goo						
 Goop Bait	1					48*Rift Goo				
+Hoverhook Rod	1	1*Gloomlure Rod	1*Enchanted Inkscale	1*Enchanted Bloom Pearl	64*Sunken Scrap	1*Squatter Shell	1*Lantern Bulb			
 Icy Stone	1		10*Frozen Adventurer Fragment		10*Frozen Adventurer Fragment	10*Frozen Fragment	10*Frozen Adventurer Fragment		10*Frozen Adventurer Fragment	
-Obsidian Drill OD-355	1		6*Void Plate		8*Refined Obsidian	1*Drill Motor	8*Refined End Stone		1*Fuel Tank	
-Obsidian Drill OD-455	1		4*Fine Amethyst		12*Refined Obsidian	1*Obsidian Drill OD-355	5*Obsidian Plate			
-Obsidian Drill OD-555	1		8*Fine Amethyst		10*Obsidian Plate	1*Obsidian Drill OD-455	8*Refined Crying Obsidian		16*Refined Obsidian	
-Obsidian Drill OD-655	1		1*Flawless Amethyst		16*Amethyst Mixture	1*Obsidian Drill OD-555	30*Null Atom	10*Obsidian Plate		12*Refined Obsidian
-Obsidian-Infused Fuel Tank	1		10*Refined Obsidian		5*Flawed Amethyst	1*End-Infused Fuel Tank	5*Fuel Tank			
 Obsidian Pickaxe	1	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian		1*Bejeweled Handle			1*Bejeweled Handle	
-Obsidian Plate	1		5*Refined Obsidian			1*Void Plate			1*Refined Crying Obsidian	
-Obsidian-Plated Engine	1		8*Refined Obsidian			1*End-Plated Engine			2*Drill Motor	
-Perfect Amethyst	1					5*Flawless Amethyst				
-Perfectly-Cut Fuel Tank	1		32*Refined Crying Obsidian		25*Amethyst Mixture	1*Amethyst Fuel Tank	16*Obsidian Plate			
-Refined Crying Obsidian	1					16*Enchanted Crying Obsidian				
-Refined End Stone	1					16*Enchanted End Stone				
-Refined Enderite Pickaxe	1		2*Refined End Stone			1*Enderite Pickaxe				
-Refined Obsidian	1					16*Enchanted Obsidian				
-Refined Obsidian Pickaxe	1		1*Refined Obsidian			1*Obsidian Pickaxe				
-Void Alloy	1		2*Perfect Amethyst		16*Refined Crying Obsidian	1*Void Core	8*Obsidian Plate		8*Void Fragment	
+Scale Bundle	1					8*Gorgon Scale				
+Laurel Wreath	1					64*Laurel Leaf				
+Purpur Reed Rod	1	1*Endstone Whittle	48*Inkscale	24*Sunken Scrap	2*Gloomray Wing					
+Reinforced Mining Sack	1	1*Refined Obsidian		1*Refined Obsidian	1*Refined Obsidian		1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian
+Rift Compass	1	1*Watcher's Lens	1*Dimensional Sigil				4*Rift Fragment	1*Watcher's Lens	1*Spatial Tear	
+Rift Sack	1	8*Rift Goo		8*Rift Goo	8*Rift Goo		8*Rift Goo	8*Rift Goo	8*Rift Goo	8*Rift Goo
+Riftbound Gel	1				3*Void Ooze		2*Corrupted Carapace			
+Scatha Attunement	1		2*Flawless Amethyst		6*Rift Crystal	1*Wormhole Cell	1*Resonance Core			
+Scrapper's Rod	1	24*Inkscale	24*Bloom Pearl	24*Sunken Scrap	1*Gloomray Wing	1*Leech Tooth				
+Shulkerline Caster	1	1*Purpur Reed Rod	1*Enchanted Inkscale	1*Enchanted Bloom Pearl	64*Sunken Scrap	1*Squatter Shell	1*Lantern Bulb			
+Sinkline Rod	1	1*Enchanted Hollow Scale	64*Sunken Scrap	2*Slipstream Fin						
+Slagwhip Rod	1	1*Enchanted Clinker Slag	64*Sunken Scrap	2*Cinder Ember						
+Slayer Sack	1	1*Revenant Viscera		1*Revenant Viscera	1*Revenant Viscera		1*Revenant Viscera	1*Revenant Viscera	1*Revenant Viscera	1*Revenant Viscera
+Starter Mining Sack	1	1*Enchanted End Stone		1*Enchanted End Stone	1*Enchanted End Stone		1*Enchanted End Stone	1*Enchanted End Stone	1*Enchanted End Stone	1*Enchanted End Stone
+Tide Sounder Mk I	1	36*Inkscale	18*Sunken Scrap	2*Gloomray Wing						
+Umbrite Mixture	1		6*Fine Umbrite		1*Flawless Umbrite		2*Refined Crying Obsidian			
+Unstable Tear	1		12*Distorted Chorus Seed			3*Rift-Touched Petal			4*Dimensional Tear	
 Void Canister	1		32*Enchanted End Stone		32*Enchanted End Stone	1*Null Ovoid	32*Enchanted End Stone		32*Enchanted End Stone	
-Void Cell	1		5*Void Canister						3*Enchanted Crying Obsidian	
-Void Drill	1		1*Void Alloy			1*Obsidian Drill OD-655				
-Void Omelette	1		1*Fine Amethyst		64*Enchanted Obsidian	1*Ender Omelette	32*Enchanted Obsidian			
-Void Plate	1		2*Refined End Stone			1*Refined Obsidian			5*Flawed Amethyst	
-Void-Polished Engine	1		32*Refined Crying Obsidian		5*Drill Motor	1*Crying-Polished Engine	1*Perfect Amethyst		16*Obsidian Plate	
-Void Powder Coating	1		16*Amethyst Mixture			16*Refined Crying Obsidian			5*Void Fragment	
+Void Canister	1		32*Slimeball		4*Riftbound Gel	1*Enchanted Crying Obsidian			32*Slimeball	
+Void Purifier	1				8*Void Essence	4*Void Dust	2*Rift-Touched Petal			
+Wormhole Sack	1	4*Riftbound Gel		4*Riftbound Gel	4*Riftbound Gel		4*Riftbound Gel	4*Riftbound Gel	4*Riftbound Gel	4*Riftbound Gel
 Void Upgrade Stone	1	32*Null Atom		32*Null Atom		1*Shard of the Shredded		32*Null Atom		32*Null Atom
+Voidspawn Egg	3		8*Ender Fossil			1*Spatial Tear			8*Riftbound Gel	
 Weird Tuba	1	4*Frozen Fragment		4*Frozen Fragment	4*Frozen Fragment		4*Frozen Fragment		4*Frozen Fragment	
+Wormhole Core	1	3*Devour Essence	3*Devour Essence	3*Devour Essence	3*Devour Essence		3*Devour Essence	3*Devour Essence	3*Devour Essence	3*Devour Essence

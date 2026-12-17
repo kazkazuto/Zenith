@@ -7,7 +7,7 @@ public final class ProtectorProfit extends BossProfit {
 	public ProtectorProfit() {
 		super("protectorProfit", "Protector Profit", "Your Endstone Protector kills, what they dropped and the profit, by session and all time.",
 				"protector-profit.json", "^\\W*ENDSTONE PROTECTOR DOWN!", List.of("Hot Potato Book", "Endstone Rose Bush", "End Stone Rose", "Livid Dagger",
-						"Precursor Gear", "Golem", "Tier Boost Core", "Mysterious Handle", "Giant's Core", "Warden Catalyst"));
+						"Precursor Gear", "Golem", "Tier Boost Core", "Mysterious Handle", "Giant's Core"));
 	}
 
 	@Override

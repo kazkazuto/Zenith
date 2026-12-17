@@ -95,12 +95,7 @@ public final class Screenshots extends Feature {
 		String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT), path = file.getAbsolutePath();
 		List<ProcessBuilder> tries = new ArrayList<>();
 		if (os.startsWith("windows")) {
-			// A copied picture, or a copied picture file.
-			String script = "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $c = [System.Windows.Forms.Clipboard]; "
-					+ "$i = $c::GetImage(); if (-not $i -and $c::ContainsFileDropList()) { $i = [System.Drawing.Image]::FromFile($c::GetFileDropList()[0]) }; "
-					+ "if (-not $i) { exit 1 }; $i.Save('" + path.replace("'", "''") + "', [System.Drawing.Imaging.ImageFormat]::Png); $i.Dispose()";
-			tries.add(new ProcessBuilder("powershell", "-NoProfile", "-STA", "-EncodedCommand",
-					Base64.getEncoder().encodeToString(script.getBytes(StandardCharsets.UTF_16LE))));
+			return awtRead(file);
 		} else if (os.startsWith("mac")) {
 			tries.add(new ProcessBuilder("osascript", "-e", "on run argv", "-e", "set png to (the clipboard as \u00abclass PNGf\u00bb)", "-e",
 					"set out to open for access (POSIX file (item 1 of argv)) with write permission", "-e", "write png to out", "-e", "close access out", "-e", "end run", path));
@@ -109,6 +104,58 @@ public final class Screenshots extends Feature {
 			tries.add(new ProcessBuilder("xclip", "-selection", "clipboard", "-t", "image/png", "-o").redirectOutput(file));
 		}
 		return attempt(tries) && file.length() > 0;
+	}
+
+	/** Windows: the clipboard through Java's own AWT, in this process, so no other program has to be started. */
+	private static boolean awtRead(File file) {
+		try {
+			var clipboard = java.awt.Toolkit.getDefaultToolkit().getSystemClipboard();
+			java.awt.image.BufferedImage image = null;
+			if (clipboard.isDataFlavorAvailable(java.awt.datatransfer.DataFlavor.imageFlavor)) {
+				var data = clipboard.getData(java.awt.datatransfer.DataFlavor.imageFlavor);
+				if (data instanceof java.awt.Image img) {
+					image = new java.awt.image.BufferedImage(img.getWidth(null), img.getHeight(null), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+					var g = image.createGraphics();
+					g.drawImage(img, 0, 0, null);
+					g.dispose();
+				}
+			} else if (clipboard.isDataFlavorAvailable(java.awt.datatransfer.DataFlavor.javaFileListFlavor)) {
+				var files = (List<?>) clipboard.getData(java.awt.datatransfer.DataFlavor.javaFileListFlavor);
+				if (!files.isEmpty() && files.getFirst() instanceof File f) image = javax.imageio.ImageIO.read(f);
+			}
+			return image != null && javax.imageio.ImageIO.write(image, "png", file) && file.length() > 0;
+		} catch (Exception | java.awt.AWTError e) {
+			Zenith.LOG.debug("Couldn't read the clipboard picture", e);
+			return false;
+		}
+	}
+
+	private static boolean awtWrite(File file) {
+		try {
+			var image = javax.imageio.ImageIO.read(file);
+			if (image == null) return false;
+			java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.Transferable() {
+				@Override
+				public java.awt.datatransfer.DataFlavor[] getTransferDataFlavors() {
+					return new java.awt.datatransfer.DataFlavor[]{java.awt.datatransfer.DataFlavor.imageFlavor};
+				}
+
+				@Override
+				public boolean isDataFlavorSupported(java.awt.datatransfer.DataFlavor flavor) {
+					return java.awt.datatransfer.DataFlavor.imageFlavor.equals(flavor);
+				}
+
+				@Override
+				public Object getTransferData(java.awt.datatransfer.DataFlavor flavor) throws java.awt.datatransfer.UnsupportedFlavorException {
+					if (!isDataFlavorSupported(flavor)) throw new java.awt.datatransfer.UnsupportedFlavorException(flavor);
+					return image;
+				}
+			}, null);
+			return true;
+		} catch (Exception | java.awt.AWTError e) {
+			Zenith.LOG.debug("Couldn't put the picture on the clipboard", e);
+			return false;
+		}
 	}
 
 	/** Runs each in turn until one works. */
@@ -134,11 +181,7 @@ public final class Screenshots extends Feature {
 		String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT), path = file.getPath();
 		List<ProcessBuilder> tries = new ArrayList<>();
 		if (os.startsWith("windows")) {
-			// Handed over encoded, so no character in the path is read as part of the command.
-			String script = "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $i = [System.Drawing.Image]::FromFile('"
-					+ path.replace("'", "''") + "'); [System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()";
-			tries.add(new ProcessBuilder("powershell", "-NoProfile", "-STA", "-EncodedCommand",
-					Base64.getEncoder().encodeToString(script.getBytes(StandardCharsets.UTF_16LE))));
+			return awtWrite(file);
 		} else if (os.startsWith("mac")) {
 			tries.add(new ProcessBuilder("osascript", "-e", "on run argv", "-e",
 					"set the clipboard to (read (POSIX file (item 1 of argv)) as \u00abclass PNGf\u00bb)", "-e", "end run", path));

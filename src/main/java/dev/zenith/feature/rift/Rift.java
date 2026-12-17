@@ -11,9 +11,9 @@ import java.util.Collection;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The rift's clock, read off its boss bar ("THE RIFT closes in 39:53", then "GET OUT - 0:38"). */
+/** The rift's clock, read off its boss bar ("THE RIFT closes in 39:53", "THE RIFT is fraying - 3:14", "THE RIFT is coming apart - 1:15", then "GET OUT - 0:38"). */
 public final class Rift {
-	private static final Pattern CLOCK = Pattern.compile("(?i)(?:THE RIFT closes in|GET OUT\\s*-)\\s*(\\d+):(\\d\\d)");
+	private static final Pattern CLOCK = Pattern.compile("(?i)(?:THE RIFT\\b[^\\d]*?|GET OUT\\s*-\\s*)(\\d+):(\\d\\d)");
 
 	/** Seconds left, how full the bar is, its color, and whether it says to get out. */
 	public record Clock(int seconds, float progress, BossEvent.BossBarColor color, boolean getOut) {
@@ -40,7 +40,7 @@ public final class Rift {
 			String name = Text.plain(e.getName());
 			Matcher m = CLOCK.matcher(name);
 			if (m.find()) return new Clock(Integer.parseInt(m.group(1)) * 60 + Integer.parseInt(m.group(2)), e.getProgress(), e.getColor(),
-					name.toUpperCase(java.util.Locale.ROOT).contains("GET OUT"));
+					name.toUpperCase(java.util.Locale.ROOT).contains("GET OUT") || name.toUpperCase(java.util.Locale.ROOT).contains("COMING APART"));
 		}
 		return null;
 	}

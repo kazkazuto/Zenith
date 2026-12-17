@@ -115,6 +115,8 @@ final class ItemLooks {
 			String id = ItemData.id(s);
 			// By name too, for the trackers, which only hear names from chat. Menu buttons have no id.
 			if (id != null) rememberName(name, s);
+			// A skull with a skin and a rarity line is an item, even when it carries no catalog id (newer items often don't).
+			else if (s.is(net.minecraft.world.item.Items.PLAYER_HEAD) && s.has(DataComponents.PROFILE) && rarity(s).length() > 0) rememberName(name, s);
 			if (id != null) remember("item:" + id, s);
 			String uuid = ItemData.unique(s);
 			if (uuid != null && id != null) remember("uuid:" + uuid, s);

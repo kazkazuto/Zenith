@@ -40,16 +40,17 @@ public final class StatBars extends Feature {
 
 	private static StatBars instance;
 
-	public enum Look { APEC, ZENITH }
+	public enum Look { APEC, ZENITH, SKYSOFT, WYNNTILS }
 
-	private final ChoiceSetting<Look> look = add(new ChoiceSetting<>("look", "Style", "Apec: the Apec mod's bars above the hotbar, each movable in Edit HUD. Zenith: our own bars, fixed in place.", Look.APEC));
-	private final BoolSetting attached = add(new BoolSetting("attached", "Numbers on the bars", "Apec style: each number stays on its bar and moves with it. Off: move the numbers on their own.", true));
+	private final ChoiceSetting<Look> look = add(new ChoiceSetting<>("look", "Style", "Apec, Zenith, Skysoft or Wynntils. Each bar moves on its own in Edit HUD; drag the handles on its sides to stretch it.", Look.APEC));
+	private final BoolSetting dryo = add(new BoolSetting("dryo", "Dryo Colors (by Dryo)", "Wynntils style in Dryo's purple and white, from Dryo's Wynn Edits: health drains from the left and mana from the right.", false));
+	private final BoolSetting attached = add(new BoolSetting("attached", "Numbers on the bars", "Each number stays on its bar and moves with it. Off: move the numbers on their own.", true));
 	private final BoolSetting manaLost = add(new BoolSetting("manaLost", "Mana used", "Zenith's own count of what your mana just dropped by. Movable in Edit HUD.", true));
 	private final BoolSetting healthLost = add(new BoolSetting("healthLost", "Health lost", "What your health just dropped by. Movable in Edit HUD.", true));
 	private final BoolSetting gained = add(new BoolSetting("gained", "Show what you get back", "Also count health and mana coming back, in green.", false));
 	private final BoolSetting serverUsed = add(new BoolSetting("serverUsed", "Server's mana used line", "The server's own \"-200 Mana (Wither Impact)\". Off: it's hidden.", false));
 	private final BoolSetting abilityName = add(new BoolSetting("abilityName", "Ability name", "On the server's line, say which ability it was. Off: just the mana.", true));
-	private final BoolSetting level = add(new BoolSetting("level", "Level beside the hotbar", "Your XP level and its bar move to the right of the hotbar.", true));
+	private final BoolSetting level = add(new BoolSetting("level", "XP bar", "Your XP level and its bar as their own piece, beside the hotbar to start with. Off: no XP bar.", true));
 	private final ColorSetting healthColor = add(new ColorSetting("healthColor", "Health color", "The health bar and its numbers, in the Zenith style.", 0xFFA81E28));
 	private final ColorSetting manaColor = add(new ColorSetting("manaColor", "Mana color", "The mana bar and its numbers, in the Zenith style.", 0xFF1F4E9E));
 
@@ -86,7 +87,6 @@ public final class StatBars extends Feature {
 	@Override
 	public void init() {
 		for (Part part : Part.values()) Hud.register(new Piece(part));
-		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "stat_bars"), (g, delta) -> TopBar.raised(g, () -> draw(g)));
 		for (Identifier element : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR}) {
 			HudElementRegistry.replaceElement(element, original -> unless(original, false));
 		}
@@ -100,12 +100,12 @@ public final class StatBars extends Feature {
 		return (g, delta) -> {
 			var player = Minecraft.getInstance().player;
 			// On a horse the info bar is its jump bar, which stays.
-			if (showing() && (!experience || instance.level.on() && player != null && player.jumpableVehicle() == null)) return;
+			if (showing() && (!experience || player != null && player.jumpableVehicle() == null)) return;
 			original.extractRenderState(g, delta);
 		};
 	}
 
-	private static boolean showing() {
+	static boolean showing() {
 		var mc = Minecraft.getInstance();
 		return instance != null && instance.enabled() && mc.player != null && mc.gameMode != null && mc.gameMode.canHurtPlayer()
 				&& System.currentTimeMillis() - instance.seen < STALE;
@@ -130,8 +130,9 @@ public final class StatBars extends Feature {
 				instance.seen = System.currentTimeMillis();
 			}
 			if (hasMana) {
-				instance.mana = number(m.group(1));
 				instance.maxMana = number(m.group(2));
+				// There's no extra mana: after swapping to less intelligence the server is briefly over.
+				instance.mana = Math.min(number(m.group(1)), instance.maxMana);
 			}
 			long now = System.currentTimeMillis();
 			Matcher named = USED.matcher(text);
@@ -196,66 +197,106 @@ public final class StatBars extends Feature {
 	private static final String[] HEART = {".##.##.", "#o#####", "#######", ".#####.", "..###..", "...#..."};
 	private static final String[] DROP = {"...#...", "..###..", ".#o###.", "#o#####", "#######", ".#####."};
 
-	/** What a bar draws between frames: where its fill is, and the fading trail of what was just lost. */
+	/** A number on its way to what the server said, and the fading trail of what was just lost. */
 	private static final class Gauge {
-		float fill = -1, trail;
-		long held;
+		double shown = -1, trail;
+		private double last;
+		private long held;
 
-		void step(float target, float dt, long now) {
-			if (fill < 0) fill = trail = target;
-			if (target < fill - 0.001f) held = now;
-			fill += (target - fill) * (1 - (float) Math.exp(-dt * 22));
-			if (trail < fill) trail = fill;
-			else if (now - held > 250) trail += (fill - trail) * (1 - (float) Math.exp(-dt * 7));
+		void step(double target, float dt, long now) {
+			if (shown < 0 || dt > 1) shown = trail = last = target;
+			if (target < last) held = now;
+			last = target;
+			shown += (target - shown) * (1 - Math.exp(-dt * 14));
+			if (Math.abs(target - shown) < 0.5) shown = target;
+			if (trail < shown) trail = shown;
+			else if (now - held > 250) trail += (shown - trail) * (1 - Math.exp(-dt * 6));
 		}
 	}
 
 	private final Gauge healthGauge = new Gauge(), manaGauge = new Gauge();
-	private long drawn;
+	private long stepped;
 
-	private void draw(GuiGraphicsExtractor g) {
-		if (!showing()) return;
-		var mc = Minecraft.getInstance();
-		Font font = mc.font;
-		int w = g.guiWidth(), h = g.guiHeight(), x = (w - WIDTH) / 2;
+	/** Moves the shown numbers on, once however many pieces ask in the same moment. */
+	private void animate() {
 		long now = System.currentTimeMillis();
-		float dt = Math.min(0.1f, (now - drawn) / 1000f);
-		drawn = now;
-		if (look.get() == Look.ZENITH && maxHealth > 0) bar(g, font, x, h - 44, healthGauge, health, maxHealth, healthColor.get() | BLACK, HEART, "HP", dt, now, w);
-		if (look.get() == Look.ZENITH && maxMana > 0) bar(g, font, x, h - 30, manaGauge, mana, maxMana, manaColor.get() | BLACK, DROP, "MP", dt, now, w);
-		if (level.on() && mc.player.jumpableVehicle() == null) {
-			int lx = w / 2 + 97;
-			outlined(g, font, "Lvl " + mc.player.experienceLevel, lx, h - 17, 0xFF9CFF3A);
-			cells(g, lx, h - 7, 40, 4, 0xFF80E020, 0, Math.clamp(mc.player.experienceProgress, 0f, 1f), 0);
-		}
+		if (now == stepped) return;
+		float dt = (now - stepped) / 1000f;
+		stepped = now;
+		if (maxHealth > 0) healthGauge.step(health, dt, now);
+		if (maxMana > 0) manaGauge.step(mana, dt, now);
 	}
 
-	private static final Identifier APEC = Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "textures/gui/apec/status_bar.png");
+	private static final Identifier APEC = texture("apec/status_bar");
+	private static final Identifier WYNN_HEALTH = texture("wynn/bars_health"), WYNN_MANA = texture("wynn/bars_mana"), WYNN_OVER = texture("wynn/bars_health_overflow");
+	private static final Identifier DRYO_HEALTH = texture("dryo/bars_health"), DRYO_MANA = texture("dryo/bars_mana");
 	private static final int APEC_HEALTH = 0xFFD10808, APEC_MANA = 0xFF1966AD, APEC_OVER = 0xFFFFC21A;
+	private static final int SKY_HEALTH = 0xFFFF5555, SKY_MANA = 0xFF55FFFF, SKY_OVER = 0xFFFFB42B, SKY_TRACK = 0xC0101010, DRYO_TEXT = 0xFFD9A0DE;
+
+	private static Identifier texture(String path) {
+		return Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "textures/gui/" + path + ".png");
+	}
 
 	/** The editor's switch for keeping numbers on their bars; null while there are no such bars to speak of. */
 	public static Boolean numbersOnBars() {
-		return instance != null && instance.enabled() && instance.look.get() == Look.APEC ? instance.attached.on() : null;
+		return instance != null && instance.enabled() ? instance.attached.on() : null;
 	}
 
 	public static void toggleNumbersOnBars() {
 		if (instance != null) instance.attached.set(!instance.attached.on());
 	}
 
-	/** The separately movable pieces. {@code up} is how far above the screen's bottom each starts. */
+	/** The separately movable pieces. */
 	private enum Part {
-		HEALTH_BAR("healthBar", "Health bar", 44), MANA_BAR("manaBar", "Mana bar", 30), HEALTH_TEXT("healthNumber", "Health number", 49),
-		MANA_TEXT("manaNumber", "Mana number", 35), MANA_USE("manaSpent", "Server's mana used", 60),
-		HEALTH_CHANGE("healthChange", "Health lost", 44), MANA_CHANGE("manaChange", "Mana used", 30);
+		HEALTH_BAR("healthBar", "Health bar"), MANA_BAR("manaBar", "Mana bar"), HEALTH_TEXT("healthNumber", "Health number"),
+		MANA_TEXT("manaNumber", "Mana number"), MANA_USE("manaSpent", "Server's mana used"),
+		HEALTH_CHANGE("healthChange", "Health lost"), MANA_CHANGE("manaChange", "Mana used"), XP_BAR("xpBar", "XP bar");
 
 		final String id, name;
-		final int up;
 
-		Part(String id, String name, int up) {
+		Part(String id, String name) {
 			this.id = id;
 			this.name = name;
-			this.up = up;
 		}
+	}
+
+	/** Each style's bar {width, height} to start with. */
+	private int[] barSize() {
+		return switch (look.get()) {
+			case APEC -> new int[]{WIDTH, 5};
+			case ZENITH -> new int[]{WIDTH, TALL};
+			case SKYSOFT -> new int[]{89, 7};
+			case WYNNTILS -> new int[]{81, 8};
+		};
+	}
+
+	/** Whether the style puts health and mana next to each other rather than one over the other. */
+	private boolean sideBySide() {
+		return look.get() == Look.SKYSOFT || look.get() == Look.WYNNTILS;
+	}
+
+	/** The room a number on a bar takes above it. */
+	private int textRoom() {
+		return !attached.on() ? 0 : sideBySide() ? 10 : 5;
+	}
+
+	private static boolean ofHealth(Part part) {
+		return part == Part.HEALTH_BAR || part == Part.HEALTH_TEXT || part == Part.HEALTH_CHANGE;
+	}
+
+	/** How far above the screen's bottom a bar's top starts, numbers aside. */
+	private int barUp(Part part) {
+		if (sideBySide()) return 24 + barSize()[1];
+		return ofHealth(part) ? 44 : 30;
+	}
+
+	/** Where a bar starts, measured from the screen's middle. */
+	private int barLeft(Part part) {
+		return switch (look.get()) {
+			case SKYSOFT -> ofHealth(part) ? -91 : 2;
+			case WYNNTILS -> ofHealth(part) ? -86 : 5;
+			default -> -WIDTH / 2;
+		};
 	}
 
 	private static final class Piece implements Hud.Element {
@@ -268,6 +309,11 @@ public final class StatBars extends Feature {
 		@Override
 		public String id() {
 			return part.id;
+		}
+
+		@Override
+		public boolean fades() {
+			return false;
 		}
 
 		@Override
@@ -288,7 +334,8 @@ public final class StatBars extends Feature {
 			if (part == Part.MANA_USE) return instance.serverUsed.on();
 			if (part == Part.HEALTH_CHANGE) return instance.healthLost.on();
 			if (part == Part.MANA_CHANGE) return instance.manaLost.on();
-			return instance.look.get() == Look.APEC && (isBar() || !instance.attached.on());
+			if (part == Part.XP_BAR) return instance.level.on();
+			return isBar() || !instance.attached.on();
 		}
 
 		@Override
@@ -296,26 +343,48 @@ public final class StatBars extends Feature {
 			return instance.enabled() && available();
 		}
 
-		/** A bar with its number on it starts where the number does. */
-		private int up() {
-			return isBar() && instance.attached.on() ? part.up + 5 : part.up;
+		/** The side-by-side styles keep a layout of their own, so moving another style's bars leaves theirs alone. */
+		@Override
+		public String layoutKey() {
+			return instance.sideBySide() ? sizeKey() : part.id;
+		}
+
+		/** Each style keeps its own sizes. */
+		private String sizeKey() {
+			return part.id + "." + instance.look.get().name().toLowerCase(Locale.ROOT);
+		}
+
+		@Override
+		public int[] stretch() {
+			if (!isBar() && part != Part.XP_BAR) return null;
+			int[] s = dev.zenith.Config.get().hudSize.get(sizeKey());
+			if (s != null && s.length >= 2) return new int[]{s[0], s[1]};
+			return part == Part.XP_BAR ? new int[]{40, 4} : instance.barSize();
+		}
+
+		@Override
+		public void stretch(int w, int h) {
+			dev.zenith.Config.get().hudSize.put(sizeKey(), new int[]{Math.clamp(w, 30, 500), Math.clamp(h, 3, 40)});
+		}
+
+		@Override
+		public void unstretch() {
+			dev.zenith.Config.get().hudSize.remove(sizeKey());
 		}
 
 		/** A number's box is as wide as the number, and no wider. */
 		private int width() {
-			if (isBar()) return WIDTH;
 			Font font = Minecraft.getInstance().font;
+			if (isBar()) return stretch()[0];
+			if (part == Part.XP_BAR) return Math.max(stretch()[0], font.width(instance.levelText()));
 			if (part == Part.MANA_USE) return font.width(instance.shownUse()) + 2;
 			if (isChange()) return font.width(instance.shownChange(part)) + 2;
-			boolean live = showing();
-			if (part == Part.MANA_TEXT) return font.width(manaLine(live ? instance.mana : 664, live ? instance.maxMana : 664)) + 2;
-			long hp = live ? instance.health : 3836, max = live ? instance.maxHealth : 3836;
-			return font.width(healthLine(hp, max)) + 2;
+			return font.width(instance.number(part == Part.HEALTH_TEXT)) + 2;
 		}
 
 		@Override
 		public boolean centered() {
-			return !isBar();
+			return !isBar() && part != Part.XP_BAR;
 		}
 
 		@Override
@@ -325,7 +394,7 @@ public final class StatBars extends Feature {
 
 		@Override
 		public boolean removable() {
-			return part == Part.MANA_USE || isChange();
+			return part == Part.MANA_USE || part == Part.XP_BAR || isChange();
 		}
 
 		@Override
@@ -333,6 +402,7 @@ public final class StatBars extends Feature {
 			if (part == Part.MANA_USE) instance.serverUsed.set(false);
 			else if (part == Part.HEALTH_CHANGE) instance.healthLost.set(false);
 			else if (part == Part.MANA_CHANGE) instance.manaLost.set(false);
+			else if (part == Part.XP_BAR) instance.level.set(false);
 		}
 
 		@Override
@@ -342,35 +412,48 @@ public final class StatBars extends Feature {
 
 		@Override
 		public float defaultX() {
-			// The changes sit just off the right end of their bars.
+			float wide = Math.max(1, Minecraft.getInstance().getWindow().getGuiScaledWidth());
+			float middle = wide / 2f;
+			if (part == Part.XP_BAR) return (middle + 97) / wide;
+			if (part == Part.MANA_USE) return 0.5f;
+			int left = instance.barLeft(part), bar = instance.barSize()[0];
+			if (isBar()) return (middle + left) / wide;
+			// The changes sit just off the outer end of their bars.
 			if (isChange()) {
-				int wide = Math.max(1, Minecraft.getInstance().getWindow().getGuiScaledWidth());
-				return (wide / 2f + WIDTH / 2f + 18) / wide;
+				boolean before = part == Part.HEALTH_CHANGE && instance.sideBySide();
+				return (middle + (before ? left - 18 : left + bar + 18)) / wide;
 			}
-			if (!isBar()) return 0.5f;
-			int screen = Math.max(1, Minecraft.getInstance().getWindow().getGuiScaledWidth());
-			return (screen - WIDTH) / 2f / screen;
+			return (middle + left + bar / 2f) / wide;
 		}
 
 		@Override
 		public float defaultY() {
 			int screen = Math.max(1, Minecraft.getInstance().getWindow().getGuiScaledHeight());
-			return (screen - up()) / (float) screen;
+			int up = switch (part) {
+				case XP_BAR -> 17;
+				case MANA_USE -> 60;
+				case HEALTH_CHANGE, MANA_CHANGE -> instance.barUp(part);
+				case HEALTH_TEXT, MANA_TEXT -> instance.barUp(part) + (instance.sideBySide() ? 10 : 5);
+				default -> instance.barUp(part) + instance.textRoom();
+			};
+			return (screen - up) / (float) screen;
 		}
 
 		@Override
 		public int[] size(boolean sample) {
 			if (!sample && !(switchedOn() && showing())) return null;
+			var player = Minecraft.getInstance().player;
+			if (!sample && part == Part.XP_BAR && (player == null || player.jumpableVehicle() != null)) return null;
 			if (!sample && part == Part.MANA_USE && instance.usedText() == null) return null;
 			if (!sample && isChange() && instance.change(part).text(instance.gained.on()) == null) return null;
-			int height = !isBar() ? 9 : instance.attached.on() ? 10 : 5;
+			int height = isBar() ? stretch()[1] + instance.textRoom() : part == Part.XP_BAR ? stretch()[1] + 10 : 9;
 			return new int[]{width(), height};
 		}
 
 		@Override
 		public void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
 			if (size(sample) == null) return;
-			instance.piece(g, part, x, y, sample);
+			instance.piece(g, this, x, y);
 		}
 	}
 
@@ -394,15 +477,63 @@ public final class StatBars extends Feature {
 		return text != null ? text : Component.literal(abilityName.on() ? "§b-200 Mana §8(§6Wither Impact§8)" : "§b-200 Mana");
 	}
 
-	private static String healthLine(long hp, long max) {
-		return hp + "/" + max + " HP";
+	private String levelText() {
+		var player = Minecraft.getInstance().player;
+		return "Lvl " + (player == null ? 30 : player.experienceLevel);
 	}
 
-	private static String manaLine(long mp, long max) {
-		return mp + "/" + max + " MP";
+	/** What a bar stands for this frame: the animated number, or an example while there's nothing to read. */
+	private record Reading(long value, long max, double share, double trail, double over) {
 	}
 
-	private void piece(GuiGraphicsExtractor g, Part part, int x, int y, boolean sample) {
+	private Reading reading(boolean isHealth) {
+		if (!showing()) {
+			long sample = isHealth ? 3836 : 664;
+			return new Reading(sample, sample, 1, 1, 0);
+		}
+		animate();
+		Gauge gauge = isHealth ? healthGauge : manaGauge;
+		long max = isHealth ? maxHealth : maxMana, real = isHealth ? health : mana;
+		// Only health really over the maximum counts as extra, not a number still easing down after a gear swap.
+		double shown = Math.max(0, gauge.shown);
+		if (real <= max) shown = Math.min(shown, max);
+		double most = Math.max(1, max);
+		return new Reading(Math.round(shown), max, Math.clamp(shown / most, 0, 1), Math.clamp(gauge.trail / most, 0, 1), Math.max(0, shown - max) / most);
+	}
+
+	/** A bar's number, the way the style writes it. */
+	private String number(boolean isHealth) {
+		Reading r = reading(isHealth);
+		return switch (look.get()) {
+			case SKYSOFT -> String.format(Locale.ROOT, "%,d/%,d", r.value(), r.max());
+			case WYNNTILS -> r.value() + (isHealth ? " \u2764 " : " \u273a ") + r.max();
+			default -> r.value() + "/" + r.max() + (isHealth ? " HP" : " MP");
+		};
+	}
+
+	private int numberColor(boolean isHealth) {
+		boolean over = isHealth && reading(true).over() > 0;
+		return switch (look.get()) {
+			case APEC -> !isHealth ? APEC_MANA : over ? APEC_OVER : APEC_HEALTH;
+			case ZENITH -> Anim.lerpColor(over ? GOLD : (isHealth ? healthColor.get() : manaColor.get()) | BLACK, WHITE, 0.65f);
+			case SKYSOFT -> !isHealth ? SKY_MANA : over ? SKY_OVER : SKY_HEALTH;
+			case WYNNTILS -> dryo.on() ? DRYO_TEXT : !isHealth ? SKY_MANA : over ? SKY_OVER : SKY_HEALTH;
+		};
+	}
+
+	/** A bar's number, centered on {@code middle}; the Zenith style gives it its icon. */
+	private void drawNumber(GuiGraphicsExtractor g, Font font, boolean isHealth, int middle, int y) {
+		String text = number(isHealth);
+		int color = numberColor(isHealth), left = middle - font.width(text) / 2;
+		if (look.get() == Look.ZENITH) {
+			left += 5;
+			icon(g, isHealth ? HEART : DROP, left - 10, y + 1, color);
+		}
+		outlined(g, font, text, left, y, color);
+	}
+
+	private void piece(GuiGraphicsExtractor g, Piece piece, int x, int y) {
+		Part part = piece.part;
 		Font font = Minecraft.getInstance().font;
 		if (part == Part.MANA_USE) {
 			g.text(font, shownUse(), x + 1, y, 0xFF55FFFF);
@@ -413,96 +544,182 @@ public final class StatBars extends Feature {
 			outlined(g, font, text, x + 1, y, text.startsWith("+") ? 0xFF55FF55 : part == Part.HEALTH_CHANGE ? 0xFFFF5555 : 0xFF55FFFF);
 			return;
 		}
-		boolean live = showing();
-		long hp = live ? health : 3836, maxHp = live ? maxHealth : 3836, mp = live ? mana : 664, maxMp = live ? maxMana : 664;
-		long over = Math.max(0, hp - maxHp);
-		switch (part) {
-			case HEALTH_TEXT -> healthNumber(g, font, x + (font.width(healthLine(hp, maxHp)) + 2) / 2, y, hp, maxHp);
-			case MANA_TEXT -> manaNumber(g, font, x + (font.width(manaLine(mp, maxMp)) + 2) / 2, y, mp, maxMp);
-			case HEALTH_BAR -> {
-				int top = attached.on() ? y + 5 : y;
-				float share = maxHp <= 0 ? 0 : (float) Math.clamp(hp / (double) maxHp, 0, 1);
-				if (over > 0) {
-					// Over the maximum, the whole bar turns gold.
-					strip(g, x, top, 0, 60, WIDTH);
-					strip(g, x, top, 0, 65, WIDTH);
-				} else {
-					strip(g, x, top, 0, 0, WIDTH);
-					strip(g, x, top, 0, 5, (int) (share * WIDTH));
-				}
-				if (attached.on()) healthNumber(g, font, x + WIDTH / 2, y, hp, maxHp);
-			}
-			case MANA_BAR -> {
-				int top = attached.on() ? y + 5 : y;
-				strip(g, x, top, 0, 10, WIDTH);
-				strip(g, x, top, 0, 15, (int) (Math.clamp(maxMp <= 0 ? 0 : mp / (double) maxMp, 0, 1) * WIDTH));
-				if (attached.on()) manaNumber(g, font, x + WIDTH / 2, y, mp, maxMp);
-			}
-			default -> {
-			}
+		if (part == Part.HEALTH_TEXT || part == Part.MANA_TEXT) {
+			boolean isHealth = part == Part.HEALTH_TEXT;
+			drawNumber(g, font, isHealth, x + (font.width(number(isHealth)) + 2) / 2, y);
+			return;
 		}
+		int[] size = piece.stretch();
+		if (part == Part.XP_BAR) {
+			var player = Minecraft.getInstance().player;
+			outlined(g, font, levelText(), x, y, 0xFF9CFF3A);
+			cells(g, x, y + 10, size[0], size[1], 0xFF80E020, 0, player == null ? 0.6f : Math.clamp(player.experienceProgress, 0f, 1f), 0, 1);
+			return;
+		}
+		boolean isHealth = part == Part.HEALTH_BAR;
+		Reading r = reading(isHealth);
+		// Drawn in screen pixels, so a fill moves a pixel at a time rather than a whole GUI pixel.
+		int f = Math.max(1, (int) Minecraft.getInstance().getWindow().getGuiScale());
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(x, y + textRoom());
+		pose.scale(1f / f, 1f / f);
+		int w = size[0] * f, h = size[1] * f;
+		switch (look.get()) {
+			case APEC -> apec(g, isHealth, r, w, h);
+			case ZENITH -> zenith(g, isHealth, r, w, h, f);
+			case SKYSOFT -> skysoft(g, isHealth, r, w, h, f);
+			case WYNNTILS -> wynntils(g, isHealth, r, w, h);
+		}
+		pose.popMatrix();
+		if (attached.on()) drawNumber(g, font, isHealth, x + size[0] / 2, y);
 	}
 
-	/** One number, extra health and all; gold for as long as there is some. */
-	private static void healthNumber(GuiGraphicsExtractor g, Font font, int middle, int y, long hp, long maxHp) {
-		String health = healthLine(hp, maxHp);
-		outlined(g, font, health, middle - font.width(health) / 2, y, hp > maxHp ? APEC_OVER : APEC_HEALTH);
+	/** How many of {@code w} pixels a share fills: nothing left shows nothing, anything left shows something. */
+	private static int part(double share, int w) {
+		return share <= 0 ? 0 : Math.max(1, (int) Math.round(w * share));
 	}
 
-	private static void manaNumber(GuiGraphicsExtractor g, Font font, int middle, int y, long mp, long maxMp) {
-		String mana = manaLine(mp, maxMp);
-		outlined(g, font, mana, middle - font.width(mana) / 2, y, APEC_MANA);
+	/**
+	 * A strip of texture stretched to w by h with its two ends left in proportion, showing only {@code from} to
+	 * {@code to} across.
+	 */
+	private static void slice(GuiGraphicsExtractor g, Identifier texture, int w, int h, int u, int v, int su, int sv, int cap,
+			int texW, int texH, int from, int to, int color) {
+		if (to <= from) return;
+		int end = Math.min(w / 2, Math.round(cap * h / (float) sv));
+		g.enableScissor(from, 0, to, h);
+		g.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, u, v, end, h, cap, sv, texW, texH, color);
+		g.blit(RenderPipelines.GUI_TEXTURED, texture, end, 0, u + cap, v, w - 2 * end, h, su - 2 * cap, sv, texW, texH, color);
+		g.blit(RenderPipelines.GUI_TEXTURED, texture, w - end, 0, u + su - cap, v, end, h, cap, sv, texW, texH, color);
+		g.disableScissor();
 	}
 
-	/** A piece of Apec's texture sheet, 5 tall. */
-	private static void strip(GuiGraphicsExtractor g, int x, int y, int u, int v, int width) {
-		if (width > 0) g.blit(RenderPipelines.GUI_TEXTURED, APEC, x, y, u, v, width, 5, 256, 256);
+	/** What was just lost: a pale piece that waits a moment, then slides down to where the bar now ends. */
+	private static void chip(GuiGraphicsExtractor g, int from, int to, int h) {
+		int edge = Math.max(1, h / 6);
+		if (to > from) g.fill(from, edge, to, h - edge, 0x99FFFFFF);
 	}
 
-	/** A segmented bar with its icon and numbers on its top edge. Anything over the maximum takes a gold share. */
-	private void bar(GuiGraphicsExtractor g, Font font, int x, int y, Gauge gauge, long value, long max, int color, String[] icon, String unit,
-			float dt, long now, int screen) {
-		long over = Math.max(0, value - max);
-		float share = (float) Math.clamp(value / (double) max, 0, 1);
-		gauge.step(share, dt, now);
+	/** A piece of Apec's texture sheet. Health over the maximum lays a gold share over the full bar, from the left. */
+	private static void apec(GuiGraphicsExtractor g, boolean isHealth, Reading r, int w, int h) {
+		int empty = isHealth ? 0 : 10, full = isHealth ? 5 : 15;
+		slice(g, APEC, w, h, 0, empty, WIDTH, 5, 3, 256, 256, 0, w, WHITE);
+		int filled = part(r.share(), w), trail = part(r.trail(), w);
+		slice(g, APEC, w, h, 0, full, WIDTH, 5, 3, 256, 256, 0, Math.max(filled, trail), WHITE);
+		chip(g, filled, trail, h);
+		// The sheet's gold is only as long as this.
+		int gold = isHealth ? part(Math.min(1, r.over()), w) : 0;
+		if (gold > 0) slice(g, APEC, gold, h, 0, 65, 47, 5, 3, 256, 256, 0, gold, WHITE);
+	}
+
+	private void zenith(GuiGraphicsExtractor g, boolean isHealth, Reading r, int w, int h, int f) {
+		int color = (isHealth ? healthColor.get() : manaColor.get()) | BLACK;
 		// Under a quarter of your health, the bar beats.
-		if (icon == HEART && share < 0.25f && share > 0) {
-			float beat = 0.5f + 0.5f * (float) Math.sin(now / 110.0);
+		if (isHealth && r.share() < 0.25 && r.share() > 0) {
+			float beat = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 110.0);
 			color = Anim.lerpColor(color, WHITE, beat * 0.45f);
 		}
-		if (over > 0) color = GOLD;
-		cells(g, x, y, WIDTH, TALL, color, 0, gauge.fill, gauge.trail);
+		if (isHealth && r.over() > 0) color = GOLD;
+		cells(g, 0, 0, w, h, color, 0, (float) r.share(), (float) r.trail(), f);
+	}
 
-		String numbers = String.format(Locale.ROOT, "%,d/%,d", value, max);
-		int total = 10 + font.width(numbers) + font.width(" " + unit), left = (screen - total) / 2, ty = y - 5;
-		icon(g, icon, left, ty + 1, Anim.lerpColor(color, WHITE, 0.3f));
-		outlined(g, font, numbers, left + 10, ty, Anim.lerpColor(color, WHITE, 0.65f));
-		outlined(g, font, " " + unit, left + 10 + font.width(numbers), ty, Anim.lerpColor(color, WHITE, 0.3f));
+	/** Skysoft's rounded, glossy bar. Health over the maximum takes its own gold share. */
+	private static void skysoft(GuiGraphicsExtractor g, boolean isHealth, Reading r, int w, int h, int f) {
+		rounded(g, 0, 0, w, h, f, SKY_TRACK);
+		int color = isHealth ? SKY_HEALTH : SKY_MANA;
+		int inner = w - 2 * f, tall = h - 2 * f;
+		if (inner <= 0 || tall <= 0) return;
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(f, f);
+		if (isHealth && r.over() > 0) {
+			// Full: red for the maximum's share, gold for what's on top of it.
+			int base = part(1 / (1 + r.over()), inner);
+			glossy(g, inner, tall, f, SKY_OVER);
+			g.enableScissor(0, 0, base, tall);
+			glossy(g, inner, tall, f, color);
+			g.disableScissor();
+		} else {
+			int filled = part(r.share(), inner), trail = part(r.trail(), inner);
+			if (trail > filled) rounded(g, 0, 0, trail, tall, f, Anim.lerpColor(color, WHITE, 0.55f));
+			if (filled > 0) glossy(g, filled, tall, f, color);
+		}
+		pose.popMatrix();
+	}
+
+	private static void glossy(GuiGraphicsExtractor g, int w, int h, int f, int color) {
+		rounded(g, 0, 0, w, h, f, color);
+		if (w <= 4 * f || h <= 4 * f) return;
+		g.fill(2 * f, f, w - 2 * f, 2 * f, shade(color, 0x2A));
+		g.fill(2 * f, h - 2 * f, w - 2 * f, h - f, shade(color, -0x30));
+	}
+
+	private static int shade(int color, int by) {
+		int out = color & 0xFF000000;
+		for (int shift = 0; shift <= 16; shift += 8) out |= Math.clamp((color >> shift & 0xFF) + by, 0, 255) << shift;
+		return out;
+	}
+
+	/** A rectangle with stepped corners, {@code f} screen pixels to a step. */
+	private static void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int f, int color) {
+		if (w <= 4 * f || h <= 4 * f) {
+			g.fill(x, y, x + w, y + h, color);
+			return;
+		}
+		g.fill(x + 2 * f, y, x + w - 2 * f, y + f, color);
+		g.fill(x + f, y + f, x + w - f, y + 2 * f, color);
+		g.fill(x, y + 2 * f, x + w, y + h - 2 * f, color);
+		g.fill(x + f, y + h - 2 * f, x + w - f, y + h - f, color);
+		g.fill(x + 2 * f, y + h - f, x + w - 2 * f, y + h, color);
+	}
+
+	/** Wynntils' textured bar; Dryo's is the same sheet at twice the detail, with health filling from the right. */
+	private void wynntils(GuiGraphicsExtractor g, boolean isHealth, Reading r, int w, int h) {
+		boolean purple = dryo.on();
+		int detail = purple ? 2 : 1;
+		Identifier sheet = isHealth ? purple ? DRYO_HEALTH : WYNN_HEALTH : purple ? DRYO_MANA : WYNN_MANA;
+		int texW = 81 * detail, texH = (isHealth ? 164 : 180) * detail;
+		int su = 81 * detail, sv = 8 * detail, cap = 4 * detail, empty = 18 * detail, full = 26 * detail;
+		boolean fromRight = purple && isHealth;
+		slice(g, sheet, w, h, 0, empty, su, sv, cap, texW, texH, 0, w, WHITE);
+		int filled = part(r.share(), w), trail = part(r.trail(), w);
+		if (trail > filled) {
+			int from = fromRight ? w - trail : filled, to = fromRight ? w - filled : trail;
+			slice(g, sheet, w, h, 0, full, su, sv, cap, texW, texH, from, to, WHITE);
+			chip(g, from, to, h);
+		}
+		slice(g, sheet, w, h, 0, full, su, sv, cap, texW, texH, fromRight ? w - filled : 0, fromRight ? w : filled, WHITE);
+		// Dryo's stays its own colors with health over the maximum.
+		if (isHealth && r.over() > 0 && !purple) {
+			int over = part(Math.min(1, r.over()), w);
+			slice(g, WYNN_OVER, w, h, 0, full, su, sv, cap, texW, texH, 0, over, WHITE);
+		}
 	}
 
 	/**
 	 * The bar itself: a dark frame with its corners cut, and glossy segments lit from above. {@code from} to {@code fill}
-	 * of it is filled, on to {@code trail} shows pale.
+	 * of it is filled, on to {@code trail} shows pale. Its lines are {@code u} thick.
 	 */
-	private static void cells(GuiGraphicsExtractor g, int x, int y, int w, int tall, int color, float from, float fill, float trail) {
-		g.fill(x, y - 1, x + w, y + tall + 1, 0xE0050608);
-		g.fill(x - 1, y, x, y + tall, 0xE0050608);
-		g.fill(x + w, y, x + w + 1, y + tall, 0xE0050608);
+	private static void cells(GuiGraphicsExtractor g, int x, int y, int w, int tall, int color, float from, float fill, float trail, int u) {
+		g.fill(x, y - u, x + w, y + tall + u, 0xE0050608);
+		g.fill(x - u, y, x, y + tall, 0xE0050608);
+		g.fill(x + w, y, x + w + u, y + tall, 0xE0050608);
 		int filled = x + Math.round(w * fill), trailing = x + Math.round(w * Math.max(fill, trail));
-		int count = Math.max(1, Math.round(CELLS * w / (float) WIDTH));
+		int count = Math.max(1, Math.round(CELLS * w / (float) (WIDTH * u)));
 		for (int i = 0; i < count; i++) {
-			int a = x + i * w / count, b = x + (i + 1) * w / count - (i == count - 1 ? 0 : 1);
+			int a = x + i * w / count, b = x + (i + 1) * w / count - (i == count - 1 ? 0 : u);
 			g.fill(a, y, b, y + tall, Anim.lerpColor(BLACK, color, 0.22f));
-			g.fill(a, y, b, y + 1, Anim.lerpColor(BLACK, color, 0.12f));
+			g.fill(a, y, b, y + u, Anim.lerpColor(BLACK, color, 0.12f));
 			int t = Math.min(b, trailing), f = Math.min(b, filled);
 			if (t > a) g.fill(a, y, t, y + tall, Anim.lerpColor(color, WHITE, 0.4f));
 			if (f > a) {
 				g.fillGradient(a, y, f, y + tall, color, Anim.lerpColor(BLACK, color, 0.55f));
-				g.fill(a + 1, y + 1, Math.max(a + 1, f - 1), y + 2, Anim.lerpColor(color, WHITE, 0.2f));
+				g.fill(a + u, y + u, Math.max(a + u, f - u), y + 2 * u, Anim.lerpColor(color, WHITE, 0.2f));
 			}
 		}
 		// A bright edge where the fill ends.
-		if (fill > 0 && fill < 1) g.fill(filled - 1, y, filled, y + tall, Anim.lerpColor(color, WHITE, 0.4f));
+		if (fill > 0 && fill < 1) g.fill(filled - u, y, filled, y + tall, Anim.lerpColor(color, WHITE, 0.4f));
 	}
 
 	private static void icon(GuiGraphicsExtractor g, String[] rows, int x, int y, int color) {

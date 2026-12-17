@@ -79,6 +79,12 @@ public abstract class BossProfit extends Tracker {
 		return loot;
 	}
 
+	/** Only what the boss is known to drop is listed. */
+	@Override
+	java.util.Set<String> seen() {
+		return java.util.Set.of();
+	}
+
 	@Override
 	boolean active() {
 		return Area.inEnd() && recent();

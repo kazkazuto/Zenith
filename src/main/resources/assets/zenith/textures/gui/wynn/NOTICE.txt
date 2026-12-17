@@ -1,0 +1,4 @@
+bars_health.png, bars_mana.png and bars_health_overflow.png are from Wynntils, unmodified.
+Source: https://github.com/Wynntils/Wynntils
+License: GNU LGPL 3.0, https://www.gnu.org/licenses/lgpl-3.0.html
+Used with the Wynntils developers' permission.

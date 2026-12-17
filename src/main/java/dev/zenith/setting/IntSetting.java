@@ -15,9 +15,19 @@ public final class IntSetting extends Setting<Integer> {
 		this.unit = unit;
 	}
 
+	private Runnable preview;
+
+	/** Runs each time the value is changed from the menu: a volume plays itself so you hear what you set. */
+	public IntSetting preview(Runnable preview) {
+		this.preview = preview;
+		return this;
+	}
+
 	@Override
 	public void set(Integer v) {
+		int before = value;
 		super.set(Math.clamp(v, min, max));
+		if (preview != null && value != before) preview.run();
 	}
 
 	public String display() {
@@ -31,6 +41,6 @@ public final class IntSetting extends Setting<Integer> {
 
 	@Override
 	public void load(JsonElement json) {
-		if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isNumber()) set(json.getAsInt());
+		if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isNumber()) super.set(Math.clamp(json.getAsInt(), min, max));
 	}
 }

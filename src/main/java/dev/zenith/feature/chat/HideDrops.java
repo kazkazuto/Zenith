@@ -8,7 +8,6 @@ import dev.zenith.core.Feature;
 import dev.zenith.core.Features;
 import dev.zenith.core.Sounds;
 import dev.zenith.feature.DropAlerts;
-import dev.zenith.feature.price.Tracker;
 import dev.zenith.setting.BoolSetting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -31,7 +30,7 @@ public final class HideDrops extends Feature {
 	private static final int REMEMBERED = 120;
 
 	/** "1.24468 → Defender Talisman (✯ 277.33462 | 1/88)", with or without "HIT" or "fixed odds". */
-	private static final Pattern ROLL = Pattern.compile("^[\\d.]+ → (.+?)(?:; fixed odds)?(?: HIT)? \\(✯ [^|]*\\| [^)]*\\)(?: \\(x?\\d+\\))?$");
+	private static final Pattern ROLL = Pattern.compile("^[\\d.]+ → (.+?)(?:; fixed odds)?(?: HIT| miss)?(?:; fixed odds)? \\(✯ [^|]*\\| [^)]*\\)(?: \\(x?\\d+\\))?$");
 
 	/** The Most Wanted mayor's roll: "MOST WANTED · Roll 21.49/100", with the drop's name on the line under it when it hit. */
 	private static final Pattern MOST_WANTED = Pattern.compile("^MOST WANTED\\s*·\\s*Roll\\s+[\\d.]+\\s*/\\s*\\d+$");
@@ -66,7 +65,7 @@ public final class HideDrops extends Feature {
 
 	/** Stops the server's ding for a drop that was just hidden, whether it came a moment before the line or after. */
 	private void hush() {
-		quietUntil = System.currentTimeMillis() + 600;
+		quietUntil = System.currentTimeMillis() + 350;
 		Minecraft mc = Minecraft.getInstance();
 		mc.execute(() -> mc.getSoundManager().stop(Identifier.withDefaultNamespace(PLING), null));
 	}
@@ -161,48 +160,22 @@ public final class HideDrops extends Feature {
 		Config.save();
 	}
 
-	/** From the DragSim wiki. */
-	private static final Map<String, List<String>> BOSSES = bosses();
-
-	private static Map<String, List<String>> bosses() {
-		Map<String, List<String>> out = new LinkedHashMap<>();
-		out.put("Endstone Protector", List.of("Hot Potato Book", "Endstone Rose Bush", "Livid Dagger", "Precursor Gear", "Golem", "Tier Boost Core",
-				"Mysterious Handle", "Giant's Core"));
-		out.put("Warden", List.of("Golem Upgrader", "Lament", "Warden", "Wither Shield Scroll", "Warden Core"));
-		out.put("Obsidian Defender", List.of("Defender Talisman", "Combat XP Boost"));
-		return out;
+	/** A staff roll that gave nothing names its drop "Frozen Fragment miss": not a drop of its own. */
+	private static boolean missed(String item) {
+		return item.toLowerCase(Locale.ROOT).endsWith(" miss");
 	}
 
-	/** Whether only a boss here gives this, so a slayer's "other" drops never list it. */
-	public static boolean bossOnly(String item) {
-		return BOSSES.values().stream().anyMatch(list -> list.stream().anyMatch(item::equalsIgnoreCase))
-				&& !item.equalsIgnoreCase("Hot Potato Book");
-	}
-
-	/** Every drop there's a switch for, under the tracker that knows it; the rest chat has named, or you never want, last. */
+	/** Every drop there's a switch for, under each mob that gives it; then what only caches give, and the rest chat has named. */
 	public Map<String, List<String>> groups() {
-		Map<String, List<String>> out = new LinkedHashMap<>();
+		Map<String, List<String>> out = new LinkedHashMap<>(dev.zenith.feature.price.DropTable.all());
 		Set<String> had = new HashSet<>();
-		// The bosses without a tracker of their own, named first so no tracker's heading claims their drops.
-		for (var boss : BOSSES.entrySet()) add(out, had, boss.getKey(), boss.getValue());
-		for (Feature f : Features.all()) {
-			if (!(f instanceof Tracker t)) continue;
-			var groups = t.groups();
-			if (groups.size() == 1) {
-				add(out, had, t.name, t.choices());
-				continue;
-			}
-			// Revenant and Voidgloom each in full: a drop they share is under both, with one switch.
-			groups.forEach((group, items) -> {
-				if (group.equals("Other")) add(out, had, t.name + ", other", items);
-				else {
-					out.put(group, items);
-					items.forEach(item -> had.add(item.toLowerCase(Locale.ROOT)));
-				}
-			});
-		}
+		out.values().forEach(items -> items.forEach(item -> had.add(item.toLowerCase(Locale.ROOT))));
+		had.add("crypt cache");
+		had.add("infinieye");
+		for (Feature f : Features.all()) if (f instanceof dev.zenith.feature.price.CacheProfit c) add(out, had, "Caches", c.choices());
 		List<String> other = new ArrayList<>(Config.get().chatDrops);
 		other.addAll(DropAlerts.pickedList());
+		other.removeIf(HideDrops::missed);
 		add(out, had, "Other", other);
 		return out;
 	}

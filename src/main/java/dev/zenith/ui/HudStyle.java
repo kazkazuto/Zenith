@@ -35,7 +35,7 @@ public final class HudStyle {
 		// On a bar, the bar is the box.
 		if (!Hud.boxed() || look.opacity <= 0) return;
 		smooth(g, x, y, w, h, Math.min(Config.get().hudCorner, Math.min(w, h) / 2),
-				Math.round(Math.min(100, look.opacity) * 2.55f) << 24 | look.color & 0xFFFFFF);
+				Math.round(Math.min(100, look.opacity) * Hud.drawingOpacity() * 2.55f) << 24 | look.color & 0xFFFFFF);
 	}
 
 	/** A thin ring round a panel, following its corners; the color is asked for each stretch, so it can flow. */

@@ -206,7 +206,7 @@ public abstract class Tracker extends Feature implements Hud.Element {
 
 	/** The same drop under the name its switch and count use: caches are called presents for the time being. */
 	static String canonical(String item) {
-		return item.matches("(?i)porier['\u2019]?s? present") ? "Crypt Cache" : item;
+		return item.matches("(?i)porier['\u2019]?s? present") ? "Crypt Cache" : item.replace("\u2122", "");
 	}
 
 	/** Whether the switch under this heading is on. */
@@ -416,6 +416,12 @@ public abstract class Tracker extends Feature implements Hud.Element {
 	 * the catalog has no texture for, not yet seen in game, and the market none either.
 	 */
 	public static ItemStack itemFor(String item) {
+		// Goop the item and Goop the pet share a name: everything that lists drops means the slime ball.
+		if (item.equalsIgnoreCase("Goop")) {
+			ItemStack goop = new ItemStack(Items.SLIME_BALL);
+			goop.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Goop"));
+			return goop;
+		}
 		ItemStack found = ProfileItems.icon(item);
 		if (found == null || !found.is(Items.PLAYER_HEAD) || found.has(DataComponents.PROFILE)) return found;
 		String id = Catalog.id(item), texture = id == null ? null : Market.head(id);

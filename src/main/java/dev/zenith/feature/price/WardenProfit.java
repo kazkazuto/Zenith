@@ -7,7 +7,7 @@ public final class WardenProfit extends BossProfit {
 	public WardenProfit() {
 		super("wardenProfit", "Warden Profit", "Your Warden kills, what they dropped and the profit, by session and all time.",
 				"warden-profit.json", "^\\W*THE WARDEN DOWN!", List.of("Golem Upgrader", "Lament", "Warden", "Wither Shield Scroll", "Warden Core", "Golem",
-						"Giant's Core", "Tier Boost Core", "Mysterious Handle", "Combat XP Boost", "Hot Potato Book", "Endstone Rose Bush", "End Stone Rose",
+						"Giant's Core", "Tier Boost Core", "Mysterious Handle", "Hot Potato Book", "Endstone Rose Bush", "End Stone Rose",
 						"Livid Dagger"));
 	}
 

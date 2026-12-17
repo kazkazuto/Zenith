@@ -79,6 +79,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		ADVENT("advent", "Advent Calendar", "Tracks your advent calendar quests on screen. Open the calendar once to read them; Zenith counts your kills until you open it again.", Group.SKYBLOCK),
 		ITEMS("items", "General", "Item prices under the lore, your own item looks, and rarity marks on item slots.", Group.LOOT),
 		INVENTORY("inventory", "Inventory", "Slot locking and binds, armor swap guard, glass inventory and your missing accessories.", Group.LOOT),
+		RECIPES("recipes", "Recipes", "How items are made and what they're used in: the recipe and uses keys, and the side panel beside menus.", Group.LOOT),
 		AUCTION("auction", "Auction", "Auction search and price help, and fire sales.", Group.LOOT),
 		STORAGE("storage", "Storage", "A modern storage view (every page at once, with search) and previews of each page when you hover it, plus an inventory preview on screen. Colors follow a theme you pick, or Clear.", Group.LOOT),
 		VGENERAL("vgeneral", "General", "The game window, freelook, fullbright, hidden armor, enchantment looks, RGB text and scythe effects.", Group.VISUALS),
@@ -683,20 +684,21 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			case SLAYERS -> listed(SLAYER_IDS);
 			case DUNGEONS -> on(Category.DUNGEONS, f -> true);
 			case ITEMS -> c.rarityMarks || on(Category.ITEMS, f -> true);
-			case DROPS -> on(Category.GENERAL, f -> true);
+			case DROPS -> on(Category.GENERAL, f -> !f.id.equals("anvilSound"));
 			case AUCTION -> c.firesaleAuto || on(Category.UTILITY, f -> AUCTIONS.contains(f.id));
 			case VGENERAL -> c.hideArmor != Config.ArmorHide.OFF || c.fullbright;
 			case CHAT -> c.chatCommandsEnabled;
 			case MINING -> Features.in(Category.MINING).stream().anyMatch(Feature::enabled);
 			case COMBAT -> listed(END_IDS) || on(Category.RIFT, f -> true);
 			case HIDEDROPS -> listed(java.util.List.of("hideDrops"));
-			case INVENTORY -> on(Category.INVENTORY, f -> !f.id.equals("auctionTotal"));
+			case INVENTORY -> on(Category.INVENTORY, f -> !f.id.equals("auctionTotal") && !f.id.equals("recipeViewer"));
+			case RECIPES -> listed(java.util.List.of("recipeViewer"));
 			case WORLD -> Features.in(Category.WORLD).stream().anyMatch(Feature::enabled);
 			case TRACKERS -> on(Category.TRACKERS, f -> f instanceof dev.zenith.feature.price.Tracker);
 			case STORAGE -> c.storagePreview || c.invPreview;
 			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
 			case EXT0, EXT1, EXT2, EXT3, EXT4, EXT5 -> p.ext != null && p.ext.marked();
-			case SOUNDS -> c.dopamine || c.meowmere || c.meowMode || c.witherSound != 0;
+			case SOUNDS -> c.dopamine || c.meowmere || c.meowMode || c.witherSound != 0 || listed(java.util.List.of("anvilSound"));
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty() || !c.petBinds.isEmpty();
 			case FAVCAPES -> c.favoriteCapes.contains(c.capeId);
 			case COLLECTIBLES -> !c.unlocks.isEmpty();
@@ -799,12 +801,13 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			case HIDEDROPS -> listedPage(g, x, y, w, java.util.List.of("hideDrops"));
 			case MINING -> miningPage(g, x, y, w);
 			case COMBAT -> featurePage(g, x, divider(g, x, listedPage(g, x, y, w, END_IDS), w, "Rift"), w, Category.RIFT);
-			case INVENTORY -> featurePage(g, x, y, w, Category.INVENTORY, f -> !f.id.equals("auctionTotal"));
+			case INVENTORY -> featurePage(g, x, y, w, Category.INVENTORY, f -> !f.id.equals("auctionTotal") && !f.id.equals("recipeViewer"));
+			case RECIPES -> listedPage(g, x, y, w, java.util.List.of("recipeViewer"));
 			case WORLD -> featurePage(g, x, y, w, Category.WORLD, f -> !f.id.equals("abilityCooldowns"));
 			case ADVENT -> adventPage(g, x, y, w);
 			case ITEMS -> itemsPage(g, x, y, w);
 			case DROPS -> {
-				int yy = featurePage(g, x, y, w, Category.GENERAL);
+				int yy = featurePage(g, x, y, w, Category.GENERAL, f -> !f.id.equals("anvilSound"));
 				Config c = Config.get();
 				yy = section(g, x, yy, "Drop scenes");
 				yy = toggleRow(g, x, yy, w, "dropscenes", "Drop scenes", "A few special drops, like Necron's Handle, Phoenix and the cores, play a full-screen scene: the world dims, light gathers behind the item and it lands on the beat. The HUD hides while it plays.", c.dropScenes, v -> c.dropScenes = v);
@@ -1095,7 +1098,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			AUCTIONS = java.util.Set.of("auctionSearch", "auctionSell"),
 			SOLVER_IDS = java.util.Set.of("terminals", "terminalHighlight", "arrowAlign", "lights", "simonSays", "puzzleSolvers");
 	private static final java.util.List<String> DS_GENERAL = java.util.List.of("activePet", "fadedSouls"),
-			SLAYER_IDS = java.util.List.of("slayerBoss", "voidgloomHelper", "slayerSwap", "slayerSpawn", "killTimes"),
+			SLAYER_IDS = java.util.List.of("slayerBoss", "cryptZombies", "voidgloomHelper", "slayerSwap", "slayerSpawn", "killTimes"),
 			END_IDS = java.util.List.of("dragonTimer", "dragonAlerts", "dragonMath", "goopTimers", "endNodes", "eyeProtection", "protectorStatus", "protectorAlert", "protectorWaypoint");
 
 	private static boolean on(Category category, java.util.function.Predicate<Feature> here) {
@@ -1139,9 +1142,15 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			y = toggleRow(g, x, y, w, f.id, f.name, f.description, f.enabled(), f::setEnabled);
 			for (Setting<?> s : f.settings()) {
 				if (s.staff() && !Staff.is() || s.under() != null) continue;
-				if (f instanceof dev.zenith.feature.DropAlerts && s.key.equals("ignore")) continue;
 				y = settingRow(g, x, y, w, f.id + "." + s.key, s, !f.enabled());
 				y = foldedRows(g, x, y, w, f, s);
+			}
+			if (f instanceof dev.zenith.feature.recipe.RecipeViewer && !folded()) {
+				y = keyRow(g, x, y, w, "recipekey", "Recipe key", "Press it over an item to see how it's made.", Zenith.RECIPE_KEY, !f.enabled());
+				y = keyRow(g, x, y, w, "useskey", "Uses key", "Press it over an item to see what it goes into.", Zenith.USES_KEY, !f.enabled());
+			}
+			if (f instanceof dev.zenith.feature.custom.ItemCustomizer && !folded()) {
+				y = keyRow(g, x, y, w, "customizekey", "Customize key", "Press it over an item in a menu to customize how it looks.", Zenith.CUSTOMIZE_KEY, !f.enabled());
 			}
 			if (f instanceof dev.zenith.feature.price.Tracker t) y = dropChips(g, x, y, w, t);
 			if (f instanceof dev.zenith.feature.chat.HideDrops h && !folded() && !searching() && !favMode) {
@@ -1171,8 +1180,24 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		dev.zenith.feature.price.Tracker market = null;
 		for (Feature f : Features.all()) if (f instanceof dev.zenith.feature.price.Tracker t) market = t;
 		y = noteRow(g, x, y, w, "Type your own price for a drop (250000, 800k, 2.5m or 1b). The profit panels use it over the market price. Leave it empty to use the market.");
-		for (var group : dropGroups().entrySet()) {
-			boolean open = groupHeading(g, x, y, w, group.getKey(), (int) group.getValue().stream().filter(i -> !dev.zenith.feature.price.DropPrices.typed(i).isEmpty()).count() + " set");
+		String[] section = {""};
+		var groups = dropGroups();
+		for (var group : groups.entrySet()) {
+			String key = group.getKey(), name = key;
+			int bar = key.indexOf('|');
+			if (bar >= 0) {
+				String top = key.substring(0, bar);
+				name = key.substring(bar + 1);
+				if (!top.equals(section[0])) {
+					section[0] = top;
+					long set = groups.entrySet().stream().filter(e -> e.getKey().startsWith(top + "|")).flatMap(e -> e.getValue().stream()).distinct()
+							.filter(i -> !dev.zenith.feature.price.DropPrices.typed(i).isEmpty()).count();
+					groupHeading(g, x, y, w, top, set + " set");
+					y += 18;
+				}
+				if (!unfoldedGroup(top)) continue;
+			}
+			boolean open = groupHeading(g, x + (bar >= 0 ? 8 : 0), y, w - (bar >= 0 ? 8 : 0), name, (int) group.getValue().stream().filter(i -> !dev.zenith.feature.price.DropPrices.typed(i).isEmpty()).count() + " set");
 			y += 18;
 			if (!open) continue;
 			for (String item : group.getValue()) {
@@ -1225,32 +1250,85 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	private int chips(GuiGraphicsExtractor g, int x, int y, int w, java.util.Map<String, List<String>> groups,
 			java.util.function.ToIntBiFunction<String, String> state, java.util.function.BiConsumer<String, String> press) {
 		int gap = 4, ch = 16, rowY = y;
+		String section = "";
 		for (var group : groups.entrySet()) {
-			if (!group.getKey().isEmpty()) {
-				int marked = (int) group.getValue().stream().filter(i -> state.applyAsInt(group.getKey(), i) != GRAY).count();
-				boolean open = groupHeading(g, x, rowY, w, group.getKey(), marked + " of " + group.getValue().size());
+			String key = group.getKey();
+			// A dragon's four armor pieces share one chip, which switches them together.
+			java.util.Map<String, List<String>> chips = armorChips(group.getValue());
+			int bar = key.indexOf('|'), indent = bar >= 0 ? 8 : 0;
+			if (bar >= 0) {
+				String top = key.substring(0, bar);
+				if (!top.equals(section)) {
+					section = top;
+					int marked = 0, all = 0;
+					for (var e : groups.entrySet()) {
+						if (!e.getKey().startsWith(top + "|")) continue;
+						for (var pieces : armorChips(e.getValue()).values()) {
+							all++;
+							if (shared(state, e.getKey(), pieces) != GRAY) marked++;
+						}
+					}
+					groupHeading(g, x, rowY, w, top, marked + " of " + all);
+					rowY += 18;
+				}
+				if (!unfoldedGroup(top)) continue;
+			}
+			if (!key.isEmpty()) {
+				int marked = (int) chips.values().stream().filter(pieces -> shared(state, key, pieces) != GRAY).count();
+				boolean open = groupHeading(g, x + indent, rowY, w - indent, key.substring(bar + 1), marked + " of " + chips.size());
 				rowY += 18;
 				if (!open) continue;
 			}
-			int cx = x;
-			for (String item : group.getValue()) {
+			int cx = x + indent;
+			for (var chip : chips.entrySet()) {
+				String item = chip.getKey();
+				List<String> pieces = chip.getValue();
 				int cw = font.width(item) + 18;
 				if (cx + cw > x + w) {
-					cx = x;
+					cx = x + indent;
 					rowY += ch + gap;
 				}
-				int now = state.applyAsInt(group.getKey(), item);
+				int now = shared(state, key, pieces);
 				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, rowY, cw, ch);
 				int color = now == GREEN ? 0xFF45C46A : now == RED ? 0xFFE0524F : Theme.accent();
 				Draw.round(g, cx, rowY, cw, ch, 8, now != GRAY ? Anim.withAlpha(color, over ? 0.45f : 0.32f) : over ? Theme.CARD_HOVER : Theme.CARD);
 				if (now != GRAY) Draw.roundOutline(g, cx, rowY, cw, ch, 8, color);
 				Draw.text(g, font, item, cx + 9, rowY + 4, now != GRAY ? Theme.TEXT : Theme.FAINT);
-				hits.add(new Hit(cx, rowY, cw, ch, true, k -> press.accept(group.getKey(), item)));
+				hits.add(new Hit(cx, rowY, cw, ch, true, k -> {
+					press.accept(key, pieces.get(0));
+					int target = state.applyAsInt(key, pieces.get(0));
+					// The other pieces follow the first; a pill has three states, so two more clicks reach any of them.
+					for (String piece : pieces.subList(1, pieces.size()))
+						for (int i = 0; i < 2 && state.applyAsInt(key, piece) != target; i++) press.accept(key, piece);
+				}));
 				cx += cw + gap;
 			}
 			rowY += ch + gap + 4;
 		}
 		return rowY + GAP;
+	}
+
+	private static final java.util.regex.Pattern ARMOR = java.util.regex.Pattern.compile("^(.+ Dragon) (?:Helmet|Chestplate|Leggings|Boots)$");
+
+	/** A list's chips: each drop its own, but a dragon's armor pieces together under "... Dragon Armor". */
+	private static java.util.Map<String, List<String>> armorChips(List<String> items) {
+		java.util.Map<String, List<String>> out = new java.util.LinkedHashMap<>();
+		for (String item : items) {
+			var armor = ARMOR.matcher(item);
+			out.computeIfAbsent(armor.matches() ? armor.group(1) + " Armor" : item, k -> new java.util.ArrayList<>()).add(item);
+		}
+		return out;
+	}
+
+	/** The state all the pieces are in; gray when they differ. */
+	private static int shared(java.util.function.ToIntBiFunction<String, String> state, String group, List<String> pieces) {
+		int first = state.applyAsInt(group, pieces.get(0));
+		for (String piece : pieces) if (state.applyAsInt(group, piece) != first) return GRAY;
+		return first;
+	}
+
+	private boolean unfoldedGroup(String name) {
+		return Config.get().unfoldedSections.contains((renderingPage == null ? "" : renderingPage.id) + "#" + name);
 	}
 
 	/** One boss's or mob's heading, folded until clicked, so long lists don't need scrolling past. Says whether it's open. */
@@ -2439,7 +2517,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				y = sliderRow(g, x, y, w, "meowdvdspeed", "Cat speed", "How fast it drifts.", c.meowmereDvdSpeed, 25, 300, "%", v -> c.meowmereDvdSpeed = v);
 			}
 		}
-		return y;
+		return listedPage(g, x, y, w, java.util.List.of("anvilSound"));
 	}
 
 	private int funSections(GuiGraphicsExtractor g, int x, int y, int w) {
@@ -2790,7 +2868,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		y = toggleRow(g, x, y, w, "advon", "Advent quest tracker", "Reads each present's quests when you open the advent calendar, then counts your kills (mobs you hurt that die near you) and boss kills from their DOWN! message. Opening the calendar again puts the server's exact numbers back.", c.adventTracker, v -> c.adventTracker = v);
 		if (!c.adventTracker) return y;
 		y = toggleRow(g, x, y, w, "advhud", "Show on screen", "A list of the quests you're tracking. Move it in Edit HUD.", c.adventHud, v -> c.adventHud = v);
-		y = toggleRow(g, x, y, w, "advsync", "Keep numbers exact", "Quietly checks /advent in the background (it never opens on screen) and puts the server's exact numbers back, so kills a Hyperion or Death Bow blast missed still count. Checks a few seconds after you kill something and every so often, even mid-fight, but never while a menu of yours is open.", c.adventSync, v -> c.adventSync = v);
+		y = toggleRow(g, x, y, w, "advsync", "Keep numbers exact", "Quietly checks /advent in the background (it never opens on screen) and puts the server's exact numbers back, so kills a Hyperion or Death Bow blast missed still count. Checks a few seconds after you kill something, every 8 seconds while you mine for a quest, and every so often otherwise, but never while a menu of yours is open.", c.adventSync, v -> c.adventSync = v);
 		if (c.adventSync) y = sliderRow(g, x, y, w, "advsyncs", "Check every", "Seconds between background checks when you haven't killed anything.", c.adventSyncSecs, 15, 300, "s", v -> c.adventSyncSecs = v);
 		y = toggleRow(g, x, y, w, "advsortdue", "Soonest due first", "Orders the presents by how soon their gift lapses, instead of by day. Today's can be claimed through tomorrow.", c.adventSortDue, v -> c.adventSortDue = v);
 		y = toggleRow(g, x, y, w, "advhidedone", "Hide finished presents", "Presents whose quests are all done (or that you've claimed) leave the list.", c.adventHideDone, v -> c.adventHideDone = v);

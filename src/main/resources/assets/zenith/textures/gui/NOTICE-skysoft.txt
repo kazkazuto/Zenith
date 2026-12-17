@@ -1,0 +1,3 @@
+The Skysoft style of health and mana bars (feature/StatBars.java) follows Skysoft's design and drawing.
+Source: https://github.com/Akinsoft/Skysoft
+License: GNU LGPL 3.0. Used with the Skysoft developer's permission.

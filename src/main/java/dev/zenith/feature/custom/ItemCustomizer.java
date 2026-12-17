@@ -65,7 +65,7 @@ public final class ItemCustomizer extends Feature {
 	private static int version;
 
 	public ItemCustomizer() {
-		super("itemCustomizer", "Item Customizer", "Give your items skins and dyes that only you see. Hover an item in your inventory and press C, or use /z customize on the one you hold.", Category.ITEMS, true);
+		super("itemCustomizer", "Item Customizer", "Give your items skins and dyes that only you see. Hover an item in your inventory and press the customize key (C unless you change it below), or use /z customize on the one you hold.", Category.ITEMS, true);
 		instance = this;
 		add(new ActionSetting("open", "Customize held item", "Opens the customizer for the item in your hand.", "Open", ItemCustomizer::openHeld));
 	}
@@ -81,7 +81,7 @@ public final class ItemCustomizer extends Feature {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?> container)) return;
 			ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> {
-				if (!enabled() || event.key() != GLFW.GLFW_KEY_C || event.hasControlDown() || s.getFocused() instanceof net.minecraft.client.gui.components.EditBox) return true;
+				if (!enabled() || !dev.zenith.Zenith.CUSTOMIZE_KEY.matches(event) || event.hasControlDown() || s.getFocused() instanceof net.minecraft.client.gui.components.EditBox) return true;
 				var slot = ((ContainerScreenAccess) container).zenith$hoveredSlot();
 				if (slot == null || !slot.hasItem()) return true;
 				open(slot.getItem(), s);

@@ -34,6 +34,13 @@ public final class LootFeed {
 	private static final long ROLL_MS = 2_000;
 
 	private static final List<Listener> LISTENERS = new ArrayList<>();
+	/** Whether the drop being told was named with a level, "[Lvl 1] Goop": a pet, where an item shares its name. */
+	private static boolean pet;
+
+	public static boolean pet() {
+		return pet;
+	}
+
 	/** The last staff roll that landed, waiting for the announcement of what it rolled; used once. */
 	private static Drops.Roll lastRoll;
 	private static long rollAt;
@@ -84,6 +91,7 @@ public final class LootFeed {
 		Drops.Drop d = Drops.parse(line);
 		if (d == null) return;
 		DropColours.learn(legacy, d.item());
+		pet = line.matches(".*\\[Lvl \\d+\\].*");
 		String mob = null;
 		if (lastRoll != null && now - rollAt <= ROLL_MS && Drops.same(lastRoll.item(), d.item())) {
 			mob = lastRoll.mob();

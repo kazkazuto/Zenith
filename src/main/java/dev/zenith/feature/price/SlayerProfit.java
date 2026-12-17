@@ -71,6 +71,8 @@ public final class SlayerProfit extends Tracker {
 	private final BoolSetting sure = add(new BoolSetting("sure", "Count sure drops", "Boss materials like Revenant Viscera, read from the roll lines.", true));
 	/** This session's count and the all-time one, each slayer on its own. */
 	private final Map<Slayer, Quests> mine = new java.util.EnumMap<>(Slayer.class), ever = new java.util.EnumMap<>(Slayer.class);
+	private final Map<String, Quests> mineTier = new LinkedHashMap<>(), everTier = new LinkedHashMap<>();
+	private final BoolSetting byTier = add(new BoolSetting("byTier", "Split by tier", "The panel counts only the tier you're doing. All time per tier starts from now; switch this off to see every tier together.", true));
 	private Slayer slayer = Slayer.REVENANT;
 	private int tier = 5;
 	private boolean started, inQuest;
@@ -83,11 +85,14 @@ public final class SlayerProfit extends Tracker {
 		resets(() -> {
 			mine.clear();
 			ever.clear();
+			mineTier.clear();
+			everTier.clear();
 			started = false;
 			keep();
 		});
 		add(new ActionSetting("resetQuests", "Reset this session's slayers", "Start this session's bosses, costs and drops again.", "Reset", () -> {
 			mine.clear();
+			mineTier.clear();
 			started = false;
 		}));
 		instance = this;
@@ -186,7 +191,7 @@ public final class SlayerProfit extends Tracker {
 	}
 
 	/** The quest's line on the scoreboard: "Voidgloom Seraph IV". */
-	private static final Pattern BOARD = Pattern.compile("^(Revenant Horror|Voidgloom Seraph|Voidbound[A-Za-z ]*?) (V|IV|III|II|I)$");
+	private static final Pattern BOARD = Pattern.compile("^(Revenant Horror|Voidgloom Seraph|Voidbound[A-Za-z ]*?|Umbral Wyrmling|Dreadfang Drake|Abyssal Harbinger|Endermauler|Nihil[A-Za-z ]*?)(?: (V|IV|III|II|I))?$");
 	private long boardAt;
 
 	private void scoreboard(List<String> lines, long now) {
@@ -198,7 +203,10 @@ public final class SlayerProfit extends Tracker {
 			if (!inQuest && (now - endedAt < AFTER_KILL || now - cancelledAt < AFTER_KILL)) return;
 			cancelled = false;
 			slayer = m.group(1).startsWith("Revenant") ? Slayer.REVENANT : m.group(1).startsWith("Voidgloom") ? Slayer.VOIDGLOOM : Slayer.VOIDBOUND;
-			tier = List.of("I", "II", "III", "IV", "V").indexOf(m.group(2)) + 1;
+			// The top Voidbound bosses carry no numeral.
+			int numeral = m.group(2) == null ? m.group(1).startsWith("Nihil") ? 5 : m.group(1).equals("Endermauler") ? 4 : 0 : List.of("I", "II", "III", "IV", "V").indexOf(m.group(2)) + 1;
+			if (numeral == 0) continue;
+			tier = numeral;
 			if (!inQuest) quested(now);
 			inQuest = true;
 			boardAt = now;
@@ -272,16 +280,9 @@ public final class SlayerProfit extends Tracker {
 		if (counted(item)) loot(item, count, now);
 	}
 
-	@Override
-	java.util.Set<String> seen() {
-		java.util.Set<String> out = new java.util.TreeSet<>();
-		for (Quests s : ever.values()) out.addAll(s.drops.keySet());
-		for (Quests s : mine.values()) out.addAll(s.drops.keySet());
-		return out;
-	}
-
 	private void loot(String item, int count, long now) {
 		item = canonical(item);
+		if (!has(dropsOf(slayer.label), item)) return;
 		InventoryDrops.said(item, count, now);
 		SackCheck.counted(this, item, count);
 		if (checksSacks()) SackCheck.dropped(item, SackCheck.SLAYER);
@@ -316,11 +317,21 @@ public final class SlayerProfit extends Tracker {
 	}
 
 	private List<Quests> quests() {
-		return List.of(of(mine, slayer), of(ever, slayer));
+		return List.of(of(mine, slayer), of(ever, slayer), of(mineTier), of(everTier));
 	}
 
 	private static Quests of(Map<Slayer, Quests> map, Slayer slayer) {
 		return map.computeIfAbsent(slayer, k -> new Quests());
+	}
+
+	private Quests of(Map<String, Quests> map) {
+		return map.computeIfAbsent(slayer.name() + ":" + tier, k -> new Quests());
+	}
+
+	/** What the panel shows: this tier's count, or the slayer's as a whole. */
+	private Quests current() {
+		boolean session = view.get() == View.SESSION;
+		return byTier.on() ? of(session ? mineTier : everTier) : of(session ? mine : ever, slayer);
 	}
 
 	private void load() {
@@ -331,7 +342,7 @@ public final class SlayerProfit extends Tracker {
 			if (saved.has("drops")) {
 				// From when every slayer shared one count: give each its own drops, and the rest to the one with more.
 				Quests all = GSON.fromJson(saved, Quests.class);
-				long eman = all.drops.keySet().stream().filter(item -> has(VOIDGLOOM_DROPS, item) && !has(REVENANT_DROPS, item)).count();
+				long eman = all.drops.keySet().stream().filter(item -> has(dropsOf(Slayer.VOIDGLOOM.label), item) && !has(dropsOf(Slayer.REVENANT.label), item)).count();
 				Slayer main = eman * 2 > all.drops.size() ? Slayer.VOIDGLOOM : Slayer.REVENANT;
 				Slayer side = main == Slayer.REVENANT ? Slayer.VOIDGLOOM : Slayer.REVENANT;
 				for (var it = all.drops.entrySet().iterator(); it.hasNext(); ) {
@@ -345,6 +356,7 @@ public final class SlayerProfit extends Tracker {
 				ever.put(main, all);
 				return;
 			}
+			if (saved.get("tiers") instanceof JsonObject tiers) for (var e : tiers.entrySet()) everTier.put(e.getKey(), GSON.fromJson(e.getValue(), Quests.class));
 			for (Slayer one : Slayer.values()) {
 				Quests q = GSON.fromJson(saved.get(one.name()), Quests.class);
 				if (q != null && q.drops != null) ever.put(one, q);
@@ -364,7 +376,9 @@ public final class SlayerProfit extends Tracker {
 	private void keep() {
 		try {
 			Files.createDirectories(FILE.getParent());
-			Files.writeString(FILE, GSON.toJson(ever));
+			JsonObject out = GSON.toJsonTree(ever).getAsJsonObject();
+			out.add("tiers", GSON.toJsonTree(everTier));
+			Files.writeString(FILE, GSON.toJson(out));
 		} catch (IOException e) {
 			dev.zenith.Zenith.LOG.warn("Could not save the slayer totals", e);
 		}
@@ -387,57 +401,59 @@ public final class SlayerProfit extends Tracker {
 		return "Slayer profit";
 	}
 
-	private static final List<String> REVENANT_DROPS = List.of("Revenant Flesh", "Revenant Viscera", "Undead Catalyst", "Revenant Catalyst",
-			"Zombie Talisman", "Beheaded Horror", "Rose of Lies", "Crypt Cache", "Flesh Fang", "Shard of the Shredded", "Scythe Blade", "Warden Heart");
-	private static final List<String> VOIDGLOOM_DROPS = List.of("Voidgloom Fragment", "Null Ovoid", "Summoning Eye", "Null Atom", "Twilight Arrow Poison",
-			"Void Talisman", "Golden Eye", "Seraph Plating", "Etherwarp Conduit", "Etherwarp Merger", "Transmission Tuner", "Crypt Cache", "Whetstone",
-			"Riftstring", "Streak Anchor", "Soulflow Pile", "Void Fang", "Flesh Fang", "High Class Archfiend Dice", "Seraph's Tally", "Ender Artifact",
-			"Void Upgrade Stone", "Seraph's Halo", "Black Hole Fragment", "Magical Scroll", "Shadow Warp Scroll", "Seraph Quill", "The Art of War", "Judgement Core");
+	/** The mobs of {@link DropTable} that are this slayer's bosses, lowest tier first. */
+	private static List<String> tiersOf(String group) {
+		if (group.equals(Slayer.REVENANT.label)) return List.of("Revenant Horror I", "Revenant Horror II", "Revenant Horror III", "Revenant Horror IV", "Atoned Horror");
+		if (group.equals(Slayer.VOIDGLOOM.label)) return List.of("Voidgloom Seraph II", "Voidgloom Seraph III", "Voidgloom Seraph IV", "Riftborn Seraph");
+		if (group.equals(Slayer.VOIDBOUND.label)) return List.of("Umbral Wyrmling", "Dreadfang Drake", "Abyssal Harbinger", "Endermauler", "Nihil, the Eclipsed One");
+		return List.of();
+	}
 
 	private static List<String> dropsOf(String group) {
-		return group.equals(Slayer.REVENANT.label) ? REVENANT_DROPS : group.equals(Slayer.VOIDGLOOM.label) ? VOIDGLOOM_DROPS : List.of();
+		return DropTable.of(tiersOf(group)::contains);
 	}
 
 	private static boolean has(List<String> list, String item) {
 		return list.stream().anyMatch(item::equalsIgnoreCase);
 	}
 
-	static List<String> bossDrops() {
-		return java.util.stream.Stream.concat(REVENANT_DROPS.stream(), VOIDGLOOM_DROPS.stream()).toList();
+	/** Only what a slayer boss is known to drop is listed: whatever else turns up during a quest isn't the slayer's. */
+	@Override
+	java.util.Set<String> seen() {
+		return java.util.Set.of();
 	}
 
 	@Override
 	List<String> known() {
-		return java.util.stream.Stream.concat(REVENANT_DROPS.stream(), VOIDGLOOM_DROPS.stream()).distinct().toList();
+		return java.util.Arrays.stream(Slayer.values()).flatMap(s -> dropsOf(s.label).stream()).distinct().toList();
 	}
 
+	/** Each slayer under its bosses' names, a folding list for every tier. */
 	@Override
 	public java.util.Map<String, List<String>> groups() {
 		var out = new java.util.LinkedHashMap<String, List<String>>();
-		out.put(Slayer.REVENANT.label, REVENANT_DROPS);
-		out.put(Slayer.VOIDGLOOM.label, VOIDGLOOM_DROPS);
-		List<String> other = choices().stream().filter(item -> !has(known(), item) && !dev.zenith.feature.chat.HideDrops.bossOnly(item)).toList();
-		if (!other.isEmpty()) out.put("Other", other);
+		for (Slayer s : Slayer.values()) for (String boss : tiersOf(s.label)) out.put(s.label + "|" + boss, DropTable.of(boss::equals));
 		return out;
 	}
 
 	/** Each slayer has its own switches, so a drop two of them share can count for one and not the other. */
 	@Override
 	public boolean counted(String group, String item) {
+		group = group.split("\\|")[0];
 		Boolean chosen = Config.get().trackerDrops.getOrDefault(id(), Map.of()).get((group + ":" + item).toLowerCase(Locale.ROOT));
 		return chosen != null ? chosen : has(dropsOf(group), item);
 	}
 
 	@Override
 	public void setCounted(String group, String item, boolean on) {
+		group = group.split("\\|")[0];
 		Config.get().trackerDrops.computeIfAbsent(id(), k -> new LinkedHashMap<>()).put((group + ":" + item).toLowerCase(Locale.ROOT), on);
 	}
 
 	/** For the slayer you're doing: another slayer's drops never count towards it. */
 	@Override
 	public boolean counted(String item) {
-		if (has(dropsOf(slayer.label), item)) return counted(slayer.label, item);
-		return !has(known(), item) && counted("Other", item);
+		return has(dropsOf(slayer.label), item) && counted(slayer.label, item);
 	}
 
 	private final dev.zenith.setting.BoolSetting hideInHub = add(new dev.zenith.setting.BoolSetting("hideInHub", "Hide in the hub", "Slayers can't be fought in the hub, so the panel stays out of it.", true));
@@ -450,7 +466,7 @@ public final class SlayerProfit extends Tracker {
 		Area.Place at = Area.place();
 		boolean here = switch (slayer) {
 			case REVENANT -> at != Area.Place.END && at != Area.Place.VOID_SEPULTURE && at != Area.Place.DUNGEON && at != Area.Place.RIFT;
-			case VOIDGLOOM -> Area.inEnd();
+			case VOIDGLOOM -> Area.inEnd() || at == Area.Place.RIFT;
 			case VOIDBOUND -> at == Area.Place.RIFT || at == Area.Place.UNKNOWN;
 		};
 		return here && (idle.get() == 0 || inQuest || System.currentTimeMillis() - questEvent < idle.get() * 60_000L);
@@ -458,17 +474,17 @@ public final class SlayerProfit extends Tracker {
 
 	@Override
 	boolean empty() {
-		return of(mine, slayer).quests == 0 && view.get() == View.SESSION;
+		return view.get() == View.SESSION && current().quests == 0;
 	}
 
 	@Override
 	String title() {
-		return slayer.label + " " + tier + " §8· §7" + view.get().label;
+		return slayer.label + (byTier.on() ? " " + tier : "") + " §8· §7" + view.get().label;
 	}
 
 	@Override
 	List<Row> rows() {
-		Quests s = of(view.get() == View.SESSION ? mine : ever, slayer);
+		Quests s = current();
 		double earned = worth(s.drops), profit = earned - s.fees;
 		List<Row> out = new ArrayList<>();
 		out.add(new Row("Bosses", Integer.toString(s.bosses), WHITE));
@@ -476,6 +492,7 @@ public final class SlayerProfit extends Tracker {
 		out.add(new Row("Quest costs", signed(-s.fees), RED));
 		out.add(new Row("Profit", signed(profit), profit < 0 ? RED : GREEN));
 		// Under a minute of play says nothing about an hour of it.
+		out.add(new Row("Time", time(s.activeMs), WHITE));
 		out.add(new Row("Per hour", hourly(profit, s.activeMs), profit < 0 ? RED : GREEN));
 		out.add(new Row("Avg kill", s.timed == 0 ? "..." : String.format(Locale.ROOT, "%.1fs", s.killMs / 1000.0 / s.timed), WHITE));
 		List<Row> best = dropRows(s.drops);
@@ -487,7 +504,7 @@ public final class SlayerProfit extends Tracker {
 	@Override
 	List<Row> sample() {
 		return List.of(new Row("Bosses", "24", WHITE), new Row("Drops", "+182.4M", GREEN), new Row("Quest costs", "-108M", RED),
-				new Row("Profit", "+74.4M", GREEN), new Row("Per hour", "+212M", GREEN), new Row("Avg kill", "4.2s", WHITE), Row.divider(),
+				new Row("Profit", "+74.4M", GREEN), new Row("Time", "21m 4s", WHITE), new Row("Per hour", "+212M", GREEN), new Row("Avg kill", "4.2s", WHITE), Row.divider(),
 				new Row("Revenant Viscera", "96M", GOLD, "Revenant Viscera", 24));
 	}
 }

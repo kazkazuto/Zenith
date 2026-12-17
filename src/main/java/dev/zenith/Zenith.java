@@ -61,6 +61,11 @@ public final class Zenith implements ClientModInitializer {
 	public static final KeyMapping MENU_KEY = key("menu", GLFW.GLFW_KEY_RIGHT_CONTROL);
 	public static final KeyMapping SEETHROUGH_KEY = key("seethrough", GLFW.GLFW_KEY_UNKNOWN);
 	public static final KeyMapping AFK_KEY = key("afk", InputConstants.UNKNOWN.getValue());
+	/** Over an item in a menu: how it's made, and what it goes into. */
+	public static final KeyMapping RECIPE_KEY = key("recipe", GLFW.GLFW_KEY_R);
+	public static final KeyMapping USES_KEY = key("recipeUses", GLFW.GLFW_KEY_U);
+	/** Over an item in a menu: opens the item customizer. */
+	public static final KeyMapping CUSTOMIZE_KEY = key("customize", GLFW.GLFW_KEY_C);
 	public static final KeyMapping FREELOOK_KEY = key("freelook", GLFW.GLFW_KEY_LEFT_ALT);
 	public static final KeyMapping LEFT_KEY = key("clickerLeft", InputConstants.UNKNOWN.getValue());
 	public static final KeyMapping RIGHT_KEY = key("clickerRight", InputConstants.UNKNOWN.getValue());
@@ -145,6 +150,8 @@ public final class Zenith implements ClientModInitializer {
 		Features.register(new dev.zenith.feature.price.DisturbedProfit());
 		Features.register(new dev.zenith.feature.price.ProtectorProfit());
 		Features.register(new dev.zenith.feature.price.WardenProfit());
+		Features.register(new dev.zenith.feature.price.DragonProfit());
+		Features.register(new dev.zenith.feature.recipe.RecipeViewer());
 		Features.register(new dev.zenith.feature.ActivePet());
 		Features.register(new dev.zenith.feature.auction.AuctionSearch());
 		Features.register(new dev.zenith.feature.SignKeys());
@@ -175,6 +182,9 @@ public final class Zenith implements ClientModInitializer {
 		Features.register(new dev.zenith.feature.combat.GoopTimers());
 		Features.register(new dev.zenith.feature.combat.DragonAlerts());
 		Features.register(new dev.zenith.feature.NametagPopout());
+		Features.register(new dev.zenith.feature.ThirdPersonCrosshair());
+		Features.register(new dev.zenith.feature.AnvilSound());
+		Features.register(new dev.zenith.feature.combat.CryptZombies());
 		Features.register(new dev.zenith.feature.WardrobeKeys());
 		dev.zenith.ui.CloseGameButton.init();
 		Features.register(new dev.zenith.feature.AutoSlayerSwap());
@@ -203,6 +213,8 @@ public final class Zenith implements ClientModInitializer {
 		LootFeed.init();
 		World.init();
 		for (Feature f : Features.all()) f.init();
+		// After the features, so moving it wraps around what the top bar does to it.
+		dev.zenith.feature.HeldItemName.init();
 		dev.zenith.api.Ext.ready();
 
 		Outbox.init();
@@ -297,6 +309,7 @@ public final class Zenith implements ClientModInitializer {
 			// The storage view covers the screen: Zenith's on-screen panels stay out from over it.
 			boolean storage = dev.zenith.storage.StorageOverview.active(Minecraft.getInstance().screen);
 			dev.zenith.feature.SeeThrough.crosshair(g);
+			dev.zenith.feature.ThirdPersonCrosshair.draw(g);
 			if (!storage && !dev.zenith.core.DragSimOnly.hidden()) Hud.drawAll(g);
 			Toasts.draw(g);
 			dev.zenith.ui.MessageToasts.drawHud(g);
@@ -313,6 +326,32 @@ public final class Zenith implements ClientModInitializer {
 			for (String name : new String[]{"z", "zenith"})
 				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanitems").executes(c -> {
 					dev.zenith.profile.ItemScan.start();
+					return 1;
+				})));
+			for (String name : new String[]{"z", "zenith"})
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("recipes").executes(c -> {
+					// A tick later, so the closing chat doesn't take the screen down with it.
+					Minecraft.getInstance().schedule(dev.zenith.feature.recipe.RecipeViewer::browse);
+					return 1;
+				})));
+			for (String name : new String[]{"z", "zenith"}) {
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanrecipes").executes(c -> {
+					Minecraft.getInstance().schedule(dev.zenith.feature.recipe.RecipeScan::toggle);
+					return 1;
+				})));
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanmenus").executes(c -> {
+					Minecraft.getInstance().schedule(dev.zenith.feature.recipe.MenuScan::toggle);
+					return 1;
+				})));
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanboss").executes(c -> {
+					Minecraft.getInstance().schedule(dev.zenith.feature.combat.BossScan::toggle);
+					return 1;
+				})));
+			}
+			for (String name : new String[]{"z", "zenith"})
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanbestiary").executes(c -> {
+					// A tick later, so the closing chat doesn't take the menu it opens down with it.
+					Minecraft.getInstance().schedule(dev.zenith.feature.BestiaryScan::toggle);
 					return 1;
 				})));
 			for (String name : new String[]{"z", "zenith"})

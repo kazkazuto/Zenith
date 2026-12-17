@@ -50,7 +50,6 @@ public final class ZealotProfit extends Tracker {
 			String mob = loot.mob() == null ? "" : loot.mob().toLowerCase(Locale.ROOT);
 			// The roll names the mob when there is one; otherwise a zealot must have just died.
 			if (mob.isEmpty() ? now - killedAt > AFTER_KILL : !mob.contains("zealot")) return;
-			if (loot.drop().item().equalsIgnoreCase("Summoning Eye")) since(0);
 			drop(loot.drop().item(), loot.drop().count(), now);
 			if (checksSacks()) SackCheck.dropped(loot.drop().item(), SackCheck.DRAGON);
 		});
@@ -72,7 +71,14 @@ public final class ZealotProfit extends Tracker {
 
 	@Override
 	List<String> known() {
-		return List.of("Summoning Eye", "Golden Eye", "Warden Catalyst", "Rift Pass", "Divine Golden Eye", "Lustrous Orb", "Null Ovoid", "Enderman", "Warped Stone", "InfiniEye", "Goop");
+		return List.of("Summoning Eye", "Golden Eye", "Warden Catalyst", "Rift Pass", "Divine Golden Eye", "Lustrous Orb", "Null Ovoid", "Enderman", "Warped Stone", "InfiniEye", "Goop",
+				"Spicy Wart", "Wolf", "Crypt Cache");
+	}
+
+	/** Only what zealots are known to drop is listed. */
+	@Override
+	java.util.Set<String> seen() {
+		return java.util.Set.of();
 	}
 
 	@Override

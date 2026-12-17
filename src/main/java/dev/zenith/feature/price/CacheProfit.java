@@ -56,6 +56,14 @@ public final class CacheProfit extends Tracker {
 		}
 	}
 
+	/** The Revenant and Voidgloom drops a cache can give. */
+	private static final List<String> SLAYER_LOOT = List.of("Revenant Flesh", "Revenant Viscera", "Undead Catalyst", "Revenant Catalyst",
+			"Zombie Talisman", "Beheaded Horror", "Rose of Lies", "Crypt Cache", "Flesh Fang", "Shard of the Shredded", "Scythe Blade", "Warden Heart",
+			"Voidgloom Fragment", "Null Ovoid", "Summoning Eye", "Null Atom", "Twilight Arrow Poison",
+			"Void Talisman", "Golden Eye", "Seraph Plating", "Etherwarp Conduit", "Etherwarp Merger", "Transmission Tuner", "Whetstone",
+			"Riftstring", "Streak Anchor", "Soulflow Pile", "Void Fang", "High Class Archfiend Dice", "Seraph's Tally", "Ender Artifact",
+			"Void Upgrade Stone", "Seraph's Halo", "Black Hole Fragment", "Magical Scroll", "Shadow Warp Scroll", "Seraph Quill", "The Art of War", "Judgement Core");
+
 	/**
 	 * What a cache can give besides the Revenant and Voidgloom drops: every dragon drop but the armor and the dragons' own fragments, from the DragSim
 	 * wiki, and a few more seen coming out of them.
@@ -72,14 +80,17 @@ public final class CacheProfit extends Tracker {
 	@Override
 	List<String> known() {
 		// Another cache is among the slayer drops: one can come out of a cache.
-		return java.util.stream.Stream.concat(SlayerProfit.bossDrops().stream(), LOOT.stream()).filter(item -> !item.endsWith("Dragon Fragment")).distinct().toList();
+		return java.util.stream.Stream.concat(SLAYER_LOOT.stream(), LOOT.stream()).filter(item -> !item.endsWith("Dragon Fragment")).distinct().toList();
 	}
 
 	/** No odds to go by here, so the dearest come first. */
 	@Override
 	public List<String> choices() {
 		List<String> out = new java.util.ArrayList<>(super.choices());
-		out.sort(java.util.Comparator.comparingDouble((String item) -> price(item)).reversed());
+		// Prices arrive while this sorts, so each is read once first: a price changing halfway through crashes the sort.
+		var prices = new java.util.HashMap<String, Double>();
+		for (String item : out) prices.put(item, (double) price(item));
+		out.sort(java.util.Comparator.comparingDouble((String item) -> prices.get(item)).reversed());
 		return out;
 	}
 

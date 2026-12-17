@@ -1,0 +1,98 @@
+package dev.zenith.feature.price;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Which mob or boss gives what, taken from the server's /bestiary and /slayer menus, with a few drops seen in chat that
+ * the menus leave out. Every mob keeps its own list, even where two drop the same things. Keys are "Section|Mob".
+ */
+public final class DropTable {
+	private static final Map<String, List<String>> ALL = new LinkedHashMap<>();
+
+	private DropTable() {
+	}
+
+	private static void put(String key, String items) {
+		ALL.put(key, List.of(items.split("; ")));
+	}
+
+	private static void dragon(String name, String own) {
+		String d = name + " Dragon ";
+		put("Bosses|" + name + " Dragon", d + "Fragment; " + d + "Helmet; " + d + "Chestplate; " + d + "Leggings; " + d + "Boots; " + own
+				+ "; Ender Dragon; Mysterious Handle; Mythic Carrot; Dragon Scale; Dragon Claw; Aspect of the Dragons; Crystal Fragment; Frozen Fragment; Frozen Core; Porier's Present");
+	}
+
+	static {
+		String viscera = "Revenant Viscera", catalysts = viscera + "; Revenant Catalyst; Undead Catalyst";
+		String revFour = catalysts + "; Beheaded Horror; Porier's Present; Flesh Fang; Shard of the Shredded; Scythe Blade";
+		put("Slayers|Revenant Horror I", viscera);
+		put("Slayers|Revenant Horror II", catalysts);
+		put("Slayers|Revenant Horror III", catalysts + "; Beheaded Horror");
+		put("Slayers|Revenant Horror IV", revFour);
+		put("Slayers|Atoned Horror", revFour + "; Rose of Lies; Warden Heart");
+		String three = "Summoning Eye; Null Atom; Void Talisman; Golden Eye; Porier's Present; Transmission Tuner";
+		String four = three + "; Etherwarp Conduit; Soulflow Pile; High Class Archfiend Dice; Void Fang; Void Upgrade Stone; Judgement Core; Twilight Arrow Poison";
+		put("Slayers|Voidgloom Seraph II", "Summoning Eye");
+		put("Slayers|Voidgloom Seraph III", three);
+		put("Slayers|Voidgloom Seraph IV", four);
+		put("Slayers|Riftborn Seraph", four + "; Seraph Plating; Voidgloom Fragment; Riftstring; Whetstone; Streak Anchor; Flesh Fang; Seraph's Tally; Ender Artifact; Seraph's Halo; Magical Scroll; Black Hole Fragment; Seraph Quill; The Art of War; Shadow Warp Scroll; Etherwarp Merger");
+		String low = "Rift Coagulant; Cystblob; Riftspirit";
+		String meter = "Voidbound Wormhole Cell; Voidstalker Cell; Mana Soulstone; Enquickening; Slimy Engraving; Rune-etched Blade; Riftspirit; Voidstalker Carapace; Soul of the Forgotten; Rift Apex; Void Knight Skin";
+		put("Slayers|Umbral Wyrmling", low);
+		put("Slayers|Dreadfang Drake", low + "; End Sludgestone");
+		put("Slayers|Abyssal Harbinger", low + "; End Sludgestone; Worldshard; Mana Soulstone; Enquickening");
+		put("Slayers|Endermauler", "Rift Coagulant; Cystblob; End Sludgestone; Worldshard; " + meter);
+		put("Slayers|Nihil, the Eclipsed One", "Rift Coagulant; " + meter + "; Empyrean; Eye of Nihility; Singularity Core; Crown of the Eclipsed; Peak of the Void; Eclipsed Knight Skin");
+
+		put("Bosses|Endstone Protector", "Hot Potato Book; Endstone Rose Bush; End Stone Rose; Livid Dagger; Precursor Gear; Golem; Mysterious Handle; Giant's Core; Tier Boost Core");
+		put("Bosses|Warden", "Hot Potato Book; Endstone Rose Bush; End Stone Rose; Livid Dagger; Precursor Gear; Golem; Mysterious Handle; Giant's Core; Tier Boost Core; Golem Upgrader; Lament; Warden; Warden Core; Wither Shield Scroll");
+		dragon("Protector", "Dwarf Turtle Shelmet; Pure Seeds; Hardened Scales; Hot Potato Book");
+		dragon("Old", "Fierce Feather; Hot Potato Book");
+		dragon("Unstable", "Maxor's Wand; Suspicious Vial; Travel Scroll to Dragon Nest");
+		dragon("Young", "Spirit Stone; Optical Lens; Rapid Cannon");
+		dragon("Strong", "Necron Aegis; Iron Claws; Sharpened Claws; Tiger");
+		dragon("Wise", "Heroic Stone; Storm's Wand; Sheep; Textbook; Crown of Greed; Necromancer's Brooch");
+		dragon("Superior", "Golden Gun; Lucky Clover; Black Cat; Dragon Horn");
+		put("Bosses|Golden Dragon", "Golden Fragment; Golden Egg; Golden Droplet; Midas Jewel; Recombobulator 3000; Golden Hot Potato Book; Crystal Fragment; Frozen Fragment; Frozen Core; Porier's Present");
+		String late = "Draconic Talisman; Swallowed Pickaxe; Ancestral Scale; Hot Potato Book; Superior Dragon Fragment; Null Ovoid; Summoning Eye";
+		dragon("Arcane", late + "; Sheep; Magical Wool Coat; Arcane Heart");
+		dragon("Chaotic", late + "; Enderman; Enderman Cortex Rewriter; Chaotic Stinger");
+		dragon("Berserk", late + "; Tiger; Canned Cat Food; Berserk Fang");
+
+		String zealot = "Summoning Eye; Null Ovoid; Enderman; Spicy Wart; Warped Stone; InfiniEye™; Porier's Present";
+		put("The End|Zealot", zealot);
+		put("The End|Zealot Bruiser", zealot + "; Wolf");
+		put("The End|Special Zealot", "Summoning Eye; Golden Eye; Warden Catalyst; Rift Pass; Divine Golden Eye; Lustrous Orb");
+		put("The End|Enderman", "Enderman");
+		put("The End|Obsidian Defender", "Defender Talisman; Combat XP Boost");
+		put("The End|Voidling Fanatic", "Null Atom");
+		put("The End|Voidling Extremist", "Null Atom");
+		put("Crypts|Crypt Ghoul", "Zombie Talisman; Wolf");
+		put("Crypts|Golden Ghoul", "Golden Ghoul Talisman; Wolf");
+		put("Rift|Goop", "Goop; Rift Goo; Gelatinous Glob; Gooey Talisman; Gelatinous Heart");
+		put("Rift|The Disturbed", "Rift Goo; Gelatinous Membrane; Porier's Present; Goop; Spicy Wart; Training Weights; Rift Shard; Primordial Ooze; Heart of the Disturbed; Rift Hourglass; Corrupted Core; The Art of War; Implosion Scroll; Necron's Handle");
+		put("VoidBound|Duskfang Stalker", "Rift Coagulant; Cystblob");
+		put("VoidBound|Voidscale Reaper", "Rift Coagulant; End Sludgestone");
+		put("VoidBound|Abyssborn Devourer", "Rift Coagulant; Worldshard");
+	}
+
+	/** Every mob's drops under "Section|Mob", in menu order. */
+	public static Map<String, List<String>> all() {
+		return ALL;
+	}
+
+	/** Everything the mobs whose key matches can give, each once, under the names the trackers count. */
+	static List<String> of(java.util.function.Predicate<String> mob) {
+		List<String> out = new ArrayList<>();
+		ALL.forEach((key, items) -> {
+			if (mob.test(key.substring(key.indexOf('|') + 1))) for (String item : items) {
+				String name = Tracker.canonical(item);
+				if (!out.contains(name)) out.add(name);
+			}
+		});
+		return out;
+	}
+}

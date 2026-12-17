@@ -1,26 +1,29 @@
-## Zenith 6.1.0
+## Zenith 6.2.0
 
-### ❤️ Bars & HUD
-- Health and mana bars in the style of APEC Mod or Zenith, with exact numbers; extra health is added to the number and turns it gold
-- Mana used and health lost beside your bars
-- Top and bottom bars: drag pieces on, off and into any order, or bin the ones you don't want
-- HUD editor: move several things at once, better snapping, names on hover, a grid you can switch off, and /z gui opens it
-- New panels: FPS, TPS, Magic Find, skill XP and the slayer boss
+### 📖 Recipes
+- Recipe viewer: see how any item is made and what it goes into. Press R or U over an item, or open /z recipes for every item in tabs (Weapons, Armor, Tools, Fishing, Mining, Accessories, Pets, Dungeons, Materials, Slayer and Other) with a search box and Slayer folds
+- Recipe lore keeps its colors, rarity pills and stat icons; /z scanrecipes records them from your game
 
-### ⚔️ Slayers, bosses & drops
-- Endstone Protector tracker, spawn alert and waypoint, plus Protector and Warden profit panels
-- Boss kill times in chat
-- Drop Alerts: click a drop to always or never alert for it, grouped by boss and mob
-- Set your own drop prices for the profit panels
-- Fixed: Mythic pets showing as Legendary, and floating mobs and hidden name tags in the Rift
+### ⚔️ Slayers, bosses & trackers
+- Voidbound Slayer (renamed from Slayer Boss): a health panel and bar for your own boss only, Nihil phase tips, and an outline and line to your boss and its mini bosses, in a color you pick. Walls hide them
+- Mini bosses (Abyssal Reflection, Wraith and Harbinger): their health takes the boss bar's place while they're alive
+- Crypt Zombie Glow: outlines zombies in the Crypts in a color you pick
+- Dragon Profit: your dragon kills, their drops and the profit after your Summoning Eyes, by session and all time
+- Drop sections and profit panels rebuilt from the bestiary, with folding sections
+- Enderman slayer profit and the zealot tracker work in the Rift
+- Getting a Summoning Eye no longer resets your zealot count since a special drop
+- Anti Rift keeps working after you leave the Rift area, and Rift zealots count correctly
+- Advent calendar: quest checks, and an "All quests completed for now!" line when you're done
 
-### 💬 Friends & screenshots
-- Screenshot gallery, with new screenshots copied to your clipboard
-- Zenith Friends: send pictures, faster messages, unread counts, a pause menu button, new pop-ups with your pick of corner and sound, and custom and frosted themes
+### 🎨 Look & sound
+- Dragon boss bars in themed styles. Bar styles by Dryo (Dryo Colors), Wynntils and Skysoft
+- F5 Crosshair: a crosshair in third person, defaulting to the game's own, with presets or your own color, size and gap
+- HUD opacity: hold Ctrl and scroll over a panel in Edit HUD to fade just its background; the text stays solid
+- Anvil Sound: mute the anvil sound the server plays or swap it for another, at a volume you pick
+- Item Customizer: the customize key can be changed, and leather armor keeps its dye color
 
-### 🧭 Menu & quality of life
-- The DragSim menu is reorganized: Slayers, End & Rift, Drop Alerts and Hide Drops have their own places
-- Key combos like Alt+W, middle-click to reset a setting, and a full color picker
-- The search box takes arrow keys, Ctrl+A, copy and paste
-- Your name is no longer colored inside links
-- Optional automatic updates, off by default
+### 🔧 Fixes & thanks
+- Screenshots copy to the clipboard without running PowerShell
+- Fixed: Rift mobs with upside-down names being misread by the trackers
+- Fixed: a crash when opening the Drop Prices settings while prices were still loading
+- Thank you ImFear for the Endsight recipe lists, and Dryo, Wynntils and Skysoft for their bar styles

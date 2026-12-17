@@ -16,6 +16,11 @@ import java.util.List;
 public final class HudEditorScreen extends Screen {
 	private final Screen parent;
 	private Hud.Element dragging;
+	/** The stretch handle being pulled: whose, which side, and how things were when it was taken hold of. */
+	private Hud.Element pulling;
+	private int side, pullX, pullY;
+	private int[] pullSize, pullBox;
+	private static final int LEFT = 0, RIGHT = 1, TOP = 2, BOTTOM = 3;
 	private int grabX, grabY;
 	/** The part of the bar being dragged, and where it would land. */
 	private String carried;
@@ -83,7 +88,7 @@ public final class HudEditorScreen extends Screen {
 			for (int x = 0; x < width; x += 20) Draw.rect(g, x, 0, 1, height, 0x10FFFFFF);
 			for (int y = 0; y < height; y += 20) Draw.rect(g, 0, y, width, 1, 0x10FFFFFF);
 		}
-		Draw.textCentered(g, font, "Drag to move · scroll to resize · right-click to reset · Shift: no snapping · Esc when done", width / 2, height / 2 - 14, Theme.MUTED);
+		Draw.textCentered(g, font, "Drag to move · scroll to resize · pull a bar's handles to stretch it · right-click to reset · Esc when done", width / 2, height / 2 - 14, Theme.MUTED);
 		Draw.textCentered(g, font, "Drag across empty space to pick several and move them together", width / 2, height / 2 - 2, Theme.MUTED);
 
 		if (BarLayout.active()) {
@@ -109,12 +114,25 @@ public final class HudEditorScreen extends Screen {
 			if (dragging == e || dragging == null && boxX < 0 && Draw.inside(mouseX, mouseY, b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4) && named == null) named = e;
 		}
 		if (named != null) {
-			String label = named.name() + (Math.abs(Hud.scale(named) - 1f) > 0.001f ? " · " + Math.round(Hud.scale(named) * 100) + "%" : "");
+			String label = named.name() + (Math.abs(Hud.scale(named) - 1f) > 0.001f ? " · " + Math.round(Hud.scale(named) * 100) + "%" : "")
+					+ (named.fades() ? " · box " + Math.round(Hud.opacity(named) * 100) + "% · Ctrl+scroll" : "");
 			int w = font.width(label) + 8;
 			int x = Math.clamp(mouseX + 8, 2, Math.max(2, width - w - 2)), y = mouseY + 22 > height ? mouseY - 18 : mouseY + 10;
 			g.nextStratum();
 			Draw.round(g, x, y, w, 14, 4, 0xF0101014);
 			Draw.text(g, font, label, x + 4, y + 3, Theme.TEXT);
+		}
+		Hud.Element held = pulling != null ? pulling : dragging == null && boxX < 0 ? handled(mouseX, mouseY) : null;
+		if (held != null) {
+			int[] b = Hud.box(held, true, width, height);
+			if (b != null) {
+				for (int i = 0; i < 4; i++) {
+					int[] h = handle(b, i);
+					boolean on = pulling != null ? side == i : Draw.inside(mouseX, mouseY, h[0] - 1, h[1] - 1, h[2] + 2, h[3] + 2);
+					Draw.rect(g, h[0] - 1, h[1] - 1, h[2] + 2, h[3] + 2, 0xFF101014);
+					Draw.rect(g, h[0], h[1], h[2], h[3], on ? 0xFFFFFFFF : Theme.accent(h[0], h[1]));
+				}
+			}
 		}
 		int[] bin = bin();
 		if (bin != null) {
@@ -151,12 +169,69 @@ public final class HudEditorScreen extends Screen {
 		return null;
 	}
 
+	/** A stretch handle {x, y, w, h}: just outside the middle of one side, so a thin bar can still be dragged by its body. */
+	private static int[] handle(int[] b, int side) {
+		int midX = b[0] + b[2] / 2 - 3, midY = b[1] + b[3] / 2 - 3;
+		return switch (side) {
+			case LEFT -> new int[]{b[0] - 8, midY, 5, 6};
+			case RIGHT -> new int[]{b[0] + b[2] + 3, midY, 5, 6};
+			case TOP -> new int[]{midX, b[1] - 8, 6, 5};
+			default -> new int[]{midX, b[1] + b[3] + 3, 6, 5};
+		};
+	}
+
+	/** The stretchable element whose box or handles the mouse is on. */
+	private Hud.Element handled(double mx, double my) {
+		// A handle wins over a neighbor's body.
+		for (Hud.Element e : Hud.elements()) if (sideAt(e, mx, my) >= 0) return e;
+		Hud.Element e = under(mx, my);
+		return e != null && e.stretch() != null ? e : null;
+	}
+
+	/** Which of an element's handles the mouse is on, or -1. */
+	private int sideAt(Hud.Element e, double mx, double my) {
+		if (!shown(e) || e.stretch() == null || BarLayout.active() && BarLayout.docked(e)) return -1;
+		int[] b = Hud.box(e, true, width, height);
+		if (b == null) return -1;
+		for (int i = 0; i < 4; i++) {
+			int[] h = handle(b, i);
+			if (Draw.inside(mx, my, h[0] - 1, h[1] - 1, h[2] + 2, h[3] + 2)) return i;
+		}
+		return -1;
+	}
+
+	/** Stretches the bar by how far its handle has been pulled, keeping the far side where it was. */
+	private void pull(double mx, double my) {
+		float scale = Hud.scale(pulling);
+		int dx = Math.round((float) (mx - pullX) / scale), dy = Math.round((float) (my - pullY) / scale);
+		int w = pullSize[0], h = pullSize[1];
+		if (side == LEFT) w -= dx;
+		if (side == RIGHT) w += dx;
+		if (side == TOP) h -= dy;
+		if (side == BOTTOM) h += dy;
+		pulling.stretch(w, h);
+		int[] size = pulling.size(true);
+		if (size == null) return;
+		int newW = Math.round(size[0] * scale), newH = Math.round(size[1] * scale);
+		int x = side == LEFT ? pullBox[0] + pullBox[2] - newW : pullBox[0];
+		int y = side == TOP ? pullBox[1] + pullBox[3] - newH : pullBox[1];
+		Hud.move(pulling, x, y, width, height);
+	}
+
+	private boolean ctrlDown() {
+		var window = net.minecraft.client.Minecraft.getInstance().getWindow();
+		return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL)
+				|| com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL);
+	}
+
 	/** Scrolling over an element makes it bigger (up) or smaller (down). */
 	@Override
 	public boolean mouseScrolled(double mx, double my, double dx, double dy) {
 		Hud.Element e = under(mx, my);
 		if (e == null || dy == 0) return super.mouseScrolled(mx, my, dx, dy);
-		Hud.resize(e, dy > 0 ? 1 : -1);
+		// Control and scroll: how see-through it is. Plain scroll: how big.
+		if (ctrlDown()) Hud.fade(e, dy > 0 ? 1 : -1);
+		else Hud.resize(e, dy > 0 ? 1 : -1);
 		return true;
 	}
 
@@ -173,6 +248,20 @@ public final class HudEditorScreen extends Screen {
 				carriedX = (int) event.x();
 			}
 			return true;
+		}
+		if (event.button() == 0) {
+			for (Hud.Element stretchable : Hud.elements()) {
+				int at = sideAt(stretchable, event.x(), event.y());
+				if (at < 0) continue;
+				pulling = stretchable;
+				side = at;
+				pullX = (int) event.x();
+				pullY = (int) event.y();
+				pullSize = stretchable.stretch();
+				pullBox = Hud.box(stretchable, true, width, height);
+				selected.clear();
+				return true;
+			}
 		}
 		Hud.Element e = under(event.x(), event.y());
 		if (e == null) {
@@ -198,6 +287,10 @@ public final class HudEditorScreen extends Screen {
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (pulling != null) {
+			pull(event.x(), event.y());
+			return true;
+		}
 		if (carried != null) {
 			carriedX = (int) event.x();
 			slot = BarLayout.over(event.y()) ? BarLayout.slot(carried, event.x(), width) : null;
@@ -295,6 +388,7 @@ public final class HudEditorScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
+		pulling = null;
 		int[] bin = bin();
 		if (bin != null && Draw.inside((int) event.x(), (int) event.y(), bin[0], bin[1], bin[2], bin[3])) {
 			if (carried == null) dragging.turnOff();

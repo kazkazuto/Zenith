@@ -659,6 +659,10 @@ public final class Config {
 	public Map<String, float[]> hud = new LinkedHashMap<>();
 	/** Each movable HUD element's size, 0.5 to 3 (1 is normal); set by scrolling over it in the HUD editor. */
 	public Map<String, Float> hudScale = new LinkedHashMap<>();
+	/** How solid each on-screen panel is, 0.1 to 1; one not listed is solid. */
+	public Map<String, Float> hudOpacity = new LinkedHashMap<>();
+	/** Bars stretched in the HUD editor, by element and style: {width, height}. */
+	public Map<String, int[]> hudSize = new LinkedHashMap<>();
 	public AccentMode accentMode = AccentMode.SOLID;
 	public int accentColor = 0xFF8B6CFF;
 	public RainbowStyle rainbowStyle = RainbowStyle.WAVE;
@@ -785,6 +789,8 @@ public final class Config {
 		if (fakeTemplates == null) fakeTemplates = new ArrayList<>();
 		if (hud == null) hud = new LinkedHashMap<>();
 		if (hudScale == null) hudScale = new LinkedHashMap<>();
+		if (hudOpacity == null) hudOpacity = new LinkedHashMap<>();
+		if (hudSize == null) hudSize = new LinkedHashMap<>();
 		if (dataUrl == null) dataUrl = "";
 		highFiveDelay = Math.clamp(highFiveDelay, 0, 6);
 		if (customCommands == null) customCommands = new ArrayList<>();
@@ -896,6 +902,23 @@ public final class Config {
 		if (arrayAdded < 640) {
 			arrayAdded = 640;
 			storageAutoCheck = 1; // once: the page check goes to "First open", and stays wherever it's put after that
+		}
+		if (arrayAdded < 650) {
+			arrayAdded = 650;
+			arrayModules.addAll(List.of("f.dragonProfit", "f.recipeViewer"));
+		}
+		if (arrayAdded < 660) {
+			arrayAdded = 660;
+			arrayModules.addAll(java.util.List.of("f.thirdPersonCrosshair", "f.cryptZombies"));
+		}
+		if (arrayAdded < 670) {
+			arrayAdded = 670;
+			arrayModules.add("f.glassBreakSound");
+		}
+		if (arrayAdded < 680) {
+			arrayAdded = 680;
+			arrayModules.remove("f.glassBreakSound");
+			arrayModules.add("f.anvilSound");
 		}
 		if (hudLooks == null) hudLooks = new LinkedHashMap<>();
 		if (trackerDrops == null) trackerDrops = new LinkedHashMap<>();

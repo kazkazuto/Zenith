@@ -88,13 +88,21 @@ public final class Advent {
 			if (claimed) return true;
 			// The "today" paper with no quests left on it has nothing to do.
 			if (quests.isEmpty()) return daysTotal > 0;
-			for (Quest q : quests) if (!q.done()) return false;
-			return true;
+			// The month's own counter, "Quest days completed", only fills on the last day: it never holds today back.
+			boolean other = false;
+			for (Quest q : quests) {
+				if (q.name.equalsIgnoreCase("Quest days completed")) continue;
+				other = true;
+				if (!q.done()) return false;
+			}
+			return other || daysTotal > 0 || quests.stream().allMatch(Quest::done);
 		}
 	}
 
 	private static final Pattern PROGRESS = Pattern.compile("^(.*?[A-Za-z)])[^A-Za-z0-9]*?\\s*([\\d,]+)\\s*/\\s*([\\d,]+)\\s*$");
-	private static final Pattern CLAIM_BY = Pattern.compile("Claim through ([A-Z][a-z]+ \\d{1,2})");
+	/** A quest named on a line of its own has its progress under it: "20/100 ●●○○ 20%". */
+	private static final Pattern BAR = Pattern.compile("^([\\d,]+)\\s*/\\s*([\\d,]+)[^A-Za-z0-9]*?\\s*\\d{1,3}%$");
+	private static final Pattern CLAIM_BY = Pattern.compile("(?:Claim|Open your present) through ([A-Z][a-z]+ \\d{1,2})");
 
 	/** The last day the gift can be claimed (it lapses at the midnight that ends it, by your clock), or null. */
 	static java.time.LocalDate due(Present p) {
@@ -139,6 +147,8 @@ public final class Advent {
 	/** Every present read, in calendar order ("today" first). */
 	private static Map<String, Present> presents = new LinkedHashMap<>();
 	private static final Map<Integer, Long> hurtByMe = new HashMap<>();
+	/** The mobs you hit, kept so a kill can still be counted if the server removes the mob with no death animation (it does in the Rift). */
+	private static final Map<Integer, Entity> hurtMobs = new HashMap<>();
 	/** Each hurt mob's name, kept from while its tag was still there. */
 	private static final Map<Integer, String> names = new HashMap<>();
 	private static final Map<Integer, Long> counted = new HashMap<>();
@@ -322,6 +332,8 @@ public final class Advent {
 			p.key = hasDay ? "day" + p.day : name.toLowerCase(Locale.ROOT);
 			p.title = name;
 		}
+		// The last line that could be a quest's name: not a sentence of its description.
+		String heading = "";
 		for (String line : lore) {
 			String l = line.toLowerCase(Locale.ROOT);
 			Matcher by = CLAIM_BY.matcher(line);
@@ -329,7 +341,7 @@ public final class Advent {
 			if (l.contains("medium reward pool")) p.type = "medium";
 			else if (l.contains("special reward pool")) p.type = "special";
 			if (l.endsWith("present") && (l.startsWith("daily") || l.startsWith("medium") || l.startsWith("special"))) p.type = line.substring(0, line.indexOf(' ')).toLowerCase(Locale.ROOT);
-			if (l.startsWith("complete all") && l.contains(" by ")) p.deadline = line.substring(l.indexOf(" by ") + 4).replace(".", "").trim();
+			if ((l.startsWith("complete all") || l.startsWith("finish all")) && l.contains(" by ")) p.deadline = line.substring(l.indexOf(" by ") + 4).replace(".", "").trim();
 			// "PRESENT OPENED" and "This present is already yours." mean it is done: it leaves the overlay.
 			// "Quests completed" and "Reward expired" in a present's lore: nothing left to do, so it leaves the overlay.
 			if (l.contains("quests completed") || l.contains("reward expired")) p.claimed = true;
@@ -343,8 +355,18 @@ public final class Advent {
 				}
 				continue;
 			}
+			Matcher bar = BAR.matcher(line);
+			if (bar.matches()) {
+				int cur = (int) Text.number(bar.group(1)), target = (int) Text.number(bar.group(2));
+				if (target > 0 && !heading.isEmpty()) p.quests.add(new Quest(heading, cur, target));
+				heading = "";
+				continue;
+			}
 			Matcher m = PROGRESS.matcher(line);
-			if (!m.matches()) continue;
+			if (!m.matches()) {
+				if (!line.isEmpty() && !line.endsWith(".")) heading = line;
+				continue;
+			}
 			String qn = m.group(1).trim();
 			int cur = (int) Text.number(m.group(2)), target = (int) Text.number(m.group(3));
 			if (target <= 0 || qn.isEmpty()) continue;
@@ -381,6 +403,7 @@ public final class Advent {
 	private static void hurt(Entity e) {
 		if (!tracking()) return;
 		hurtByMe.put(e.getId(), Util.getMillis());
+		hurtMobs.put(e.getId(), e);
 		String n = mobName(e);
 		if (!n.isEmpty()) names.put(e.getId(), n);
 	}
@@ -445,9 +468,14 @@ public final class Advent {
 		return false;
 	}
 
+	/** The name of the upside-down mobs, "Dinnerbone", which says nothing about the mob; the Rift's cleaning turns it round to "enobrennid". */
+	private static boolean flipped(String n) {
+		return n.equalsIgnoreCase("Dinnerbone") || n.equalsIgnoreCase("enobrennid");
+	}
+
 	private static String mobName(Entity e) {
 		String n = clean(Entities.name(e));
-		if (!n.isEmpty() && !n.equalsIgnoreCase("Dinnerbone")) return n;
+		if (!n.isEmpty() && !flipped(n)) return n;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return "";
 		// The tag can be its own entity riding the mob or floating over it, with the name and the health on separate
@@ -457,7 +485,7 @@ public final class Advent {
 		for (Entity t : tags) {
 			if (t instanceof LivingEntity && !(t instanceof ArmorStand)) continue;
 			String s = clean(Entities.name(t));
-			if (!s.isEmpty() && !s.equalsIgnoreCase("Dinnerbone")) return s;
+			if (!s.isEmpty() && !flipped(s)) return s;
 		}
 		return byLook(e);
 	}
@@ -510,6 +538,7 @@ public final class Advent {
 		Config c = Config.get();
 		if (syncAskedAt > 0 && syncWindow < 0 && now - syncAskedAt > ANSWER_WAIT) syncAskedAt = -1;
 		if (mc.screen != null) lastScreenAt = now;
+		noteMining(mc, now);
 		if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen) lastSignAt = now;
 		// Never while a sign is open, or just after one: the server would close the sign to open the calendar. And not
 		// in the gap between two menus (a menu that hands over to a sign closes first), so wait for the screen to stay shut.
@@ -517,7 +546,8 @@ public final class Advent {
 		if (swapCheck && now - swappedAt < SETTLE_AFTER_SWAP) return;
 		if (dev.zenith.feature.price.SackCheck.busy()) return;
 		if (!c.adventSync || Afk.active() || syncAskedAt > 0 || mc.screen != null || mc.getConnection() == null || dev.zenith.core.Area.server() == null && !(swapCheck && now - swappedAt > 8_000)) return;
-		long every = Math.max(15, c.adventSyncSecs) * 1000L;
+		// Nothing on screen or in chat counts a mined block, so while you're mining for a quest the calendar is asked far more.
+		long every = now - minedAt < MINING_LINGERS && miningQuest() ? MINING_EVERY : Math.max(15, c.adventSyncSecs) * 1000L;
 		boolean afterKills = killSince > 0 && now - killSince > 6000 && now - lastSync > 15_000;
 		if (!swapCheck && !afterKills && now - lastSync < every) return;
 		swapCheck = false;
@@ -525,6 +555,28 @@ public final class Advent {
 		killSince = -1;
 		syncAskedAt = now;
 		mc.getConnection().sendCommand("advent");
+	}
+
+	private static final long MINING_EVERY = 8_000, MINING_LINGERS = 12_000;
+	/** When you were last digging end stone or obsidian. */
+	private static long minedAt = -MINING_LINGERS;
+
+	private static void noteMining(Minecraft mc, long now) {
+		if (mc.level == null || mc.screen != null || !mc.options.keyAttack.isDown() || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit)) return;
+		var state = mc.level.getBlockState(hit.getBlockPos());
+		// A mined-out node turns to sandstone or black concrete while you're still on it.
+		if (state.is(net.minecraft.world.level.block.Blocks.END_STONE) || state.is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) minedAt = now;
+	}
+
+	private static boolean miningQuest() {
+		for (Present p : presents.values()) {
+			if (p.claimed) continue;
+			for (Quest q : p.quests) {
+				String name = q.name.toLowerCase(Locale.ROOT);
+				if (!q.done() && (name.contains("excavator") || name.contains("node") || name.startsWith("mine"))) return true;
+			}
+		}
+		return false;
 	}
 
 	/** Whether the background check is waiting for the calendar right now. */
@@ -590,6 +642,7 @@ public final class Advent {
 	private static void tick(Minecraft mc) {
 		long now = Util.getMillis();
 		hurtByMe.values().removeIf(t -> now - t > HURT_MS);
+		hurtMobs.keySet().retainAll(hurtByMe.keySet());
 		names.keySet().retainAll(hurtByMe.keySet());
 		counted.values().removeIf(t -> now - t > 15_000);
 		if (dirty && now - savedAt > 3000) save();
@@ -638,7 +691,13 @@ public final class Advent {
 		// Names can show up late; refresh them while the mob is alive and tagged.
 		for (Integer id : new ArrayList<>(hurtByMe.keySet())) {
 			Entity e = mc.level.getEntity(id);
-			if (e == null) continue;
+			if (e == null) {
+				// Gone within moments of your hit, close by, in the Rift: it was killed.
+				Entity gone = hurtMobs.get(id);
+				if (gone != null && dev.zenith.core.Area.place() == dev.zenith.core.Area.Place.RIFT && now - hurtByMe.get(id) > 150
+						&& gone.distanceToSqr(mc.player) < 30 * 30) killed(gone);
+				continue;
+			}
 			String n = mobName(e);
 			if (!n.isEmpty()) names.put(id, n);
 			if (e instanceof LivingEntity le && le.isDeadOrDying()) killed(e);
@@ -980,7 +1039,17 @@ public final class Advent {
 					rows.add(new Row((q.done() ? "§a" : "§f") + q.name, q.done() ? "§a" + num(q.target) + " ✔" : "§e" + num(q.cur) + "§7/" + num(q.target), false));
 				}
 			}
+			if (allDone(c)) {
+				if (rows.isEmpty() && today != null && today.daysTotal > 0)
+					rows.add(new Row("§bDays completed", "§e" + today.daysDone + "§7/" + today.daysTotal, true));
+				rows.add(new Row("§aAll quests completed for now!", "", false));
+			}
 			return rows;
+		}
+
+		/** Whether the calendar has been read and nothing you're tracking on it is left to do. */
+		private static boolean allDone(Config c) {
+			return !presents.isEmpty() && presents.values().stream().filter(p -> !c.adventHidden.contains(p.key)).allMatch(Present::done);
 		}
 
 		private static String num(int n) {

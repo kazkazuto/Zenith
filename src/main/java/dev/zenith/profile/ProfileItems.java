@@ -317,6 +317,12 @@ public final class ProfileItems {
 		return made;
 	}
 
+	/** An item's look for the recipe viewer: as it was seen in a menu, else as shipped; never made up from the catalog. */
+	public static ItemStack plainIcon(String name) {
+		ItemStack seen = ItemLooks.named(name);
+		return seen != null ? seen : ItemIcons.get(name);
+	}
+
 	/** A shipped look for something whose name has this in it, or null. */
 	public static ItemStack iconLike(String search) {
 		return ItemIcons.like(search);

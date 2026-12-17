@@ -7,7 +7,6 @@ import dev.zenith.core.Drops;
 import dev.zenith.core.Feature;
 import dev.zenith.core.Items;
 import dev.zenith.core.LootFeed;
-import dev.zenith.core.LootRows;
 import dev.zenith.core.Text;
 import dev.zenith.ui.Toasts;
 import dev.zenith.setting.ActionSetting;
@@ -68,7 +67,7 @@ public final class DropAlerts extends Feature {
 
 	private final ChoiceSetting<From> from = add(new ChoiceSetting<>("from", "Alert from", "The lowest rarity that triggers an alert. RNGESUS covers the rarest drops, like cores and scrolls.", From.EPIC));
 	private final TextSetting names = add(new TextSetting("names", "Other items to alert for", "For anything without a pill below: names separated by commas. Part of a name works: \"core\" matches every core.", "", 200));
-	private final TextSetting ignore = add(new TextSetting("ignore", "Never alert for", "Now the red pills.", "", 200));
+	private final TextSetting ignore = add(new TextSetting("ignore", "Never alert for", "Items you don't want an alert for: names separated by commas. Part of a name works, and a green pill below wins over it.", "", 200));
 	private final ChoiceSetting<Sound> sound = add(new ChoiceSetting<>("sound", "Sound", "The sound that plays with the alert.", Sound.LEVEL_UP));
 	private final IntSetting meowVolume = add(new IntSetting("meowVolume", "Meow volume", "Volume of the Meow sound. Above 100% is louder than Minecraft normally goes.", 100, 10, 300, "%"));
 	private final BoolSetting flash = add(new BoolSetting("flash", "Flash", "Flashes the screen in the drop's rarity color (rainbow for RNGESUS drops).", true));
@@ -192,14 +191,15 @@ public final class DropAlerts extends Feature {
 		}
 	}
 
-	/** Whether this drop's pill is red. */
+	/** Whether this drop's pill is red, or it has no pill and you've typed it under "Never alert for". */
 	public static boolean neverAlerts(String item) {
-		return Boolean.FALSE.equals(pick(item));
+		Boolean pill = pick(item);
+		if (pill != null) return !pill;
+		return instance != null && named(Text.plain(item), Text.plain(instance.ignore.get()));
 	}
 
 	/** A drop's pill: true for green (always alert), false for red (never), null for gray (go by rarity). */
 	public static Boolean pick(String item) {
-		if (instance != null) instance.moveOldList();
 		String plain = Text.plain(item);
 		for (var e : dev.zenith.Config.get().dropPicks.entrySet()) if (Drops.same(e.getKey(), plain)) return e.getValue();
 		return null;
@@ -217,20 +217,7 @@ public final class DropAlerts extends Feature {
 
 	/** Every item with a green or red pill, so it keeps one to switch back. */
 	public static java.util.List<String> pickedList() {
-		if (instance != null) instance.moveOldList();
 		return new java.util.ArrayList<>(dev.zenith.Config.get().dropPicks.keySet());
-	}
-
-	/** The old "Never alert for" list becomes red pills, once. */
-	private void moveOldList() {
-		if (ignore.get().isBlank()) return;
-		for (String entry : LootRows.names(Text.plain(ignore.get()))) {
-			Drops.Drop d = Drops.item(entry);
-			if (d != null) dev.zenith.Config.get().dropPicks.putIfAbsent(d.item(), false);
-		}
-		ignore.set("");
-		dev.zenith.core.Features.save();
-		dev.zenith.Config.save();
 	}
 
 	/**
@@ -320,6 +307,11 @@ public final class DropAlerts extends Feature {
 	 * a drop that goes straight to a sack never reaches the inventory.
 	 */
 	private ItemStack shownStack(String item) {
+		// The Goop pet in your inventory matches the item's name too, so neither goes by what's held.
+		if (item.equalsIgnoreCase("Goop")) {
+			ItemStack goop = LootFeed.pet() ? dev.zenith.profile.ProfileItems.icon(item) : dev.zenith.feature.price.Tracker.itemFor(item);
+			return goop == null ? ItemStack.EMPTY : goop;
+		}
 		ItemStack held = landed();
 		if (!held.isEmpty()) return held;
 		ItemStack made = dev.zenith.feature.price.Tracker.itemFor(item);

@@ -58,14 +58,20 @@ public abstract class Panel extends Feature implements Hud.Element {
 		return live.isEmpty() ? rows(true) : live;
 	}
 
+	/** Whether the panel's name is written over its rows now. */
+	protected boolean titled(boolean sample) {
+		return true;
+	}
+
 	@Override
 	public int[] size(boolean sample) {
 		List<Row> rows = current(sample);
 		if (rows.isEmpty()) return null;
 		Font font = Minecraft.getInstance().font;
-		int w = font.width(name) + 16;
+		boolean titled = titled(sample);
+		int w = titled ? font.width(name) + 16 : 0;
 		for (Row r : rows) w = Math.max(w, font.width(r.label()) + font.width(r.value()) + 24);
-		return new int[]{w, 17 + rows.size() * 10};
+		return new int[]{w, (titled ? 17 : 6) + rows.size() * 10};
 	}
 
 	@Override
@@ -75,8 +81,9 @@ public abstract class Panel extends Feature implements Hud.Element {
 		if (size == null) return;
 		Font font = Minecraft.getInstance().font;
 		HudStyle.panel(g, x, y, size[0], size[1]);
-		Draw.text(g, font, name, x + 7, y + 4, HudStyle.accent(x, y));
-		int at = y + 15;
+		boolean titled = titled(sample);
+		if (titled) Draw.text(g, font, name, x + 7, y + 4, HudStyle.accent(x, y));
+		int at = y + (titled ? 15 : 4);
 		for (Row r : rows) {
 			Draw.text(g, font, r.label(), x + 7, at, 0xFFC9C9D4);
 			Draw.text(g, font, r.value(), x + size[0] - 7 - font.width(r.value()), at, r.color());

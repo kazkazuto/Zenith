@@ -47,7 +47,7 @@ import java.util.regex.Pattern;
 /**
  * The sidebar laid out as a bar along the top of the screen: your head and name, purse and pet on the left, carrot
  * buff and booster on the right, and in the middle the slayer quest or dungeon run you're on. During a dragon fight
- * a line under the boss bar shows the dragon's health and your damage, and dragon boss bars take the dragon's color.
+ * a line under the boss bar shows the dragon's health and your damage, and each dragon gets its own animated boss bar.
  * Everything shown is read from the server's sidebar and tab list. The carrot buff and boosters are remembered and
  * counted down where the server leaves them out, such as in dungeons.
  */
@@ -57,14 +57,9 @@ public final class TopBar extends Feature {
 	private static final int WHITE = 0xFFFFFFFF, GOLD = 0xFFFFAA00, PINK = 0xFFFF55FF, GRAY = 0xFFAAAAAA, DIM = 0xFF777777,
 			BLUE = 0xFF8FA8FF, RED = 0xFFFF5555, GREEN = 0xFF55FF55, YELLOW = 0xFFFFFF55, BADGE = 0xFFFFD54F;
 
-	private static final Pattern SLAYER = Pattern.compile("^(Revenant Horror|Atoned Horror|Voidgloom Seraph|Riftborn Seraph|Voidbound Dragon|Endermauler|Nihil the Eclipsed One)(?:\\s+(I{1,3}|IV|V))?$");
+	private static final Pattern SLAYER = Pattern.compile("^(Revenant Horror|Atoned Horror|Voidgloom Seraph|Riftborn Seraph|Voidbound(?: Dragon)?|Umbral Wyrmling|Dreadfang Drake|Abyssal Harbinger|Endermauler|Nihil,? the Eclipsed One)(?:\\s+(I{1,3}|IV|V))?$");
 	private static final Pattern BOOSTER = Pattern.compile("([A-Za-z0-9_\\- ]+?Booster)\\s+((?:\\d+\\s*[dhms]\\s*)+)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern TIME = Pattern.compile("(\\d+)\\s*([dhms])");
-	private static final Map<String, Integer> DRAGONS = Map.ofEntries(
-			Map.entry("Protector Dragon", 0x99978B), Map.entry("Old Dragon", 0xF0E6AA), Map.entry("Unstable Dragon", 0xB212E3),
-			Map.entry("Strong Dragon", 0xD91E41), Map.entry("Wise Dragon", 0x29F0E9), Map.entry("Young Dragon", 0xDDE4F0),
-			Map.entry("Superior Dragon", 0xF2DF11), Map.entry("Golden Dragon", 0xFFA500), Map.entry("Arcane Dragon", 0x23B4AA),
-			Map.entry("Chaotic Dragon", 0x7346D2), Map.entry("Berserk Dragon", 0xBE2332));
 
 	private record Booster(Component name, String time) {
 	}
@@ -101,7 +96,7 @@ public final class TopBar extends Feature {
 	private final BoolSetting slayer = add(new BoolSetting("slayer", "Slayer in the middle", "Your slayer quest and its XP while you're on one.", true));
 	private final BoolSetting dungeon = add(new BoolSetting("dungeon", "Dungeon in the middle", "Keys, time and cleared during a dungeon run.", true));
 	private final BoolSetting dragon = add(new BoolSetting("dragon", "Dragon health and damage", "A line under the boss bar during a dragon fight.", true));
-	private final BoolSetting dragonColors = add(new BoolSetting("dragonColors", "Colored dragon bars", "Each dragon's boss bar and name in its own color.", true));
+	private final BoolSetting dragonColors = add(new BoolSetting("dragonColors", "Themed dragon bars", "Each dragon gets its own animated boss bar and name color.", true));
 	private final BoolSetting hookPet = add(new BoolSetting("hookPet", "Hook your pet onto the bar", "On: your active pet is part of the bar. Off: it stays in its own panel, wherever you put it in Edit HUD.", true));
 	private final IntSetting barSize = add(new IntSetting("size", "Bar size", "How big the bar is. It already keeps the same size at GUI scale 3 and up as at 2.", 100, 50, 150, "%"));
 	private final IntSetting nameSpeed = add(new IntSetting("nameSpeed", "Name gradient speed", "How fast your name's colors flow on the bar, if it has a gradient, rainbow or gold. 0 holds them still.", 3, 0, 10, ""));
@@ -254,7 +249,7 @@ public final class TopBar extends Feature {
 		return new Shown(purse, gems, carrot, List.copyOf(boosters.values()), keys, time, cleared, slayer, slayerXp, dragonHp, dragonDamage);
 	}
 
-	private static final Pattern TAB_SLAYER = Pattern.compile("(Revenant Horror|Atoned Horror|Voidgloom Seraph|Riftborn Seraph|Voidbound Dragon|Endermauler|Nihil the Eclipsed One)(?:\\s+(IV|III|II|I|V)\\b)?");
+	private static final Pattern TAB_SLAYER = Pattern.compile("(Revenant Horror|Atoned Horror|Voidgloom Seraph|Riftborn Seraph|Voidbound(?: Dragon)?|Umbral Wyrmling|Dreadfang Drake|Abyssal Harbinger|Endermauler|Nihil,? the Eclipsed One)(?:\\s+(IV|III|II|I|V)\\b)?");
 	/** "(0/13.8k) Combat XP", or "XP: 1.2k/5k". */
 	private static final Pattern TAB_XP = Pattern.compile("(?i)([\\d,.]+[kmb]?\\s*/\\s*[\\d,.]+[kmb]?)\\)?\\s*(?:Combat\\s+)?XP\\b|\\bXP\\b\\s*:?\\s*([\\d,.]+[kmb]?(?:\\s*/\\s*[\\d,.]+[kmb]?)?)");
 
@@ -375,9 +370,13 @@ public final class TopBar extends Feature {
 	/** "Revenant Horror IV" becomes "Rev T4"; the renamed top tiers carry no numeral. */
 	private static String label(String boss, String numeral) {
 		String type = boss.endsWith("Horror") ? "Rev" : boss.endsWith("Seraph") ? "Eman" : "Vbound Drag";
-		int tier = switch (boss) {
-			case "Atoned Horror", "Riftborn Seraph", "Nihil the Eclipsed One" -> 5;
+		// The tab list names the top two Voidbound bosses on their own, and the rest "Voidbound III".
+		int tier = boss.startsWith("Nihil") ? 5 : switch (boss) {
+			case "Atoned Horror", "Riftborn Seraph" -> 5;
 			case "Endermauler" -> 4;
+			case "Umbral Wyrmling" -> 1;
+			case "Dreadfang Drake" -> 2;
+			case "Abyssal Harbinger" -> 3;
 			default -> numeral == null ? 0 : List.of("I", "II", "III", "IV", "V").indexOf(numeral) + 1;
 		};
 		return tier == 0 ? type : type + " T" + tier;
@@ -832,7 +831,7 @@ public final class TopBar extends Feature {
 	private void dragonLine(GuiGraphicsExtractor g, Font font, Shown s, boolean low) {
 		String health = shorten(s.dragonHp(), 1_000_000);
 		String damage = s.dragonDamage() == null ? "" : shorten(s.dragonDamage(), 1_000_000);
-		int below = 12 + (low ? 0 : height()) + 8;
+		int below = 12 + (low ? 0 : height()) + 8 + (dragonColors.on() ? 4 : 0);
 		int total = ICON + ICON_GAP + font.width(health) + (damage.isEmpty() ? 0 : font.width(" | ") + ICON + ICON_GAP + font.width(damage));
 		int dx = (g.guiWidth() - total) / 2;
 		g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/heart/full"), dx + 1, below - 1, 9, 9);
@@ -933,26 +932,46 @@ public final class TopBar extends Feature {
 
 	// ------------------------------------------------------------------ dragon boss bars
 
-	private static Integer dragonColor(Component name) {
+	private static DragonBarArt.Dragon dragonOf(Component name) {
 		if (instance == null || !instance.enabled() || !instance.dragonColors.on()) return null;
-		String plain = name.getString();
-		for (var e : DRAGONS.entrySet()) if (plain.contains(e.getKey())) return e.getValue();
-		return null;
+		return DragonBarArt.Dragon.of(name.getString());
 	}
 
 	public static Component dragonName(Component name) {
-		Integer color = dragonColor(name);
-		return color == null ? name : Component.literal(Text.plain(name)).withStyle(Style.EMPTY.withColor(color));
+		DragonBarArt.Dragon which = dragonOf(name);
+		return which == null ? name : Component.literal(Text.plain(name)).withStyle(Style.EMPTY.withColor(which.color));
 	}
 
-	/** Draws a dragon's bar in its color; false leaves the bar to the game. */
+	/** Draws a dragon's own bar; false leaves the bar to the game. */
 	public static boolean drawDragonBar(GuiGraphicsExtractor g, int x, int y, BossEvent event) {
-		Integer color = dragonColor(event.getName());
-		if (color == null) return false;
-		bar(g, x, y, event, 182, "background", color);
-		int filled = Mth.lerpDiscrete(progress(event), 0, 182);
-		if (filled > 0) bar(g, x, y, event, filled, "progress", color);
+		DragonBarArt.Dragon which = dragonOf(event.getName());
+		if (which == null) return false;
+		Drain drain = DRAINS.computeIfAbsent(event.getId(), id -> new Drain());
+		drain.step(progress(event));
+		DragonBarArt.draw(g, x, y, which, drain.shown, drain.trail);
 		return true;
+	}
+
+	private static final Map<java.util.UUID, Drain> DRAINS = new java.util.HashMap<>();
+
+	/** A dragon bar on its way to its new length, and the pale piece it just lost, as the health and mana bars do it. */
+	private static final class Drain {
+		float shown = -1, trail;
+		private float last;
+		private long at, held;
+
+		void step(float target) {
+			long now = System.currentTimeMillis();
+			float dt = (now - at) / 1000f;
+			at = now;
+			if (shown < 0 || dt > 1) shown = trail = last = target;
+			if (target < last) held = now;
+			last = target;
+			shown += (target - shown) * (1 - (float) Math.exp(-dt * 14));
+			if (Math.abs(target - shown) < 0.002f) shown = target;
+			if (trail < shown) trail = shown;
+			else if (now - held > 250) trail += (shown - trail) * (1 - (float) Math.exp(-dt * 6));
+		}
 	}
 
 	/** Some dragons arrive with a bar that isn't a number, which the game then never recovers from: use what was sent. */
@@ -972,12 +991,5 @@ public final class TopBar extends Feature {
 			}
 		}
 		return 0;
-	}
-
-	private static void bar(GuiGraphicsExtractor g, int x, int y, BossEvent event, int width, String part, int color) {
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("boss_bar/white_" + part), 182, 5, 0, 0, x, y, width, 5, 0xFF000000 | color);
-		if (event.getOverlay() != BossEvent.BossBarOverlay.PROGRESS) {
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("boss_bar/" + event.getOverlay().getName() + "_" + part), 182, 5, 0, 0, x, y, width, 5);
-		}
 	}
 }

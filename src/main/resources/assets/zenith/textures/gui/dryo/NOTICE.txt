@@ -1,0 +1,2 @@
+bars_health.png and bars_mana.png are from "Dryo's Wynn Edits" by DryoXzy, used with permission.
+Source: https://modrinth.com/resourcepack/dryos-wynn-edits

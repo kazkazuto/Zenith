@@ -5,12 +5,33 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "6.1.0";
+	public static final String VERSION = "6.2.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("6.2.0", "Recipes, voidbound slayers and sounds", List.of(
+					"Recipe viewer: see how any item is made and what it goes into. Press R or U over an item, or open /z recipes for every item in tabs (Weapons, Armor, Tools, Fishing, Mining, Accessories, Pets, Dungeons, Materials, Slayer and Other) with a search box and Slayer folds@@recipes",
+					"Recipe lore keeps its colors, rarity pills and stat icons; /z scanrecipes records them from your game@@recipes",
+					"Voidbound Slayer (renamed from Slayer Boss): a health panel and bar for your own boss only, Nihil phase tips, and an outline and line to your boss and its mini bosses, in a color you pick. Walls hide them@@slayers",
+					"Mini bosses (Abyssal Reflection, Wraith and Harbinger): their health takes the boss bar's place while they're alive@@slayers",
+					"Crypt Zombie Glow: outlines zombies in the Crypts in a color you pick@@slayers",
+					"Dragon Profit: your dragon kills, their drops and the profit after your Summoning Eyes, by session and all time@@trackers",
+					"Drop sections and profit panels rebuilt from the bestiary, with folding sections@@drops",
+					"Enderman slayer profit and the zealot tracker work in the Rift@@trackers",
+					"Getting a Summoning Eye no longer resets your zealot count since a special drop@@trackers",
+					"Anti Rift keeps working after you leave the Rift area, and Rift zealots count correctly@@combat",
+					"Advent calendar: quest checks, and an \"All quests completed for now!\" line when you're done",
+					"Dragon boss bars in themed styles. Bar styles by Dryo (Dryo Colors), Wynntils and Skysoft@@appearance",
+					"F5 Crosshair: a crosshair in third person, defaulting to the game's own, with presets or your own color, size and gap@@appearance",
+					"HUD opacity: hold Ctrl and scroll over a panel in Edit HUD to fade just its background; the text stays solid@@appearance",
+					"Anvil Sound: mute the anvil sound the server plays or swap it for another, at a volume you pick@@sounds",
+					"Item Customizer: the customize key can be changed, and leather armor keeps its dye color@@items/Item Customizer",
+					"Screenshots copy to the clipboard without running PowerShell",
+					"Fixed: Rift mobs with upside-down names being misread by the trackers",
+					"Fixed: a crash when opening the Drop Prices settings while prices were still loading",
+					"Thank you ImFear for the Endsight recipe lists, and Dryo, Wynntils and Skysoft for their bar styles")),
 			new Release("6.1.0", "Bars, bosses and friends", List.of(
 					"Health and mana bars in the style of APEC Mod or Zenith, with exact numbers; extra health is added to the number and turns it gold@@appearance",
 					"Mana used and health lost beside your bars@@appearance",

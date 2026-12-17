@@ -1,0 +1,75 @@
+# process	result	time	count*ingredient...	requirement. Scanned from /recipe.
+Forging	Ethereal Helmet	1h	64*Ender Fossil	20*Rift Fragment	1*Helmet of the Void	4*Wormhole Core	16*Ender Fossil	Needs Heart of the Dragon Tier 11 and 5,900,000 Heart XP · 8,000,000 coins
+Forging	Ethereal Chestplate	2h	64*Riftbound Gel	32*Riftbound Gel	1*Chestplate of the Void	64*Void Essence	8*Rift Crystal	4*Wormhole Core	Needs Heart of the Dragon Tier 11 and 7,450,000 Heart XP · 14,000,000 coins
+Forging	Ethereal Leggings	2h	12*Spatial Tear	3*Dimensional Core	1*Leggings of the Void	4*Wormhole Core	24*Compressed Voidstone	Needs Heart of the Dragon Tier 11 and 6,650,000 Heart XP · 12,000,000 coins
+Forging	Ethereal Boots	1h	64*Slimeball	20*Portal Rune	1*Boots of the Void	4*Wormhole Core	32*Wormhole Residue	Needs Heart of the Dragon Tier 11 and 5,300,000 Heart XP · 6,000,000 coins
+Forging	Helmet of the Void	2h	2*Void Fragment	2*Void Fragment	2*Void Fragment	4*Fine Amethyst	4*Fine Amethyst	Needs Heart of the Dragon Tier 8
+Forging	Chestplate of the Void	2h	4*Fine Amethyst	4*Fine Amethyst	2*Void Fragment	2*Void Fragment	2*Void Fragment	2*Void Fragment	2*Void Fragment	2*Void Fragment	Needs Heart of the Dragon Tier 8
+Forging	Leggings of the Void	2h	2*Void Fragment	2*Void Fragment	2*Void Fragment	2*Fine Amethyst	2*Fine Amethyst	2*Fine Amethyst	2*Fine Amethyst	Needs Heart of the Dragon Tier 8
+Forging	Boots of the Void	2h	2*Void Fragment	2*Void Fragment	4*Fine Amethyst	4*Fine Amethyst	Needs Heart of the Dragon Tier 8
+Forging	Wormhole Helmet	3h	1*Watcher's Lens	6*Eye of the Wormhole	1*Ethereal Helmet	10*Wormhole Core	Needs Heart of the Dragon Tier 13 · 30,000,000 coins
+Forging	Wormhole Chestplate	5h	16*Abyssal Pearl	48*Wormhole Residue	1*Ethereal Chestplate	16*Wormhole Core	Needs Heart of the Dragon Tier 14 · 50,000,000 coins
+Forging	Wormhole Leggings	4h	8*Dimensional Core	24*Spatial Tear	1*Ethereal Leggings	12*Wormhole Core	Needs Heart of the Dragon Tier 14 · 45,000,000 coins
+Forging	Wormhole Boots	3h	12*Stalker Fang	64*Slimeball	1*Ethereal Boots	10*Wormhole Core	24*Compressed Voidstone	Needs Heart of the Dragon Tier 13 · 25,000,000 coins
+Forging	Delver's Talisman	12h	64*Enchanted End Stone	64*Enchanted Obsidian	16*Ender Fossil	2*Fractured End Crystal	8*Compressed Voidstone	2*Portal Rune	1*Dimensional Core	2*Spatial Tear	Needs Heart of the Dragon Tier 5
+Forging	Reflective Glass	12h	1*Reflective Shard	1*Flawless Fractalite	1*Flawless Abyssalite	1*Flawless Voidglass	1*Flawless Umbrite	1*Gemstone Core	3*Unstable Dimensional Core	Needs Heart of the Dragon Tier 14 · 60,000,000 coins
+Forging	Reflective Shard	4h	1*Flawless Amethyst	1*Flawless Fractalite	2*Dimensional Core	1*Abyssal Pearl	Needs Heart of the Dragon Tier 10 · 10,000,000 coins
+Forging	Wormhole Charm	2h	24*Abyssal Pearl	1*Wormhole Core	12*Rift Crystal	Needs Heart of the Dragon Tier 7
+Forging	Amethyst Geode	30m	16*Flawed Amethyst	64*Enchanted End Stone	Needs Heart of the Dragon Tier 3
+Forging	Amethyst Jewel	30m	16*Flawed Amethyst	4*Refined Obsidian	Needs Heart of the Dragon Tier 4
+Forging	Eclipsed Stone	35m	1*Umbrite Mixture	Needs Heart of the Dragon Tier 7
+Forging	Pristine Alloy	12h	1*Perfect Amethyst	1*Perfect Fractalite	1*Perfect Abyssalite	1*Perfect Voidglass	1*Perfect Umbrite	Needs Heart of the Dragon Tier 15
+Forging	Pure Obsidian	30m	2*Refined Obsidian	Needs Heart of the Dragon Tier 3
+Forging	Quantum Stone	2h	4*Flawless Amethyst	4*Flawless Fractalite	4*Flawless Abyssalite	4*Flawless Voidglass	4*Flawless Umbrite	5*Refined End Stone	3*Refined Obsidian	1*Refined Crying Obsidian	Needs Heart of the Dragon Tier 7
+Forging	Timeless Stone	35m	1*Abyssalite Mixture	Needs Heart of the Dragon Tier 7
+Forging	Void Shard	30m	1*Fine Amethyst	1*Refined End Stone	2*Refined Obsidian	Needs Heart of the Dragon Tier 4
+Forging	Amethyst Fuel Tank	5s	10*Amethyst Mixture	1*Obsidian-Infused Fuel Tank	4*Obsidian Plate	Needs Heart of the Dragon Tier 6
+Forging	Amethyst Mixture	40m	16*Flawed Amethyst	32*Enchanted Obsidian	Needs Heart of the Dragon Tier 4
+Forging	Amethyst-Polished Engine	5s	5*Drill Motor	4*Obsidian Plate	1*Obsidian-Plated Engine	1*Fine Amethyst	Needs Heart of the Dragon Tier 6
+Forging	Bejeweled Handle	5s	4*Enchanted Obsidian	Needs Heart of the Dragon Tier 2
+Forging	Blazing Omelette	1h 20m	1*Fine Amethyst	64*Enchanted Crying Obsidian	1*Ender Omelette	32*Enchanted Crying Obsidian	Needs Heart of the Dragon Tier 5
+Forging	Crying Drill CD-12	5s	1*Drill Motor	1*Fuel Tank	24*Flawed Amethyst	6*Amethyst Mixture	1*Fine Amethyst	5*Refined Crying Obsidian	Needs Heart of the Dragon Tier 5
+Forging	Crying Obsidian Pickaxe	5s	2*Refined Crying Obsidian	1*Refined Obsidian Pickaxe	8*Flawed Amethyst	Needs Heart of the Dragon Tier 4
+Forging	Crying-Polished Engine	5s	16*Refined Crying Obsidian	5*Drill Motor	1*Amethyst-Polished Engine	3*Fine Amethyst	8*Obsidian Plate	Needs Heart of the Dragon Tier 7
+Forging	Devourer's Heart	2h	12*Devour Essence	6*Rift Crystal	Needs Heart of the Dragon Tier 12
+Forging	Dragon Seasoning	1h 20m	64*Enchanted Obsidian	16*Null Atom	Needs Heart of the Dragon Tier 2
+Forging	Drill Motor	2h	4*Refined End Stone	2*Refined Obsidian	8*Null Ovoid	Needs Heart of the Dragon Tier 2
+Forging	End-Infused Fuel Tank	2h	10*Refined End Stone	5*Flawed Amethyst	5*Fuel Tank	Needs Heart of the Dragon Tier 3
+Forging	End-Plated Engine	2h	2*Drill Motor	1*Void Plate	Needs Heart of the Dragon Tier 3
+Forging	Ender Omelette	1h 20m	64*Enchanted End Stone	32*Enchanted End Stone	16*Null Ovoid	Needs Heart of the Dragon Tier 3
+Forging	Enderite Drill EX-226	40m	3*Refined End Stone	1*Drill Motor	1*Fuel Tank	Needs Heart of the Dragon Tier 2
+Forging	Enderite Drill EX-326	5s	5*Void Plate	1*Enderite Drill EX-226	1*Obsidian Plate	Needs Heart of the Dragon Tier 3
+Forging	Eternal Reservoir	5h	12*Amethyst Mixture	32*Wormhole Residue	64*Slimeball	64*Slimeball	1*Perfectly-Cut Fuel Tank	64*Slimeball	64*Slimeball	16*Void Canister	2*Unstable Dimensional Core	Needs Heart of the Dragon Tier 14 · 80,000,000 coins
+Forging	Ethereal Core	4h	12*Devour Essence	12*Rift Crystal	4*Dimensional Core	1*Gemstone Core	8*Wormhole Core	Needs Heart of the Dragon Tier 10
+Forging	Ethereal Drill	2h	4*Rift Crystal	4*Dimensional Core	1*Void Drill	1*Ethereal Core	12*Unstable Slime Core	Needs Heart of the Dragon Tier 11 · 160,000,000 coins
+Forging	Fuel Tank	50m	2*Refined Obsidian	32*Enchanted End Stone	Needs Heart of the Dragon Tier 2
+Forging	Mineral Omelette	2h	4*Flawless Amethyst	64*Riftbound Gel	64*Slimeball	1*Void Omelette	64*Slimeball	64*Slimeball	8*Refined Crying Obsidian	Needs Heart of the Dragon Tier 12 · 15,000,000 coins
+Forging	Obsidian Drill OD-355	40m	6*Void Plate	8*Refined Obsidian	1*Drill Motor	8*Refined End Stone	1*Fuel Tank	Needs Heart of the Dragon Tier 5
+Forging	Obsidian Drill OD-455	5s	4*Fine Amethyst	12*Refined Obsidian	1*Obsidian Drill OD-355	5*Obsidian Plate	Needs Heart of the Dragon Tier 5
+Forging	Obsidian Drill OD-555	5s	8*Fine Amethyst	10*Obsidian Plate	1*Obsidian Drill OD-455	8*Refined Crying Obsidian	16*Refined Obsidian	Needs Heart of the Dragon Tier 6
+Forging	Obsidian Drill OD-655	5s	1*Flawless Amethyst	16*Amethyst Mixture	1*Obsidian Drill OD-555	30*Null Atom	10*Obsidian Plate	12*Refined Obsidian	Needs Heart of the Dragon Tier 7
+Forging	Obsidian-Infused Fuel Tank	5s	10*Refined Obsidian	5*Flawed Amethyst	1*End-Infused Fuel Tank	5*Fuel Tank	Needs Heart of the Dragon Tier 5
+Forging	Obsidian Plate	1h 30m	5*Refined Obsidian	1*Void Plate	1*Refined Crying Obsidian	Needs Heart of the Dragon Tier 4
+Forging	Obsidian-Plated Engine	5s	8*Refined Obsidian	1*End-Plated Engine	2*Drill Motor	Needs Heart of the Dragon Tier 5
+Forging	Perfect Abyssalite	1h 40m	5*Flawless Abyssalite	Needs Heart of the Dragon Tier 7
+Forging	Perfect Amethyst	1h 40m	5*Flawless Amethyst	Needs Heart of the Dragon Tier 7
+Forging	Perfect Fractalite	1h 40m	5*Flawless Fractalite	Needs Heart of the Dragon Tier 7
+Forging	Perfect Umbrite	1h 40m	5*Flawless Umbrite	Needs Heart of the Dragon Tier 7
+Forging	Perfect Voidglass	1h 40m	5*Flawless Voidglass	Needs Heart of the Dragon Tier 7
+Forging	Perfectly-Cut Fuel Tank	5s	32*Refined Crying Obsidian	25*Amethyst Mixture	1*Amethyst Fuel Tank	16*Obsidian Plate	Needs Heart of the Dragon Tier 8
+Forging	Prismatic Omelette	6h	1*Gemstone Core	1*Perfect Voidglass	1*Heart of the Slime Rift	64*Slimeball	1*Blazing Omelette	64*Slimeball	64*Slimeball	64*Slimeball	Needs Heart of the Dragon Tier 15 · 100,000,000 coins
+Forging	Refined Crying Obsidian	1h 20m	16*Enchanted Crying Obsidian	Needs Heart of the Dragon Tier 5
+Forging	Refined End Stone	30m	16*Enchanted End Stone	Needs Heart of the Dragon Tier 2
+Forging	Refined Enderite Pickaxe	5s	2*Refined End Stone	1*Enderite Pickaxe	Needs Heart of the Dragon Tier 2
+Forging	Refined Obsidian	1h	16*Enchanted Obsidian	Needs Heart of the Dragon Tier 2
+Forging	Refined Obsidian Pickaxe	5s	1*Refined Obsidian	1*Obsidian Pickaxe	Needs Heart of the Dragon Tier 3
+Forging	Resonant Engine	8h	12*Void Plate	24*Void Fragment	1*Volcanic Engine	2*Resonance Core	1*Perfect Fractalite	2*Gemstone Core	Needs Heart of the Dragon Tier 15 · 150,000,000 coins
+Forging	Void Alloy	12h	2*Perfect Amethyst	16*Refined Crying Obsidian	1*Void Core	8*Obsidian Plate	8*Void Fragment	Needs Heart of the Dragon Tier 8
+Forging	Void Cell	20m	5*Void Canister	3*Enchanted Crying Obsidian	Needs Heart of the Dragon Tier 5
+Forging	Void Drill	5s	1*Void Alloy	1*Obsidian Drill OD-655	Needs Heart of the Dragon Tier 9 · 5,000,000,000 coins
+Forging	Void Omelette	1h 20m	1*Fine Amethyst	64*Enchanted Obsidian	1*Ender Omelette	32*Enchanted Obsidian	Needs Heart of the Dragon Tier 5
+Forging	Void Plate	1h	2*Refined End Stone	1*Refined Obsidian	5*Flawed Amethyst	Needs Heart of the Dragon Tier 3
+Forging	Void-Polished Engine	5s	32*Refined Crying Obsidian	5*Drill Motor	1*Crying-Polished Engine	1*Perfect Amethyst	16*Obsidian Plate	Needs Heart of the Dragon Tier 9
+Forging	Void Powder Coating	3h	16*Amethyst Mixture	16*Refined Crying Obsidian	5*Void Fragment	Needs Heart of the Dragon Tier 9
+Forging	Volcanic Engine	2h	32*Refined Crying Obsidian	2*Magma Core	1*Void-Polished Engine	8*Unstable Slime Core	8*Void Fragment	Needs Heart of the Dragon Tier 12 · 25,000,000 coins
+Forging	Wormhole Drill	6h	24*Wormhole Core	2*Devourer's Heart	12*Abyssal Pearl	1*Ethereal Drill	4*Eye of the Wormhole	1*Soul of the Void	2*Flawless Abyssalite	Needs Heart of the Dragon Tier 14 · 450,000,000 coins
