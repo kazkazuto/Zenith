@@ -6,11 +6,9 @@ import dev.zenith.core.Chat;
 import dev.zenith.core.Drops;
 import dev.zenith.core.Feature;
 import dev.zenith.core.Features;
-import dev.zenith.core.Sounds;
 import dev.zenith.feature.DropAlerts;
 import dev.zenith.setting.BoolSetting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -30,7 +28,9 @@ public final class HideDrops extends Feature {
 	private static final int REMEMBERED = 120;
 
 	/** "1.24468 → Defender Talisman (✯ 277.33462 | 1/88)", with or without "HIT" or "fixed odds". */
-	private static final Pattern ROLL = Pattern.compile("^[\\d.]+ → (.+?)(?:; fixed odds)?(?: HIT| miss)?(?:; fixed odds)? \\(✯ [^|]*\\| [^)]*\\)(?: \\(x?\\d+\\))?$");
+	private static final Pattern ROLL = Pattern.compile("^[\\d.]+ → (.+?)(?:;[^(]*?)?(?: HIT| miss)?(?:;[^(]*?)? \\(✯ [^|]*\\| [^)]*\\)(?: \\(x?\\d+\\))?$");
+	private long oddsHiddenAt;
+	private final dev.zenith.core.DropSummary summary = new dev.zenith.core.DropSummary();
 
 	/** The Most Wanted mayor's roll: "MOST WANTED · Roll 21.49/100", with the drop's name on the line under it when it hit. */
 	private static final Pattern MOST_WANTED = Pattern.compile("^MOST WANTED\\s*·\\s*Roll\\s+[\\d.]+\\s*/\\s*\\d+$");
@@ -60,16 +60,6 @@ public final class HideDrops extends Feature {
 		super("hideDrops", "Hide Useless Drops", "Keeps the drop messages you switch off below out of chat. They're still counted.", Category.CHAT, false);
 	}
 
-	private static final String PLING = "block.note_block.pling";
-	private long quietUntil;
-
-	/** Stops the server's ding for a drop that was just hidden, whether it came a moment before the line or after. */
-	private void hush() {
-		quietUntil = System.currentTimeMillis() + 350;
-		Minecraft mc = Minecraft.getInstance();
-		mc.execute(() -> mc.getSoundManager().stop(Identifier.withDefaultNamespace(PLING), null));
-	}
-
 	/** Whether Drop Alerts and the like should stay quiet about this one. */
 	public static boolean hidden(String item) {
 		for (Feature f : Features.all()) if (f instanceof HideDrops h) return h.enabled() && !h.shown(item);
@@ -78,11 +68,25 @@ public final class HideDrops extends Feature {
 
 	@Override
 	public void init() {
-		Sounds.register((id, x, y, z) -> System.currentTimeMillis() < quietUntil && id.endsWith(PLING));
 		Chat.hide(line -> {
-			if (!enabled()) return false;
+			if (!enabled()) { summary.reset(); return false; }
 			if (resending) return false;
+			String summaryItem = summary.item(line.component().getString(), System.currentTimeMillis());
+			if (summaryItem != null) {
+				remember(summaryItem);
+				return !shown(summaryItem);
+			}
 			String said = line.text().strip();
+			var diagnostic = dev.zenith.core.LootLines.read(said);
+			if (diagnostic != null) {
+				Boolean choice = DebugMessages.choice(diagnostic);
+				if (choice == null) choice = CloseMisses.choice(diagnostic);
+				if (choice != null) {
+					oddsHiddenAt = choice ? 0 : System.currentTimeMillis();
+					return !choice;
+				}
+			}
+			if (!dev.zenith.core.LootLines.followUp(said)) oddsHiddenAt = 0;
 			if (cacheRolls.on()) {
 				if (CACHE_SET_DOWN.matcher(said).matches()) cacheUntil = System.currentTimeMillis() + CACHE_WINDOW_MS;
 				else if (CACHE_ROLLED.matcher(said).matches()) {
@@ -106,10 +110,7 @@ public final class HideDrops extends Feature {
 					wantedRoll = null;
 					String item = said.replaceFirst("^\\d+x\\s+", "").replaceFirst("\\s+x\\d+$", "");
 					remember(item);
-					if (!shown(item)) {
-						hush();
-						return true;
-					}
+					if (!shown(item)) return true;
 					// The server's line for a Most Wanted drop has no tier, so Drop Alerts never hears of it: tell it here.
 					if (mostWanted) {
 						mostWanted = false;
@@ -133,12 +134,21 @@ public final class HideDrops extends Feature {
 				remember(roll.group(1));
 				return debugAll.on() || debugUseless.on() && !shown(roll.group(1));
 			}
+			// The same rolls in the "[Debug] Mob · Roll 12/100 · Item miss" layout.
+			Drops.Roll debugRoll = Drops.roll(said);
+			if (debugRoll != null) {
+				remember(debugRoll.item());
+				if (debugAll.on() || debugUseless.on() && !shown(debugRoll.item())) {
+					oddsHiddenAt = System.currentTimeMillis();
+					return true;
+				}
+			}
+			if (dev.zenith.core.LootLines.followUp(said) && System.currentTimeMillis() - oddsHiddenAt < 300) return true;
 			if (debugAll.on() && said.startsWith("[Debug]")) return true;
 			Drops.Drop drop = Drops.parse(line.text());
 			if (drop == null) return false;
 			remember(drop.item());
 			if (shown(drop.item())) return false;
-			hush();
 			return true;
 		});
 	}
@@ -151,12 +161,12 @@ public final class HideDrops extends Feature {
 	}
 
 	public boolean shown(String item) {
-		Boolean chosen = Config.get().shownDrops.get(item.toLowerCase(Locale.ROOT));
+		Boolean chosen = dev.zenith.core.ChatPicks.get(Config.get().shownDrops, item);
 		return chosen != null ? chosen : !DropAlerts.neverAlerts(item);
 	}
 
 	public void setShown(String item, boolean on) {
-		Config.get().shownDrops.put(item.toLowerCase(Locale.ROOT), on);
+		Config.get().shownDrops.put(dev.zenith.core.ChatPicks.key(item), on);
 		Config.save();
 	}
 
@@ -169,12 +179,15 @@ public final class HideDrops extends Feature {
 	public Map<String, List<String>> groups() {
 		Map<String, List<String>> out = new LinkedHashMap<>(dev.zenith.feature.price.DropTable.all());
 		Set<String> had = new HashSet<>();
-		out.values().forEach(items -> items.forEach(item -> had.add(item.toLowerCase(Locale.ROOT))));
+		out.values().forEach(items -> items.forEach(item -> had.add(dev.zenith.core.ChatPicks.key(item))));
 		had.add("crypt cache");
 		had.add("infinieye");
 		for (Feature f : Features.all()) if (f instanceof dev.zenith.feature.price.CacheProfit c) add(out, had, "Caches", c.choices());
 		List<String> other = new ArrayList<>(Config.get().chatDrops);
 		other.addAll(DropAlerts.pickedList());
+		other.addAll(Config.get().shownDrops.keySet());
+		other.addAll(Config.get().missPicks.keySet());
+		other.addAll(Config.get().debugPicks.keySet());
 		other.removeIf(HideDrops::missed);
 		add(out, had, "Other", other);
 		return out;
@@ -182,7 +195,7 @@ public final class HideDrops extends Feature {
 
 	private static void add(Map<String, List<String>> out, Set<String> had, String group, List<String> items) {
 		List<String> fresh = new ArrayList<>();
-		for (String item : items) if (had.add(item.toLowerCase(Locale.ROOT))) fresh.add(item);
+		for (String item : items) if (had.add(dev.zenith.core.ChatPicks.key(item))) fresh.add(item);
 		if (!fresh.isEmpty()) out.put(group, fresh);
 	}
 }

@@ -15,7 +15,10 @@ import java.util.regex.Pattern;
  */
 public final class Chat {
 	/** A received line: the original component and its plain text. */
-	public record Line(Component component, String text) {
+	public record Line(Component component, String text, boolean grouped) {
+		public Line(Component component, String text) {
+			this(component, text, false);
+		}
 	}
 
 	@FunctionalInterface
@@ -38,6 +41,7 @@ public final class Chat {
 	}
 
 	public static void init() {
+		var verboseLoot = new VerboseLoot();
 		// Listeners run first, so another mod hiding a line can't stop the trackers from seeing it.
 		var first = net.minecraft.resources.Identifier.fromNamespaceAndPath("zenith", "first");
 		ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(first, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
@@ -56,27 +60,37 @@ public final class Chat {
 		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
 			if (overlay) return true;
 			Line line = new Line(message, Text.plain(message));
-			// Every hider sees every line too: a hider also keeps state (a panel, a tally), so one hiding a
-			// line must never stop another from reading it.
-			boolean hide = false;
-			for (Predicate<Line> h : HIDERS) {
+			if (verboseLoot.accept(line)) return false;
+			return !hidden(line);
+		});
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (mc.level == null) verboseLoot.clear();
+			else verboseLoot.tick();
+		});
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> verboseLoot.clear());
+	}
+
+	static boolean hidden(Line line) {
+		// Every hider sees every line too: a hider also keeps state (a panel, a tally), so one hiding a
+		// line must never stop another from reading it.
+		boolean hide = false;
+		for (Predicate<Line> h : HIDERS) {
+			try {
+				hide |= h.test(line);
+			} catch (RuntimeException e) {
+				dev.zenith.Zenith.LOG.error("Chat hider failed on '{}'", line.text, e);
+			}
+		}
+		if (!hide && !line.grouped()) {
+			for (Predicate<Line> h : AFTER) {
 				try {
 					hide |= h.test(line);
 				} catch (RuntimeException e) {
-					dev.zenith.Zenith.LOG.error("Chat hider failed on '{}'", line.text, e);
+					dev.zenith.Zenith.LOG.error("Chat rewriter failed on '{}'", line.text, e);
 				}
 			}
-			if (!hide) {
-				for (Predicate<Line> h : AFTER) {
-					try {
-						hide |= h.test(line);
-					} catch (RuntimeException e) {
-						dev.zenith.Zenith.LOG.error("Chat rewriter failed on '{}'", line.text, e);
-					}
-				}
-			}
-			return !hide;
-		});
+		}
+		return hide;
 	}
 
 	public static void listen(Listener listener) {

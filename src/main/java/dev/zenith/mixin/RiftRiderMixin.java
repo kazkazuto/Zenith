@@ -15,6 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class RiftRiderMixin {
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;F)V", at = @At("TAIL"), require = 0)
 	private void zenith$rider(Entity entity, EntityRenderState state, float partialTick, CallbackInfo ci) {
+		if (!(entity instanceof net.minecraft.world.entity.player.Player) && state.nameTag != null && AntiRift.normalNames()) {
+			state.nameTag = dev.zenith.feature.rift.RiftNames.restore(state.nameTag);
+		}
 		if (entity instanceof LivingEntity living && AntiRift.resized(living) && living.getScale() > 0 && state.nameTagAttachment != null) {
 			state.nameTagAttachment = state.nameTagAttachment.scale(1 / living.getScale());
 		}

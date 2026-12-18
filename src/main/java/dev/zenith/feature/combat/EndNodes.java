@@ -43,22 +43,24 @@ public final class EndNodes extends Feature {
 	@Override
 	public void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (mc.level != level || !enabled()) {
+			if (mc.level == null || mc.level != level || !enabled()) {
 				level = mc.level;
 				nodes.clear();
 				return;
 			}
 			long now = System.currentTimeMillis();
-			nodes.values().removeIf(n -> now - n.last > 5_000);
+			nodes.entrySet().removeIf(entry -> now - entry.getValue().last > 5_000
+					|| mc.level.getBlockState(entry.getKey()).is(Blocks.BEDROCK));
 		});
-		World.paint(() -> {
+		World.paintFrame(() -> {
 			if (!enabled() || !Area.inEnd()) return;
 			Minecraft mc = Minecraft.getInstance();
 			long now = System.currentTimeMillis();
 			int c = rgb.on() ? java.awt.Color.HSBtoRGB(now % 3000 / 3000f, 0.8f, 1f) : color.argb() | 0xFF000000;
 			nodes.forEach((pos, n) -> {
 				if (now - n.confirmed > 5_000 || mc.player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) > RANGE) return;
-				if (!mc.level.getBlockState(pos).isAir()) World.box(new AABB(pos).inflate(.02), c, true, fill.on(), walls.on());
+				var state = mc.level.getBlockState(pos);
+				if (!state.isAir() && !state.is(Blocks.BEDROCK)) World.box(new AABB(pos).inflate(.02), c, true, fill.on(), walls.on());
 			});
 		});
 	}

@@ -21,7 +21,8 @@ public final class ThirdPersonCrosshair extends Feature {
 	private final IntSetting gap = add(new IntSetting("gap", "Gap", "The empty space in the middle.", 2, 0, 10, "px"));
 	private final IntSetting thickness = add(new IntSetting("thickness", "Thickness", "How thick the lines are.", 1, 1, 4, "px"));
 	private final BoolSetting edge = add(new BoolSetting("edge", "Dark edge", "A thin dark border so it shows on any background.", true));
-	private final BoolSetting front = add(new BoolSetting("front", "Show when facing you", "Also in the F5 view that looks back at you.", false));
+	private final BoolSetting back = add(new BoolSetting("back", "Show from behind", "Show the crosshair in the rear third-person view.", true));
+	private final BoolSetting front = add(new BoolSetting("front", "Show when facing you", "Show the crosshair in the front-facing third-person view.", false));
 
 	public ThirdPersonCrosshair() {
 		super("thirdPersonCrosshair", "F5 Crosshair", "A crosshair in the middle of the screen in third person, where the game shows none.", Category.VISUAL, false);
@@ -37,7 +38,8 @@ public final class ThirdPersonCrosshair extends Feature {
 		Minecraft mc = Minecraft.getInstance();
 		if (c == null || !c.enabled() || mc.player == null || mc.options.hideGui || mc.screen != null) return;
 		var camera = mc.options.getCameraType();
-		if (camera.isFirstPerson() || camera == net.minecraft.client.CameraType.THIRD_PERSON_FRONT && !c.front.on()) return;
+		if (camera.isFirstPerson()) return;
+		if (camera == net.minecraft.client.CameraType.THIRD_PERSON_FRONT ? !c.front.on() : !c.back.on()) return;
 		int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
 		Style st = c.style.get();
 		if (st == Style.MINECRAFT) {

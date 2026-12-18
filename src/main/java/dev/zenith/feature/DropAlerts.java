@@ -71,6 +71,7 @@ public final class DropAlerts extends Feature {
 	private final ChoiceSetting<Sound> sound = add(new ChoiceSetting<>("sound", "Sound", "The sound that plays with the alert.", Sound.LEVEL_UP));
 	private final IntSetting meowVolume = add(new IntSetting("meowVolume", "Meow volume", "Volume of the Meow sound. Above 100% is louder than Minecraft normally goes.", 100, 10, 300, "%"));
 	private final BoolSetting flash = add(new BoolSetting("flash", "Flash", "Flashes the screen in the drop's rarity color (rainbow for RNGESUS drops).", true));
+	private final BoolSetting price = add(new BoolSetting("price", "Show price", "Shows what the drop is worth (your own price for it, else the auction house or bazaar's) under its name in the pop-up and the scenes.", true));
 	private final BoolSetting toast = add(new BoolSetting("toast", "Toast", "Shows the drop's name in a small notification at the top of the screen.", true));
 	private final BoolSetting popup = add(new BoolSetting("popup", "Pop-up", "Shows the item large in the middle of the screen with a totem-style animation, plus its rarity and name, in place of the server's own pop-up. Drops that go straight to sacks show too.", true));
 	private final ChoiceSetting<From> popupFrom = add(new ChoiceSetting<>("popupFrom", "Pop up from", "The lowest rarity that gets the big pop-up. Void Fragments always do.", From.RARE));
@@ -84,7 +85,8 @@ public final class DropAlerts extends Feature {
 	private boolean rainbow;
 	/** The pop-up's words: when they began (-1 for none) and end, the tier line, the name, their colour, and whether it cycles the rainbow. */
 	private long poppedAt = -1, popUntil;
-	private String popTier = "", popName = "";
+	private String popTier = "", popName = "", popItem = "";
+	private int popCount = 1;
 	private int popColour = Theme.TEXT;
 	private boolean popRainbow;
 	private int previewed = -1;
@@ -192,6 +194,11 @@ public final class DropAlerts extends Feature {
 	}
 
 	/** Whether this drop's pill is red, or it has no pill and you've typed it under "Never alert for". */
+	/** Whether the pop-up and the scenes say what the drop is worth. */
+	public static boolean priceShown() {
+		return INSTANCE != null && INSTANCE.price.on();
+	}
+
 	public static boolean neverAlerts(String item) {
 		Boolean pill = pick(item);
 		if (pill != null) return !pill;
@@ -201,7 +208,7 @@ public final class DropAlerts extends Feature {
 	/** A drop's pill: true for green (always alert), false for red (never), null for gray (go by rarity). */
 	public static Boolean pick(String item) {
 		String plain = Text.plain(item);
-		for (var e : dev.zenith.Config.get().dropPicks.entrySet()) if (Drops.same(e.getKey(), plain)) return e.getValue();
+		for (var e : dev.zenith.Config.get().dropPicks.entrySet()) if (dev.zenith.core.ChatPicks.key(e.getKey()).equals(dev.zenith.core.ChatPicks.key(plain))) return e.getValue();
 		return null;
 	}
 
@@ -209,7 +216,7 @@ public final class DropAlerts extends Feature {
 	public static void cyclePick(String item) {
 		Boolean now = pick(item);
 		var picks = dev.zenith.Config.get().dropPicks;
-		picks.keySet().removeIf(k -> Drops.same(k, item));
+		picks.keySet().removeIf(k -> dev.zenith.core.ChatPicks.key(k).equals(dev.zenith.core.ChatPicks.key(item)));
 		if (now == null) picks.put(item, true);
 		else if (now) picks.put(item, false);
 		dev.zenith.Config.save();
@@ -296,6 +303,8 @@ public final class DropAlerts extends Feature {
 			return;
 		}
 		popUp((tier.isEmpty() ? "" : tier.toUpperCase(Locale.ROOT) + " ") + "DROP", (drop.count() > 1 ? "§7" + drop.count() + "x §r" : "") + drop.item(), colour, big, ItemStack.EMPTY);
+		popItem = drop.item();
+		popCount = drop.count();
 		ItemStack stack = shownStack(drop.item());
 		if (stack.isEmpty()) return; // Nothing known about it: it plays when it lands.
 		landing.cancel();
@@ -530,6 +539,14 @@ public final class DropAlerts extends Feature {
 			pose.scale(1.25f, 1.25f);
 			Draw.outlinedCentered(g, font, popName, 0, 0, colour, OUTLINE, 1);
 			pose.popMatrix();
+			String worth = price.on() ? dev.zenith.feature.price.Tracker.worth(popItem, popCount) : "";
+			if (!worth.isEmpty()) {
+				pose.pushMatrix();
+				pose.translate(cx, top + 38);
+				pose.scale(1.1f, 1.1f);
+				Draw.outlinedCentered(g, font, worth, 0, 0, 0xFFFFFFFF, OUTLINE, 1);
+				pose.popMatrix();
+			}
 		} finally {
 			Draw.alpha = 1f;
 		}
@@ -583,6 +600,12 @@ public final class DropAlerts extends Feature {
 			g.text(font, name, 1, 1, Anim.withAlpha(0xFF2A2A2A, a * 0.8f), false);
 			g.text(font, name, 0, 0, Anim.withAlpha(nc, a), false);
 			pose.popMatrix();
+			String worth = price.on() ? dev.zenith.feature.price.Tracker.worth(popItem, popCount) : "";
+			if (!worth.isEmpty()) {
+				int ww = font.width(worth.replaceAll("§.", ""));
+				g.text(font, worth.replaceAll("§.", ""), cx - ww / 2 + 1, Math.round(ty + 16 * ts / 1.6f + 22), Anim.withAlpha(0xFF2A2A2A, a * 0.8f), false);
+				g.text(font, worth, cx - ww / 2, Math.round(ty + 16 * ts / 1.6f + 21), Anim.withAlpha(0xFFFFFFFF, a), false);
+			}
 		}
 	}
 }

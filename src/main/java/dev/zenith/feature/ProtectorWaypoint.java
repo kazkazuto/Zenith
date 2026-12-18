@@ -37,11 +37,13 @@ public final class ProtectorWaypoint extends Feature {
 			ProtectorStatus.Status status = ProtectorStatus.read(mc);
 			if (status != null && !status.stage().equals("Spawned!")) golem = null;
 			for (Entity e : mc.level.entitiesForRendering()) {
-				String name = Entities.name(e).toLowerCase(java.util.Locale.ROOT);
+				String raw = Entities.name(e).toLowerCase(java.util.Locale.ROOT);
+				String name = raw.contains("rotcetorp enotsdne") ? new StringBuilder(raw).reverse().toString() : raw;
 				// Not someone's pet, which carries a level or its owner's name.
 				if (!name.contains("endstone protector") || name.contains("[lvl") || name.contains("'s endstone")) continue;
 				Entity body = Entities.owner(e, x -> x instanceof IronGolem);
-				if (body != null) golem = body.position();
+				if (body != null && body.isAlive()) golem = body.position();
+				else if (!(e instanceof net.minecraft.world.entity.LivingEntity)) golem = e.position();
 			}
 		});
 		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {

@@ -53,25 +53,41 @@ public abstract class BossProfit extends Tracker {
 		Matcher m = DAMAGE.matcher(line);
 		if (m.find()) {
 			// Every boss prints this line: it's this one's only straight after its title, and a zero is no kill of yours.
-			if (now - titled < 2_000 && !m.group(1).matches("[0.,]+")) {
+			if (titled != 0 && now - titled < 2_000 && qualifies(m.group(1))) {
 				open = now + AFTER;
 				touch(now);
 				expect(now, AFTER);
-				count("kills", 1);
+				completed(now);
 				save();
-				for (Early e : early) if (now - e.at < BEFORE) drop(e.item, e.count, now);
+				for (Early e : early) if (now - e.at < BEFORE) reward(e.item, e.count, now);
 				early.clear();
 			}
 			titled = 0;
 			return;
 		}
 		Drops.Drop d = Drops.parse(line);
-		if (d == null || loot.stream().noneMatch(d.item()::equalsIgnoreCase)) return;
-		if (now < open) drop(canonical(d.item()), d.count(), now);
+		if (d == null || !tracks(d.item())) return;
+		if (now < open) reward(d.item(), d.count(), now);
 		else {
 			early.removeIf(e -> now - e.at >= BEFORE);
 			early.add(new Early(d.item(), d.count(), now));
 		}
+	}
+
+	boolean tracks(String item) {
+		return loot.stream().anyMatch(canonical(item)::equalsIgnoreCase);
+	}
+
+	boolean qualifies(String damage) {
+		return !damage.matches("[0.,]+");
+	}
+
+	void completed(long now) {
+		count("kills", 1);
+	}
+
+	void reward(String item, int count, long now) {
+		drop(item, count, now);
 	}
 
 	@Override
@@ -101,6 +117,7 @@ public abstract class BossProfit extends Tracker {
 		double profit = worth(s.drops);
 		List<Row> out = new ArrayList<>();
 		out.add(new Row("Kills", Integer.toString(s.count("kills")), WHITE));
+		addActivityRate(out, "Kills per hour", s.count("kills"), s.activeMs);
 		out.addAll(dropRows(s.drops));
 		out.add(Row.divider());
 		out.add(new Row("Profit", signed(profit), GREEN));

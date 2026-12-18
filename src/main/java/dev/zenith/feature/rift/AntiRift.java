@@ -15,6 +15,12 @@ public final class AntiRift extends Feature {
 		return instance;
 	}
 
+	private final BoolSetting normalNames = add(new BoolSetting("normalNames", "Normal nametags", "Restore reversed Rift mob names while preserving their colors, level and health.", true));
+
+	public static boolean normalNames() {
+		return instance != null && instance.enabled() && instance.normalNames.on() && Rift.clock() != null;
+	}
+
 	private final BoolSetting everywhere = add(new BoolSetting("everywhere", "Outside the rift too", "Normal sizes in every area, not just the rift.", false));
 
 	public AntiRift() {

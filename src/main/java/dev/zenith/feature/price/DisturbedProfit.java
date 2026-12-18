@@ -29,6 +29,12 @@ public final class DisturbedProfit extends Tracker {
 	@Override
 	public void init() {
 		super.init();
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (enabled() && dev.zenith.feature.rift.Rift.disturbedActive()) {
+				wokeAt = System.currentTimeMillis();
+				touch(wokeAt);
+			}
+		});
 		Chat.listen(l -> {
 			for (String raw : l.component().getString().replaceAll("§.", "").split("\\R")) {
 				if (enabled()) line(raw, System.currentTimeMillis());
@@ -99,7 +105,7 @@ public final class DisturbedProfit extends Tracker {
 
 	@Override
 	boolean active() {
-		return Area.inEnd() && recent();
+		return dev.zenith.feature.rift.Rift.clock() != null && (dev.zenith.feature.rift.Rift.disturbedActive() || recent());
 	}
 
 	@Override
@@ -113,6 +119,7 @@ public final class DisturbedProfit extends Tracker {
 		double goop = price("Goop") * s.count("goop"), profit = worth(s.drops) - goop;
 		List<Row> out = new ArrayList<>();
 		out.add(new Row("Fights", Integer.toString(s.count("fights")), WHITE));
+		addActivityRate(out, "Fights per hour", s.count("fights"), s.activeMs);
 		out.add(new Row("Goop placed", Integer.toString(s.count("goop")), WHITE));
 		out.addAll(dropRows(s.drops));
 		out.add(Row.divider());
@@ -125,7 +132,7 @@ public final class DisturbedProfit extends Tracker {
 	@Override
 	List<Row> sample() {
 		return List.of(new Row("Fights", "12", WHITE), new Row("Goop placed", "5", WHITE),
-				new Row("Necron's Handle", "410M", GOLD, "Necron's Handle", 1), new Row("Rift Goo", "6.2M", GOLD, "Rift Goo", 168), Row.divider(),
-				new Row("Goop cost", "-20M", RED), new Row("Profit", "+396M", GREEN), new Row("Per hour", "+790M", GREEN));
+				new Row("Necron's Handle", "100B", GOLD, "Necron's Handle", 1), new Row("Rift Goo", "6.2M", GOLD, "Rift Goo", 168), Row.divider(),
+				new Row("Goop cost", "-20M", RED), new Row("Profit", "+100B", GREEN), new Row("Per hour", "+200B", GREEN));
 	}
 }

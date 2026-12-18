@@ -16,6 +16,8 @@ public final class CacheProfit extends Tracker {
 	private static final Pattern SET_DOWN = Pattern.compile("^[✦☠]\\s*You set down (?:a Crypt Cache|Porier's Present)\\b");
 	private static final Pattern REWARD = Pattern.compile("^ {2,}(.+?)(?: \\(x\\d+\\))?$");
 	private boolean reading;
+	private final dev.zenith.setting.DecimalSetting cacheCost = add(new dev.zenith.setting.DecimalSetting("cacheCost", "Average cache cost (coins)",
+			"What you paid per Crypt Cache or Porier's Present. Zero uses the current buy price. Costs apply to opened caches in both session and all-time profit.", 0, 0, 1_000_000_000_000d));
 
 	public CacheProfit() {
 		super("cacheTracker", "Cache Profit", "Crypt Caches (Porier's Presents for now) opened, everything they gave and what it's worth. Shows while you're opening them.", "caches.json");
@@ -112,15 +114,21 @@ public final class CacheProfit extends Tracker {
 	@Override
 	List<Row> rows() {
 		Stats s = shown();
-		double value = worth(s.drops);
+		double earned = worth(s.drops);
 		int opened = s.count("opened");
+		double each = cacheCost.get() > 0 ? cacheCost.get() : ItemValue.of("Crypt Cache", true);
+		double spent = each * opened;
+		double value = earned - spent;
+		int color = value < 0 ? RED : GREEN;
 		List<Row> out = new ArrayList<>();
 		out.add(new Row("Opened", Integer.toString(opened), WHITE));
+		addActivityRate(out, "Opens per hour", opened, s.activeMs);
 		out.addAll(dropRows(s.drops));
 		out.add(Row.divider());
-		out.add(new Row("Profit", signed(value), GREEN));
-		out.add(new Row("Per cache", opened == 0 ? "..." : signed(value / opened), GREEN));
-		out.add(new Row("Per hour", hourly(value, s.activeMs), GREEN));
+		out.add(new Row("Cache costs", each > 0 ? signed(-spent) : "Unknown", RED));
+		out.add(new Row("Profit", each > 0 ? signed(value) : "Cost unknown", color));
+		out.add(new Row("Per cache", opened == 0 || each <= 0 ? "..." : signed(value / opened), color));
+		out.add(new Row("Per hour", each > 0 ? hourly(value, s.activeMs) : "...", color));
 		return out;
 	}
 
@@ -128,6 +136,6 @@ public final class CacheProfit extends Tracker {
 	List<Row> sample() {
 		return List.of(new Row("Opened", "64", WHITE), new Row("Dragon Claw", "21M", GOLD, "Dragon Claw", 9),
 				new Row("Summoning Eye", "8.4M", GOLD, "Summoning Eye", 7), Row.divider(),
-				new Row("Profit", "+29.4M", GREEN), new Row("Per cache", "+459k", GREEN), new Row("Per hour", "+117M", GREEN));
+				new Row("Cache costs", "-32M", RED), new Row("Profit", "-2.6M", RED), new Row("Per cache", "-40.6k", RED), new Row("Per hour", "-10.4M", RED));
 	}
 }

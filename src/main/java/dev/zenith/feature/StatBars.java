@@ -40,10 +40,9 @@ public final class StatBars extends Feature {
 
 	private static StatBars instance;
 
-	public enum Look { APEC, ZENITH, SKYSOFT, WYNNTILS }
+	public enum Look { APEC, ZENITH, SKYSOFT }
 
-	private final ChoiceSetting<Look> look = add(new ChoiceSetting<>("look", "Style", "Apec, Zenith, Skysoft or Wynntils. Each bar moves on its own in Edit HUD; drag the handles on its sides to stretch it.", Look.APEC));
-	private final BoolSetting dryo = add(new BoolSetting("dryo", "Dryo Colors (by Dryo)", "Wynntils style in Dryo's purple and white, from Dryo's Wynn Edits: health drains from the left and mana from the right.", false));
+	private final ChoiceSetting<Look> look = add(new ChoiceSetting<>("look", "Style", "Apec, Zenith or Skysoft. Each bar moves on its own in Edit HUD; drag the handles on its sides to stretch it.", Look.APEC));
 	private final BoolSetting attached = add(new BoolSetting("attached", "Numbers on the bars", "Each number stays on its bar and moves with it. Off: move the numbers on their own.", true));
 	private final BoolSetting manaLost = add(new BoolSetting("manaLost", "Mana used", "Zenith's own count of what your mana just dropped by. Movable in Edit HUD.", true));
 	private final BoolSetting healthLost = add(new BoolSetting("healthLost", "Health lost", "What your health just dropped by. Movable in Edit HUD.", true));
@@ -228,10 +227,8 @@ public final class StatBars extends Feature {
 	}
 
 	private static final Identifier APEC = texture("apec/status_bar");
-	private static final Identifier WYNN_HEALTH = texture("wynn/bars_health"), WYNN_MANA = texture("wynn/bars_mana"), WYNN_OVER = texture("wynn/bars_health_overflow");
-	private static final Identifier DRYO_HEALTH = texture("dryo/bars_health"), DRYO_MANA = texture("dryo/bars_mana");
 	private static final int APEC_HEALTH = 0xFFD10808, APEC_MANA = 0xFF1966AD, APEC_OVER = 0xFFFFC21A;
-	private static final int SKY_HEALTH = 0xFFFF5555, SKY_MANA = 0xFF55FFFF, SKY_OVER = 0xFFFFB42B, SKY_TRACK = 0xC0101010, DRYO_TEXT = 0xFFD9A0DE;
+	private static final int SKY_HEALTH = 0xFFFF5555, SKY_MANA = 0xFF55FFFF, SKY_OVER = 0xFFFFB42B, SKY_TRACK = 0xC0101010;
 
 	private static Identifier texture(String path) {
 		return Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "textures/gui/" + path + ".png");
@@ -266,13 +263,12 @@ public final class StatBars extends Feature {
 			case APEC -> new int[]{WIDTH, 5};
 			case ZENITH -> new int[]{WIDTH, TALL};
 			case SKYSOFT -> new int[]{89, 7};
-			case WYNNTILS -> new int[]{81, 8};
 		};
 	}
 
 	/** Whether the style puts health and mana next to each other rather than one over the other. */
 	private boolean sideBySide() {
-		return look.get() == Look.SKYSOFT || look.get() == Look.WYNNTILS;
+		return look.get() == Look.SKYSOFT;
 	}
 
 	/** The room a number on a bar takes above it. */
@@ -294,7 +290,6 @@ public final class StatBars extends Feature {
 	private int barLeft(Part part) {
 		return switch (look.get()) {
 			case SKYSOFT -> ofHealth(part) ? -91 : 2;
-			case WYNNTILS -> ofHealth(part) ? -86 : 5;
 			default -> -WIDTH / 2;
 		};
 	}
@@ -506,7 +501,6 @@ public final class StatBars extends Feature {
 		Reading r = reading(isHealth);
 		return switch (look.get()) {
 			case SKYSOFT -> String.format(Locale.ROOT, "%,d/%,d", r.value(), r.max());
-			case WYNNTILS -> r.value() + (isHealth ? " \u2764 " : " \u273a ") + r.max();
 			default -> r.value() + "/" + r.max() + (isHealth ? " HP" : " MP");
 		};
 	}
@@ -517,7 +511,6 @@ public final class StatBars extends Feature {
 			case APEC -> !isHealth ? APEC_MANA : over ? APEC_OVER : APEC_HEALTH;
 			case ZENITH -> Anim.lerpColor(over ? GOLD : (isHealth ? healthColor.get() : manaColor.get()) | BLACK, WHITE, 0.65f);
 			case SKYSOFT -> !isHealth ? SKY_MANA : over ? SKY_OVER : SKY_HEALTH;
-			case WYNNTILS -> dryo.on() ? DRYO_TEXT : !isHealth ? SKY_MANA : over ? SKY_OVER : SKY_HEALTH;
 		};
 	}
 
@@ -569,7 +562,6 @@ public final class StatBars extends Feature {
 			case APEC -> apec(g, isHealth, r, w, h);
 			case ZENITH -> zenith(g, isHealth, r, w, h, f);
 			case SKYSOFT -> skysoft(g, isHealth, r, w, h, f);
-			case WYNNTILS -> wynntils(g, isHealth, r, w, h);
 		}
 		pose.popMatrix();
 		if (attached.on()) drawNumber(g, font, isHealth, x + size[0] / 2, y);
@@ -672,29 +664,6 @@ public final class StatBars extends Feature {
 		g.fill(x, y + 2 * f, x + w, y + h - 2 * f, color);
 		g.fill(x + f, y + h - 2 * f, x + w - f, y + h - f, color);
 		g.fill(x + 2 * f, y + h - f, x + w - 2 * f, y + h, color);
-	}
-
-	/** Wynntils' textured bar; Dryo's is the same sheet at twice the detail, with health filling from the right. */
-	private void wynntils(GuiGraphicsExtractor g, boolean isHealth, Reading r, int w, int h) {
-		boolean purple = dryo.on();
-		int detail = purple ? 2 : 1;
-		Identifier sheet = isHealth ? purple ? DRYO_HEALTH : WYNN_HEALTH : purple ? DRYO_MANA : WYNN_MANA;
-		int texW = 81 * detail, texH = (isHealth ? 164 : 180) * detail;
-		int su = 81 * detail, sv = 8 * detail, cap = 4 * detail, empty = 18 * detail, full = 26 * detail;
-		boolean fromRight = purple && isHealth;
-		slice(g, sheet, w, h, 0, empty, su, sv, cap, texW, texH, 0, w, WHITE);
-		int filled = part(r.share(), w), trail = part(r.trail(), w);
-		if (trail > filled) {
-			int from = fromRight ? w - trail : filled, to = fromRight ? w - filled : trail;
-			slice(g, sheet, w, h, 0, full, su, sv, cap, texW, texH, from, to, WHITE);
-			chip(g, from, to, h);
-		}
-		slice(g, sheet, w, h, 0, full, su, sv, cap, texW, texH, fromRight ? w - filled : 0, fromRight ? w : filled, WHITE);
-		// Dryo's stays its own colors with health over the maximum.
-		if (isHealth && r.over() > 0 && !purple) {
-			int over = part(Math.min(1, r.over()), w);
-			slice(g, WYNN_OVER, w, h, 0, full, su, sv, cap, texW, texH, 0, over, WHITE);
-		}
 	}
 
 	/**

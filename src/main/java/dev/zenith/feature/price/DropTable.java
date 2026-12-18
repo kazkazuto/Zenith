@@ -47,8 +47,8 @@ public final class DropTable {
 		put("Slayers|Endermauler", "Rift Coagulant; Cystblob; End Sludgestone; Worldshard; " + meter);
 		put("Slayers|Nihil, the Eclipsed One", "Rift Coagulant; " + meter + "; Empyrean; Eye of Nihility; Singularity Core; Crown of the Eclipsed; Peak of the Void; Eclipsed Knight Skin");
 
-		put("Bosses|Endstone Protector", "Hot Potato Book; Endstone Rose Bush; End Stone Rose; Livid Dagger; Precursor Gear; Golem; Mysterious Handle; Giant's Core; Tier Boost Core");
-		put("Bosses|Warden", "Hot Potato Book; Endstone Rose Bush; End Stone Rose; Livid Dagger; Precursor Gear; Golem; Mysterious Handle; Giant's Core; Tier Boost Core; Golem Upgrader; Lament; Warden; Warden Core; Wither Shield Scroll");
+		put("Bosses|Endstone Protector", "Hot Potato Book; Endstone Rose Bush; End Stone Rose; Livid Dagger; Precursor Gear; [Lvl 1] Golem; Defender Talisman; Mysterious Handle; Giant's Core; Tier Boost Core");
+		put("Bosses|Warden", "Hot Potato Book; Endstone Rose Bush; End Stone Rose; Livid Dagger; Precursor Gear; [Lvl 1] Golem; Defender Talisman; Mysterious Handle; Giant's Core; Tier Boost Core; Golem Upgrader; Lament; Warden; Warden Core; Wither Shield Scroll");
 		dragon("Protector", "Dwarf Turtle Shelmet; Pure Seeds; Hardened Scales; Hot Potato Book");
 		dragon("Old", "Fierce Feather; Hot Potato Book");
 		dragon("Unstable", "Maxor's Wand; Suspicious Vial; Travel Scroll to Dragon Nest");
@@ -56,22 +56,21 @@ public final class DropTable {
 		dragon("Strong", "Necron Aegis; Iron Claws; Sharpened Claws; Tiger");
 		dragon("Wise", "Heroic Stone; Storm's Wand; Sheep; Textbook; Crown of Greed; Necromancer's Brooch");
 		dragon("Superior", "Golden Gun; Lucky Clover; Black Cat; Dragon Horn");
-		put("Bosses|Golden Dragon", "Golden Fragment; Golden Egg; Golden Droplet; Midas Jewel; Recombobulator 3000; Golden Hot Potato Book; Crystal Fragment; Frozen Fragment; Frozen Core; Porier's Present");
+		put("Bosses|Golden Dragon", "Golden Fragment; Golden Dragon Helmet; Golden Dragon Chestplate; Golden Dragon Leggings; Golden Dragon Boots; Golden Egg; Golden Droplet; Midas Jewel; Recombobulator 3000; Golden Hot Potato Book; Crystal Fragment; Frozen Fragment; Frozen Core; Porier's Present");
 		String late = "Draconic Talisman; Swallowed Pickaxe; Ancestral Scale; Hot Potato Book; Superior Dragon Fragment; Null Ovoid; Summoning Eye";
 		dragon("Arcane", late + "; Sheep; Magical Wool Coat; Arcane Heart");
-		dragon("Chaotic", late + "; Enderman; Enderman Cortex Rewriter; Chaotic Stinger");
+		dragon("Chaotic", late + "; [Lvl 1] Enderman; Enderman Cortex Rewriter; Chaotic Stinger");
 		dragon("Berserk", late + "; Tiger; Canned Cat Food; Berserk Fang");
 
-		String zealot = "Summoning Eye; Null Ovoid; Enderman; Spicy Wart; Warped Stone; InfiniEye™; Porier's Present";
+		String zealot = "Summoning Eye; Null Ovoid; [Lvl 1] Enderman; Spicy Wart; Warped Stone; InfiniEye™; Porier's Present";
 		put("The End|Zealot", zealot);
-		put("The End|Zealot Bruiser", zealot + "; Wolf");
+		put("The End|Zealot Bruiser", zealot + "; [Lvl 1] Wolf");
 		put("The End|Special Zealot", "Summoning Eye; Golden Eye; Warden Catalyst; Rift Pass; Divine Golden Eye; Lustrous Orb");
-		put("The End|Enderman", "Enderman");
-		put("The End|Obsidian Defender", "Defender Talisman; Combat XP Boost");
+		put("The End|Obsidian Defender", "Combat XP Boost");
 		put("The End|Voidling Fanatic", "Null Atom");
 		put("The End|Voidling Extremist", "Null Atom");
-		put("Crypts|Crypt Ghoul", "Zombie Talisman; Wolf");
-		put("Crypts|Golden Ghoul", "Golden Ghoul Talisman; Wolf");
+		put("Crypts|Crypt Ghoul", "Zombie Talisman; [Lvl 1] Wolf");
+		put("Crypts|Golden Ghoul", "Golden Ghoul Talisman; [Lvl 1] Wolf");
 		put("Rift|Goop", "Goop; Rift Goo; Gelatinous Glob; Gooey Talisman; Gelatinous Heart");
 		put("Rift|The Disturbed", "Rift Goo; Gelatinous Membrane; Porier's Present; Goop; Spicy Wart; Training Weights; Rift Shard; Primordial Ooze; Heart of the Disturbed; Rift Hourglass; Corrupted Core; The Art of War; Implosion Scroll; Necron's Handle");
 		put("VoidBound|Duskfang Stalker", "Rift Coagulant; Cystblob");

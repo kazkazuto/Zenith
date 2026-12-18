@@ -136,12 +136,15 @@ public final class Zenith implements ClientModInitializer {
 		Features.register(new dev.zenith.feature.chat.ChatStack());
 		Features.register(new dev.zenith.feature.chat.BossSpam());
 		Features.register(new dev.zenith.feature.chat.HideDrops());
+		Features.register(new dev.zenith.feature.chat.CloseMisses());
+		Features.register(new dev.zenith.feature.chat.DebugMessages());
 		Features.register(new dev.zenith.feature.mining.CorpseWaypoints());
 		Features.register(new dev.zenith.feature.mining.WormholeWaypoint());
 		Features.register(new dev.zenith.feature.mining.WormholeExplorer());
 		Features.register(new dev.zenith.feature.chat.ChatTabs());
 		Features.register(new dev.zenith.feature.dungeon.puzzle.PuzzleSolvers());
 		Features.register(new dev.zenith.feature.chat.ChatWindows());
+		Features.register(new dev.zenith.feature.price.IronmanPrices());
 		Features.register(new dev.zenith.feature.price.ItemPrices());
 		Features.register(new dev.zenith.feature.price.AuctionSell());
 		Features.register(new dev.zenith.feature.price.SlayerProfit());
@@ -202,6 +205,7 @@ public final class Zenith implements ClientModInitializer {
 		Features.register(new dev.zenith.feature.item.MissingAccessories());
 		dev.zenith.feature.item.SlotLock.lockKey = key("lock_slot", org.lwjgl.glfw.GLFW.GLFW_KEY_L);
 		Features.register(new dev.zenith.feature.world.CameraOptions());
+		Features.register(new dev.zenith.feature.ModelScale());
 		Features.register(new dev.zenith.feature.world.NoFog());
 		Features.register(new dev.zenith.feature.world.NoExplosions());
 		Features.register(new dev.zenith.feature.world.EtherwarpOutline());
@@ -324,7 +328,7 @@ public final class Zenith implements ClientModInitializer {
 			registerMenu(dispatcher, "z");
 			registerMenu(dispatcher, "zenith");
 			for (String name : new String[]{"z", "zenith"})
-				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanitems").executes(c -> {
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanitems").requires(src -> dev.zenith.core.Owner.is()).executes(c -> {
 					dev.zenith.profile.ItemScan.start();
 					return 1;
 				})));
@@ -335,27 +339,27 @@ public final class Zenith implements ClientModInitializer {
 					return 1;
 				})));
 			for (String name : new String[]{"z", "zenith"}) {
-				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanrecipes").executes(c -> {
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanrecipes").requires(src -> dev.zenith.core.Owner.is()).executes(c -> {
 					Minecraft.getInstance().schedule(dev.zenith.feature.recipe.RecipeScan::toggle);
 					return 1;
 				})));
-				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanmenus").executes(c -> {
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanmenus").requires(src -> dev.zenith.core.Owner.is()).executes(c -> {
 					Minecraft.getInstance().schedule(dev.zenith.feature.recipe.MenuScan::toggle);
 					return 1;
 				})));
-				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanboss").executes(c -> {
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanboss").requires(src -> dev.zenith.core.Owner.is()).executes(c -> {
 					Minecraft.getInstance().schedule(dev.zenith.feature.combat.BossScan::toggle);
 					return 1;
 				})));
 			}
 			for (String name : new String[]{"z", "zenith"})
-				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanbestiary").executes(c -> {
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanbestiary").requires(src -> dev.zenith.core.Owner.is()).executes(c -> {
 					// A tick later, so the closing chat doesn't take the menu it opens down with it.
 					Minecraft.getInstance().schedule(dev.zenith.feature.BestiaryScan::toggle);
 					return 1;
 				})));
 			for (String name : new String[]{"z", "zenith"})
-				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scandebug").executes(c -> {
+				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scandebug").requires(src -> dev.zenith.core.Owner.is()).executes(c -> {
 					dev.zenith.feature.DebugScan.toggle();
 					return 1;
 				})));

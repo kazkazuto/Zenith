@@ -30,7 +30,7 @@ public final class Market {
 	}
 
 	/** An item's sales over {@code days}; {@code fetched} is when this was asked for. */
-	record History(List<Sold> sales, int days, long fetched) {
+	record History(List<Sold> sales, int days, long fetched, double weeklyMedian) {
 		List<PriceMath.Sale> with(Upgrades u) {
 			return sales.stream().filter(s -> s.upgrades.equals(u)).map(Sold::sale).toList();
 		}
@@ -56,12 +56,14 @@ public final class Market {
 	}
 
 	public static Orders bazaar(String id) {
+		if (IronmanPrices.on()) return null;
 		refresh();
 		return bazaar.get(id);
 	}
 
 	/** The lowest buy-it-now for a plain one right now, each; null when nobody is selling one. */
 	public static Long listed(String id) {
+		if (IronmanPrices.on()) return null;
 		refresh();
 		return listed.get(id);
 	}
@@ -113,12 +115,21 @@ public final class Market {
 
 	/** The item's sales if they're here yet, asking for them when they're missing or old. */
 	static History history(String id) {
+		if (IronmanPrices.on()) return null;
 		History h = HISTORY.get(id);
 		if (h == null || System.currentTimeMillis() - h.fetched > HISTORY_EVERY) fetch(id, 7);
 		return h;
 	}
 
+	/** The market site's seven-day auction median per item, or zero until a current median is available. */
+	public static double auctionMedian(String id) {
+		if (id == null || id.isBlank()) return 0;
+		History h = history(id);
+		return h != null && System.currentTimeMillis() - h.fetched <= HISTORY_EVERY ? h.weeklyMedian : 0;
+	}
+
 	private static void refresh() {
+		if (IronmanPrices.on()) return;
 		long now = System.currentTimeMillis();
 		if (now - snapshotAt < SNAPSHOT_EVERY) return;
 		snapshotAt = now;
@@ -149,6 +160,7 @@ public final class Market {
 	}
 
 	private static void fetch(String id, int days) {
+		if (IronmanPrices.on()) return;
 		if (!FETCHING.add(id)) return;
 		Http.json("/api/market/item/" + Http.encode(id) + "?days=" + days).whenComplete((json, error) -> {
 			List<Sold> sales = new ArrayList<>();
@@ -165,7 +177,15 @@ public final class Market {
 				dev.zenith.Zenith.LOG.debug("Unreadable market history for {}: {}", id, e.getMessage());
 			}
 			// An item the site doesn't know is remembered as having no sales, so it isn't asked for every frame.
-			History h = new History(sales, days, System.currentTimeMillis());
+			// The longer sales list is for low-volume tooltip estimates. Keep the same seven-day
+			// market statistic for scene labels regardless of whether that second request finishes.
+			History previous = HISTORY.get(id);
+			double median = days == 30 && previous != null ? previous.weeklyMedian : 0;
+			if (days == 7 && error == null && json instanceof JsonObject data && data.get("stats") instanceof JsonObject stats) {
+				double value = number(stats, "median");
+				if (Double.isFinite(value) && value > 0) median = value;
+			}
+			History h = new History(sales, days, System.currentTimeMillis(), median);
 			HISTORY.put(id, h);
 			FETCHING.remove(id);
 			// Rarely sold: look back a month.

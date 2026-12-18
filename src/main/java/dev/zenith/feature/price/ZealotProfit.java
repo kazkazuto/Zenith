@@ -97,6 +97,7 @@ public final class ZealotProfit extends Tracker {
 		double profit = worth(s.drops);
 		List<Row> out = new ArrayList<>();
 		out.add(new Row("Kills", Integer.toString(s.count("kills")), WHITE));
+		addActivityRate(out, "Kills per hour", s.count("kills"), s.activeMs);
 		out.add(new Row("Since special", Integer.toString(s.count("since")), WHITE));
 		out.addAll(dropRows(s.drops));
 		out.add(Row.divider());

@@ -256,6 +256,9 @@ public final class Config {
 	public boolean autoGgStaffDrops = false, autoGgStaffPresents = false;
 	/** Full-screen scenes for Necron's Handle, Phoenix, Golden Egg and Void Core drops, and their sounds. */
 	public boolean dropScenes = true;
+	/** Necron's Handle scene style: false is Modern (smooth gel), true is Zenith (pixel art). */
+	public boolean slimeZenith = false;
+	public boolean eggPlatform = false;
 	public boolean sceneNecron = true, scenePhoenix = true, sceneEgg = true, sceneVoid = true, sceneHeart = true, sceneJudgement = true, sceneFrozen = true, sceneWarden = true;
 	/** Storage preview and overview (ported from Endsight), and the inventory preview. */
 	public boolean storagePreview = true, storageCapture = true, storageCounts = true, storageOverview = true;
@@ -454,6 +457,8 @@ public final class Config {
 	public boolean goopOut;
 	public int goopLevel;
 	/** Hide Useless Drops: your choices (by lowercase name; true shows), and the drops chat has named. */
+	public java.util.HashMap<String, Boolean> debugPicks = new java.util.HashMap<>();
+	public java.util.HashMap<String, Boolean> missPicks = new java.util.HashMap<>();
 	public java.util.HashMap<String, Boolean> shownDrops = new java.util.HashMap<>();
 	/** Drop Alerts' pills: true always alerts, false never does; anything not here goes by rarity. */
 	public java.util.LinkedHashMap<String, Boolean> dropPicks = new java.util.LinkedHashMap<>();
@@ -920,6 +925,10 @@ public final class Config {
 			arrayModules.remove("f.glassBreakSound");
 			arrayModules.add("f.anvilSound");
 		}
+		if (arrayAdded < 690) {
+			arrayAdded = 690;
+			arrayModules.add("f.closeMisses");
+		}
 		if (hudLooks == null) hudLooks = new LinkedHashMap<>();
 		if (trackerDrops == null) trackerDrops = new LinkedHashMap<>();
 		hudCorner = Math.clamp(hudCorner, 0, 12);
@@ -982,6 +991,20 @@ public final class Config {
 		if (hudDocked == null) hudDocked = new ArrayList<>();
 		if (barOrder == null) barOrder = new HashMap<>();
 		if (activePetColor == null) activePetColor = "";
+		if (arrayAdded < 705) {
+			arrayAdded = 705;
+			arrayModules.add("f.debugMessages");
+		}
+		if (arrayAdded < 706) {
+			arrayAdded = 706;
+			arrayModules.add("f.ironmanPrices");
+		}
+		if (arrayAdded < 707) {
+			arrayAdded = 707;
+			arrayModules.add("f.modelScale");
+		}
+		if (debugPicks == null) debugPicks = new java.util.HashMap<>();
+		if (missPicks == null) missPicks = new java.util.HashMap<>();
 		if (shownDrops == null) shownDrops = new java.util.HashMap<>();
 		if (dropPicks == null) dropPicks = new java.util.LinkedHashMap<>();
 		if (dropPrices == null) dropPrices = new java.util.HashMap<>();

@@ -28,4 +28,4 @@ Endstone Rose Bush	Warden, Endstone Protector
 Golden Eye	Special Zealots, Voidgloom Seraph 3 and 4, Riftborn Seraph
 Summoning Eye	Voidgloom Seraph, Riftborn Seraph
 Zombie Talisman	Crypt Ghouls
-Defender Talisman	Obsidian Defender
+Defender Talisman	Endstone Protector; Warden

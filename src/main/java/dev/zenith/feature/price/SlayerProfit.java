@@ -337,7 +337,7 @@ public final class SlayerProfit extends Tracker {
 	private void load() {
 		try {
 			if (!Files.exists(FILE)) return;
-			JsonObject saved = GSON.fromJson(Files.readString(FILE), JsonObject.class);
+			JsonObject saved = GSON.fromJson(readSaved(FILE), JsonObject.class);
 			if (saved == null) return;
 			if (saved.has("drops")) {
 				// From when every slayer shared one count: give each its own drops, and the rest to the one with more.
@@ -373,12 +373,17 @@ public final class SlayerProfit extends Tracker {
 		questEvent = now;
 	}
 
+	/** The all-time slayer totals go to the file with the others' autosave and on leaving a server, not only at shutdown. */
+	@Override
+	void flush() {
+		if (started) keep();
+	}
+
 	private void keep() {
 		try {
-			Files.createDirectories(FILE.getParent());
 			JsonObject out = GSON.toJsonTree(ever).getAsJsonObject();
 			out.add("tiers", GSON.toJsonTree(everTier));
-			Files.writeString(FILE, GSON.toJson(out));
+			writeSaved(FILE, GSON.toJson(out));
 		} catch (IOException e) {
 			dev.zenith.Zenith.LOG.warn("Could not save the slayer totals", e);
 		}
@@ -488,6 +493,7 @@ public final class SlayerProfit extends Tracker {
 		double earned = worth(s.drops), profit = earned - s.fees;
 		List<Row> out = new ArrayList<>();
 		out.add(new Row("Bosses", Integer.toString(s.bosses), WHITE));
+		addActivityRate(out, "Kills per hour", s.bosses, s.activeMs);
 		out.add(new Row("Drops", signed(earned), GREEN));
 		out.add(new Row("Quest costs", signed(-s.fees), RED));
 		out.add(new Row("Profit", signed(profit), profit < 0 ? RED : GREEN));

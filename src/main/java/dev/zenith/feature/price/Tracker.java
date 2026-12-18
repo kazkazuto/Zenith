@@ -103,6 +103,8 @@ public abstract class Tracker extends Feature implements Hud.Element {
 	private final BoolSetting outline = add(new BoolSetting("outline", "Outline", "A thin ring round the panel, like the music player's.", false));
 	private final ColorSetting outlineColor = add(new ColorSetting("outlineColor", "Outline color", "The ring's color.", 0xFF55FF55));
 	private final BoolSetting outlineRgb = add(new BoolSetting("outlineRgb", "RGB outline", "A flowing rainbow ring instead of that color.", false));
+	private final BoolSetting activityRate = add(new BoolSetting("activityRate", "Kills per hour",
+			"Show kills, fights, or cache opens per hour for the selected tracker view.", false));
 	final BoolSetting offer = add(new BoolSetting("offer", "Price as sell offers", "Value bazaar items at the sell offer price, not instant sell.", false));
 	private final IntSetting listed = add(new IntSetting("listed", "Drops listed", "How many of your best drops the panel names.", 6, 0, 12, ""));
 	final IntSetting idle = add(new IntSetting("idle", "Hide when idle", "Minutes without any of this before the panel hides. 0 keeps it up.", 5, 0, 60, "m"));
@@ -117,9 +119,27 @@ public abstract class Tracker extends Feature implements Hud.Element {
 	/** When the activity was last seen; 0 until it has been this session. */
 	long lastEvent;
 	private final Path file;
+	/** Counts or time have changed since the file was written. */
+	private boolean dirty;
+	private long savedAt;
+
+	private static Tracker any;
+
+	/** What one of this item is worth now (your own price, else the market's), for the drop pop-ups; 0 when unknown. */
+	public static double each(String item) {
+		return any == null || item == null ? 0 : Math.max(0, any.price(item));
+	}
+
+	/** "+1.2B" for a drop's pop-up, or empty when nothing is known about its price. */
+	public static String worth(String item, int count) {
+		double each = each(item);
+		if (each <= 0) return "";
+		return "§a+" + PriceMath.coins(each * Math.max(1, count)) + (count > 1 ? " §7(" + PriceMath.coins(each) + " each)" : "");
+	}
 
 	Tracker(String id, String name, String description, String fileName) {
 		super(id, name, description, Category.TRACKERS, true);
+		any = this;
 		file = FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve(fileName);
 	}
 
@@ -142,7 +162,7 @@ public abstract class Tracker extends Feature implements Hud.Element {
 	public void init() {
 		try {
 			if (Files.exists(file)) {
-				Stats saved = GSON.fromJson(Files.readString(file), Stats.class);
+				Stats saved = GSON.fromJson(readSaved(file), Stats.class);
 				if (saved != null && saved.drops != null && saved.counts != null) total = saved;
 			}
 		} catch (IOException | RuntimeException e) {
@@ -151,9 +171,58 @@ public abstract class Tracker extends Feature implements Hud.Element {
 		Hud.register(this);
 		InventoryDrops.watch(this);
 		SackCheck.watch(this);
-		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
-			if (lastEvent > 0) save();
+		// All-time totals are written as they change, not only when the game closes: a crash or a killed game keeps them.
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> flush());
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> flush());
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			long now = System.currentTimeMillis();
+			if (now - savedAt >= AUTOSAVE_MS) {
+				savedAt = now;
+				flush();
+			}
 		});
+	}
+
+	private static final long AUTOSAVE_MS = 20_000;
+
+	/** Writes what's changed since the last save. */
+	void flush() {
+		if (dirty) save();
+	}
+
+	/** Marks the totals as changed, to be written with the next autosave. */
+	final void changed() {
+		dirty = true;
+	}
+
+	/**
+	 * A tracker file's text: the file itself if it reads as JSON, else the copy kept from before the last save, so a file
+	 * cut short by a crash doesn't wipe the all-time count.
+	 */
+	static String readSaved(Path file) throws IOException {
+		try {
+			String text = Files.readString(file);
+			com.google.gson.JsonParser.parseString(text);
+			return text;
+		} catch (IOException | RuntimeException e) {
+			Path backup = file.resolveSibling(file.getFileName() + ".bak");
+			if (!Files.exists(backup)) throw e;
+			dev.zenith.Zenith.LOG.warn("{} was unreadable; using the backup", file);
+			return Files.readString(backup);
+		}
+	}
+
+	/** Writes a file whole or not at all, keeping the one before it as a backup. */
+	static void writeSaved(Path file, String text) throws IOException {
+		Files.createDirectories(file.getParent());
+		Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+		Files.writeString(temp, text);
+		if (Files.exists(file)) Files.copy(file, file.resolveSibling(file.getFileName() + ".bak"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		try {
+			Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+		} catch (java.nio.file.AtomicMoveNotSupportedException e) {
+			Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		}
 	}
 
 	/** Adds totals brought over from another mod to the all-time count. */
@@ -166,8 +235,8 @@ public abstract class Tracker extends Feature implements Hud.Element {
 
 	void save() {
 		try {
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, GSON.toJson(total));
+			writeSaved(file, GSON.toJson(total));
+			dirty = false;
 		} catch (IOException e) {
 			dev.zenith.Zenith.LOG.warn("Could not save {}", file, e);
 		}
@@ -177,6 +246,7 @@ public abstract class Tracker extends Feature implements Hud.Element {
 	final void touch(long now) {
 		if (lastEvent > 0 && now - lastEvent < PAUSE_AFTER) for (Stats s : both()) s.activeMs += now - lastEvent;
 		lastEvent = now;
+		dirty = true;
 	}
 
 	final List<Stats> both() {
@@ -185,6 +255,7 @@ public abstract class Tracker extends Feature implements Hud.Element {
 
 	final void count(String key, int by) {
 		for (Stats s : both()) s.counts.merge(key, by, Integer::sum);
+		dirty = true;
 	}
 
 	/** Drops may land in the inventory for this long from now. */
@@ -206,7 +277,7 @@ public abstract class Tracker extends Feature implements Hud.Element {
 
 	/** The same drop under the name its switch and count use: caches are called presents for the time being. */
 	static String canonical(String item) {
-		return item.matches("(?i)porier['\u2019]?s? present") ? "Crypt Cache" : item.replace("\u2122", "");
+		return item.matches("(?i)porier['\u2019]?s? present") ? "Crypt Cache" : item.replaceFirst("(?i)^\\[Lvl\\s+\\d+]\\s*", "").replace("\u2122", "");
 	}
 
 	/** Whether the switch under this heading is on. */
@@ -285,37 +356,14 @@ public abstract class Tracker extends Feature implements Hud.Element {
 
 	/** What one of this item is worth now: your own price for it, else the market's. */
 	final double price(String item) {
+		if (IronmanPrices.on()) return marketPrice(item);
 		double mine = DropPrices.of(item);
 		return mine >= 0 ? mine : marketPrice(item);
 	}
 
 	/** The market's price for one; 0 while none is known. */
 	public final double marketPrice(String item) {
-		String known = Catalog.id(item);
-		if (known == null || known.isEmpty()) return 0;
-		String id = known.toLowerCase(Locale.ROOT);
-		Market.Orders orders = Market.bazaar(id);
-		if (orders != null) {
-			double first = offer.on() ? orders.buy() : orders.sell();
-			if (first > 0) return first;
-		}
-		long npc = Math.max(0, Catalog.npcSell(known));
-		Long asking = Market.listed(id);
-		if (asking != null) return Math.max(asking, npc);
-		Market.History history = Market.history(id);
-		if (history != null) {
-			List<PriceMath.Sale> sales = history.with(Market.Upgrades.NONE);
-			// Coins passed between players show up as sales at silly prices: leave out those nowhere near what a shop pays.
-			if (npc > 0 && !sales.isEmpty()) {
-				List<PriceMath.Sale> sane = sales.stream().filter(s -> s.price() >= npc && s.price() <= npc * 1000.0).toList();
-				// Mostly silly prices: nobody is really buying it, so it's worth what a shop pays.
-				if (sane.size() * 2 < sales.size()) return npc;
-				sales = sane;
-			}
-			long sold = PriceMath.value(sales, System.currentTimeMillis());
-			if (sold > 0) return Math.max(sold, npc);
-		}
-		return npc;
+		return ItemValue.of(item, offer.on());
 	}
 
 	/** The coins all these drops are worth. */
@@ -342,6 +390,13 @@ public abstract class Tracker extends Feature implements Hud.Element {
 	/** An amount an hour, or dots until there's a minute of play to go by. */
 	static String hourly(double amount, long activeMs) {
 		return activeMs < 60_000 ? "..." : signed(amount * 3_600_000 / activeMs);
+	}
+
+	/** The activity rate uses the same timer as the profit rate. */
+	final void addActivityRate(List<Row> rows, String label, int count, long activeMs) {
+		if (!activityRate.on()) return;
+		String value = activeMs < 60_000 ? "..." : String.format(Locale.ROOT, "%,d", Math.round(count * 3_600_000d / activeMs));
+		rows.add(new Row(label, value, WHITE));
 	}
 
 	static String signed(double coins) {

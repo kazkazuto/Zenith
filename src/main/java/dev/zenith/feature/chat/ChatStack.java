@@ -6,61 +6,92 @@ import dev.zenith.core.Feature;
 import dev.zenith.core.Text;
 import dev.zenith.mixin.ChatComponentAccess;
 import dev.zenith.setting.BoolSetting;
+import dev.zenith.setting.IntSetting;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.network.chat.Component;
 
-import java.util.List;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
 
-/** A message that repeats straight after itself stays one line with a count, and ability cooldown spam is stacked or hidden. */
+/** Combines recent matching server chat messages. */
 public final class ChatStack extends Feature {
-	private final BoolSetting every = add(new BoolSetting("every", "Stack any repeat", "Stack every message repeated back to back, not just ability ones.", true));
+	private static final Pattern COOLDOWN_SECONDS = Pattern.compile("[\\d.]+s");
+	private final BoolSetting every = add(new BoolSetting("every", "Stack any repeat", "Stack repeated messages and ability notices.", true));
 	private final BoolSetting hideAbility = add(new BoolSetting("hideAbility", "Hide ability messages", "Hide cooldown and \"found nothing\" messages instead of stacking them.", false));
-	private String lastKey = "", lastText = "";
-	private int count;
+	private final IntSetting window = add(new IntSetting("window", "Stacking window",
+			"Maximum time between matching messages, even if other chat appears between them.", 10, 1, 60, " s"));
+	private final Map<GuiMessage, Stack> stacks = new IdentityHashMap<>();
+	private int joinedAt;
+
+	private record Stack(String key, int count) {}
 
 	public ChatStack() {
-		super("chatStack", "Stack Messages", "Repeated messages become one line with a count.", Category.CHAT, true);
+		super("chatStack", "Stack Messages", "Recent repeats become one line with a count.", Category.CHAT, true);
 	}
 
 	@Override
 	public void init() {
-		Chat.after(line -> {
-			if (!enabled() || line.text().length() < 3) return false;
-			String text = line.text();
-			boolean ability = text.startsWith("This ability is on cooldown") || text.equals("Salvation found nothing in its path.");
-			if (ability && hideAbility.on()) return true;
-			// Separator lines repeat on purpose.
-			if (!ability && (!every.on() || text.chars().noneMatch(Character::isLetterOrDigit))) {
-				lastKey = "";
-				return false;
-			}
-			// The seconds left change every time; without them it's the same message.
-			String key = ability ? text.replaceAll("[\\d.]+s", "") : text;
-			if (key.equals(lastKey) && newestHas(lastText)) {
-				count++;
-				lastText = text;
-				replaceNewest(line.component());
-				return true;
-			}
-			lastKey = key;
-			lastText = text;
-			count = 1;
-			return false;
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			joinedAt = client.gui.getGuiTicks();
+			stacks.clear();
 		});
+		Chat.after(this::stack);
 	}
 
-	/** Whether the newest chat message is still the one being counted. */
-	private static boolean newestHas(String text) {
-		List<GuiMessage> all = ((ChatComponentAccess) Minecraft.getInstance().gui.getChat()).zenith$messages();
-		return !all.isEmpty() && Text.plain(all.getFirst().content()).contains(text);
+	private boolean stack(Chat.Line line) {
+		String text = line.text();
+		if (!enabled() || text.length() < 3) return false;
+		boolean ability = isAbility(text);
+		if (ability && hideAbility.on()) return true;
+		if (!ability && (!every.on() || text.chars().noneMatch(Character::isLetterOrDigit))) return false;
+
+		String key = key(text);
+		var gui = Minecraft.getInstance().gui;
+		var chat = gui.getChat();
+		var access = (ChatComponentAccess) chat;
+		var messages = access.zenith$messages();
+		int oldest = Math.max(joinedAt, gui.getGuiTicks() - window.get() * 20);
+
+		for (int i = 0; i < messages.size(); i++) {
+			GuiMessage previous = messages.get(i);
+			if (previous.addedTime() < oldest) break;
+			if (previous.source() != GuiMessageSource.SYSTEM_SERVER) continue;
+			Stack existing = stacks.get(previous);
+			String previousKey = existing == null ? key(Text.plain(previous.content())) : existing.key();
+			if (!key.equals(previousKey)) continue;
+
+			int count = existing == null ? 2 : existing.count() + 1;
+			String suffix = " (x" + count + ")";
+			var replacement = Component.empty().append(line.component())
+					.append(Component.literal(suffix).withStyle(ChatFormatting.GRAY));
+			messages.remove(i);
+			access.zenith$refresh();
+			GuiMessage head = messages.isEmpty() ? null : messages.getFirst();
+			chat.addServerSystemMessage(replacement);
+			stacks.keySet().retainAll(messages);
+			if (!messages.isEmpty()) {
+				GuiMessage added = messages.getFirst();
+				// Chat formatters can wrap the component while inserting it.
+				if (added != head && added.source() == GuiMessageSource.SYSTEM_SERVER
+						&& Text.plain(added.content()).endsWith(suffix)) {
+					stacks.put(added, new Stack(key, count));
+				}
+			}
+			return true;
+		}
+		return false;
 	}
 
-	private void replaceNewest(Component message) {
-		var chat = Minecraft.getInstance().gui.getChat();
-		((ChatComponentAccess) chat).zenith$messages().removeFirst();
-		((ChatComponentAccess) chat).zenith$refresh();
-		chat.addServerSystemMessage(Component.empty().append(message).append(Component.literal(" (x" + count + ")").withStyle(ChatFormatting.GRAY)));
+	private static boolean isAbility(String text) {
+		return text.startsWith("This ability is on cooldown") || text.equals("Salvation found nothing in its path.");
+	}
+
+	private static String key(String text) {
+		return isAbility(text) ? COOLDOWN_SECONDS.matcher(text).replaceAll("") : text;
 	}
 }

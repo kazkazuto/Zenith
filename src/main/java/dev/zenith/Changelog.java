@@ -5,15 +5,28 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "6.2.0";
+	public static final String VERSION = "6.3.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("6.3.0", "Hand scaling, chat fixes and profit trackers", List.of(
+					"Model & Hand Scaling adds separate controls for each hand and held item, an Advanced tab, and saved presets. Small Items moves both items farther out. Extended Hands shows the arms while holding items.@@vgeneral/Model & Hand Scaling",
+					"Use Punchy hands uses the hands and animations from your installed copy of Punchy. Credit to Punchy Guys Studios and the Punchy! contributors.@@vgeneral/Model & Hand Scaling",
+					"Finish swing before restarting lets a slowed swing complete when you click again. F5 Crosshair has separate switches for front and rear views.@@vgeneral/Model & Hand Scaling",
+					"Hide Useless Drops, Close Misses Only, and Item Debug Messages have per-item show, hide, and default choices. Close Misses accepts decimal thresholds. Item Debug Messages can filter mob rolls while keeping actual drop announcements visible.@@hidedrops",
+					"Drop Alerts has a Show price option. Profit trackers autosave and can show kills, fights, or cache opens per hour.@@trackers",
+					"Item Prices shows base item values and falls back to raw crafting estimates when market data is unavailable. Ironman Pricing uses raw ingredients and NPC prices.@@items",
+					"Stack Messages combines repeats across intervening chat within a configurable window, including with Chat Patches installed.@@chattools/Stack Messages",
+					"Loot Debug filters recognize custom layouts, odds shown on hover, and multi-line presets, including Watcher messages. Hide Useless Drops filters individual Disturbed rewards while leaving server drop sounds alone.@@hidedrops",
+					"Anti Rift restores normal mob sizes and names. Nametag Pop-out keeps labels readable around mobs and slime. The Protector waypoint works in the Rift, and Disturbed Profit appears during the fight.@@combat",
+					"Shiny End Node outlines disappear as soon as the mined block turns to bedrock. Pet selectors use level-one names and list the correct drop sources.@@combat",
+					"Dragon Profit counts Golden Dragon rewards and Golden Eye costs. Cache Profit subtracts the cost of Crypt Caches and Porier’s Presents.@@trackers",
+					"Removed the Wynntils and Dryo health and mana bar styles.@@appearance")),
 			new Release("6.2.0", "Recipes, voidbound slayers and sounds", List.of(
 					"Recipe viewer: see how any item is made and what it goes into. Press R or U over an item, or open /z recipes for every item in tabs (Weapons, Armor, Tools, Fishing, Mining, Accessories, Pets, Dungeons, Materials, Slayer and Other) with a search box and Slayer folds@@recipes",
-					"Recipe lore keeps its colors, rarity pills and stat icons; /z scanrecipes records them from your game@@recipes",
+					"Recipe lore keeps its colors, rarity pills and stat icons@@recipes",
 					"Voidbound Slayer (renamed from Slayer Boss): a health panel and bar for your own boss only, Nihil phase tips, and an outline and line to your boss and its mini bosses, in a color you pick. Walls hide them@@slayers",
 					"Mini bosses (Abyssal Reflection, Wraith and Harbinger): their health takes the boss bar's place while they're alive@@slayers",
 					"Crypt Zombie Glow: outlines zombies in the Crypts in a color you pick@@slayers",
@@ -71,7 +84,6 @@ public final class Changelog {
 					"Hide Useless Drops: roll lines can be hidden, and every slayer and boss has its own list",
 					"Missing Accessories: drag the panel where you like, and recipes show item pictures",
 					"Lunar Cloaks: a Lunar logo filter",
-					"/z scandebug records the /debug menu",
 					"A Close game button on the pause menu",
 					"Top Bar: the scoreboard as a bar along the top of your screen, with dragon boss bars in the dragon's color. Made by Madison",
 					"Slayer spawn marker: an alert when your boss starts spawning, and a marker where it will appear",
@@ -122,7 +134,7 @@ public final class Changelog {
 					"Auction house search: your recent searches beside the menu and a search box with item names in place of the sign@@utilities/Auction Search",
 					"Signs: Enter finishes them and the up and down arrows change lines@@utilities/Enter Finishes Signs",
 					"Item prices now show the lowest BIN when one is listed@@items/Item Prices",
-					"Items you haven't seen yet now have their real icons. /zenith scanitems learns them from /item",
+					"Items you haven't seen yet now have their real icons",
 					"Restyled HUD: a plain see-through box with smooth curved corners and text shadow. Set each element's box, color, opacity and text, and only switched-on ones show in the editor@@appearance/HUD boxes and colors",
 					"Storage: picking a page opens it directly, and Check all pages works with DragSim's Remember Menu Pages on or off@@storage/Storage",
 					"Gradient names flow smoothly, with rank and name as one",

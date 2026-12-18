@@ -1,29 +1,17 @@
-## Zenith 6.2.0
+## Zenith 6.3.0
 
-### 📖 Recipes
-- Recipe viewer: see how any item is made and what it goes into. Press R or U over an item, or open /z recipes for every item in tabs (Weapons, Armor, Tools, Fishing, Mining, Accessories, Pets, Dungeons, Materials, Slayer and Other) with a search box and Slayer folds
-- Recipe lore keeps its colors, rarity pills and stat icons; /z scanrecipes records them from your game
+**New features**
+- **Model & Hand Scaling** adds separate controls for each hand and held item, an Advanced tab, and saved presets. Small Items moves both items farther out. Extended Hands shows the arms while holding items.
+- **Use Punchy hands** uses the hands and animations from your installed copy of Punchy. Credit to Punchy Guys Studios and the Punchy! contributors.
+- **Finish swing before restarting** lets a slowed swing complete when you click again. **F5 Crosshair** has separate switches for front and rear views.
+- **Hide Useless Drops**, **Close Misses Only**, and **Item Debug Messages** have per-item show, hide, and default choices. Close Misses accepts decimal thresholds. Item Debug Messages can filter mob rolls while keeping actual drop announcements visible.
+- **Drop Alerts** has a Show price option. **Profit trackers** autosave and can show kills, fights, or cache opens per hour.
+- **Item Prices** shows base item values and falls back to raw crafting estimates when market data is unavailable. **Ironman Pricing** uses raw ingredients and NPC prices.
 
-### ⚔️ Slayers, bosses & trackers
-- Voidbound Slayer (renamed from Slayer Boss): a health panel and bar for your own boss only, Nihil phase tips, and an outline and line to your boss and its mini bosses, in a color you pick. Walls hide them
-- Mini bosses (Abyssal Reflection, Wraith and Harbinger): their health takes the boss bar's place while they're alive
-- Crypt Zombie Glow: outlines zombies in the Crypts in a color you pick
-- Dragon Profit: your dragon kills, their drops and the profit after your Summoning Eyes, by session and all time
-- Drop sections and profit panels rebuilt from the bestiary, with folding sections
-- Enderman slayer profit and the zealot tracker work in the Rift
-- Getting a Summoning Eye no longer resets your zealot count since a special drop
-- Anti Rift keeps working after you leave the Rift area, and Rift zealots count correctly
-- Advent calendar: quest checks, and an "All quests completed for now!" line when you're done
-
-### 🎨 Look & sound
-- Dragon boss bars in themed styles. Bar styles by Dryo (Dryo Colors), Wynntils and Skysoft
-- F5 Crosshair: a crosshair in third person, defaulting to the game's own, with presets or your own color, size and gap
-- HUD opacity: hold Ctrl and scroll over a panel in Edit HUD to fade just its background; the text stays solid
-- Anvil Sound: mute the anvil sound the server plays or swap it for another, at a volume you pick
-- Item Customizer: the customize key can be changed, and leather armor keeps its dye color
-
-### 🔧 Fixes & thanks
-- Screenshots copy to the clipboard without running PowerShell
-- Fixed: Rift mobs with upside-down names being misread by the trackers
-- Fixed: a crash when opening the Drop Prices settings while prices were still loading
-- Thank you ImFear for the Endsight recipe lists, and Dryo, Wynntils and Skysoft for their bar styles
+**Fixes**
+- **Stack Messages** combines repeats across intervening chat within a configurable window, including with Chat Patches installed.
+- **Loot Debug** filters recognize custom layouts, odds shown on hover, and multi-line presets, including Watcher messages. **Hide Useless Drops** filters individual Disturbed rewards while leaving server drop sounds alone.
+- **Anti Rift** restores normal mob sizes and names. **Nametag Pop-out** keeps labels readable around mobs and slime. The Protector waypoint works in the Rift, and Disturbed Profit appears during the fight.
+- **Shiny End Node** outlines disappear as soon as the mined block turns to bedrock. Pet selectors use level-one names and list the correct drop sources.
+- **Dragon Profit** counts Golden Dragon rewards and Golden Eye costs. **Cache Profit** subtracts the cost of Crypt Caches and Porier’s Presents.
+- Removed the Wynntils and Dryo health and mana bar styles.

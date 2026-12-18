@@ -100,11 +100,20 @@ public final class ItemPrices extends Feature {
 		int count = Minecraft.getInstance().hasShiftDown() ? Math.max(1, stack.getCount()) : 1;
 		long now = System.currentTimeMillis();
 
-		Market.Orders orders = Market.bazaar(id);
-		if (orders != null) {
-			if (orders.sell() > 0) line(lines, "Bazaar sell", orders.sell() * count, "");
-			if (orders.buy() > 0) line(lines, "Bazaar buy", orders.buy() * count, "");
-		} else auction(lines, id, data, count, now);
+		String name = ItemValue.name(id);
+		double base = ItemValue.of(name, true);
+		Double crafted = ItemValue.craft(name, true);
+		if (!IronmanPrices.on()) {
+			Market.Orders orders = Market.bazaar(id);
+			if (orders != null) {
+				if (orders.sell() > 0) line(lines, "Bazaar sell", orders.sell() * count, "");
+				if (orders.buy() > 0) line(lines, "Bazaar buy", orders.buy() * count, "");
+			} else auction(lines, id, data, count, now);
+		}
+		if (crafted != null) line(lines, "Raw craft", crafted * count, IronmanPrices.on() ? "NPC ingredients" : "raw ingredients");
+		if (base > 0) line(lines, "Base item value", base * count, "");
+		else lines.add(Component.literal("§7Base item value: §8unavailable"));
+		if (upgrades.on()) breakdown(lines, data, Market.Upgrades.of(data), base, count, now);
 
 		long shop = ItemData.npcSell(stack) > 0 ? ItemData.npcSell(stack) : Catalog.npcSell(id);
 		if (npc.on() && shop > 0) line(lines, "NPC", (double) shop * count, "");
@@ -130,11 +139,10 @@ public final class ItemPrices extends Feature {
 			List<PriceMath.Sale> same = history.with(mine);
 			if (same.size() >= PriceMath.ENOUGH) line(lines, "Sold like yours", (double) PriceMath.value(same, now) * count, same.size() + " sales, " + window);
 		}
-		if (upgrades.on()) breakdown(lines, data, mine, asking != null ? asking : Math.max(0, value), count, now);
 	}
 
 	/** Each upgrade on the item at what it costs on the market today, then the item and its upgrades together. */
-	private static void breakdown(List<Component> lines, JsonObject data, Market.Upgrades mine, long base, int count, long now) {
+	private static void breakdown(List<Component> lines, JsonObject data, Market.Upgrades mine, double base, int count, long now) {
 		List<Upgrade> found = new ArrayList<>();
 		if (mine.recombobulated()) found.add(new Upgrade("Recombobulator", "recombobulator_3000", 1));
 		if (mine.potatoBooks() > 0) found.add(new Upgrade("Hot Potato Book", "hot_potato_book", mine.potatoBooks()));
@@ -170,13 +178,7 @@ public final class ItemPrices extends Feature {
 
 	/** What one of an upgrade's materials costs to buy today; 0 while that isn't known. */
 	private static double cost(String id, long now) {
-		Market.Orders orders = Market.bazaar(id);
-		if (orders != null) return orders.buy() > 0 ? orders.buy() : orders.sell();
-		Long asking = Market.listed(id);
-		if (asking != null) return asking;
-		Market.History history = Market.history(id);
-		long sold = history == null ? -1 : PriceMath.value(history.with(Market.Upgrades.NONE), now);
-		return Math.max(0, sold);
+		return ItemValue.of(ItemValue.name(id), true);
 	}
 
 	private static void line(List<Component> lines, String label, double coins, String note) {

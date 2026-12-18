@@ -10,6 +10,15 @@ your `mods` folder with Fabric API (0.155.0+) for Minecraft 26.1.2. After that, 
 inside the game: there's an Updates button at the bottom of the menu's sidebar, a chat message you can click, and `/z update`.
 Updates install when you close Minecraft.
 
+## Punchy hands
+
+Install [Punchy!](https://modrinth.com/mod/punchy-fpa) for your version of Minecraft alongside Zenith.
+Keep Punchy enabled in its own menu, then open **Zenith → Visuals → General → Model & Hand Scaling → Basic**
+and turn on **Use Punchy hands**. Punchy draws the hands and held items and plays the animations from your
+Punchy settings and animation packs. The hand renderer choice is saved separately from Zenith's presets.
+
+First-person hand rendering and animations in this mode are by **Punchy Guys Studios** and the Punchy! contributors.
+
 ## Commands
 
 | Command | What it does |

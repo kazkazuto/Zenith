@@ -36,8 +36,6 @@ public final class Area {
 				colored = List.of();
 				return;
 			}
-			// The rift's own boss bar says where you are, whatever the sidebar calls it.
-			if (dev.zenith.feature.rift.Rift.clock() != null) place = Place.RIFT;
 			if (++ticks % 20 != 0) return;
 			sidebar = readSidebar(mc);
 			// Unknown when no line names a place, so leaving for somewhere unlisted doesn't
@@ -50,30 +48,30 @@ public final class Area {
 					break;
 				}
 			}
-			place = dev.zenith.feature.rift.Rift.clock() != null ? Place.RIFT : found;
+			place = found;
 		});
 	}
 
 	public static Place place() {
-		return place;
+		return dev.zenith.feature.rift.Rift.clock() != null ? Place.RIFT : place;
 	}
 
 	/** The End's islands, or still unknown: readouts are never hidden on a guess. */
 	public static boolean inEnd() {
-		return place == Place.END || place == Place.VOID_SEPULTURE || place == Place.UNKNOWN;
+		return place() == Place.END || place() == Place.VOID_SEPULTURE || place() == Place.UNKNOWN;
 	}
 
 	public static boolean inCrypts() {
-		return place == Place.CRYPTS;
+		return place() == Place.CRYPTS;
 	}
 
 	public static boolean inDungeon() {
-		return place == Place.DUNGEON;
+		return place() == Place.DUNGEON;
 	}
 
 	/** The dragsim server you're on, as /send names it (end, rift, dungeons, hub, crypts), or null when unknown. */
 	public static String server() {
-		return switch (place) {
+		return switch (place()) {
 			case END, VOID_SEPULTURE -> "end";
 			case CRYPTS -> "crypts";
 			case DUNGEON -> "dungeons";
@@ -98,7 +96,6 @@ public final class Area {
 		if (s.equals("crypts") || s.startsWith("crypts ")) return Place.CRYPTS;
 		if (s.startsWith("void sepulture")) return Place.VOID_SEPULTURE;
 		if (s.equals("dragon's den") || s.equals("dragons den") || s.equals("the end")) return Place.END;
-		if (s.equals("rift") || s.startsWith("the rift") || s.startsWith("rift ")) return Place.RIFT;
 		if (s.equals("village") || s.equals("hub") || s.equals("spawn")) return Place.HUB;
 		return Place.UNKNOWN;
 	}

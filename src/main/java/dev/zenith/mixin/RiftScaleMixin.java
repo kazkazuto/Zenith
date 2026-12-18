@@ -12,12 +12,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Rift mobs the server has shrunk or blown up are drawn at their normal size. */
 @Mixin(LivingEntityRenderer.class)
 abstract class RiftScaleMixin {
-	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
+	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"), require = 0)
 	private void zenith$normalSize(LivingEntity entity, LivingEntityRenderState state, float partialTick, CallbackInfo ci) {
-		if (!AntiRift.resized(entity) || entity.getScale() <= 0) return;
-		// The box shrinks with the model: an upside-down (Dinnerbone) mob is lifted by its height when it's drawn.
-		state.boundingBoxWidth /= entity.getScale();
-		state.boundingBoxHeight /= entity.getScale();
-		state.scale = 1f;
+		if (AntiRift.resized(entity) && entity.getScale() > 0) {
+			// An upside-down mob is lifted by its displayed height.
+			state.boundingBoxWidth /= entity.getScale();
+			state.boundingBoxHeight /= entity.getScale();
+			state.scale = 1f;
+			state.ageScale = 1f;
+			state.isBaby = false;
+		}
+		dev.zenith.feature.ModelScale.scaleModel(entity, state);
 	}
 }
