@@ -71,7 +71,7 @@ public final class DropAlerts extends Feature {
 	private final ChoiceSetting<Sound> sound = add(new ChoiceSetting<>("sound", "Sound", "The sound that plays with the alert.", Sound.LEVEL_UP));
 	private final IntSetting meowVolume = add(new IntSetting("meowVolume", "Meow volume", "Volume of the Meow sound. Above 100% is louder than Minecraft normally goes.", 100, 10, 300, "%"));
 	private final BoolSetting flash = add(new BoolSetting("flash", "Flash", "Flashes the screen in the drop's rarity color (rainbow for RNGESUS drops).", true));
-	private final BoolSetting price = add(new BoolSetting("price", "Show price", "Shows what the drop is worth (your own price for it, else the auction house or bazaar's) under its name in the pop-up and the scenes.", true));
+	private final BoolSetting price = add(new BoolSetting("price", "Show price", "Show glowing gold prices on both drop alerts and drop scenes. Turn off to hide prices in both. Unknown prices stay hidden.", true));
 	private final BoolSetting toast = add(new BoolSetting("toast", "Toast", "Shows the drop's name in a small notification at the top of the screen.", true));
 	private final BoolSetting popup = add(new BoolSetting("popup", "Pop-up", "Shows the item large in the middle of the screen with a totem-style animation, plus its rarity and name, in place of the server's own pop-up. Drops that go straight to sacks show too.", true));
 	private final ChoiceSetting<From> popupFrom = add(new ChoiceSetting<>("popupFrom", "Pop up from", "The lowest rarity that gets the big pop-up. Void Fragments always do.", From.RARE));
@@ -356,6 +356,8 @@ public final class DropAlerts extends Feature {
 		popUntil = poppedAt + POPUP_MS;
 		popTier = "✦ " + tier + " ✦";
 		popName = name;
+		popItem = name;
+		popCount = 1;
 		popColour = colour;
 		popRainbow = big;
 		if (!stack.isEmpty()) totem(stack);
@@ -516,6 +518,7 @@ public final class DropAlerts extends Feature {
 			poppedAt = -1;
 			return;
 		}
+		int priceBottom = drawPrice(g, now);
 		if (popStyle.get() == PopStyle.LINES) {
 			drawLines(g, now);
 			return;
@@ -524,7 +527,7 @@ public final class DropAlerts extends Feature {
 		float out = Math.min(1f, (popUntil - now) / 400f);
 		int colour = popRainbow ? rainbow(now) : popColour;
 		var font = Minecraft.getInstance().font;
-		int cx = g.guiWidth() / 2, top = g.guiHeight() / 2 - 70 + Math.round((1f - in) * 6);
+		int cx = g.guiWidth() / 2, top = Math.max(priceBottom, g.guiHeight() / 2 - 70) + Math.round((1f - in) * 6);
 		Draw.alpha = Math.min(in, out);
 		try {
 			var pose = g.pose();
@@ -539,14 +542,6 @@ public final class DropAlerts extends Feature {
 			pose.scale(1.25f, 1.25f);
 			Draw.outlinedCentered(g, font, popName, 0, 0, colour, OUTLINE, 1);
 			pose.popMatrix();
-			String worth = price.on() ? dev.zenith.feature.price.Tracker.worth(popItem, popCount) : "";
-			if (!worth.isEmpty()) {
-				pose.pushMatrix();
-				pose.translate(cx, top + 38);
-				pose.scale(1.1f, 1.1f);
-				Draw.outlinedCentered(g, font, worth, 0, 0, 0xFFFFFFFF, OUTLINE, 1);
-				pose.popMatrix();
-			}
 		} finally {
 			Draw.alpha = 1f;
 		}
@@ -600,12 +595,15 @@ public final class DropAlerts extends Feature {
 			g.text(font, name, 1, 1, Anim.withAlpha(0xFF2A2A2A, a * 0.8f), false);
 			g.text(font, name, 0, 0, Anim.withAlpha(nc, a), false);
 			pose.popMatrix();
-			String worth = price.on() ? dev.zenith.feature.price.Tracker.worth(popItem, popCount) : "";
-			if (!worth.isEmpty()) {
-				int ww = font.width(worth.replaceAll("§.", ""));
-				g.text(font, worth.replaceAll("§.", ""), cx - ww / 2 + 1, Math.round(ty + 16 * ts / 1.6f + 22), Anim.withAlpha(0xFF2A2A2A, a * 0.8f), false);
-				g.text(font, worth, cx - ww / 2, Math.round(ty + 16 * ts / 1.6f + 21), Anim.withAlpha(0xFFFFFFFF, a), false);
-			}
 		}
+	}
+
+	/** The same gold lettering as drop scenes, controlled by their shared Show price setting. */
+	private int drawPrice(GuiGraphicsExtractor g, long now) {
+		if (!priceShown() || popItem.isEmpty() || dev.zenith.feature.scene.DropScenes.showing()) return 0;
+		double each = dev.zenith.feature.price.Tracker.each(popItem);
+		if (!(each > 0) || !Double.isFinite(each)) return 0;
+		String text = "[+" + dev.zenith.feature.price.PriceMath.coins(each * Math.max(1, popCount)) + " Coins]";
+		return dev.zenith.feature.scene.DropScenes.drawAlertPrice(g, popItem, text, now - poppedAt, popUntil - now);
 	}
 }

@@ -515,6 +515,8 @@ public final class Config {
 	public UpdateRemind updateRemind = UpdateRemind.LOBBY;
 	/** /f list opens the Zenith friends menu instead of printing the list in chat. */
 	public boolean friendListOpensMenu = false;
+	/** Zenith friends and /f list opening the menu were turned on for everyone, once. */
+	public boolean friendsAuto = false;
 	/** Zenith friends (private chat with other Zenith users) is on; nothing is sent to the Zenith server until it is. */
 	public boolean friendMessageToasts = true;
 	/** The corner the message card shows in: 0 bottom right, 1 bottom left, 2 top right, 3 top left. */
@@ -928,6 +930,12 @@ public final class Config {
 		if (arrayAdded < 690) {
 			arrayAdded = 690;
 			arrayModules.add("f.closeMisses");
+		}
+		if (!friendsAuto) {
+			// Once: Zenith friends is on from the start (so requests reach you without opening its page), and /f list opens the menu.
+			friendsAuto = true;
+			zenithFriends = true;
+			friendListOpensMenu = true;
 		}
 		if (hudLooks == null) hudLooks = new LinkedHashMap<>();
 		if (trackerDrops == null) trackerDrops = new LinkedHashMap<>();

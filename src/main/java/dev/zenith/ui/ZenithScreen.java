@@ -819,10 +819,8 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				if (c.dropScenes) yy = toggleRow(g, x, yy, w, "dropscenesnd", "Scene sounds", "Each scene's own sounds, timed to the animation.", c.dropSceneSounds, v -> c.dropSceneSounds = v);
 				if (c.dropScenes) {
 					yy = toggleRow(g, x, yy, w, "scnecron", "Necron's Handle scene", "Play the scene for Necron's Handle drops.", c.sceneNecron, v -> c.sceneNecron = v);
-					if (c.sceneNecron) yy = choiceRow(g, x, yy, w, "scnecronstyle", "Necron's Handle style", "Modern: clear see-through gel with a glowing core. Zenith: the pixel-art slime.", c.slimeZenith ? "Zenith" : "Modern", d -> c.slimeZenith = !c.slimeZenith);
 					yy = toggleRow(g, x, yy, w, "scphoenix", "Phoenix scene", "Play the scene for Phoenix pet drops.", c.scenePhoenix, v -> c.scenePhoenix = v);
 					yy = toggleRow(g, x, yy, w, "scegg", "Golden Egg scene", "Play the scene for Golden Egg drops.", c.sceneEgg, v -> c.sceneEgg = v);
-					if (c.sceneEgg) yy = choiceRow(g, x, yy, w, "sceggstyle", "Golden Egg style", "Top-down: the portal altar from straight above. Platform: the altar standing on a glowing ring.", c.eggPlatform ? "Platform" : "Top-down", d -> c.eggPlatform = !c.eggPlatform);
 					yy = toggleRow(g, x, yy, w, "scvoid", "Void Core scene", "Play the scene for Void Core drops.", c.sceneVoid, v -> c.sceneVoid = v);
 					yy = toggleRow(g, x, yy, w, "scheart", "Warden Heart scene", "Play the scene for Warden Heart drops.", c.sceneHeart, v -> c.sceneHeart = v);
 					yy = toggleRow(g, x, yy, w, "scjudge", "Judgement Core scene", "Play the scene for Judgement Core drops.", c.sceneJudgement, v -> c.sceneJudgement = v);

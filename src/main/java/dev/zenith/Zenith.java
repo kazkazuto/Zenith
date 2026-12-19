@@ -101,14 +101,15 @@ public final class Zenith implements ClientModInitializer {
 			{"/zp <player>", "A player's DragSim profile: stats, inventory, storage, pets"},
 			{"/z leaderboard", "Who has found a pirate token, and how many times"},
 			{"/z effects", "Lists the particles and sounds near you for 5 seconds, with a button to hide each"},
-			{"/z friends", "Open your friends list"},
+			{"/f list", "Open your friends list (the menu, when it's on)"},
+			{"/zf or /z friends", "Open Zenith friends: chat and requests"},
 	};
 
 	/** Whether the "updated" note has been shown this game session. */
 	private static boolean announced;
 
 	/** Set by /z and /z hud: the chat screen closes after a command runs, so these open on the next tick. */
-	private static boolean openMenu, openHud, openFriends, openArcade, openShots;
+	private static boolean openMenu, openHud, openFriends, openZenithFriends, openArcade, openShots;
 
 	private static KeyMapping key(String name, int glfwKey) {
 		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key." + ID + "." + name, InputConstants.Type.KEYSYM, glfwKey, CATEGORY));
@@ -327,6 +328,11 @@ public final class Zenith implements ClientModInitializer {
 			FakeMessages.registerCommand(dispatcher);
 			registerMenu(dispatcher, "z");
 			registerMenu(dispatcher, "zenith");
+			// /zf: the Zenith friends page (chat and requests), a tick later so the closing chat doesn't take it down.
+			dispatcher.register(ClientCommands.literal("zf").executes(c -> {
+				openZenithFriends = true;
+				return 1;
+			}));
 			for (String name : new String[]{"z", "zenith"})
 				dispatcher.register(ClientCommands.literal(name).then(ClientCommands.literal("scanitems").requires(src -> dev.zenith.core.Owner.is()).executes(c -> {
 					dev.zenith.profile.ItemScan.start();
@@ -425,7 +431,7 @@ public final class Zenith implements ClientModInitializer {
 					return 1;
 				}))
 				.then(ClientCommands.literal("friends").executes(c -> {
-					openFriends = true;
+					openZenithFriends = true;
 					return 1;
 				}))
 				.then(ClientCommands.literal("arcade").executes(c -> {
@@ -553,7 +559,7 @@ public final class Zenith implements ClientModInitializer {
 		if (a.isEmpty()) openMenu = true;
 		else if (a.equals("help")) help();
 		else if (a.equals("hud")) openHud = true;
-		else if (a.equals("friends")) openFriends = true;
+		else if (a.equals("friends") || a.equals("zf")) openZenithFriends = true;
 		else if (a.equals("arcade") || a.equals("games")) openArcade = true;
 		else if (a.equals("update")) dev.zenith.update.Updater.update();
 		else if (a.equals("update later")) dev.zenith.update.Updater.later();
@@ -618,6 +624,10 @@ public final class Zenith implements ClientModInitializer {
 		if (openFriends) {
 			openFriends = false;
 			dev.zenith.ui.FriendsScreen.open(Config.get().friendsStyle);
+		}
+		if (openZenithFriends) {
+			openZenithFriends = false;
+			dev.zenith.ui.ZenithFriendsScreen.open();
 		}
 		FakeMessages.tick(mc);
 		CommandTools.tick(mc);

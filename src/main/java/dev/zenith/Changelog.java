@@ -5,12 +5,18 @@ import java.util.Set;
 
 /** What changed in each version, for the What's New page, and which menu pages have something new on them. */
 public final class Changelog {
-	public static final String VERSION = "6.3.0";
+	public static final String VERSION = "6.4.0";
 
 	public record Release(String version, String title, List<String> lines) {
 	}
 
 	public static final List<Release> RELEASES = List.of(
+			new Release("6.4.0", "New drop scenes, gold prices and faster friends chat", List.of(
+					"Golden Egg, Necron's Handle and Phoenix have new drop scenes and sound effects.@@drops",
+					"Show price controls the glowing gold price in both alerts and scenes. Both alert styles now match the scene price size and position, with a clearer B for billions.@@drops",
+					"Open Zenith friends with /zf or /z friends. This update turns on Zenith friends and the /f list menu once. You can switch either off in Social.@@social",
+					"Sent messages appear immediately in friends chat. The chat and add-friend fields support selection and clipboard shortcuts.@@social"
+			)),
 			new Release("6.3.0", "Hand scaling, chat fixes and profit trackers", List.of(
 					"Model & Hand Scaling adds separate controls for each hand and held item, an Advanced tab, and saved presets. Small Items moves both items farther out. Extended Hands shows the arms while holding items.@@vgeneral/Model & Hand Scaling",
 					"Use Punchy hands uses the hands and animations from your installed copy of Punchy. Credit to Punchy Guys Studios and the Punchy! contributors.@@vgeneral/Model & Hand Scaling",
@@ -647,7 +653,7 @@ public final class Changelog {
 	}
 
 	/** Menu pages (by id) with something new in this version; each shows a NEW badge until opened. */
-	public static final Set<String> NEW_PAGES = Set.of("trackers", "utilities", "items", "storage", "appearance");
+	public static final Set<String> NEW_PAGES = Set.of("drops", "social");
 
 	private Changelog() {
 	}

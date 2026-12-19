@@ -39,7 +39,8 @@ public final class ZenithFriendsScreen extends Screen {
 
 	private final List<Hit> hits = new ArrayList<>();
 	private int px, py, pw, ph, mouseX, mouseY;
-	private String addText = "", chatText = "", note = "";
+	private final TextField addF = new TextField(16), chatF = new TextField(400);
+	private String note = "";
 	private boolean addFocused, chatFocused = true;
 	private float listScroll, chatScroll = 1e9f;
 	private int listContent, chatContent, listTop, listBottom, chatTop, chatBottom;
@@ -133,8 +134,8 @@ public final class ZenithFriendsScreen extends Screen {
 				"Add other Zenith users and chat with them privately.",
 				"Messages go through the Zenith server, never the Minecraft server, so staff and",
 				"other players can't see them in chat or logs.",
-				"Turning this on shares your Minecraft name and when you're online with the",
-				"Zenith server. Nothing is sent until you do."};
+				"This shares your Minecraft name and when you're online with the Zenith server.",
+				"It's on by default so friend requests reach you; turn it off here or in the menu."};
 		y += 18;
 		for (String l : lines) {
 			Draw.textCentered(g, font, l, cx, y, Theme.MUTED);
@@ -153,13 +154,15 @@ public final class ZenithFriendsScreen extends Screen {
 		Draw.textRight(g, font, s, x + w, y + 3, Theme.FAINT);
 		// the add box at the bottom
 		int addY = y + h - 16;
-		field(g, x, addY, w - 36, addText, "Add by Minecraft name", addFocused);
+		field(g, x, addY, w - 36, addF, "Add by Minecraft name", addFocused);
 		boolean ov = Draw.inside(mouseX, mouseY, x + w - 32, addY, 32, 14);
 		Draw.round(g, x + w - 32, addY, 32, 14, 6, ov ? accent(x, addY) : Anim.withAlpha(accent(x, addY), 0.8f));
 		Draw.textCentered(g, font, "Add", x + w - 16, addY + 3, 0xFF111111);
+		final int addX = x, addW = w - 36;
 		hits.add(new Hit(x, addY, w - 36, 14, k -> {
 			addFocused = true;
 			chatFocused = false;
+			addF.click(font, addX, addW, mouseX, shiftHeld());
 		}));
 		hits.add(new Hit(x + w - 32, addY, 32, 14, k -> addFriend()));
 		if (!note.isEmpty()) Draw.text(g, font, Draw.fit(font, note, w), x + 2, addY - 11, Theme.MUTED);
@@ -257,7 +260,7 @@ public final class ZenithFriendsScreen extends Screen {
 
 		int inY = y + h - 18;
 		int fieldW = w - 134;
-		field(g, x, inY, fieldW, chatText, "Message " + who.name(), chatFocused);
+		field(g, x, inY, fieldW, chatF, "Message " + who.name(), chatFocused);
 		small(g, x + fieldW + 4, inY, 42, "Paste", () -> pasteFor(whoId));
 		small(g, x + fieldW + 50, inY, 40, "Shots", () -> minecraft.setScreen(new ScreenshotGallery(this, file -> attach(whoId, file))));
 		// A picture waiting to go sits above the box, with what you're typing to send along with it.
@@ -278,9 +281,11 @@ public final class ZenithFriendsScreen extends Screen {
 		boolean sv = Draw.inside(mouseX, mouseY, x + w - 40, inY, 40, 16);
 		Draw.round(g, x + w - 40, inY, 40, 16, 6, sv ? accent(x, inY) : Anim.withAlpha(accent(x, inY), 0.8f));
 		Draw.textCentered(g, font, "Send", x + w - 20, inY + 4, 0xFF111111);
+		final int chatX = x, chatW = fieldW;
 		hits.add(new Hit(x, inY, fieldW, 16, k -> {
 			chatFocused = true;
 			addFocused = false;
+			chatF.click(font, chatX, chatW, mouseX, shiftHeld());
 		}));
 		hits.add(new Hit(x + w - 40, inY, 40, 16, k -> sendChat()));
 
@@ -422,17 +427,16 @@ public final class ZenithFriendsScreen extends Screen {
 		small(g, width / 2 - 32, height - 30, 64, "Copy", () -> dev.zenith.feature.Screenshots.copy(dev.zenith.feature.ChatPictures.file(id)));
 	}
 
-	private void field(GuiGraphicsExtractor g, int x, int y, int w, String text, String hint, boolean focused) {
-		int h = y == 0 ? 14 : 14;
+	private static boolean shiftHeld() {
+		var w = net.minecraft.client.Minecraft.getInstance().getWindow();
+		return com.mojang.blaze3d.platform.InputConstants.isKeyDown(w, GLFW.GLFW_KEY_LEFT_SHIFT) || com.mojang.blaze3d.platform.InputConstants.isKeyDown(w, GLFW.GLFW_KEY_RIGHT_SHIFT);
+	}
+
+	private void field(GuiGraphicsExtractor g, int x, int y, int w, TextField tf, String hint, boolean focused) {
 		Draw.round(g, x, y, w, 16, 6, focused ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.07f) : FriendsScreen.cardColor());
 		if (focused) Draw.roundOutline(g, x, y, w, 16, 6, accent(x, y));
-		if (text.isEmpty() && !focused) Draw.text(g, font, Draw.fit(font, hint, w - 12), x + 6, y + 4, Theme.FAINT);
-		else {
-			String s = text;
-			while (font.width(s) > w - 14 && !s.isEmpty()) s = s.substring(1);
-			Draw.text(g, font, s, x + 6, y + 4, Theme.TEXT);
-			if (focused && Util.getMillis() / 500 % 2 == 0) Draw.rect(g, x + 7 + font.width(s), y + 3, 1, 9, Theme.TEXT);
-		}
+		if (tf.isEmpty() && !focused) Draw.text(g, font, Draw.fit(font, hint, w - 12), x + 6, y + 4, Theme.FAINT);
+		else tf.draw(g, font, x, y, w, Theme.TEXT, focused);
 	}
 
 	private void button(GuiGraphicsExtractor g, int x, int y, int w, String label, boolean primary, Runnable press) {
@@ -446,23 +450,23 @@ public final class ZenithFriendsScreen extends Screen {
 	// ------------------------------------------------------------------ actions
 
 	private void addFriend() {
-		String name = addText.trim();
+		String name = addF.text().trim();
 		if (name.isEmpty()) return;
 		note = "Sending…";
 		ZenithFriends.request(name, r -> {
 			note = r.equals("ok") ? "Request sent to " + name : r;
-			if (r.equals("ok")) addText = "";
+			if (r.equals("ok")) addF.clear();
 		});
 	}
 
 	private void sendChat() {
-		String text = chatText.trim();
+		String text = chatF.text().trim();
 		final String to = selected;
 		if (to.isEmpty()) return;
 		if (pending != null && to.equals(pendingFor)) {
 			java.io.File file = pending;
 			pending = null;
-			chatText = "";
+			chatF.clear();
 			note = "Sending…";
 			dev.zenith.feature.ChatPictures.send(to, file, result -> {
 				sent(result);
@@ -471,17 +475,20 @@ public final class ZenithFriendsScreen extends Screen {
 				else if (!result.equals("ok")) {
 					// Kept, to try again.
 					attach(to, file);
-					chatText = text;
+					chatF.set(text);
 					note = result;
 				}
 			});
 			return;
 		}
 		if (text.isEmpty()) return;
-		chatText = "";
+		chatF.clear();
 		ZenithFriends.send(to, text, r -> {
-			if (!r.equals("ok")) note = r;
-			else note = "";
+			if (!r.equals("ok")) {
+				note = r;
+				// Kept to try again, unless something new is already being typed.
+				if (chatF.isEmpty()) chatF.set(text);
+			} else note = "";
 		});
 	}
 
@@ -528,17 +535,12 @@ public final class ZenithFriendsScreen extends Screen {
 				pending = null;
 				return true;
 			}
-			if (typing && (addFocused ? !addText.isEmpty() : !chatText.isEmpty())) {
-				if (addFocused) addText = "";
-				else chatText = "";
+			if (typing && (addFocused ? !addF.isEmpty() : !chatF.isEmpty())) {
+				if (addFocused) addF.clear();
+				else chatF.clear();
 				return true;
 			}
 			onClose();
-			return true;
-		}
-		if (key == GLFW.GLFW_KEY_BACKSPACE) {
-			if (addFocused && !addText.isEmpty()) addText = addText.substring(0, addText.length() - 1);
-			else if (chatFocused && !chatText.isEmpty()) chatText = chatText.substring(0, chatText.length() - 1);
 			return true;
 		}
 		if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
@@ -546,12 +548,16 @@ public final class ZenithFriendsScreen extends Screen {
 			else if (chatFocused) sendChat();
 			return true;
 		}
-		if (event.hasControlDown() && key == GLFW.GLFW_KEY_V) {
+		if (event.hasControlDown() && key == GLFW.GLFW_KEY_V && chatFocused && !selected.isEmpty()) {
 			String clip = net.minecraft.client.Minecraft.getInstance().keyboardHandler.getClipboard();
-			if (clip != null && !clip.isEmpty()) type(clip.replaceAll("[\\r\\n]+", " "));
-			else if (chatFocused && !selected.isEmpty()) pasteFor(selected);
-			return true;
+			// Nothing but a picture on the clipboard: it goes in as an attachment.
+			if (clip == null || clip.isEmpty()) {
+				pasteFor(selected);
+				return true;
+			}
 		}
+		if (addFocused && addF.key(event)) return true;
+		if (chatFocused && !selected.isEmpty() && chatF.key(event)) return true;
 		return typing || super.keyPressed(event);
 	}
 
@@ -564,10 +570,7 @@ public final class ZenithFriendsScreen extends Screen {
 	}
 
 	private void type(String s) {
-		if (addFocused) {
-			if (addText.length() + s.length() <= 16) addText += s;
-		} else if (chatFocused && !selected.isEmpty()) {
-			if (chatText.length() + s.length() <= 400) chatText += s;
-		}
+		if (addFocused) addF.type(s);
+		else if (chatFocused && !selected.isEmpty()) chatF.type(s);
 	}
 }

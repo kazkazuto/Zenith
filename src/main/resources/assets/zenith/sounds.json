@@ -11,5 +11,18 @@
         "stream": true
       }
     ]
+  },
+  "golden_egg": {
+    "sounds": [
+      "zenith:golden_egg"
+    ]
+  },
+  "phoenix_drop": {
+    "sounds": [
+      {
+        "name": "zenith:phoenix_drop",
+        "stream": true
+      }
+    ]
   }
 }

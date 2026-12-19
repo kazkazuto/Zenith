@@ -43,6 +43,15 @@ public final class ZenithFriends {
 		return t;
 	});
 
+	/** Sends go on their own thread, so a slow poll never holds a message back. */
+	private static final ExecutorService SENDER = Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "Zenith friends send");
+		t.setDaemon(true);
+		return t;
+	});
+	/** Messages shown the moment they're sent get a temporary negative id until the server gives the real one. */
+	private static final java.util.concurrent.atomic.AtomicLong LOCAL_ID = new java.util.concurrent.atomic.AtomicLong();
+
 	private static volatile String token = "";
 	private static volatile long tokenExpires;
 	private static volatile String myUuid = "", myName = "";
@@ -143,7 +152,7 @@ public final class ZenithFriends {
 		long now = System.currentTimeMillis();
 		boolean talking = now - lastNews < 2 * 60_000;
 		long every = viewing ? talking ? 2_000 : 4_000
-				: friends.isEmpty() && incoming.isEmpty() && outgoing.isEmpty() ? 5 * 60_000
+				: friends.isEmpty() && incoming.isEmpty() && outgoing.isEmpty() ? 2 * 60_000
 				: talking ? 3_000 : friends.stream().anyMatch(Person::online) ? 8_000 : 30_000;
 		if (System.currentTimeMillis() - lastPoll < every) return;
 		lastPoll = System.currentTimeMillis();
@@ -252,6 +261,8 @@ public final class ZenithFriends {
 				String other = msg.from().equals(myUuid) ? msg.to() : msg.from();
 				List<Msg> list = CHATS.computeIfAbsent(other, k -> Collections.synchronizedList(new ArrayList<>()));
 				if (list.stream().noneMatch(x -> x.id() == msg.id())) {
+					// Your own message coming back replaces the copy shown when you sent it.
+					if (msg.from().equals(myUuid)) list.removeIf(x -> x.id() < 0 && x.text().equals(msg.text()));
 					list.add(msg);
 					if (primed && !msg.from().equals(myUuid) && !(viewing && other.equals(openChat))) {
 						String who = fr.stream().filter(p -> p.uuid().equals(other)).map(Person::name).findFirst().orElse("A friend");
@@ -351,7 +362,51 @@ public final class ZenithFriends {
 		b.addProperty("to", uuid);
 		b.addProperty("text", text);
 		lastNews = System.currentTimeMillis();
-		action("/social/send", b, done);
+		// Shown at once, before the server has heard of it; the real one replaces it (or it goes if the send fails).
+		Msg local = new Msg(-LOCAL_ID.incrementAndGet(), myUuid, uuid, text, System.currentTimeMillis());
+		List<Msg> list = CHATS.computeIfAbsent(uuid, k -> Collections.synchronizedList(new ArrayList<>()));
+		list.add(local);
+		SENDER.execute(() -> {
+			String result;
+			long id = 0, ts = local.ts();
+			try {
+				if (!ensureSession()) {
+					list.remove(local);
+					done.accept(status);
+					return;
+				}
+				HttpResponse<String> r = HTTP.send(post("/social/send", b, token), HttpResponse.BodyHandlers.ofString());
+				if (r.statusCode() == 200) {
+					result = "ok";
+					try {
+						JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
+						id = o.get("id").getAsLong();
+						ts = o.get("ts").getAsLong();
+					} catch (Exception ignored) {
+					}
+				} else {
+					result = "failed (" + r.statusCode() + ")";
+					try {
+						result = JsonParser.parseString(r.body()).getAsJsonObject().get("error").getAsString();
+					} catch (Exception ignored) {
+					}
+				}
+			} catch (Exception e) {
+				result = "couldn't reach the Zenith server (" + e.getClass().getSimpleName() + ")";
+			}
+			synchronized (list) {
+				int at = list.indexOf(local);
+				if (!result.equals("ok")) list.remove(local);
+				else if (id > 0) {
+					// The poll may have brought the real message already, and removed this copy.
+					final long real = id;
+					if (list.stream().anyMatch(x -> x.id() == real)) list.remove(local);
+					else if (at >= 0) list.set(at, new Msg(real, local.from(), local.to(), local.text(), ts));
+				}
+			}
+			lastPoll = 0;
+			done.accept(result);
+		});
 	}
 
 	/** Sends a picture, already a small enough PNG. */

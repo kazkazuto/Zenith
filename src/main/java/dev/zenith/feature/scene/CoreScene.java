@@ -25,15 +25,15 @@ final class CoreScene {
 
 	static final int FROZEN_LENGTH = 5_300, WARDEN_LENGTH = 5_450;
 
-	private static Identifier tex(String name) {
+	static Identifier tex(String name) {
 		return Identifier.fromNamespaceAndPath("zenith", "textures/gui/drop/" + name + ".png");
 	}
 
-	private static final Identifier GLOW = tex("glow"), RAYS = tex("rays"), VIGNETTE = tex("vignette"), TRI = tex("tri"),
+	static final Identifier GLOW = tex("glow"), RAYS = tex("rays"), VIGNETTE = tex("vignette"), TRI = tex("tri"),
 			DISC = tex("disc"), RING = tex("ring_thin"), FROST = tex("frost"), FLAKE = tex("flake");
 
 	/** The stage's place on the screen. */
-	private record Stage(int width, int height, float u) {
+	record Stage(int width, int height, float u) {
 		float x(float sx) {
 			return width / 2f + (sx - 320) * u;
 		}
@@ -54,10 +54,10 @@ final class CoreScene {
 	// ---------------------------------------------------------------- Frozen Core
 
 	/** When each piece of armor lands on the ring; its slot at the top lights a moment later. */
-	private static final int[] LAND = {560, 960, 1_330, 1_640};
-	private static final int SHATTER = 2_960;
+	static final int[] LAND = {560, 960, 1_330, 1_640};
+	static final int SHATTER = 2_960;
 
-	private static void frozen(GuiGraphicsExtractor g, Font font, Stage st, float t, String heading, String item, ItemStack stack) {
+	static void frozen(GuiGraphicsExtractor g, Font font, Stage st, float t, String heading, String item, ItemStack stack) {
 		float out = 1f - seg(t, 4_900, 5_250), in = outCubic(t / 450f) * out;
 		dim(g, st, 0x04102A, .46f * in + .2f * seg(t, SHATTER, SHATTER + 150) * out, 0x000614, .95f * in);
 		push(g, st);
@@ -118,7 +118,7 @@ final class CoreScene {
 	}
 
 	/** The ring the armor lands on: two ellipses with spokes, filling with light as pieces arrive. */
-	private static void platform(GuiGraphicsExtractor g, float t) {
+	static void platform(GuiGraphicsExtractor g, float t) {
 		float a = seg(t, 0, 420), grow = .65f + .35f * outCubic(t / 420f);
 		float lit = 0;
 		for (int at : LAND) lit += .25f * seg(t, at, at + 200);
@@ -148,10 +148,10 @@ final class CoreScene {
 	}
 
 	/** The Wise Dragon helmet's skull, as SkyBlock gives it. */
-	private static final String WISE_SKULL = "ewogICJ0aW1lc3RhbXAiIDogMTcwODQ4MDQzMDY1NywKICAicHJvZmlsZUlkIiA6ICJmZjQ3NzI5YmQwZDI0YWYwOThiMTFjMGE3ZTFiMGVlZiIsCiAgInByb2ZpbGVOYW1lIiA6ICJtYXRzY2FuIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzU3OTdjNzdjY2VlM2MwNGMzZGVlZDc3MDU5NWVhODNlYTFlODRjOWE0NjI5Yjc1M2FmNWQzNTFjMGNjMTFhNzQiLAogICAgICAibWV0YWRhdGEiIDogewogICAgICAgICJtb2RlbCIgOiAic2xpbSIKICAgICAgfQogICAgfQogIH0KfQ==";
+	static final String WISE_SKULL = "ewogICJ0aW1lc3RhbXAiIDogMTcwODQ4MDQzMDY1NywKICAicHJvZmlsZUlkIiA6ICJmZjQ3NzI5YmQwZDI0YWYwOThiMTFjMGE3ZTFiMGVlZiIsCiAgInByb2ZpbGVOYW1lIiA6ICJtYXRzY2FuIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzU3OTdjNzdjY2VlM2MwNGMzZGVlZDc3MDU5NWVhODNlYTFlODRjOWE0NjI5Yjc1M2FmNWQzNTFjMGNjMTFhNzQiLAogICAgICAibWV0YWRhdGEiIDogewogICAgICAgICJtb2RlbCIgOiAic2xpbSIKICAgICAgfQogICAgfQogIH0KfQ==";
 
 	/** The Wise Dragon armor: its skull, then leather armor dyed its teal. */
-	private static ItemStack piece(int i) {
+	static ItemStack piece(int i) {
 		if (i == 0) {
 			ItemStack head = new ItemStack(Items.PLAYER_HEAD);
 			dev.zenith.profile.ProfileItems.skin(head, WISE_SKULL);
@@ -167,7 +167,7 @@ final class CoreScene {
 	}
 
 	/** Each piece drops from above, flashes as it lands and sinks into the light. */
-	private static void pieces(GuiGraphicsExtractor g, float t) {
+	static void pieces(GuiGraphicsExtractor g, float t) {
 		float[] size = {128, 101, 88, 98};
 		for (int i = 0; i < 4; i++) {
 			float fall = seg(t, LAND[i] - 260, LAND[i]), gone = seg(t, LAND[i] + 300, LAND[i] + 400);
@@ -188,7 +188,7 @@ final class CoreScene {
 		}
 	}
 
-	private static void sparks(GuiGraphicsExtractor g, float t) {
+	static void sparks(GuiGraphicsExtractor g, float t) {
 		float a = seg(t, 900, 1_050) * (1 - seg(t, 2_450, 2_800));
 		if (a <= 0) return;
 		g.nextStratum();
@@ -201,7 +201,7 @@ final class CoreScene {
 	}
 
 	/** The four boxes across the top, one per piece, turning to pale ice as each is taken in. */
-	private static void slots(GuiGraphicsExtractor g, Stage st, float t) {
+	static void slots(GuiGraphicsExtractor g, Stage st, float t) {
 		float a = 1 - seg(t, SHATTER - 100, SHATTER);
 		if (a <= 0) return;
 		push(g, st);
@@ -223,7 +223,7 @@ final class CoreScene {
 		pop(g);
 	}
 
-	private static void frost(GuiGraphicsExtractor g, Stage st, float grow) {
+	static void frost(GuiGraphicsExtractor g, Stage st, float grow) {
 		g.nextStratum();
 		float u = st.u;
 		int w = st.width, h = st.height;
@@ -253,7 +253,7 @@ final class CoreScene {
 	}
 
 	/** One frost fern with its root at (x, y), pointing the way {@code rot} turns "up". */
-	private static void fern(GuiGraphicsExtractor g, float x, float y, float rot, float length, float a) {
+	static void fern(GuiGraphicsExtractor g, float x, float y, float rot, float length, float a) {
 		if (length < 1) return;
 		var pose = g.pose();
 		pose.pushMatrix();
@@ -265,19 +265,19 @@ final class CoreScene {
 	}
 
 	// The ice over the screen: a jittered grid cut into triangles, shared by the cracks and the shards.
-	private static final int COLS = 9, ROWS = 6;
+	static final int COLS = 9, ROWS = 6;
 
-	private static float nodeX(Stage st, int i, int j) {
+	static float nodeX(Stage st, int i, int j) {
 		float cell = st.width / (float) (COLS - 1);
 		return i * cell + (i == 0 || i == COLS - 1 ? 0 : (rnd(i * 31 + j, 21) - .5f) * cell * .7f);
 	}
 
-	private static float nodeY(Stage st, int i, int j) {
+	static float nodeY(Stage st, int i, int j) {
 		float cell = st.height / (float) (ROWS - 1);
 		return j * cell + (j == 0 || j == ROWS - 1 ? 0 : (rnd(i * 31 + j, 22) - .5f) * cell * .7f);
 	}
 
-	private static void cracks(GuiGraphicsExtractor g, Stage st, float t) {
+	static void cracks(GuiGraphicsExtractor g, Stage st, float t) {
 		float cx = st.x(320), cy = st.y(157);
 		float reach = outCubic(seg(t, 2_380, 2_860)) * (float) Math.hypot(st.width, st.height) * .62f;
 		int n = 0;
@@ -308,7 +308,7 @@ final class CoreScene {
 	}
 
 	/** The panes: they fill in as the screen freezes over, then fly apart from the middle. */
-	private static void shards(GuiGraphicsExtractor g, Stage st, float t, float out) {
+	static void shards(GuiGraphicsExtractor g, Stage st, float t, float out) {
 		float solid = seg(t, SHATTER - 80, SHATTER), fly = seg(t, SHATTER, SHATTER + 560);
 		if (fly >= 1) return;
 		float cx = st.x(320), cy = st.y(162), o = fly * (2 - fly);
@@ -342,7 +342,7 @@ final class CoreScene {
 		}
 	}
 
-	private static void flakes(GuiGraphicsExtractor g, float t, float out) {
+	static void flakes(GuiGraphicsExtractor g, float t, float out) {
 		g.nextStratum();
 		for (int i = 0; i < 26; i++) {
 			if (i % 12 == 0) g.nextStratum();
@@ -357,11 +357,11 @@ final class CoreScene {
 	// ---------------------------------------------------------------- Warden Core
 
 	/** When each warning level starts. */
-	private static final int[] LEVEL = {330, 1_130, 1_730, 2_180};
-	private static final int COLLAPSE = 3_080, BURST = 3_430;
-	private static final int TEAL = 0x3CE8EC, RED = 0xFF3E3A, BONE = 0xE9E3CB, SCULK = 0x14606A;
+	static final int[] LEVEL = {330, 1_130, 1_730, 2_180};
+	static final int COLLAPSE = 3_080, BURST = 3_430;
+	static final int TEAL = 0x3CE8EC, RED = 0xFF3E3A, BONE = 0xE9E3CB, SCULK = 0x14606A;
 
-	private static void warden(GuiGraphicsExtractor g, Font font, Stage st, float t, String heading, String item, ItemStack stack) {
+	static void warden(GuiGraphicsExtractor g, Font font, Stage st, float t, String heading, String item, ItemStack stack) {
 		float out = 1f - seg(t, 5_050, 5_420), in = outCubic(t / 600f) * out;
 		float black = seg(t, 1_600, 2_500) * (1 - seg(t, BURST, BURST + 250));
 		float collapse = seg(t, COLLAPSE - 120, COLLAPSE) * (1 - seg(t, BURST, BURST + 80));
@@ -446,12 +446,12 @@ final class CoreScene {
 	}
 
 	/** A kick at the start of each warning level, dying away. */
-	private static float pulse(float t, int level) {
+	static float pulse(float t, int level) {
 		if (level == 0) return 0;
 		return (float) Math.exp(-(t - LEVEL[level - 1]) / 220f);
 	}
 
-	private static void warning(GuiGraphicsExtractor g, Font font, float t, int level) {
+	static void warning(GuiGraphicsExtractor g, Font font, float t, int level) {
 		boolean red = level == 4 && !(t < 2_330 || t > 2_720 && t < 2_880);
 		int c = level == 4 ? (red ? RED : 0xFFFFFF) : TEAL;
 		g.nextStratum();
@@ -468,7 +468,7 @@ final class CoreScene {
 	}
 
 	/** The shriek: flat rings leaving the shrieker's mouth and widening as they climb, more of them each level. */
-	private static void shriekRings(GuiGraphicsExtractor g, float t, int level) {
+	static void shriekRings(GuiGraphicsExtractor g, float t, int level) {
 		int n = 0;
 		for (int l = 0; l < level; l++) {
 			int count = new int[]{3, 5, 6, 9}[l];
@@ -484,7 +484,7 @@ final class CoreScene {
 		}
 	}
 
-	private static void specks(GuiGraphicsExtractor g, float t) {
+	static void specks(GuiGraphicsExtractor g, float t) {
 		g.nextStratum();
 		for (int i = 0; i < 60; i++) {
 			if (i % 24 == 0) g.nextStratum();
@@ -496,7 +496,7 @@ final class CoreScene {
 	}
 
 	/** Bits of sculk and faint streaks rising from the floor as it all gives way. */
-	private static void debris(GuiGraphicsExtractor g, float t) {
+	static void debris(GuiGraphicsExtractor g, float t) {
 		float a = seg(t, 2_700, 2_850);
 		if (a <= 0) return;
 		g.nextStratum();
@@ -514,7 +514,7 @@ final class CoreScene {
 		sprite(g, GLOW, 64, 64, 320, 360, 420, 90, 0, alpha(0x14A8A8, .4f * a));
 	}
 
-	private static void speedLines(GuiGraphicsExtractor g, float t) {
+	static void speedLines(GuiGraphicsExtractor g, float t) {
 		float k = seg(t, BURST, BURST + 420);
 		if (k >= 1) return;
 		g.nextStratum();
@@ -527,7 +527,7 @@ final class CoreScene {
 	}
 
 	/** The broken shrieker: cubes of bone and sculk thrown out from behind the core, falling as they fade. */
-	private static void cubes(GuiGraphicsExtractor g, float t, float out, boolean near) {
+	static void cubes(GuiGraphicsExtractor g, float t, float out, boolean near) {
 		float life = seg(t, BURST, 4_750);
 		if (life >= 1) return;
 		float o = outCubic(seg(t, BURST, BURST + 900));
@@ -558,7 +558,7 @@ final class CoreScene {
 	// ---------------------------------------------------------------- shared
 
 	/** The world dimmed, darker toward the edges. */
-	private static void dim(GuiGraphicsExtractor g, Stage st, int veil, float veilAlpha, int edge, float edgeAlpha) {
+	static void dim(GuiGraphicsExtractor g, Stage st, int veil, float veilAlpha, int edge, float edgeAlpha) {
 		g.nextStratum();
 		g.fill(0, 0, st.width, st.height, alpha(veil, veilAlpha));
 		sprite(g, VIGNETTE, 256, 160, st.width / 2f, st.height / 2f, st.width, st.height, 0, alpha(edge, edgeAlpha));
@@ -568,7 +568,7 @@ final class CoreScene {
 	 * The thin line just inside the screen's edge with a light running round it: a diamond at the middle of each side
 	 * for the frozen scene, a row of dots for the warden's.
 	 */
-	private static void border(GuiGraphicsExtractor g, Stage st, float t, int color, float a, boolean diamonds) {
+	static void border(GuiGraphicsExtractor g, Stage st, float t, int color, float a, boolean diamonds) {
 		if (a <= 0) return;
 		int w = st.width, h = st.height;
 		float u = st.u;
@@ -603,7 +603,7 @@ final class CoreScene {
 	}
 
 	/** The item's name rising in letter by letter, the tier between hairlines, then who got it. */
-	private static void title(GuiGraphicsExtractor g, Font font, float t, int start, String item, String heading, String who, int color, int glow, float out) {
+	static void title(GuiGraphicsExtractor g, Font font, float t, int start, String item, String heading, String who, int color, int glow, float out) {
 		if (t < start) return;
 		String name = item.toUpperCase(Locale.ROOT);
 		int total = -1;
@@ -645,12 +645,12 @@ final class CoreScene {
 		if (w > 0) centered(g, font, who, 320, 306, .6f, alpha(0x9FB8C4, w));
 	}
 
-	private static String playerName() {
+	static String playerName() {
 		var p = Minecraft.getInstance().player;
 		return p == null ? "" : p.getName().getString();
 	}
 
-	private static void dottedRing(GuiGraphicsExtractor g, float t, float cx, float cy, float rx, float ry, int color) {
+	static void dottedRing(GuiGraphicsExtractor g, float t, float cx, float cy, float rx, float ry, int color) {
 		if (color >>> 24 == 0) return;
 		g.nextStratum();
 		for (int i = 0; i < 40; i++) {
@@ -662,7 +662,7 @@ final class CoreScene {
 	}
 
 	/** Small lights drifting about the middle. */
-	private static void motes(GuiGraphicsExtractor g, float t, int from, int count, int color) {
+	static void motes(GuiGraphicsExtractor g, float t, int from, int count, int color) {
 		g.nextStratum();
 		for (int i = 0; i < count; i++) {
 			if (i % 24 == 0) g.nextStratum();
@@ -674,7 +674,7 @@ final class CoreScene {
 		}
 	}
 
-	private static void push(GuiGraphicsExtractor g, Stage st) {
+	static void push(GuiGraphicsExtractor g, Stage st) {
 		g.nextStratum();
 		var pose = g.pose();
 		pose.pushMatrix();
@@ -682,11 +682,11 @@ final class CoreScene {
 		pose.scale(st.u, st.u);
 	}
 
-	private static void pop(GuiGraphicsExtractor g) {
+	static void pop(GuiGraphicsExtractor g) {
 		g.pose().popMatrix();
 	}
 
-	private static void centered(GuiGraphicsExtractor g, Font font, String s, float x, float y, float scale, int color) {
+	static void centered(GuiGraphicsExtractor g, Font font, String s, float x, float y, float scale, int color) {
 		if (color >>> 24 < 8) return;
 		var pose = g.pose();
 		pose.pushMatrix();
@@ -697,7 +697,7 @@ final class CoreScene {
 	}
 
 	/** A flat item, {@code size} across, as the inventory draws it. */
-	private static void item(GuiGraphicsExtractor g, ItemStack stack, float x, float y, float size, float rot) {
+	static void item(GuiGraphicsExtractor g, ItemStack stack, float x, float y, float size, float rot) {
 		var pose = g.pose();
 		pose.pushMatrix();
 		pose.translate(x, y);
@@ -707,7 +707,7 @@ final class CoreScene {
 		pose.popMatrix();
 	}
 
-	private static void fill(GuiGraphicsExtractor g, float x, float y, float w, float h, int color) {
+	static void fill(GuiGraphicsExtractor g, float x, float y, float w, float h, int color) {
 		if (color >>> 24 == 0 || w <= 0 || h <= 0) return;
 		var pose = g.pose();
 		pose.pushMatrix();
@@ -717,14 +717,14 @@ final class CoreScene {
 		pose.popMatrix();
 	}
 
-	private static void outline(GuiGraphicsExtractor g, float x, float y, float w, float h, int color) {
+	static void outline(GuiGraphicsExtractor g, float x, float y, float w, float h, int color) {
 		fill(g, x, y, w, 1, color);
 		fill(g, x, y + h - 1, w, 1, color);
 		fill(g, x, y + 1, 1, h - 2, color);
 		fill(g, x + w - 1, y + 1, 1, h - 2, color);
 	}
 
-	private static void line(GuiGraphicsExtractor g, float x0, float y0, float x1, float y1, float width, int color) {
+	static void line(GuiGraphicsExtractor g, float x0, float y0, float x1, float y1, float width, int color) {
 		float dx = x1 - x0, dy = y1 - y0, len = (float) Math.sqrt(dx * dx + dy * dy);
 		if (color >>> 24 == 0 || len < .3f) return;
 		var pose = g.pose();
@@ -737,7 +737,7 @@ final class CoreScene {
 		pose.popMatrix();
 	}
 
-	private static void arc(GuiGraphicsExtractor g, float cx, float cy, float rx, float ry, float from, float to, int color) {
+	static void arc(GuiGraphicsExtractor g, float cx, float cy, float rx, float ry, float from, float to, int color) {
 		g.nextStratum();
 		int n = 24;
 		for (int i = 0; i < n; i++) {
@@ -746,7 +746,7 @@ final class CoreScene {
 		}
 	}
 
-	private static void diamond(GuiGraphicsExtractor g, float x, float y, float size, int color) {
+	static void diamond(GuiGraphicsExtractor g, float x, float y, float size, int color) {
 		if (color >>> 24 == 0) return;
 		var pose = g.pose();
 		pose.pushMatrix();
@@ -759,7 +759,7 @@ final class CoreScene {
 	}
 
 	/** Any triangle, by shearing the right-triangle texture onto its three corners. */
-	private static void triangle(GuiGraphicsExtractor g, float x0, float y0, float x1, float y1, float x2, float y2, int color) {
+	static void triangle(GuiGraphicsExtractor g, float x0, float y0, float x1, float y1, float x2, float y2, int color) {
 		if (color >>> 24 == 0) return;
 		var pose = g.pose();
 		pose.pushMatrix();
@@ -768,7 +768,7 @@ final class CoreScene {
 		pose.popMatrix();
 	}
 
-	private static void sprite(GuiGraphicsExtractor g, Identifier tex, int tw, int th, float x, float y, float w, float h, float rot, int color) {
+	static void sprite(GuiGraphicsExtractor g, Identifier tex, int tw, int th, float x, float y, float w, float h, float rot, int color) {
 		if (color >>> 24 == 0 || w <= 0 || h <= 0) return;
 		var pose = g.pose();
 		pose.pushMatrix();
@@ -779,23 +779,23 @@ final class CoreScene {
 		pose.popMatrix();
 	}
 
-	private static void blit(GuiGraphicsExtractor g, Identifier tex, int x, int y, int w, int h, int tw, int th, int color) {
+	static void blit(GuiGraphicsExtractor g, Identifier tex, int x, int y, int w, int h, int tw, int th, int color) {
 		if (color >>> 24 == 0) return;
 		g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, 0f, 0f, w, h, tw, th, tw, th, color);
 	}
 
-	private static int shade(int color, float k) {
+	static int shade(int color, float k) {
 		int r = Math.min(255, (int) (((color >> 16) & 0xFF) * k)), g = Math.min(255, (int) (((color >> 8) & 0xFF) * k)),
 				b = Math.min(255, (int) ((color & 0xFF) * k));
 		return r << 16 | g << 8 | b;
 	}
 
-	private static float seg(float t, float a, float b) {
+	static float seg(float t, float a, float b) {
 		return Mth.clamp((t - a) / (b - a), 0f, 1f);
 	}
 
 	/** A stable pseudo-random number per piece and purpose, so nothing is stored. */
-	private static float rnd(int i, int salt) {
+	static float rnd(int i, int salt) {
 		int h = i * 0x9E3779B1 + salt * 0x85EBCA6B;
 		h ^= h >>> 15;
 		h *= 0x2C1B3C6D;
@@ -806,7 +806,7 @@ final class CoreScene {
 	}
 
 	/** A point p pixels clockwise round a w by h rectangle from its top left corner. */
-	private static float[] onEdge(float p, float w, float h) {
+	static float[] onEdge(float p, float w, float h) {
 		if (p < w) return new float[]{p, 0};
 		if ((p -= w) < h) return new float[]{w, p};
 		if ((p -= h) < w) return new float[]{w - p, h};

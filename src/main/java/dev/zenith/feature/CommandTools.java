@@ -36,6 +36,11 @@ public final class CommandTools {
 				return false;
 			}
 
+			if (lower.equals("zf") && !first.equals(lower)) {
+				Zenith.runMenuCommand("zf");
+				return false;
+			}
+
 			// /firesale or /fs typed by hand gets the same safe cursor spot as the automatic one.
 			if (lower.equals("firesale") || lower.equals("fs")) FireSale.expectMenu();
 
