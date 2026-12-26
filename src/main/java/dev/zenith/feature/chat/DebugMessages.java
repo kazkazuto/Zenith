@@ -19,6 +19,15 @@ public final class DebugMessages extends Feature {
 		instance = this;
 	}
 	public static Boolean choice(LootLines.Roll roll) {
+		if (!roll.item().isEmpty()) {
+			switch (LootPreferences.get(roll.item()).debugChoice()) {
+				case HIDE: return false;
+				case HITS: return !roll.miss();
+				case ALL: return true;
+				case CLOSE: return roll.miss() ? null : Boolean.TRUE;
+				case DEFAULT: break;
+			}
+		}
 		if (instance != null && instance.enabled() && instance.itemsOnly.on() && roll.mob()) return Boolean.FALSE;
 		return choice(roll.item());
 	}
@@ -29,7 +38,6 @@ public final class DebugMessages extends Feature {
 	}
 	@Override public void init() {
 		Chat.hide(line -> {
-			if (!enabled()) { hiddenAt = 0; return false; }
 			long now = System.currentTimeMillis();
 			if (LootLines.followUp(line.text())) return hiddenAt > 0 && now - hiddenAt < 300;
 			LootLines.Roll roll = LootLines.read(line.text());

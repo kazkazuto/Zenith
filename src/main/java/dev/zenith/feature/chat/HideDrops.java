@@ -5,6 +5,7 @@ import dev.zenith.core.Category;
 import dev.zenith.core.Chat;
 import dev.zenith.core.Drops;
 import dev.zenith.core.Feature;
+import dev.zenith.core.LootPreferences;
 import dev.zenith.core.Features;
 import dev.zenith.feature.DropAlerts;
 import dev.zenith.setting.BoolSetting;
@@ -53,6 +54,10 @@ public final class HideDrops extends Feature {
 	private long wantedAt;
 	private boolean resending;
 
+	/** A mayor perk's roll that gave nothing: "ONE MORE GIFT · Roll 62.1/100 · No drop", "EYE RUSH · Roll 40/100 · No extra Golden Eye". */
+	private static final Pattern PERK_MISS = Pattern.compile("^[A-Z][A-Z' ]{2,}\\s*·\\s*Roll\\s+[\\d.]+\\s*/\\s*\\d+\\s*·\\s*No\\b.*$");
+	private final BoolSetting perkRolls = add(new BoolSetting("perkRolls", "Hide empty perk rolls", "A mayor perk's roll that gave nothing, like \"ONE MORE GIFT · Roll 62/100 · No drop\" or \"EYE RUSH · ... · No extra Golden Eye\". Rolls that give something still show.", true));
+
 	private final BoolSetting debugUseless = add(new BoolSetting("debugUseless", "Hide their debug lines too", "A roll line for a drop you've switched off is hidden with it.", true));
 	private final BoolSetting debugAll = add(new BoolSetting("debugAll", "Hide every debug roll line", "All the \"1.24 → Item (✯ 277 | 1/88)\" and \"[Debug]\" lines. Trackers still read them.", false));
 
@@ -62,6 +67,8 @@ public final class HideDrops extends Feature {
 
 	/** Whether Drop Alerts and the like should stay quiet about this one. */
 	public static boolean hidden(String item) {
+		var choice = LootPreferences.get(item).chatChoice();
+		if (choice != LootPreferences.Choice.DEFAULT) return choice == LootPreferences.Choice.HIDE;
 		for (Feature f : Features.all()) if (f instanceof HideDrops h) return h.enabled() && !h.shown(item);
 		return false;
 	}
@@ -69,16 +76,25 @@ public final class HideDrops extends Feature {
 	@Override
 	public void init() {
 		Chat.hide(line -> {
-			if (!enabled()) { summary.reset(); return false; }
 			if (resending) return false;
+			if (!enabled() && !LootPreferences.hasRules()) {
+				summary.reset();
+				return false;
+			}
 			String summaryItem = summary.item(line.component().getString(), System.currentTimeMillis());
 			if (summaryItem != null) {
 				remember(summaryItem);
-				return !shown(summaryItem);
+				return hidden(summaryItem);
+			}
+			if (!enabled()) {
+				Drops.Drop drop = Drops.parse(line.text());
+				return drop != null && hidden(drop.item());
 			}
 			String said = line.text().strip();
+			if (perkRolls.on() && PERK_MISS.matcher(said).matches()) return true;
 			var diagnostic = dev.zenith.core.LootLines.read(said);
 			if (diagnostic != null) {
+				if (LootPreferences.get(diagnostic.item()).debugChoice() == LootPreferences.Debug.CLOSE) return false;
 				Boolean choice = DebugMessages.choice(diagnostic);
 				if (choice == null) choice = CloseMisses.choice(diagnostic);
 				if (choice != null) {
@@ -161,8 +177,10 @@ public final class HideDrops extends Feature {
 	}
 
 	public boolean shown(String item) {
+		var choice = LootPreferences.get(item).chatChoice();
+		if (choice != LootPreferences.Choice.DEFAULT) return choice == LootPreferences.Choice.SHOW;
 		Boolean chosen = dev.zenith.core.ChatPicks.get(Config.get().shownDrops, item);
-		return chosen != null ? chosen : !DropAlerts.neverAlerts(item);
+		return chosen != null ? chosen : !DropAlerts.legacyNeverAlerts(item);
 	}
 
 	public void setShown(String item, boolean on) {
@@ -188,6 +206,7 @@ public final class HideDrops extends Feature {
 		other.addAll(Config.get().shownDrops.keySet());
 		other.addAll(Config.get().missPicks.keySet());
 		other.addAll(Config.get().debugPicks.keySet());
+		other.addAll(Config.get().lootRules.keySet());
 		other.removeIf(HideDrops::missed);
 		add(out, had, "Other", other);
 		return out;

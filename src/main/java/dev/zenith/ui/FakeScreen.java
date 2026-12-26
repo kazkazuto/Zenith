@@ -33,12 +33,12 @@ public final class FakeScreen extends Screen {
 	};
 	private static final String[][] FORMATS = {{"l", "§lB", "Bold"}, {"o", "§oI", "Italic"}, {"n", "§nU", "Underline"}, {"m", "§mS", "Strikethrough"}, {"r", "R", "Reset"}};
 
-	private static String draft = "";
+	private static final TextField DRAFT = new TextField(256);
 
 	private final Screen parent;
 	private final Anim anim = new Anim();
 	private final List<Hit> hits = new ArrayList<>();
-	private String templateName = "";
+	private final TextField nameF = new TextField(24);
 	/** Which box has the keyboard: 0 the message, 1 the template name. */
 	private int focus = 0;
 	private Config.FakeTemplate bindingKey;
@@ -83,7 +83,7 @@ public final class FakeScreen extends Screen {
 		y += 20;
 
 		// The message box.
-		y = box(g, x, y, w, draft, "Type a message… &c works for colors", focus == 0, () -> focus = 0);
+		y = box(g, x, y, w, DRAFT, "Type a message… &c works for colors", focus == 0, () -> focus = 0);
 
 		// Colour and format buttons.
 		int bx = x;
@@ -109,23 +109,23 @@ public final class FakeScreen extends Screen {
 
 		// Preview, as it will look in chat.
 		Draw.round(g, x, y, w, 20, 5, 0xC0000000);
-		Draw.text(g, font, Draw.fit(font, draft.isEmpty() ? "§8Preview" : FakeMessages.colour(draft), w - 12), x + 6, y + 6, 0xFFFFFFFF);
+		Draw.text(g, font, Draw.fit(font, DRAFT.isEmpty() ? "§8Preview" : FakeMessages.colour(DRAFT.text()), w - 12), x + 6, y + 6, 0xFFFFFFFF);
 		y += 26;
 
 		int half = (w - 6) / 2;
-		button(g, x, y, half, "Show in chat", !draft.isBlank(), () -> {
-			FakeMessages.show(draft);
+		button(g, x, y, half, "Show in chat", !DRAFT.text().isBlank(), () -> {
+			FakeMessages.show(DRAFT.text());
 			onClose();
 		});
-		button(g, x + half + 6, y, half, "Clear", !draft.isEmpty(), () -> draft = "");
+		button(g, x + half + 6, y, half, "Clear", !DRAFT.isEmpty(), DRAFT::clear);
 		y += 24;
 
 		// Saving a template.
 		Draw.text(g, font, "SAVE AS TEMPLATE", x + 2, y, Theme.FAINT);
 		y += 12;
 		int nameW = w - 96;
-		box(g, x, y, nameW, templateName, "Template name…", focus == 1, () -> focus = 1);
-		button(g, x + nameW + 6, y, 90, "Save", !templateName.isBlank() && !draft.isBlank(), this::save);
+		box(g, x, y, nameW, nameF, "Template name…", focus == 1, () -> focus = 1);
+		button(g, x + nameW + 6, y, 90, "Save", !nameF.text().isBlank() && !DRAFT.text().isBlank(), this::save);
 		y += 26;
 
 		// Templates.
@@ -176,19 +176,16 @@ public final class FakeScreen extends Screen {
 		}
 	}
 
-	private int box(GuiGraphicsExtractor g, int x, int y, int w, String value, String hint, boolean focused, Runnable focusIt) {
+	private int box(GuiGraphicsExtractor g, int x, int y, int w, TextField field, String hint, boolean focused, Runnable focusIt) {
 		boolean over = Draw.inside(mouseX, mouseY, x, y, w, 18);
 		Draw.round(g, x, y, w, 18, 5, over || focused ? Theme.FIELD_HOVER : Theme.FIELD);
 		if (focused) Draw.roundOutline(g, x, y, w, 18, 5, Theme.accent(x, y));
-		if (value.isEmpty() && !focused) {
-			Draw.text(g, font, hint, x + 7, y + 5, Theme.FAINT);
-		} else {
-			String shown = value;
-			while (font.width(shown) > w - 16 && !shown.isEmpty()) shown = shown.substring(1);
-			Draw.text(g, font, shown, x + 7, y + 5, Theme.TEXT);
-			if (focused && Util.getMillis() / 500 % 2 == 0) Draw.rect(g, x + 8 + font.width(shown), y + 4, 1, 10, Theme.TEXT);
-		}
-		hits.add(new Hit(x, y, w, 18, focusIt));
+		if (field.isEmpty() && !focused) Draw.text(g, font, hint, x + 7, y + 5, Theme.FAINT);
+		else field.draw(g, font, x, y + 1, w, Theme.TEXT, focused);
+		hits.add(new Hit(x, y, w, 18, () -> {
+			focusIt.run();
+			field.click(font, x, w, mouseX, TextField.shiftHeld());
+		}));
 		return y + 24;
 	}
 
@@ -201,16 +198,16 @@ public final class FakeScreen extends Screen {
 	}
 
 	private void insert(String code) {
-		if (draft.length() + code.length() <= 256) draft += code;
+		DRAFT.type(code);
 		focus = 0;
 	}
 
 	private void save() {
-		String name = templateName.trim();
+		String name = nameF.text().trim();
 		Config.FakeTemplate t = FakeMessages.template(name);
-		if (t == null) Config.get().fakeTemplates.add(new Config.FakeTemplate(name, draft));
-		else t.text = draft;
-		templateName = "";
+		if (t == null) Config.get().fakeTemplates.add(new Config.FakeTemplate(name, DRAFT.text()));
+		else t.text = DRAFT.text();
+		nameF.clear();
 		Config.save();
 	}
 
@@ -249,15 +246,11 @@ public final class FakeScreen extends Screen {
 			Config.save();
 			return true;
 		}
-		if (key == GLFW.GLFW_KEY_BACKSPACE) {
-			if (focus == 0 && !draft.isEmpty()) draft = draft.substring(0, draft.length() - 1);
-			if (focus == 1 && !templateName.isEmpty()) templateName = templateName.substring(0, templateName.length() - 1);
-			return true;
-		}
+		if ((focus == 0 ? DRAFT : nameF).key(event)) return true;
 		if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
 			if (focus == 1) save();
-			else if (!draft.isBlank()) {
-				FakeMessages.show(draft);
+			else if (!DRAFT.text().isBlank()) {
+				FakeMessages.show(DRAFT.text());
 				onClose();
 			}
 			return true;
@@ -284,8 +277,7 @@ public final class FakeScreen extends Screen {
 	public boolean charTyped(CharacterEvent event) {
 		String typed = event.codepointAsString();
 		if (typed.indexOf('§') >= 0 || typed.codePointAt(0) < 32) return true;
-		if (focus == 0 && draft.length() < 256) draft += typed;
-		if (focus == 1 && templateName.length() < 24) templateName += typed;
+		(focus == 0 ? DRAFT : nameF).type(typed);
 		return true;
 	}
 }

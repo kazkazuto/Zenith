@@ -7,8 +7,18 @@ import java.util.Map;
 /** Saved item choices cycle from neutral to show, hide, and neutral. */
 public final class ChatPicks {
 	private ChatPicks() {}
+	private static final java.util.regex.Pattern LEVEL = java.util.regex.Pattern.compile("(?i)^\\[Lvl\\s+\\d+]\\s*");
+	/** Names turn into keys all the time (every drop chip, every frame the menu is open), so each is worked out once. */
+	private static final Map<String, String> KEYS = new java.util.concurrent.ConcurrentHashMap<>();
+
 	public static String key(String item) {
-		return Text.plain(item).replaceFirst("(?i)^\\[Lvl\\s+\\d+]\\s*", "").toLowerCase(Locale.ROOT);
+		if (item == null) return "";
+		String known = KEYS.get(item);
+		if (known != null) return known;
+		String made = LEVEL.matcher(Text.plain(item)).replaceFirst("").toLowerCase(Locale.ROOT);
+		if (KEYS.size() > 8000) KEYS.clear();
+		KEYS.put(item, made);
+		return made;
 	}
 	public static Boolean get(Map<String, Boolean> picks, String item) {
 		String key = key(item);

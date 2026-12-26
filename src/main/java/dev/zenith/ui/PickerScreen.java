@@ -34,7 +34,11 @@ public abstract class PickerScreen extends Screen {
 	}
 
 	protected int left() {
-		return (width - W) / 2;
+		return (width - panelWidth()) / 2;
+	}
+
+	protected int panelWidth() {
+		return W;
 	}
 
 	protected int top() {
@@ -47,8 +51,8 @@ public abstract class PickerScreen extends Screen {
 		presses.clear();
 		int x = left(), y = top();
 		Draw.rect(g, 0, 0, width, height, 0x80000000);
-		Draw.round(g, x, y, W, H, 8, Theme.PANEL);
-		Draw.roundOutline(g, x, y, W, H, 8, Theme.accentSoft(x, y, 0.5f));
+		Draw.round(g, x, y, panelWidth(), H, 8, Theme.PANEL);
+		Draw.roundOutline(g, x, y, panelWidth(), H, 8, Theme.accentSoft(x, y, 0.5f));
 		Draw.text(g, font, title.getString(), x + 10, y + 10, Theme.TEXT);
 	}
 

@@ -1,201 +1,285 @@
 package dev.zenith.feature.price;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import dev.zenith.Zenith;
 import dev.zenith.profile.Http;
-
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * DragSim's public market data, fetched off the game thread and kept in memory: the bazaar's orders and the auction
- * listings in one go, and an item's sales when it is first looked at. Only the item's id is sent.
- */
 public final class Market {
-	/** What an item has had done to it, which changes what it sells for. */
-	record Upgrades(boolean recombobulated, boolean artOfWar, int stars, int potatoBooks, int goldenPotatoBooks) {
-		static final Upgrades NONE = new Upgrades(false, false, 0, 0, 0);
+   private static final long SNAPSHOT_EVERY = 180000L;
+   private static final long HISTORY_EVERY = 600000L;
+   private static final Map<String, Market.History> HISTORY = new ConcurrentHashMap<>();
+   private static final String EVER = "#ever";
+   private static final Set<String> FETCHING = ConcurrentHashMap.newKeySet();
+   private static final Map<String, String> HEADS = new ConcurrentHashMap<>();
+   private static volatile Map<String, Market.Orders> bazaar = Map.of();
+   private static volatile Map<String, Long> listed = Map.of();
+   private static volatile long snapshotAt;
+   private static volatile boolean ready;
+   private static volatile List<String> names = List.of();
 
-		static Upgrades of(JsonObject item) {
-			if (!(item.get("item_modifiers") instanceof JsonObject m)) return NONE;
-			return new Upgrades(number(m, "recombobulated") > 0, number(m, "art_of_war") > 0, (int) number(m, "star_level"),
-					(int) number(m, "hot_potato_books"), (int) number(m, "golden_hot_potato_books"));
-		}
-	}
+   private Market() {
+   }
 
-	record Sold(PriceMath.Sale sale, Upgrades upgrades) {
-	}
+   public static Market.Orders bazaar(String id) {
+      if (IronmanPrices.on()) {
+         return null;
+      } else {
+         refresh();
+         return bazaar.get(id);
+      }
+   }
 
-	/** An item's sales over {@code days}; {@code fetched} is when this was asked for. */
-	record History(List<Sold> sales, int days, long fetched, double weeklyMedian) {
-		List<PriceMath.Sale> with(Upgrades u) {
-			return sales.stream().filter(s -> s.upgrades.equals(u)).map(Sold::sale).toList();
-		}
-	}
+   public static Long listed(String id) {
+      if (IronmanPrices.on()) {
+         return null;
+      } else {
+         refresh();
+         return listed.get(id);
+      }
+   }
 
-	/** What one sells for to a buy order, and costs from a sell offer; 0 where there's none. */
-	public record Orders(double sell, double buy) {
-	}
+   static String head(String id) {
+      return HEADS.get(id);
+   }
 
-	private static final long SNAPSHOT_EVERY = 3 * 60_000, HISTORY_EVERY = 10 * 60_000;
-	private static final Map<String, History> HISTORY = new ConcurrentHashMap<>();
-	private static final Set<String> FETCHING = ConcurrentHashMap.newKeySet();
-	/** Head textures by item id, from the sales that carry one. */
-	private static final Map<String, String> HEADS = new ConcurrentHashMap<>();
-	private static volatile Map<String, Orders> bazaar = Map.of();
-	/** The cheapest plain copy of each item on buy-it-now. */
-	private static volatile Map<String, Long> listed = Map.of();
-	private static volatile long snapshotAt;
-	private static volatile boolean ready;
-	private static volatile List<String> names = List.of();
+   static boolean ready() {
+      return ready;
+   }
 
-	private Market() {
-	}
+   static List<String> names() {
+      refresh();
+      return names;
+   }
 
-	public static Orders bazaar(String id) {
-		if (IronmanPrices.on()) return null;
-		refresh();
-		return bazaar.get(id);
-	}
+   private static String readable(String id) {
+      StringBuilder name = new StringBuilder();
 
-	/** The lowest buy-it-now for a plain one right now, each; null when nobody is selling one. */
-	public static Long listed(String id) {
-		if (IronmanPrices.on()) return null;
-		refresh();
-		return listed.get(id);
-	}
+      for (String word : id.toLowerCase(Locale.ROOT).split("[_ :]+")) {
+         if (!word.isEmpty()) {
+            boolean small = !name.isEmpty() && (word.equals("of") || word.equals("the"));
+            if (!name.isEmpty()) {
+               name.append(' ');
+            }
 
-	/** The item's head texture as a sale showed it, or null; known once {@link #history} has arrived. */
-	static String head(String id) {
-		return HEADS.get(id);
-	}
+            name.append(small ? word : Character.toUpperCase(word.charAt(0)) + word.substring(1));
+         }
+      }
 
-	/** Whether the listings have arrived, so "none on sale" can be told from "not looked yet". */
-	static boolean ready() {
-		return ready;
-	}
+      return name.toString();
+   }
 
-	/** Every item the market knows, by name, for the auction search's suggestions. */
-	static List<String> names() {
-		refresh();
-		return names;
-	}
+   private static List<String> named(JsonObject all, Set<String> traded) {
+      Map<String, String> known = new HashMap<>();
 
-	/** An id the site gave no name for: ASPECT_OF_THE_END reads Aspect of the End. */
-	private static String readable(String id) {
-		StringBuilder name = new StringBuilder();
-		for (String word : id.toLowerCase(java.util.Locale.ROOT).split("[_ :]+")) {
-			if (word.isEmpty()) continue;
-			boolean small = !name.isEmpty() && (word.equals("of") || word.equals("the"));
-			if (!name.isEmpty()) name.append(' ');
-			name.append(small ? word : Character.toUpperCase(word.charAt(0)) + word.substring(1));
-		}
-		return name.toString();
-	}
+      for (String list : new String[]{"auctions", "sales"}) {
+         JsonElement var8 = all.get(list);
+         if (var8 instanceof JsonArray) {
+            for (JsonElement e : (JsonArray)var8) {
+               if (e.getAsJsonObject().get("item") instanceof JsonObject item
+                  && item.get("item_data") instanceof JsonObject data
+                  && data.has("item_name")
+                  && Market.Upgrades.of(item).equals(Market.Upgrades.NONE)
+                  && (!data.has("reforge") || data.get("reforge").getAsString().isEmpty())) {
+                  known.put(item.get("entry").getAsString(), data.get("item_name").getAsString().replaceAll("§.", ""));
+               }
+            }
+         }
+      }
 
-	/** The market's item ids, named as its listings and sales name them. */
-	private static List<String> named(JsonObject all, Set<String> traded) {
-		Map<String, String> known = new java.util.HashMap<>();
-		for (String list : new String[]{"auctions", "sales"})
-			if (all.get(list) instanceof com.google.gson.JsonArray entries)
-				for (JsonElement e : entries) {
-					if (!(e.getAsJsonObject().get("item") instanceof JsonObject item) || !(item.get("item_data") instanceof JsonObject data)) continue;
-					// A reforged or starred copy's name isn't what you search for.
-					if (data.has("item_name") && Upgrades.of(item).equals(Upgrades.NONE)
-							&& (!data.has("reforge") || data.get("reforge").getAsString().isEmpty()))
-						known.put(item.get("entry").getAsString(), data.get("item_name").getAsString().replaceAll("§.", ""));
-				}
-		Set<String> ids = new java.util.HashSet<>(traded);
-		if (all.get("items") instanceof com.google.gson.JsonArray items) for (JsonElement e : items) ids.add(e.getAsString());
-		return ids.stream().map(id -> known.getOrDefault(id, readable(id))).distinct().sorted().toList();
-	}
+      Set<String> ids = new HashSet<>(traded);
+      JsonElement var15 = all.get("items");
+      if (var15 instanceof JsonArray) {
+         for (JsonElement ex : (JsonArray)var15) {
+            ids.add(ex.getAsString());
+         }
+      }
 
-	/** The item's sales if they're here yet, asking for them when they're missing or old. */
-	static History history(String id) {
-		if (IronmanPrices.on()) return null;
-		History h = HISTORY.get(id);
-		if (h == null || System.currentTimeMillis() - h.fetched > HISTORY_EVERY) fetch(id, 7);
-		return h;
-	}
+      return ids.stream().map(id -> known.getOrDefault(id, readable(id))).distinct().sorted().toList();
+   }
 
-	/** The market site's seven-day auction median per item, or zero until a current median is available. */
-	public static double auctionMedian(String id) {
-		if (id == null || id.isBlank()) return 0;
-		History h = history(id);
-		return h != null && System.currentTimeMillis() - h.fetched <= HISTORY_EVERY ? h.weeklyMedian : 0;
-	}
+   static Market.History history(String id) {
+      if (IronmanPrices.on()) {
+         return null;
+      } else {
+         Market.History h = HISTORY.get(id);
+         if (h == null || System.currentTimeMillis() - h.fetched > 600000L) {
+            fetch(id, 7);
+         }
 
-	private static void refresh() {
-		if (IronmanPrices.on()) return;
-		long now = System.currentTimeMillis();
-		if (now - snapshotAt < SNAPSHOT_EVERY) return;
-		snapshotAt = now;
-		Http.json("/api/market").thenAccept(json -> {
-			JsonObject all = json.getAsJsonObject();
-			Map<String, Orders> orders = new ConcurrentHashMap<>();
-			for (JsonElement e : all.getAsJsonArray("products")) {
-				JsonObject p = e.getAsJsonObject();
-				orders.put(p.get("id").getAsString(), new Orders(number(p, "best_bid"), number(p, "best_ask")));
-			}
-			Map<String, Long> cheapest = new ConcurrentHashMap<>();
-			for (JsonElement e : all.getAsJsonArray("auctions")) {
-				JsonObject a = e.getAsJsonObject();
-				if (number(a, "bin") <= 0 || !(a.get("item") instanceof JsonObject item) || !Upgrades.of(item).equals(Upgrades.NONE)) continue;
-				long price = (long) (number(a, "price") / Math.max(1, number(item, "count")));
-				if (price > 0) cheapest.merge(item.get("entry").getAsString(), price, Math::min);
-			}
-			bazaar = orders;
-			listed = cheapest;
-			ready = true;
-			Set<String> traded = new java.util.HashSet<>(cheapest.keySet());
-			traded.addAll(orders.keySet());
-			names = named(all, traded);
-		}).exceptionally(e -> {
-			dev.zenith.Zenith.LOG.debug("Market fetch failed: {}", e.getMessage());
-			return null;
-		});
-	}
+         return h;
+      }
+   }
 
-	private static void fetch(String id, int days) {
-		if (IronmanPrices.on()) return;
-		if (!FETCHING.add(id)) return;
-		Http.json("/api/market/item/" + Http.encode(id) + "?days=" + days).whenComplete((json, error) -> {
-			List<Sold> sales = new ArrayList<>();
-			try {
-				if (error == null) for (JsonElement e : json.getAsJsonObject().getAsJsonArray("sales")) {
-					JsonObject s = e.getAsJsonObject();
-					if (!(s.get("item") instanceof JsonObject item)) continue;
-					if (item.get("item_skin") instanceof JsonObject skin && skin.get("value") instanceof com.google.gson.JsonPrimitive value)
-						HEADS.put(id, value.getAsString());
-					double price = number(s, "unit_price");
-					if (price > 0) sales.add(new Sold(new PriceMath.Sale(price, (long) number(s, "sold_at")), Upgrades.of(item)));
-				}
-			} catch (RuntimeException e) {
-				dev.zenith.Zenith.LOG.debug("Unreadable market history for {}: {}", id, e.getMessage());
-			}
-			// An item the site doesn't know is remembered as having no sales, so it isn't asked for every frame.
-			// The longer sales list is for low-volume tooltip estimates. Keep the same seven-day
-			// market statistic for scene labels regardless of whether that second request finishes.
-			History previous = HISTORY.get(id);
-			double median = days == 30 && previous != null ? previous.weeklyMedian : 0;
-			if (days == 7 && error == null && json instanceof JsonObject data && data.get("stats") instanceof JsonObject stats) {
-				double value = number(stats, "median");
-				if (Double.isFinite(value) && value > 0) median = value;
-			}
-			History h = new History(sales, days, System.currentTimeMillis(), median);
-			HISTORY.put(id, h);
-			FETCHING.remove(id);
-			// Rarely sold: look back a month.
-			if (error == null && days < 30 && h.with(Upgrades.NONE).size() < PriceMath.ENOUGH) fetch(id, 30);
-		});
-	}
+   static Market.History everSold(String id) {
+      if (IronmanPrices.on()) {
+         return null;
+      } else {
+         Market.History h = HISTORY.get(id + "#ever");
+         if (h == null || System.currentTimeMillis() - h.fetched > 600000L) {
+            fetch(id, 0);
+         }
 
-	private static double number(JsonObject o, String key) {
-		if (!(o.get(key) instanceof com.google.gson.JsonPrimitive p)) return 0;
-		if (p.isBoolean()) return p.getAsBoolean() ? 1 : 0;
-		return p.isNumber() ? p.getAsDouble() : 0;
-	}
+         return h;
+      }
+   }
+
+   static double soldFor(String id) {
+      if (IronmanPrices.on()) {
+         return 0.0;
+      } else {
+         Market.History h = HISTORY.get(id);
+         if ((h == null || System.currentTimeMillis() - h.fetched > 600000L) && FETCHING.size() < 4) {
+            fetch(id, 7);
+         }
+
+         return h == null ? 0.0 : h.weeklyMedian;
+      }
+   }
+
+   public static double auctionMedian(String id) {
+      if (id != null && !id.isBlank()) {
+         Market.History h = history(id);
+         return h != null && System.currentTimeMillis() - h.fetched <= 600000L ? h.weeklyMedian : 0.0;
+      } else {
+         return 0.0;
+      }
+   }
+
+   private static void refresh() {
+      if (!IronmanPrices.on()) {
+         long now = System.currentTimeMillis();
+         if (now - snapshotAt >= 180000L) {
+            snapshotAt = now;
+            Http.json("/api/market").thenAccept(json -> {
+               JsonObject all = json.getAsJsonObject();
+               Map<String, Market.Orders> orders = new ConcurrentHashMap<>();
+
+               for (JsonElement e : all.getAsJsonArray("products")) {
+                  JsonObject p = e.getAsJsonObject();
+                  orders.put(p.get("id").getAsString(), new Market.Orders(number(p, "best_bid"), number(p, "best_ask")));
+               }
+
+               Map<String, Long> cheapest = new ConcurrentHashMap<>();
+
+               for (JsonElement e : all.getAsJsonArray("auctions")) {
+                  JsonObject a = e.getAsJsonObject();
+                  if (!(number(a, "bin") <= 0.0) && a.get("item") instanceof JsonObject item && Market.Upgrades.of(item).equals(Market.Upgrades.NONE)) {
+                     long price = (long)(number(a, "price") / Math.max(1.0, number(item, "count")));
+                     if (price > 0L) {
+                        cheapest.merge(item.get("entry").getAsString(), price, Math::min);
+                     }
+                  }
+               }
+
+               bazaar = orders;
+               listed = cheapest;
+               ready = true;
+               Set<String> traded = new HashSet<>(cheapest.keySet());
+               traded.addAll(orders.keySet());
+               names = named(all, traded);
+            }).exceptionally(e -> {
+               Zenith.LOG.debug("Market fetch failed: {}", e.getMessage());
+               return null;
+            });
+         }
+      }
+   }
+
+   private static void fetch(String id, int days) {
+      if (!IronmanPrices.on()) {
+         String key = days == 0 ? id + "#ever" : id;
+         if (FETCHING.add(key)) {
+            Http.json("/api/market/item/" + Http.encode(id) + "?days=" + days).whenComplete((json, error) -> {
+               List<Market.Sold> sales = new ArrayList<>();
+
+               try {
+                  if (error == null) {
+                     for (JsonElement e : json.getAsJsonObject().getAsJsonArray("sales")) {
+                        JsonObject s = e.getAsJsonObject();
+                        if (s.get("item") instanceof JsonObject item) {
+                           if (item.get("item_skin") instanceof JsonObject skin && skin.get("value") instanceof JsonPrimitive value) {
+                              HEADS.put(id, value.getAsString());
+                           }
+
+                           double price = number(s, "unit_price");
+                           if (price > 0.0) {
+                              sales.add(new Market.Sold(new PriceMath.Sale(price, (long)number(s, "sold_at")), Market.Upgrades.of(item)));
+                           }
+                        }
+                     }
+                  }
+               } catch (RuntimeException var13) {
+                  Zenith.LOG.debug("Unreadable market history for {}: {}", id, var13.getMessage());
+               }
+
+               Market.History previous = HISTORY.get(key);
+               double median = days == 30 && previous != null ? previous.weeklyMedian : 0.0;
+               if (days == 7 && error == null && json instanceof JsonObject data && data.get("stats") instanceof JsonObject stats) {
+                  double value = number(stats, "median");
+                  if (Double.isFinite(value) && value > 0.0) {
+                     median = value;
+                  }
+               }
+
+               Market.History h = new Market.History(sales, days, System.currentTimeMillis(), median);
+               HISTORY.put(key, h);
+               FETCHING.remove(key);
+               if (error == null && days > 0 && days < 30 && h.with(Market.Upgrades.NONE).size() < 3) {
+                  fetch(id, 30);
+               }
+            });
+         }
+      }
+   }
+
+   private static double number(JsonObject o, String key) {
+      if (o.get(key) instanceof JsonPrimitive p) {
+         if (p.isBoolean()) {
+            return p.getAsBoolean() ? 1.0 : 0.0;
+         } else {
+            return p.isNumber() ? p.getAsDouble() : 0.0;
+         }
+      } else {
+         return 0.0;
+      }
+   }
+
+   record History(List<Market.Sold> sales, int days, long fetched, double weeklyMedian) {
+      List<PriceMath.Sale> with(Market.Upgrades u) {
+         return this.sales.stream().filter(s -> s.upgrades.equals(u)).map(Market.Sold::sale).toList();
+      }
+   }
+
+   public record Orders(double sell, double buy) {
+   }
+
+   record Sold(PriceMath.Sale sale, Market.Upgrades upgrades) {
+   }
+
+   record Upgrades(boolean recombobulated, boolean artOfWar, int stars, int potatoBooks, int goldenPotatoBooks) {
+      static final Market.Upgrades NONE = new Market.Upgrades(false, false, 0, 0, 0);
+
+      static Market.Upgrades of(JsonObject item) {
+         return item.get("item_modifiers") instanceof JsonObject m
+            ? new Market.Upgrades(
+               Market.number(m, "recombobulated") > 0.0,
+               Market.number(m, "art_of_war") > 0.0,
+               (int)Market.number(m, "star_level"),
+               (int)Market.number(m, "hot_potato_books"),
+               (int)Market.number(m, "golden_hot_potato_books")
+            )
+            : NONE;
+      }
+   }
 }

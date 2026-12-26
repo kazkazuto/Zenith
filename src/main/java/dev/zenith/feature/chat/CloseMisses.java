@@ -43,26 +43,33 @@ public final class CloseMisses extends Feature {
 			long now = System.currentTimeMillis();
 			if (LootLines.followUp(line.text())) {
 				if (pending != null && now - pending.at() < 300) return finish(LootLines.hover(line));
-				return enabled() && hiddenAt > 0 && now - hiddenAt < 300;
+				return hiddenAt > 0 && now - hiddenAt < 300;
 			}
 			if (pending != null) finish(java.util.List.of());
 			hiddenAt = 0;
-			if (!enabled()) return false;
 			LootLines.Roll roll = LootLines.read(line);
-			if (roll == null) return false;
+			if (!filters(roll)) return false;
 			Boolean debug = DebugMessages.choice(roll);
-			Boolean pick = debug != null ? debug : choice(roll);
+			Boolean pick = debug != null ? debug : explicitClose(roll) ? null : choice(roll);
 			boolean hide = pick != null ? !pick : (line.grouped() || !awaitHover(roll)) && roll.far(within.get());
 			if (hide) hiddenAt = now;
 			return hide;
 		});
 		Chat.after(line -> {
-			if (!enabled()) return false;
 			LootLines.Roll roll = LootLines.read(line);
-			if (roll == null || !awaitHover(roll) || DebugMessages.choice(roll) != null || choice(roll) != null) return false;
+			if (!filters(roll) || !awaitHover(roll) || DebugMessages.choice(roll) != null
+					|| !explicitClose(roll) && choice(roll) != null) return false;
 			pending = new Pending(line, roll, System.currentTimeMillis());
 			return true;
 		});
+	}
+
+	private boolean filters(LootLines.Roll roll) {
+		return roll != null && (enabled() || explicitClose(roll));
+	}
+
+	private static boolean explicitClose(LootLines.Roll roll) {
+		return LootPreferences.get(roll.item()).debugChoice() == LootPreferences.Debug.CLOSE;
 	}
 
 	private static boolean awaitHover(LootLines.Roll roll) {
@@ -73,7 +80,7 @@ public final class CloseMisses extends Feature {
 	private boolean finish(java.util.List<String> hover) {
 		Pending current = pending;
 		pending = null;
-		if (enabled() && current.roll().withHover(hover).far(within.get())) return true;
+		if (filters(current.roll()) && current.roll().withHover(hover).far(within.get())) return true;
 		var mc = net.minecraft.client.Minecraft.getInstance();
 		if (mc.level != null) mc.gui.getChat().addClientSystemMessage(current.line().component());
 		return false;

@@ -66,6 +66,11 @@ public final class BossSpam extends Feature {
 	/** Which slayer the lines that don't say belong to: the last quest named. Null until one is. */
 	private Boolean voidQuest;
 
+	private final BoolSetting streaks = add(new BoolSetting("revStreak", "Hide Revenant streak messages", "\"Revenant Streak 3! The next Tier 5: ...\" and \"Streak 3 Start another and it comes back harder.\" Zenith still reads them.", false));
+	private static final Pattern STREAK_LINE = Pattern.compile("\\W*(?:Revenant Streak \\d+! The next Tier \\d+: .+|Streak \\d+ Start another and it comes back harder\\..*?)" + STACKED);
+	private final BoolSetting overflow = add(new BoolSetting("riftOverflow", "Hide Rift Overflow rolls", "\"RIFT OVERFLOW · Roll 4.38/100\". The line that says what you got, like \"+10 minutes for this Rift visit\", still shows.", false));
+	private static final Pattern OVERFLOW_ROLL = Pattern.compile("\\W*RIFT OVERFLOW\\s*·\\s*Roll\\s+[\\d.]+\\s*/\\s*\\d+.*");
+
 	private final BoolSetting abilities = add(new BoolSetting("ability", "Hide ability messages", "\"Your Implosion hit 3 enemies for ...\", \"This ability is on cooldown\" and the like. Cooldown timers still work.", false));
 	private final BoolSetting mana = add(new BoolSetting("noMana", "Hide no-mana messages", "\"OOPS! You don't have enough mana!\"", false));
 
@@ -110,7 +115,20 @@ public final class BossSpam extends Feature {
 	@Override
 	public void init() {
 		Chat.hide(line -> enabled() && ((goop.on() && hides(line.text())) || slayerSpam(line.text()) || (warden.on() && WARDEN_LINE.matcher(line.text().trim()).matches())
+				|| (streaks.on() && lines(text -> STREAK_LINE.matcher(text.trim()).matches(), line.text())) || (overflow.on() && lines(text -> OVERFLOW_ROLL.matcher(text.trim()).matches(), line.text()))
 				|| (abilities.on() && ABILITY_LINE.matcher(line.text().trim()).matches()) || (mana.on() && NO_MANA.matcher(line.text().trim()).matches())));
+	}
+
+	/** Whether every line of a message passes {@code test}: a message with anything else in it stays. */
+	private static boolean lines(java.util.function.Predicate<String> test, String text) {
+		boolean any = false;
+		for (String raw : text.split("\\R")) {
+			if (raw.isBlank()) continue;
+			// The patterns start at the line's first word, so a player talking (name first) never matches; these lines have colons in them.
+			if (!test.test(raw)) return false;
+			any = true;
+		}
+		return any;
 	}
 
 	/** Whether a message is nothing but slayer lines you've switched off: one with anything else in it stays. */

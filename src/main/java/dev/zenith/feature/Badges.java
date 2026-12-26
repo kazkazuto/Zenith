@@ -43,18 +43,32 @@ public final class Badges {
 	public record Badge(String id, String name, String glyph) {
 	}
 
-	/** Every badge, in the order the picker shows them. Pirate is only for those who've found a pirate token. */
+	private static final java.util.Set<String> OWNERS = java.util.Set.of(
+			"be538b66cb0b4454a242cfd7bde60d4e", "bf6589e4ccba439288328983898f15e7");
+	private static final int OWNER_START = 0xe011, FRAMES = 32;
+	private static volatile UUID staffAccount;
+	private static volatile boolean staffApproved;
+
+	/** Keep saved IDs stable. The last three are earned or granted, never auto-equipped. */
 	public static final List<Badge> ALL = List.of(
 			new Badge("zenith", "Zenith", "\ue000"),
-			new Badge("star", "Gold Star", "\ue001"),
+			new Badge("star", "Nova", "\ue001"),
 			new Badge("crown", "Crown", "\ue002"),
 			new Badge("heart", "Heart", "\ue003"),
-			new Badge("diamond", "Diamond", "\ue004"),
-			new Badge("flame", "Flame", "\ue005"),
-			new Badge("moon", "Moon", "\ue006"),
-			new Badge("bolt", "Bolt", "\ue007"),
-			new Badge("shield", "Shield", "\ue008"),
-			new Badge("pirate", "Pirate", "\ue009"));
+			new Badge("diamond", "Prism", "\ue004"),
+			new Badge("flame", "Inferno", "\ue005"),
+			new Badge("moon", "Luna", "\ue006"),
+			new Badge("bolt", "Surge", "\ue007"),
+			new Badge("shield", "Aegis", "\ue008"),
+			new Badge("kitsune", "Kitsune", "\ue00a"),
+			new Badge("lotus", "Lotus", "\ue00b"),
+			new Badge("orbit", "Orbit", "\ue00c"),
+			new Badge("duel", "Duel", "\ue00d"),
+			new Badge("dragon", "Dragon", "\ue00e"),
+			new Badge("phantom", "Phantom", "\ue00f"),
+			new Badge("pirate", "Pirate", "\ue009"),
+			new Badge("staff", "Staff", "\ue010"),
+			new Badge("owner", "Owner", "\ue011"));
 	public static final Map<String, String> GLYPHS = glyphs();
 
 	private static Map<String, String> glyphs() {
@@ -63,9 +77,20 @@ public final class Badges {
 		return java.util.Collections.unmodifiableMap(m);
 	}
 
-	/** Whether you may wear this badge: all of them, except Pirate until you've found a pirate token. */
 	public static boolean allowed(String id) {
-		return GLYPHS.containsKey(id) && (!id.equals("pirate") || Config.get().unlocks.contains("pirate"));
+		if (!GLYPHS.containsKey(id)) return false;
+		if (id.equals("pirate")) return Config.get().unlocks.contains("pirate");
+		if (!id.equals("owner") && !id.equals("staff")) return true;
+		var user = Minecraft.getInstance().getUser();
+		if (user == null) return false;
+		UUID uuid = user.getProfileId();
+		String account = uuid.toString().replace("-", "");
+		if (id.equals("owner")) return OWNERS.contains(account);
+		return ChatBadges.listed(account) && (!uuid.equals(staffAccount) || staffApproved);
+	}
+
+	public static List<Badge> choices() {
+		return ALL.stream().filter(b -> b.id.equals("pirate") || allowed(b.id)).toList();
 	}
 
 	/** Picks your badge and tells the Worker soon, so other Zenith users see it within a couple of minutes. */
@@ -83,9 +108,11 @@ public final class Badges {
 
 	/** Zenith users lately: account (no dashes) to badge id. */
 	private static volatile Map<String, String> users = Map.of();
-	private static long lastHello, lastScan;
+	private static volatile long lastHello;
+	private static long lastScan;
 	private static volatile boolean busy;
-	private static final Map<Integer, Component> seen = new HashMap<>();
+	private record Tag(UUID wearer, Component original, Component displayed, String glyph) {}
+	private static final Map<Integer, Tag> tags = new HashMap<>();
 
 	private Badges() {
 	}
@@ -99,7 +126,12 @@ public final class Badges {
 				busy = true;
 				Thread.ofVirtual().name("Zenith hello").start(Badges::hello);
 			}
-			if (now - lastScan > 1000 && mc.level != null) {
+			if (mc.level == null) {
+				tags.clear();
+				return;
+			}
+			refreshTags(mc);
+			if (now - lastScan > 1000 && on()) {
 				lastScan = now;
 				floatingTags(mc);
 			}
@@ -118,7 +150,7 @@ public final class Badges {
 		return users.get(id.toString().replace("-", ""));
 	}
 
-	/** The badge you picked (only the Zenith badge for now). */
+	/** A saved selection cannot grant access on a different account. */
 	public static String mine() {
 		String b = Config.get().badge;
 		return allowed(b) ? b : "zenith";
@@ -126,14 +158,21 @@ public final class Badges {
 
 	/** The mark itself, as text in the badge font. */
 	public static Component mark(String badge) {
-		return Component.literal(GLYPHS.getOrDefault(badge, "\ue000")).withStyle(FONT);
+		return Component.literal(glyph(badge)).withStyle(FONT);
+	}
+
+	private static String glyph(String badge) {
+		if ("owner".equals(badge)) return Character.toString(OWNER_START + (int)(Util.getMillis() / 75 % FRAMES));
+		return GLYPHS.getOrDefault(badge, "\ue000");
 	}
 
 	/** A name with its owner's badge in front, or as it was. */
 	public static Component badged(UUID id, Component name) {
 		if (name == null) return null;
 		String b = badgeOf(holder(id, name));
-		if (b == null || GLYPHS.values().stream().anyMatch(Text.plain(name)::startsWith)) return name;
+		if (b == null) return name;
+		String text = Text.plain(name);
+		if (!text.isEmpty() && text.charAt(0) >= 0xe000 && text.charAt(0) < OWNER_START + FRAMES) return name;
 		return Component.empty().append(mark(b)).append(" ").append(name);
 	}
 
@@ -157,29 +196,56 @@ public final class Badges {
 		return id;
 	}
 
-	/**
-	 * Badges the name tags the server floats over players (text displays and named armor stands standing on or
-	 * riding a Zenith user). A tag is only rewritten when the server changes it.
-	 */
+	private static Component tagText(Entity entity) {
+		return entity instanceof Display.TextDisplay td ? td.getEntityData().get(Display.TextDisplay.DATA_TEXT_ID)
+				: entity.isCustomNameVisible() ? entity.getCustomName() : null;
+	}
+
+	private static void setTag(Entity entity, Component text) {
+		if (entity instanceof Display.TextDisplay td) td.getEntityData().set(Display.TextDisplay.DATA_TEXT_ID, text);
+		else entity.setCustomName(text);
+	}
+
+	/** Refresh only tagged entities. A server replacement always wins over the cached copy. */
+	private static void refreshTags(Minecraft mc) {
+		var it = tags.entrySet().iterator();
+		while (it.hasNext()) {
+			var entry = it.next();
+			Tag tag = entry.getValue();
+			Entity e = mc.level.getEntity(entry.getKey());
+			if (e == null || tagText(e) != tag.displayed) {
+				it.remove();
+				continue;
+			}
+			String id = badgeOf(tag.wearer);
+			if (id == null || mc.level.getPlayerByUUID(tag.wearer) == null) {
+				setTag(e, tag.original);
+				it.remove();
+			} else if (!tag.glyph.equals(glyph(id))) {
+				entry.setValue(decorate(e, tag.wearer, tag.original, id));
+			}
+		}
+	}
+
+	private static Tag decorate(Entity entity, UUID wearer, Component original, String id) {
+		String glyph = glyph(id);
+		Component text = Component.empty().append(Component.literal(glyph).withStyle(FONT)).append(" ").append(original);
+		setTag(entity, text);
+		return new Tag(wearer, original, text, glyph);
+	}
+
 	private static void floatingTags(Minecraft mc) {
-		if (!on()) return;
 		Map<String, Player> here = new HashMap<>();
 		for (Player p : mc.level.players()) if (badgeOf(p.getUUID()) != null) here.put(p.getGameProfile().name().toLowerCase(Locale.ROOT), p);
 		if (here.isEmpty()) return;
-		if (seen.size() > 4096) seen.clear();
 		for (Entity e : mc.level.entitiesForRendering()) {
-			if (e instanceof Player) continue;
-			Component text = e instanceof Display.TextDisplay td ? td.getEntityData().get(Display.TextDisplay.DATA_TEXT_ID)
-					: e.isCustomNameVisible() ? e.getCustomName() : null;
-			if (text == null || seen.get(e.getId()) == text) continue;
-			seen.put(e.getId(), text);
+			if (e instanceof Player || tags.containsKey(e.getId())) continue;
+			Component text = tagText(e);
+			if (text == null) continue;
 			Player wearer = wearer(e, Text.plain(text), here);
 			if (wearer == null) continue;
-			Component badged = badged(wearer.getUUID(), text);
-			if (badged == text) continue;
-			seen.put(e.getId(), badged);
-			if (e instanceof Display.TextDisplay td) td.getEntityData().set(Display.TextDisplay.DATA_TEXT_ID, badged);
-			else e.setCustomName(badged);
+			String id = badgeOf(wearer.getUUID());
+			if (id != null) tags.put(e.getId(), decorate(e, wearer.getUUID(), text, id));
 		}
 	}
 
@@ -202,12 +268,28 @@ public final class Badges {
 			JsonObject body = new JsonObject();
 			body.addProperty("uuid", user.getProfileId().toString().replace("-", ""));
 			body.addProperty("name", user.getName());
-			body.addProperty("badge", mine());
-			HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/hello")).timeout(Duration.ofSeconds(10))
+			String choice = mine();
+			body.addProperty("badge", choice);
+			if ("staff".equals(choice) || "owner".equals(choice)) {
+				var nonce = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/nonce")).timeout(Duration.ofSeconds(10))
+						.header("User-Agent", "Zenith").GET().build(), HttpResponse.BodyHandlers.ofString());
+				String code = dev.zenith.core.SignInCode.check(JsonParser.parseString(nonce.body()).getAsJsonObject().get("serverId").getAsString());
+				Minecraft.getInstance().services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), code);
+				body.addProperty("serverId", code);
+			}
+			var response = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/hello")).timeout(Duration.ofSeconds(10))
 					.header("User-Agent", "Zenith").header("Content-Type", "application/json")
-					.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.discarding());
+					.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
+			if (response.statusCode() != 200) throw new java.io.IOException("Badge check-in: " + response.statusCode());
+			var result = JsonParser.parseString(response.body()).getAsJsonObject();
+			if (result.has("staffBadge")) {
+				staffApproved = result.get("staffBadge").getAsBoolean();
+				staffAccount = user.getProfileId();
+				if (!choice.equals(mine())) lastHello = 0;
+			}
 		} catch (Exception e) {
 			Zenith.LOG.debug("Zenith hello failed", e);
+			if (lastHello != 0) lastHello = Util.getMillis() - HELLO_EVERY + 60_000;
 		} finally {
 			busy = false;
 		}
@@ -219,7 +301,9 @@ public final class Badges {
 		Map<String, String> read = new HashMap<>();
 		for (Map.Entry<String, JsonElement> e : o.entrySet()) {
 			String b = e.getValue().isJsonPrimitive() ? e.getValue().getAsString() : "zenith";
-			read.put(e.getKey().replace("-", "").toLowerCase(Locale.ROOT), GLYPHS.containsKey(b) ? b : "zenith");
+			String uuid = e.getKey().replace("-", "").toLowerCase(Locale.ROOT);
+			if ("owner".equals(b) && !OWNERS.contains(uuid) || "staff".equals(b) && !ChatBadges.listed(uuid)) b = "zenith";
+			read.put(uuid, GLYPHS.containsKey(b) ? b : "zenith");
 		}
 		users = read;
 	}

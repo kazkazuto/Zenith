@@ -66,6 +66,11 @@ public final class CustomNames {
 	 * shift-click insertion (which inserts the real IGN, as clicking a name should) with a zero-width space after it.
 	 */
 	private static final char MARK = '\u200B';
+
+	static String originalName(Style style) {
+		String insertion = style.getInsertion();
+		return insertion != null && insertion.endsWith(String.valueOf(MARK)) ? insertion.substring(0, insertion.length() - 1) : null;
+	}
 	private static final long REFRESH_MS = 5 * 60_000;
 	/** A rank in brackets right before a name: "[dragon] ", "[mvp+] ". */
 	private static final Pattern RANK = Pattern.compile("\\[[^\\[\\]]{1,20}]\\s?$");

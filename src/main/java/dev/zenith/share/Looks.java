@@ -139,7 +139,7 @@ public final class Looks {
 		if (token == null || System.currentTimeMillis() > tokenUntil) {
 			var user = Minecraft.getInstance().getUser();
 			String serverId = JsonParser.parseString(body(request("/nonce").GET().build())).getAsJsonObject().get("serverId").getAsString();
-			Minecraft.getInstance().services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+			Minecraft.getInstance().services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), dev.zenith.core.SignInCode.check(serverId));
 			JsonObject login = new JsonObject();
 			login.addProperty("username", user.getName());
 			login.addProperty("serverId", serverId);

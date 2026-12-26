@@ -72,7 +72,7 @@ public final class GradientNames {
 					gather(styles, flow, wd[0], wd[1]);
 					continue;
 				}
-				if (PREFIX.contains(word.toLowerCase(java.util.Locale.ROOT))) continue;
+				if (PREFIX.contains(word.toLowerCase(java.util.Locale.ROOT)) || word.equals(Badges.GLYPHS.get("staff"))) continue;
 				java.util.regex.Matcher m = NAME.matcher(word);
 				if (m.matches()) gather(styles, flow, wd[0], wd[0] + m.group(1).length());
 				break;

@@ -48,6 +48,13 @@ public final class RarityMarks {
 		if (rgb == NONE) return;
 		Config c = Config.get();
 		Quads q = new Quads();
+		if (c.rarityBackground) {
+			float a = c.rarityBackgroundOpacity / 100f;
+			for (int i = 0; i < 16; i++) q.add(x, y + i, x + 16, y + i + 1, alpha(shade(rgb, 0.40f + 0.45f * i / 15f), a));
+			int edge = alpha(shade(rgb, 1f), a);
+			q.add(x, y, x + 16, y + 1, edge).add(x, y + 15, x + 16, y + 16, edge).add(x, y + 1, x + 1, y + 15, edge).add(x + 15, y + 1, x + 16, y + 15, edge);
+		}
+		if (c.rarityGradient) for (int i = 0; i < 16; i++) q.add(x, y + i, x + 16, y + i + 1, alpha(rgb, 0.04f + 0.66f * i * i / 225f));
 		if (c.rarityFill) q.add(x, y, x + 16, y + 16, alpha(rgb, c.rarityFillOpacity / 100f));
 		if (c.rarityGlow) for (int i = 0; i < GLOW.length; i++) q.add(x + 1, y + 15 - i, x + 15, y + 16 - i, alpha(rgb, GLOW[i]));
 		q.draw(g);
@@ -68,6 +75,10 @@ public final class RarityMarks {
 			q.add(x + 5, y + 15, x + 11, y + 16, alpha(rgb, 0.95f)).add(x + 4, y + 15, x + 5, y + 16, alpha(rgb, 0.45f)).add(x + 11, y + 15, x + 12, y + 16, alpha(rgb, 0.45f));
 		}
 		q.draw(g);
+	}
+
+	private static int shade(int rgb, float by) {
+		return (int) ((rgb >> 16 & 255) * by) << 16 | (int) ((rgb >> 8 & 255) * by) << 8 | (int) ((rgb & 255) * by);
 	}
 
 	private static int alpha(int rgb, float a) {

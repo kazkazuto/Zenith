@@ -44,15 +44,25 @@ public final class CommandTools {
 			// /firesale or /fs typed by hand gets the same safe cursor spot as the automatic one.
 			if (lower.equals("firesale") || lower.equals("fs")) FireSale.expectMenu();
 
-			if (expanding) return true;
-			for (Config.Alias a : Config.get().aliases) {
-				String from = clean(a.from), to = clean(a.to);
-				if (from.isEmpty() || to.isEmpty() || !from.equalsIgnoreCase(first)) continue;
-				run("/" + to + (rest.isEmpty() ? "" : " " + rest));
-				return false;
-			}
-			return true;
+			if (expanding || trimmed.startsWith("/")) return true;
+			String expanded = expand(trimmed);
+			if (expanded.equals(trimmed)) return true;
+			run("/" + expanded);
+			return false;
 		});
+	}
+
+	/** Resolve exactly one short command, preserving arguments and avoiding alias loops. */
+	public static String expand(String command) {
+		String line = clean(command);
+		int space = line.indexOf(' ');
+		String first = space < 0 ? line : line.substring(0, space);
+		for (Config.Alias a : Config.get().aliases) {
+			String from = clean(a.from), to = clean(a.to);
+			if (from.isEmpty() || to.isEmpty() || !from.equalsIgnoreCase(first)) continue;
+			return to + (space < 0 ? "" : " " + line.substring(space + 1).trim());
+		}
+		return line;
 	}
 
 	/** A command as typed in the menu, without its slash or spaces around it. */

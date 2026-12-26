@@ -74,6 +74,7 @@ public final class Capes {
 
 	private static List<Entry> builtIn() {
 		List<Entry> l = new ArrayList<>();
+		l.add(new Entry("polaris", "Polaris", "Zenith's star in motion", false, null, null, null, false));
 		l.add(new Entry("ocean", "Ocean Waves", "Hokusai's wave, rolling", false, null, null, null, false));
 		l.add(new Entry("aurora", "Aurora", "Northern lights", false, null, null, null, false));
 		l.add(new Entry("lava", "Lava", "Slow molten flow", false, null, null, null, false));
@@ -146,7 +147,7 @@ public final class Capes {
 	/** Loads the cape list (and its files) from somewhere else, for testing new capes before they go live. */
 	public static void useData(String base) {
 		DATA = base.endsWith("/") ? base : base + "/";
-		SOURCES.keySet().removeIf(k -> !BUNDLED.contains(k) && !k.startsWith("armor"));
+		SOURCES.keySet().removeIf(k -> !k.equals("polaris") && !BUNDLED.contains(k) && !k.startsWith("armor"));
 		LOADING.clear();
 		loadCatalog();
 	}
@@ -201,6 +202,10 @@ public final class Capes {
 
 	private static void loadFile(String id) {
 		try {
+			if (id.equals("polaris")) {
+				SOURCES.put(id, new PolarisSource());
+				return;
+			}
 			byte[] bytes;
 			Entry e = find(id);
 			{
@@ -357,7 +362,7 @@ public final class Capes {
 				return fail(stage, "the server's reply wasn't a code" + brief(n.body()));
 			}
 			stage = "proving your account to Mojang's session server";
-			mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+			mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), dev.zenith.core.SignInCode.check(serverId));
 			stage = "sending your cape to the Zenith server";
 			JsonObject body = new JsonObject();
 			body.addProperty("username", user.getName());

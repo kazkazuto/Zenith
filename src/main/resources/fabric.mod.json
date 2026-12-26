@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "zenith",
-  "version": "${version}",
+  "version": "6.6.0",
   "name": "Zenith",
   "description": "Every QOL feature you could ever want, and more.",
   "authors": ["dragsim"],

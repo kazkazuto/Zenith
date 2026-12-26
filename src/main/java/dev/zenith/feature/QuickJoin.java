@@ -24,7 +24,7 @@ import java.lang.reflect.Method;
  */
 public final class QuickJoin {
 	public static final String ADDRESS = "dragsim.co";
-	private static final Identifier ICON = Identifier.fromNamespaceAndPath(Zenith.ID, "icon.png");
+	private static final Identifier ICON = Identifier.fromNamespaceAndPath(Zenith.ID, "textures/gui/logo.png");
 	private static final int W = 122, H = 44;
 
 	private QuickJoin() {

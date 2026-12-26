@@ -4,513 +4,556 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.zenith.Config;
-import dev.zenith.profile.Http;
-import dev.zenith.profile.ItemData;
+import dev.zenith.Zenith;
+import dev.zenith.channel.ZenithChannel;
 import dev.zenith.core.Area;
 import dev.zenith.core.Chat;
 import dev.zenith.core.LootFeed;
 import dev.zenith.setting.ActionSetting;
 import dev.zenith.setting.BoolSetting;
-import dev.zenith.setting.IntSetting;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Set;
+import java.util.Map.Entry;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.ClientStopping;
+import net.fabricmc.loader.api.FabricLoader;
 
-/**
- * What slayer quests earn: drops at today's market prices, less what the quests cost to start. Everything is read from
- * the server's own chat lines; the fee is paid in a menu and never printed, so it comes from the quest's tier.
- */
 public final class SlayerProfit extends Tracker {
-	/** A slayer and the wiki's start fee for tiers 1 to 5. */
-	private enum Slayer {
-		REVENANT("Revenant", 25_000, 125_000, 500_000, 2_500_000, 5_000_000),
-		VOIDGLOOM("Voidgloom", 25_000, 125_000, 500_000, 5_000_000, 10_000_000),
-		VOIDBOUND("Voidbound", 25_000, 125_000, 500_000, 2_500_000, 5_000_000);
+   private static final long AFTER_KILL = 10000L;
+   private static final long PAUSE_AFTER = 180000L;
+   private static final Gson GSON = new Gson();
+   private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("slayer.json");
+   private final Map<SlayerProfit.Slayer, SlayerProfit.Quests> mine = new EnumMap<>(SlayerProfit.Slayer.class);
+   private final Map<SlayerProfit.Slayer, SlayerProfit.Quests> ever = new EnumMap<>(SlayerProfit.Slayer.class);
+   private final Map<String, SlayerProfit.Quests> mineTier = new LinkedHashMap<>();
+   private final Map<String, SlayerProfit.Quests> everTier = new LinkedHashMap<>();
+   private final BoolSetting byTier = this.add(
+      new BoolSetting(
+         "byTier",
+         "Split by tier",
+         "The panel counts only the tier you're doing. All time per tier starts from now; switch this off to see every tier together.",
+         true
+      )
+   );
+   private SlayerProfit.Slayer slayer = SlayerProfit.Slayer.REVENANT;
+   private int tier = 5;
+   private boolean started;
+   private boolean inQuest;
+   private long questEvent;
+   private long spawnedAt;
+   private long endedAt;
+   private long cancelledAt;
+   private String boss = "";
+   private boolean cancelled;
+   private SlayerProfit.Real real;
+   private final BoolSetting hideInHub = this.add(
+      new BoolSetting("hideInHub", "Hide in the hub", "Slayers can't be fought in the hub, so the panel stays out of it.", true)
+   );
 
-		final String label;
-		final long[] fees;
+   public SlayerProfit() {
+      super(
+         "slayerProfit",
+         "Slayer Profit",
+         "Drops at market prices minus quest costs, per hour too. Shows while you're doing that slayer, where it's done.",
+         "slayer-panel.json"
+      );
+      this.resets(() -> {
+         this.mine.clear();
+         this.ever.clear();
+         this.mineTier.clear();
+         this.everTier.clear();
+         this.started = false;
+         this.keep();
+      });
+      this.add(new ActionSetting("resetQuests", "Reset this session's slayers", "Start this session's bosses, costs and drops again.", "Reset", () -> {
+         this.mine.clear();
+         this.mineTier.clear();
+         this.started = false;
+      }));
+   }
 
-		Slayer(String label, long... fees) {
-			this.label = label;
-			this.fees = fees;
-		}
-	}
+   @Override
+   public void init() {
+      this.load();
+      super.init();
+      Chat.listen(l -> {
+         if (this.enabled()) {
+            for (String raw : l.text().split("\\R")) {
+               this.line(raw.trim(), System.currentTimeMillis());
+            }
+         }
+      });
+      LootFeed.listen(loot -> {
+         long now = System.currentTimeMillis();
+         if (this.enabled() && from(loot.mob(), this.boss, this.counting(now))) {
+            this.loot(loot.drop().item(), loot.drop().count(), now);
+         }
+      });
+      ZenithChannel.listen("slayer_quest", quest -> {
+         SlayerProfit.Slayer started = SlayerProfit.Slayer.of(quest.text("type"));
+         if (this.enabled() && started != null) {
+            this.slayer = started;
+            this.tier = quest.count("tier");
+            this.begin(System.currentTimeMillis(), Math.round(quest.number("cost")));
+         }
+      });
+      ZenithChannel.listen("slayer", quest -> {
+         SlayerProfit.Slayer doing = SlayerProfit.Slayer.of(quest.text("type"));
+         if (this.enabled() && quest.flag("active") && doing != null) {
+            this.slayer = doing;
+            this.tier = quest.count("tier");
+            this.inQuest = true;
+            this.cancelled = false;
+            this.quested(System.currentTimeMillis());
+         }
+      });
+      ZenithChannel.listen("area", area -> {
+         if (this.enabled()) {
+            ZenithChannel.request("slayer");
+         }
+      });
+      ZenithChannel.listen("slayer_boss", spawned -> {
+         if (this.enabled()) {
+            this.boss = spawned.text("mob");
+            this.spawnedAt = System.currentTimeMillis();
+            this.quested(this.spawnedAt);
+         }
+      });
+      ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)mc -> {
+         if (this.started) {
+            this.keep();
+         }
+      });
+   }
 
-	private static final class Quests {
-		int quests, bosses, timed;
-		long fees, activeMs, killMs;
-		Map<String, Integer> drops = new LinkedHashMap<>();
-	}
+   static boolean from(String mob, String boss, boolean fighting) {
+      return mob == null ? fighting : mob.equals(boss);
+   }
 
-	private static final Pattern SLAY = Pattern.compile("^» Slay ([\\d,]+) Combat XP worth of (Zombies|Endermen|Enderlings)\\.");
-	private static final Pattern EARN = Pattern.compile("^» Earn ([\\d,]+) Quest XP by defeating ");
-	/** "41.2 → Revenant Viscera (✯ 349.3 | 1/1)": the only line a sure drop gets. */
-	private static final Pattern SURE = Pattern.compile("^[\\d.]+ → (.+?)(?:; fixed odds)?(?: HIT)? \\(✯ [\\d.]+ \\| (?:1/1|guaranteed)\\)$");
-	/** How long after a boss dies its drops still count. */
-	private static final long AFTER_KILL = 10_000, PAUSE_AFTER = 180_000;
-	private static final Gson GSON = new Gson();
-	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("slayer.json");
+   @Override
+   void swap(boolean on) {
+      super.swap(on);
+      if (on) {
+         this.real = new SlayerProfit.Real(
+            Map.copyOf(this.mine),
+            Map.copyOf(this.ever),
+            new LinkedHashMap<>(this.mineTier),
+            new LinkedHashMap<>(this.everTier),
+            this.slayer,
+            this.tier,
+            this.started,
+            this.inQuest,
+            this.questEvent,
+            this.spawnedAt,
+            this.endedAt,
+            this.cancelledAt,
+            this.boss,
+            this.cancelled
+         );
+      }
 
-	private static SlayerProfit instance;
+      this.mine.clear();
+      this.ever.clear();
+      this.mineTier.clear();
+      this.everTier.clear();
+      this.started = this.inQuest = this.cancelled = false;
+      this.questEvent = this.spawnedAt = this.endedAt = this.cancelledAt = 0L;
+      if (!on) {
+         this.mine.putAll(this.real.mine);
+         this.ever.putAll(this.real.ever);
+         this.mineTier.putAll(this.real.mineTier);
+         this.everTier.putAll(this.real.everTier);
+         this.slayer = this.real.slayer;
+         this.tier = this.real.tier;
+         this.started = this.real.started;
+         this.inQuest = this.real.inQuest;
+         this.questEvent = this.real.questEvent;
+         this.spawnedAt = this.real.spawnedAt;
+         this.endedAt = this.real.endedAt;
+         this.cancelledAt = this.real.cancelledAt;
+         this.boss = this.real.boss;
+         this.cancelled = this.real.cancelled;
+      }
+   }
 
-	private final IntSetting discount = add(new IntSetting("discount", "Quest cost discount", "Used when no loan talisman is found in your accessory bag (that is checked for you).", 0, 0, 100, "%"));
-	private final BoolSetting sure = add(new BoolSetting("sure", "Count sure drops", "Boss materials like Revenant Viscera, read from the roll lines.", true));
-	/** This session's count and the all-time one, each slayer on its own. */
-	private final Map<Slayer, Quests> mine = new java.util.EnumMap<>(Slayer.class), ever = new java.util.EnumMap<>(Slayer.class);
-	private final Map<String, Quests> mineTier = new LinkedHashMap<>(), everTier = new LinkedHashMap<>();
-	private final BoolSetting byTier = add(new BoolSetting("byTier", "Split by tier", "The panel counts only the tier you're doing. All time per tier starts from now; switch this off to see every tier together.", true));
-	private Slayer slayer = Slayer.REVENANT;
-	private int tier = 5;
-	private boolean started, inQuest;
-	private long questEvent, spawnedAt, endedAt, cancelledAt;
-	/** You cancelled the quest: the panel stays away until another one starts. */
-	private boolean cancelled;
+   private boolean counting(long now) {
+      return this.inQuest || now - this.endedAt < 10000L;
+   }
 
-	public SlayerProfit() {
-		super("slayerProfit", "Slayer Profit", "Drops at market prices minus quest costs, per hour too. Shows while you're doing that slayer, where it's done.", "slayer-panel.json");
-		resets(() -> {
-			mine.clear();
-			ever.clear();
-			mineTier.clear();
-			everTier.clear();
-			started = false;
-			keep();
-		});
-		add(new ActionSetting("resetQuests", "Reset this session's slayers", "Start this session's bosses, costs and drops again.", "Reset", () -> {
-			mine.clear();
-			mineTier.clear();
-			started = false;
-		}));
-		instance = this;
-	}
+   private void line(String line, long now) {
+      if (!Chat.fromPlayer(line)) {
+         if (line.startsWith("☠ SLAYER BOSS SPAWNING")) {
+            this.spawnedAt = now;
+            this.quested(now);
+         } else if (line.contains("SLAYER BOSS SLAIN")) {
+            this.quested(now);
 
-	@Override
-	public void init() {
-		load();
-		super.init();
-		Chat.listen(l -> {
-			if (!enabled()) return;
-			for (String raw : l.text().split("\\R")) line(raw.trim(), System.currentTimeMillis());
-		});
-		LootFeed.listen(loot -> {
-			long now = System.currentTimeMillis();
-			if (enabled() && counting(now)) loot(loot.drop().item(), loot.drop().count(), now);
-		});
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> lookedAt = 0);
-		ClientTickEvents.END_CLIENT_TICK.register(this::lookForLoan);
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (enabled() && mc.level != null) scoreboard(Area.sidebar(), System.currentTimeMillis());
-		});
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			// A reading of the sack from before the kill, to compare the one after it with.
-			if (enabled() && checksSacks() && inQuest && mc.level != null) SackCheck.reading(SackCheck.SLAYER);
-		});
-		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
-			if (started) keep();
-		});
-	}
+            for (SlayerProfit.Quests s : this.quests()) {
+               s.bosses++;
+               if (this.spawnedAt > 0L) {
+                  s.killMs = s.killMs + (now - this.spawnedAt);
+                  s.timed++;
+               }
+            }
 
-	private boolean counting(long now) {
-		return inQuest || now - endedAt < AFTER_KILL;
-	}
+            this.spawnedAt = 0L;
+            this.inQuest = false;
+            this.endedAt = now;
+            this.keep();
+         } else if (line.startsWith("SLAYER QUEST FAILED") || line.contains("Slayer quest cancelled")) {
+            if (line.contains("cancelled")) {
+               this.cancelled = true;
+               this.cancelledAt = now;
+            }
 
-	private void line(String line, long now) {
-		if (Chat.fromPlayer(line)) return;
-		Matcher m;
-		if ((m = SLAY.matcher(line)).find()) {
-			slayer = m.group(2).equals("Zombies") ? Slayer.REVENANT : Slayer.VOIDGLOOM;
-			long xp = Long.parseLong(m.group(1).replace(",", ""));
-			tier = xp <= 300 ? 1 : xp <= 2_600 ? 2 : xp <= 8_000 ? 3 : xp <= 12_000 || xp == 22_000 ? 4 : 5;
-			begin(now);
-		} else if ((m = EARN.matcher(line)).find()) {
-			slayer = Slayer.VOIDBOUND;
-			long xp = Long.parseLong(m.group(1).replace(",", ""));
-			tier = xp <= 1_000 ? 1 : xp <= 2_250 ? 2 : xp <= 4_500 ? 3 : xp <= 7_500 ? 4 : 5;
-			begin(now);
-		} else if (line.startsWith("☠ SLAYER BOSS SPAWNING")) {
-			spawnedAt = now;
-			quested(now);
-		} else if (line.contains("SLAYER BOSS SLAIN")) {
-			quested(now);
-			for (Quests s : quests()) {
-				s.bosses++;
-				if (spawnedAt > 0) {
-					s.killMs += now - spawnedAt;
-					s.timed++;
-				}
-			}
-			spawnedAt = 0;
-			inQuest = false;
-			endedAt = now;
-			expect(now, AFTER_KILL);
-			if (checksSacks()) SackCheck.slayerKill();
-			keep();
-		} else if (line.startsWith("SLAYER QUEST FAILED") || line.contains("Slayer quest cancelled")) {
-			if (line.contains("cancelled")) {
-				cancelled = true;
-				cancelledAt = now;
-			}
-			inQuest = false;
-			spawnedAt = 0;
-		} else if (sure.on() && counting(now) && (m = SURE.matcher(line)).matches() && !m.group(1).equals("DragonLootDrop")) {
-			loot(m.group(1), 1, now);
-		}
-	}
+            this.inQuest = false;
+            this.spawnedAt = 0L;
+         }
+      }
+   }
 
-	private void begin(long now) {
-		quested(now);
-		inQuest = true;
-		cancelled = false;
-		cancelledAt = 0;
-		long fee = fee();
-		lookedAt = 0;
-		for (Quests s : quests()) {
-			s.quests++;
-			s.fees += fee;
-		}
-		keep();
-	}
+   private void begin(long now, long fee) {
+      this.quested(now);
+      this.inQuest = true;
+      this.cancelled = false;
+      this.cancelledAt = 0L;
 
-	private long fee() {
-		int loan = Config.get().slayerLoan;
-		return slayer.fees[tier - 1] * (100 - (loan > 0 ? loan : discount.get())) / 100;
-	}
+      for (SlayerProfit.Quests s : this.quests()) {
+         s.quests++;
+         s.fees += fee;
+      }
 
-	/** The quest's line on the scoreboard: "Voidgloom Seraph IV". */
-	private static final Pattern BOARD = Pattern.compile("^(Revenant Horror|Voidgloom Seraph|Voidbound[A-Za-z ]*?|Umbral Wyrmling|Dreadfang Drake|Abyssal Harbinger|Endermauler|Nihil[A-Za-z ]*?)(?: (V|IV|III|II|I))?$");
-	private long boardAt;
+      this.keep();
+   }
 
-	private void scoreboard(List<String> lines, long now) {
-		if (lines.isEmpty()) return;
-		for (String line : lines) {
-			Matcher m = BOARD.matcher(line.replaceAll("[^A-Za-z0-9 ]", "").replaceAll(" +", " ").trim());
-			if (!m.matches()) continue;
-			// Just after a kill the old line can linger for a moment.
-			if (!inQuest && (now - endedAt < AFTER_KILL || now - cancelledAt < AFTER_KILL)) return;
-			cancelled = false;
-			slayer = m.group(1).startsWith("Revenant") ? Slayer.REVENANT : m.group(1).startsWith("Voidgloom") ? Slayer.VOIDGLOOM : Slayer.VOIDBOUND;
-			// The top Voidbound bosses carry no numeral.
-			int numeral = m.group(2) == null ? m.group(1).startsWith("Nihil") ? 5 : m.group(1).equals("Endermauler") ? 4 : 0 : List.of("I", "II", "III", "IV", "V").indexOf(m.group(2)) + 1;
-			if (numeral == 0) continue;
-			tier = numeral;
-			if (!inQuest) quested(now);
-			inQuest = true;
-			boardAt = now;
-			return;
-		}
-		// Gone from the scoreboard: the quest was dropped without a line in chat.
-		if (inQuest && boardAt > 0 && now - boardAt > 5_000) {
-			inQuest = false;
-			boardAt = 0;
-		}
-	}
+   private void loot(String item, int count, long now) {
+      item = canonical(item);
+      if (has(dropsOf(this.slayer.label), item)) {
+         this.quested(now);
 
-	/** Reads made-up scoreboard lines, for the game test. */
-	public static String testBoard(String... lines) {
-		instance.endedAt = 0;
-		instance.cancelledAt = 0;
-		instance.scoreboard(List.of(lines), System.currentTimeMillis());
-		return instance.slayer.label + " " + instance.tier + " active=" + instance.inQuest;
-	}
+         for (SlayerProfit.Quests s : this.quests()) {
+            s.drops.merge(item, count, Integer::sum);
+         }
+      }
+   }
 
-	/** The talismans that take coins off a quest's start cost, in percent. */
-	private static final Pattern LOAN = Pattern.compile("(?i)(big[_ ]loan|small[_ ]loan|spare[_ ]change[_ ]talisman)");
-	private long lookedAt, askedAt;
+   public void importTotals(String slayerName, int kills, int starts, long coins, long ms, Map<String, Integer> items) {
+      SlayerProfit.Slayer which = null;
 
-	private static int loanIn(String text) {
-		int best = 0;
-		Matcher m = LOAN.matcher(text);
-		while (m.find()) {
-			char first = Character.toLowerCase(m.group(1).charAt(0));
-			best = Math.max(best, first == 'b' ? 35 : m.group(1).toLowerCase(Locale.ROOT).startsWith("small") ? 25 : 10);
-		}
-		return best;
-	}
+      for (SlayerProfit.Slayer s : SlayerProfit.Slayer.values()) {
+         if (s.label.equals(slayerName)) {
+            which = s;
+         }
+      }
 
-	private static void loan(int percent) {
-		if (Config.get().slayerLoan == percent) return;
-		Config.get().slayerLoan = percent;
-		Config.save();
-	}
+      if (which != null) {
+         SlayerProfit.Quests q = of(this.ever, which);
+         q.quests += starts;
+         q.bosses += kills;
+         q.fees += coins;
+         q.activeMs += ms;
+         items.forEach((item, n) -> q.drops.merge(canonical(item), n, Integer::sum));
+         this.keep();
+      }
+   }
 
-	/**
-	 * Finds your loan talisman: in the accessory bag when you have it open, else in your profile on dragsim.co, asked
-	 * after joining and when a quest starts, at most every five minutes.
-	 */
-	private void lookForLoan(Minecraft mc) {
-		if (!enabled() || mc.player == null) return;
-		if (mc.screen instanceof AbstractContainerScreen<?> screen && screen.getTitle().getString().contains("Accessory Bag")) {
-			int found = 0;
-			for (var slot : screen.getMenu().slots) {
-				if (slot.container == mc.player.getInventory() || slot.getItem().isEmpty()) continue;
-				found = Math.max(found, loanIn(ItemData.stampedId(slot.getItem()) + " " + slot.getItem().getHoverName().getString()));
-			}
-			// A bag can run to more than one page, so a page without one says nothing.
-			if (found > Config.get().slayerLoan) loan(found);
-		}
-		long now = System.currentTimeMillis();
-		if (lookedAt != 0 || now - askedAt < 300_000 && askedAt != 0) return;
-		lookedAt = now;
-		askedAt = now;
-		Http.json("/api/player/" + Http.encode(mc.getUser().getName()) + "?mode=main").thenAccept(json -> mc.execute(() -> {
-			if (json != null && json.isJsonObject() && json.getAsJsonObject().get("profile") instanceof JsonObject profile) {
-				JsonElement bag = profile.get("accessory_bag");
-				if (bag != null && !bag.isJsonNull()) loan(loanIn(bag.toString()));
-			}
-		}));
-	}
+   private List<SlayerProfit.Quests> quests() {
+      return List.of(of(this.mine, this.slayer), of(this.ever, this.slayer), this.of(this.mineTier), this.of(this.everTier));
+   }
 
-	@Override
-	void arrived(String item, int count, long now) {
-		item = canonical(item);
-		if (counted(item)) loot(item, count, now);
-	}
+   private static SlayerProfit.Quests of(Map<SlayerProfit.Slayer, SlayerProfit.Quests> map, SlayerProfit.Slayer slayer) {
+      return map.computeIfAbsent(slayer, k -> new SlayerProfit.Quests());
+   }
 
-	private void loot(String item, int count, long now) {
-		item = canonical(item);
-		if (!has(dropsOf(slayer.label), item)) return;
-		InventoryDrops.said(item, count, now);
-		SackCheck.counted(this, item, count);
-		if (checksSacks()) SackCheck.dropped(item, SackCheck.SLAYER);
-		quested(now);
-		for (Quests s : quests()) s.drops.merge(item, count, Integer::sum);
-	}
+   private SlayerProfit.Quests of(Map<String, SlayerProfit.Quests> map) {
+      return map.computeIfAbsent(this.slayer.name() + ":" + this.tier, k -> new SlayerProfit.Quests());
+   }
 
-	/** Whether a rise in this item's count in the Slayer Sack is loot of the slayer you're doing. */
-	boolean sackDrop(String item) {
-		return has(dropsOf(slayer.label), canonical(item));
-	}
+   private SlayerProfit.Quests current() {
+      boolean session = this.view.get() == Tracker.View.SESSION;
+      return this.byTier.on() ? this.of(session ? this.mineTier : this.everTier) : of(session ? this.mine : this.ever, this.slayer);
+   }
 
-	@Override
-	void fromSack(String item, int count) {
-		item = canonical(item);
-		for (Quests s : quests()) s.drops.merge(item, count, Integer::sum);
-		keep();
-	}
+   private void load() {
+      try {
+         if (!Files.exists(FILE)) {
+            return;
+         }
 
-	/** One slayer's totals from Dragsim Utils (added to the all-time count): quests started, bosses killed, fees paid, time spent and drops. */
-	public void importTotals(String slayerName, int kills, int starts, long coins, long ms, Map<String, Integer> items) {
-		Slayer which = null;
-		for (Slayer s : Slayer.values()) if (s.label.equals(slayerName)) which = s;
-		if (which == null) return;
-		Quests q = of(ever, which);
-		q.quests += starts;
-		q.bosses += kills;
-		q.fees += coins;
-		q.activeMs += ms;
-		items.forEach((item, n) -> q.drops.merge(canonical(item), n, Integer::sum));
-		keep();
-	}
+         JsonObject saved = (JsonObject)GSON.fromJson(readSaved(FILE), JsonObject.class);
+         if (saved == null) {
+            return;
+         }
 
-	private List<Quests> quests() {
-		return List.of(of(mine, slayer), of(ever, slayer), of(mineTier), of(everTier));
-	}
+         if (saved.has("drops")) {
+            SlayerProfit.Quests all = (SlayerProfit.Quests)GSON.fromJson(saved, SlayerProfit.Quests.class);
+            long eman = all.drops
+               .keySet()
+               .stream()
+               .filter(item -> has(dropsOf(SlayerProfit.Slayer.VOIDGLOOM.label), item) && !has(dropsOf(SlayerProfit.Slayer.REVENANT.label), item))
+               .count();
+            SlayerProfit.Slayer main = eman * 2L > all.drops.size() ? SlayerProfit.Slayer.VOIDGLOOM : SlayerProfit.Slayer.REVENANT;
+            SlayerProfit.Slayer side = main == SlayerProfit.Slayer.REVENANT ? SlayerProfit.Slayer.VOIDGLOOM : SlayerProfit.Slayer.REVENANT;
+            Iterator<Entry<String, Integer>> it = all.drops.entrySet().iterator();
 
-	private static Quests of(Map<Slayer, Quests> map, Slayer slayer) {
-		return map.computeIfAbsent(slayer, k -> new Quests());
-	}
+            while (it.hasNext()) {
+               Entry<String, Integer> d = it.next();
+               if (has(dropsOf(side.label), d.getKey()) && !has(dropsOf(main.label), d.getKey())) {
+                  of(this.ever, side).drops.put(d.getKey(), d.getValue());
+                  it.remove();
+               }
+            }
 
-	private Quests of(Map<String, Quests> map) {
-		return map.computeIfAbsent(slayer.name() + ":" + tier, k -> new Quests());
-	}
+            all.drops.putAll(of(this.ever, main).drops);
+            this.ever.put(main, all);
+            return;
+         }
 
-	/** What the panel shows: this tier's count, or the slayer's as a whole. */
-	private Quests current() {
-		boolean session = view.get() == View.SESSION;
-		return byTier.on() ? of(session ? mineTier : everTier) : of(session ? mine : ever, slayer);
-	}
+         if (saved.get("tiers") instanceof JsonObject tiers) {
+            for (Entry<String, JsonElement> e : tiers.entrySet()) {
+               this.everTier.put(e.getKey(), (SlayerProfit.Quests)GSON.fromJson(e.getValue(), SlayerProfit.Quests.class));
+            }
+         }
 
-	private void load() {
-		try {
-			if (!Files.exists(FILE)) return;
-			JsonObject saved = GSON.fromJson(readSaved(FILE), JsonObject.class);
-			if (saved == null) return;
-			if (saved.has("drops")) {
-				// From when every slayer shared one count: give each its own drops, and the rest to the one with more.
-				Quests all = GSON.fromJson(saved, Quests.class);
-				long eman = all.drops.keySet().stream().filter(item -> has(dropsOf(Slayer.VOIDGLOOM.label), item) && !has(dropsOf(Slayer.REVENANT.label), item)).count();
-				Slayer main = eman * 2 > all.drops.size() ? Slayer.VOIDGLOOM : Slayer.REVENANT;
-				Slayer side = main == Slayer.REVENANT ? Slayer.VOIDGLOOM : Slayer.REVENANT;
-				for (var it = all.drops.entrySet().iterator(); it.hasNext(); ) {
-					var d = it.next();
-					if (has(dropsOf(side.label), d.getKey()) && !has(dropsOf(main.label), d.getKey())) {
-						of(ever, side).drops.put(d.getKey(), d.getValue());
-						it.remove();
-					}
-				}
-				all.drops.putAll(of(ever, main).drops);
-				ever.put(main, all);
-				return;
-			}
-			if (saved.get("tiers") instanceof JsonObject tiers) for (var e : tiers.entrySet()) everTier.put(e.getKey(), GSON.fromJson(e.getValue(), Quests.class));
-			for (Slayer one : Slayer.values()) {
-				Quests q = GSON.fromJson(saved.get(one.name()), Quests.class);
-				if (q != null && q.drops != null) ever.put(one, q);
-			}
-		} catch (IOException | RuntimeException e) {
-			dev.zenith.Zenith.LOG.warn("Could not read the slayer totals", e);
-		}
-	}
+         for (SlayerProfit.Slayer one : SlayerProfit.Slayer.values()) {
+            SlayerProfit.Quests q = (SlayerProfit.Quests)GSON.fromJson(saved.get(one.name()), SlayerProfit.Quests.class);
+            if (q != null && q.drops != null) {
+               this.ever.put(one, q);
+            }
+         }
+      } catch (RuntimeException | IOException var9) {
+         Zenith.LOG.warn("Could not read the slayer totals", var9);
+      }
+   }
 
-	/** Adds the time since the last thing that happened, unless it was long enough ago to be a break. */
-	private void quested(long now) {
-		if (started && now - questEvent < PAUSE_AFTER) for (Quests s : quests()) s.activeMs += now - questEvent;
-		started = true;
-		questEvent = now;
-	}
+   private void quested(long now) {
+      if (this.started && now - this.questEvent < 180000L) {
+         for (SlayerProfit.Quests s : this.quests()) {
+            s.activeMs = s.activeMs + (now - this.questEvent);
+         }
+      }
 
-	/** The all-time slayer totals go to the file with the others' autosave and on leaving a server, not only at shutdown. */
-	@Override
-	void flush() {
-		if (started) keep();
-	}
+      this.started = true;
+      this.questEvent = now;
+   }
 
-	private void keep() {
-		try {
-			JsonObject out = GSON.toJsonTree(ever).getAsJsonObject();
-			out.add("tiers", GSON.toJsonTree(everTier));
-			writeSaved(FILE, GSON.toJson(out));
-		} catch (IOException e) {
-			dev.zenith.Zenith.LOG.warn("Could not save the slayer totals", e);
-		}
-	}
+   @Override
+   void flush() {
+      if (this.started) {
+         this.keep();
+      }
+   }
 
-	/** Feeds one chat line, for the game test; returns the session in short. */
-	public static String test(String line) {
-		instance.line(line, System.currentTimeMillis());
-		Quests s = of(instance.mine, instance.slayer);
-		return instance.slayer.label + " " + instance.tier + " quests=" + s.quests + " bosses=" + s.bosses + " fees=" + s.fees + " drops=" + s.drops;
-	}
+   private void keep() {
+      if (!trial()) {
+         try {
+            JsonObject out = GSON.toJsonTree(this.ever).getAsJsonObject();
+            out.add("tiers", GSON.toJsonTree(this.everTier));
+            writeSaved(FILE, GSON.toJson(out));
+         } catch (IOException var2) {
+            Zenith.LOG.warn("Could not save the slayer totals", var2);
+         }
+      }
+   }
 
-	@Override
-	public String id() {
-		return "slayer";
-	}
+   @Override
+   public String id() {
+      return "slayer";
+   }
 
-	@Override
-	public String name() {
-		return "Slayer profit";
-	}
+   @Override
+   public String name() {
+      return "Slayer profit";
+   }
 
-	/** The mobs of {@link DropTable} that are this slayer's bosses, lowest tier first. */
-	private static List<String> tiersOf(String group) {
-		if (group.equals(Slayer.REVENANT.label)) return List.of("Revenant Horror I", "Revenant Horror II", "Revenant Horror III", "Revenant Horror IV", "Atoned Horror");
-		if (group.equals(Slayer.VOIDGLOOM.label)) return List.of("Voidgloom Seraph II", "Voidgloom Seraph III", "Voidgloom Seraph IV", "Riftborn Seraph");
-		if (group.equals(Slayer.VOIDBOUND.label)) return List.of("Umbral Wyrmling", "Dreadfang Drake", "Abyssal Harbinger", "Endermauler", "Nihil, the Eclipsed One");
-		return List.of();
-	}
+   private static List<String> tiersOf(String group) {
+      if (group.equals(SlayerProfit.Slayer.REVENANT.label)) {
+         return List.of("Revenant Horror I", "Revenant Horror II", "Revenant Horror III", "Revenant Horror IV", "Atoned Horror");
+      } else if (group.equals(SlayerProfit.Slayer.VOIDGLOOM.label)) {
+         return List.of("Voidgloom Seraph II", "Voidgloom Seraph III", "Voidgloom Seraph IV", "Riftborn Seraph");
+      } else {
+         return group.equals(SlayerProfit.Slayer.VOIDBOUND.label)
+            ? List.of("Umbral Wyrmling", "Dreadfang Drake", "Abyssal Harbinger", "Endermauler", "Nihil, the Eclipsed One")
+            : List.of();
+      }
+   }
 
-	private static List<String> dropsOf(String group) {
-		return DropTable.of(tiersOf(group)::contains);
-	}
+   private static List<String> dropsOf(String group) {
+      return DropTable.of(tiersOf(group)::contains);
+   }
 
-	private static boolean has(List<String> list, String item) {
-		return list.stream().anyMatch(item::equalsIgnoreCase);
-	}
+   private static boolean has(List<String> list, String item) {
+      return list.stream().anyMatch(item::equalsIgnoreCase);
+   }
 
-	/** Only what a slayer boss is known to drop is listed: whatever else turns up during a quest isn't the slayer's. */
-	@Override
-	java.util.Set<String> seen() {
-		return java.util.Set.of();
-	}
+   @Override
+   Set<String> seen() {
+      return Set.of();
+   }
 
-	@Override
-	List<String> known() {
-		return java.util.Arrays.stream(Slayer.values()).flatMap(s -> dropsOf(s.label).stream()).distinct().toList();
-	}
+   @Override
+   List<String> known() {
+      return Arrays.stream(SlayerProfit.Slayer.values()).flatMap(s -> dropsOf(s.label).stream()).distinct().toList();
+   }
 
-	/** Each slayer under its bosses' names, a folding list for every tier. */
-	@Override
-	public java.util.Map<String, List<String>> groups() {
-		var out = new java.util.LinkedHashMap<String, List<String>>();
-		for (Slayer s : Slayer.values()) for (String boss : tiersOf(s.label)) out.put(s.label + "|" + boss, DropTable.of(boss::equals));
-		return out;
-	}
+   @Override
+   public Map<String, List<String>> groups() {
+      LinkedHashMap<String, List<String>> out = new LinkedHashMap<>();
 
-	/** Each slayer has its own switches, so a drop two of them share can count for one and not the other. */
-	@Override
-	public boolean counted(String group, String item) {
-		group = group.split("\\|")[0];
-		Boolean chosen = Config.get().trackerDrops.getOrDefault(id(), Map.of()).get((group + ":" + item).toLowerCase(Locale.ROOT));
-		return chosen != null ? chosen : has(dropsOf(group), item);
-	}
+      for (SlayerProfit.Slayer s : SlayerProfit.Slayer.values()) {
+         for (String boss : tiersOf(s.label)) {
+            out.put(s.label + "|" + boss, DropTable.of(boss::equals));
+         }
+      }
 
-	@Override
-	public void setCounted(String group, String item, boolean on) {
-		group = group.split("\\|")[0];
-		Config.get().trackerDrops.computeIfAbsent(id(), k -> new LinkedHashMap<>()).put((group + ":" + item).toLowerCase(Locale.ROOT), on);
-	}
+      return out;
+   }
 
-	/** For the slayer you're doing: another slayer's drops never count towards it. */
-	@Override
-	public boolean counted(String item) {
-		return has(dropsOf(slayer.label), item) && counted(slayer.label, item);
-	}
+   @Override
+   public boolean counted(String group, String item) {
+      group = group.split("\\|")[0];
+      Boolean chosen = Config.get().trackerDrops.getOrDefault(this.id(), Map.of()).get((group + ":" + item).toLowerCase(Locale.ROOT));
+      return chosen != null ? chosen : has(dropsOf(group), item);
+   }
 
-	private final dev.zenith.setting.BoolSetting hideInHub = add(new dev.zenith.setting.BoolSetting("hideInHub", "Hide in the hub", "Slayers can't be fought in the hub, so the panel stays out of it.", true));
+   @Override
+   public void setCounted(String group, String item, boolean on) {
+      group = group.split("\\|")[0];
+      Config.get().trackerDrops.computeIfAbsent(this.id(), k -> new LinkedHashMap<>()).put((group + ":" + item).toLowerCase(Locale.ROOT), on);
+   }
 
-	@Override
-	boolean active() {
-		if (!started || cancelled) return false;
-		if (hideInHub.on() && Area.place() == Area.Place.HUB) return false;
-		// Only where this slayer is fought, so the Revenant panel stays out of the End and the like.
-		Area.Place at = Area.place();
-		boolean here = switch (slayer) {
-			case REVENANT -> at != Area.Place.END && at != Area.Place.VOID_SEPULTURE && at != Area.Place.DUNGEON && at != Area.Place.RIFT;
-			case VOIDGLOOM -> Area.inEnd() || at == Area.Place.RIFT;
-			case VOIDBOUND -> at == Area.Place.RIFT || at == Area.Place.UNKNOWN;
-		};
-		return here && (idle.get() == 0 || inQuest || System.currentTimeMillis() - questEvent < idle.get() * 60_000L);
-	}
+   @Override
+   public boolean counted(String item) {
+      return has(dropsOf(this.slayer.label), item) && this.counted(this.slayer.label, item);
+   }
 
-	@Override
-	boolean empty() {
-		return view.get() == View.SESSION && current().quests == 0;
-	}
+   @Override
+   boolean active() {
+      if (this.started && !this.cancelled) {
+         if (this.hideInHub.on() && Area.place() == Area.Place.HUB) {
+            return false;
+         } else {
+            Area.Place at = Area.place();
 
-	@Override
-	String title() {
-		return slayer.label + (byTier.on() ? " " + tier : "") + " §8· §7" + view.get().label;
-	}
+            boolean here = switch (this.slayer) {
+               case REVENANT -> at != Area.Place.END && at != Area.Place.VOID_SEPULTURE && at != Area.Place.DUNGEON && at != Area.Place.RIFT;
+               case VOIDGLOOM -> Area.inEnd() || at == Area.Place.RIFT;
+               case VOIDBOUND -> at == Area.Place.RIFT || at == Area.Place.UNKNOWN;
+            };
+            return here && (this.idle.get() == 0 || this.inQuest || System.currentTimeMillis() - this.questEvent < this.idle.get().intValue() * 60000L);
+         }
+      } else {
+         return false;
+      }
+   }
 
-	@Override
-	List<Row> rows() {
-		Quests s = current();
-		double earned = worth(s.drops), profit = earned - s.fees;
-		List<Row> out = new ArrayList<>();
-		out.add(new Row("Bosses", Integer.toString(s.bosses), WHITE));
-		addActivityRate(out, "Kills per hour", s.bosses, s.activeMs);
-		out.add(new Row("Drops", signed(earned), GREEN));
-		out.add(new Row("Quest costs", signed(-s.fees), RED));
-		out.add(new Row("Profit", signed(profit), profit < 0 ? RED : GREEN));
-		// Under a minute of play says nothing about an hour of it.
-		out.add(new Row("Time", time(s.activeMs), WHITE));
-		out.add(new Row("Per hour", hourly(profit, s.activeMs), profit < 0 ? RED : GREEN));
-		out.add(new Row("Avg kill", s.timed == 0 ? "..." : String.format(Locale.ROOT, "%.1fs", s.killMs / 1000.0 / s.timed), WHITE));
-		List<Row> best = dropRows(s.drops);
-		if (!best.isEmpty()) out.add(Row.divider());
-		out.addAll(best);
-		return out;
-	}
+   @Override
+   boolean empty() {
+      return this.view.get() == Tracker.View.SESSION && this.current().quests == 0;
+   }
 
-	@Override
-	List<Row> sample() {
-		return List.of(new Row("Bosses", "24", WHITE), new Row("Drops", "+182.4M", GREEN), new Row("Quest costs", "-108M", RED),
-				new Row("Profit", "+74.4M", GREEN), new Row("Time", "21m 4s", WHITE), new Row("Per hour", "+212M", GREEN), new Row("Avg kill", "4.2s", WHITE), Row.divider(),
-				new Row("Revenant Viscera", "96M", GOLD, "Revenant Viscera", 24));
-	}
+   @Override
+   String title() {
+      return this.slayer.label + (this.byTier.on() ? " " + this.tier : "") + " §8· §7" + this.view.get().label;
+   }
+
+   @Override
+   List<Tracker.Row> rows() {
+      SlayerProfit.Quests s = this.current();
+      double earned = this.worth(s.drops);
+      double profit = earned - s.fees;
+      List<Tracker.Row> out = new ArrayList<>();
+      out.add(new Tracker.Row("Bosses", Integer.toString(s.bosses), -1));
+      this.addActivityRate(out, "Kills per hour", s.bosses, s.activeMs);
+      out.add(new Tracker.Row("Drops", signed(earned), -10688932));
+      out.add(new Tracker.Row("Quest costs", signed(-s.fees), -38037));
+      out.add(new Tracker.Row("Profit", signed(profit), profit < 0.0 ? -38037 : -10688932));
+      out.add(new Tracker.Row("Time", time(s.activeMs), -1));
+      out.add(new Tracker.Row("Per hour", hourly(profit, s.activeMs), profit < 0.0 ? -38037 : -10688932));
+      out.add(new Tracker.Row("Avg kill", s.timed == 0 ? "..." : String.format(Locale.ROOT, "%.1fs", s.killMs / 1000.0 / s.timed), -1));
+      List<Tracker.Row> best = this.dropRows(s.drops);
+      if (!best.isEmpty()) {
+         out.add(Tracker.Row.divider());
+      }
+
+      out.addAll(best);
+      return out;
+   }
+
+   @Override
+   List<Tracker.Row> sample() {
+      return List.of(
+         new Tracker.Row("Bosses", "24", -1),
+         new Tracker.Row("Drops", "+182.4M", -10688932),
+         new Tracker.Row("Quest costs", "-108M", -38037),
+         new Tracker.Row("Profit", "+74.4M", -10688932),
+         new Tracker.Row("Time", "21m 4s", -1),
+         new Tracker.Row("Per hour", "+212M", -10688932),
+         new Tracker.Row("Avg kill", "4.2s", -1),
+         Tracker.Row.divider(),
+         new Tracker.Row("Revenant Viscera", "96M", -10163, "Revenant Viscera", 24)
+      );
+   }
+
+   private static final class Quests {
+      int quests;
+      int bosses;
+      int timed;
+      long fees;
+      long activeMs;
+      long killMs;
+      Map<String, Integer> drops = new LinkedHashMap<>();
+   }
+
+   private record Real(
+      Map<SlayerProfit.Slayer, SlayerProfit.Quests> mine,
+      Map<SlayerProfit.Slayer, SlayerProfit.Quests> ever,
+      Map<String, SlayerProfit.Quests> mineTier,
+      Map<String, SlayerProfit.Quests> everTier,
+      SlayerProfit.Slayer slayer,
+      int tier,
+      boolean started,
+      boolean inQuest,
+      long questEvent,
+      long spawnedAt,
+      long endedAt,
+      long cancelledAt,
+      String boss,
+      boolean cancelled
+   ) {
+   }
+
+   private static enum Slayer {
+      REVENANT("Revenant", "ZOMBIE"),
+      VOIDGLOOM("Voidgloom", "ENDERMAN"),
+      VOIDBOUND("Voidbound", "VOIDBOUND_DRAGON");
+
+      final String label;
+      final String type;
+
+      private Slayer(String label, String type) {
+         this.label = label;
+         this.type = type;
+      }
+
+      static SlayerProfit.Slayer of(String type) {
+         for (SlayerProfit.Slayer slayer : values()) {
+            if (slayer.type.equals(type)) {
+               return slayer;
+            }
+         }
+
+         return null;
+      }
+   }
 }

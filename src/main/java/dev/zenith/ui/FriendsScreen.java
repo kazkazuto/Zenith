@@ -38,7 +38,7 @@ public final class FriendsScreen extends Screen {
 	private record Hit(int x, int y, int w, int h, boolean scrolls, Consumer<Integer> action) {
 	}
 
-	private static final Identifier ICON = Identifier.fromNamespaceAndPath(Zenith.ID, "icon.png");
+	private static final Identifier ICON = Identifier.fromNamespaceAndPath(Zenith.ID, "textures/font/badge.png");
 
 	private final Screen parent;
 	private final FriendsStyle style;
@@ -48,7 +48,7 @@ public final class FriendsScreen extends Screen {
 	private final long openedAt = Util.getMillis();
 	private int px, py, pw, ph, viewTop, viewBottom, mouseX, mouseY, contentHeight;
 	private float scroll, scrollShown;
-	private String search = "";
+	private final TextField searchF = new TextField(24);
 	private boolean searchFocused;
 	private String selected;
 	private String confirmRemove;
@@ -290,7 +290,7 @@ public final class FriendsScreen extends Screen {
 
 	private List<Friend> shown() {
 		Config c = Config.get();
-		String q = search.trim().toLowerCase(Locale.ROOT);
+		String q = searchF.text().trim().toLowerCase(Locale.ROOT);
 		List<Friend> out = new ArrayList<>();
 		for (Friend f : source()) {
 			if (c.friendsHideOffline && !f.online()) continue;
@@ -395,14 +395,12 @@ public final class FriendsScreen extends Screen {
 		int h = 14;
 		Draw.round(g, x, y, w, h, 7, searchFocused ? hoverColor() : cardColor());
 		if (searchFocused) Draw.roundOutline(g, x, y, w, h, 7, accent(x, y));
-		if (search.isEmpty() && !searchFocused) Draw.text(g, font, "⌕ Search", x + 6, y + 3, Theme.FAINT);
-		else {
-			String s = search;
-			while (font.width(s) > w - 14 && !s.isEmpty()) s = s.substring(1);
-			Draw.text(g, font, s, x + 6, y + 3, Theme.TEXT);
-			if (searchFocused && Util.getMillis() / 500 % 2 == 0) Draw.rect(g, x + 7 + font.width(s), y + 3, 1, 8, Theme.TEXT);
-		}
-		hits.add(new Hit(x, y, w, h, false, b -> searchFocused = true));
+		if (searchF.isEmpty() && !searchFocused) Draw.text(g, font, "⌕ Search", x + 6, y + 3, Theme.FAINT);
+		else searchF.draw(g, font, x, y - 1, w, Theme.TEXT, searchFocused);
+		hits.add(new Hit(x, y, w, h, false, b -> {
+			searchFocused = true;
+			searchF.click(font, x, w, mouseX, TextField.shiftHeld());
+		}));
 	}
 
 	/** The friend's actions, as a row of buttons; returns its height. */
@@ -518,7 +516,7 @@ public final class FriendsScreen extends Screen {
 
 	private void emptyNote(GuiGraphicsExtractor g, int cx, int y, List<Friend> list) {
 		String note = Friends.loading() ? "Loading your friends…" : !Friends.loaded() && !preview ? "Couldn't load your friends yet: try ⟳"
-				: !search.isBlank() ? "Nobody matches \"" + search.trim() + "\"" : "Nobody to show";
+				: !searchF.text().isBlank() ? "Nobody matches \"" + searchF.text().trim() + "\"" : "Nobody to show";
 		if (list.isEmpty()) Draw.textCentered(g, font, note, cx, y + 20, Theme.MUTED);
 	}
 
@@ -540,7 +538,7 @@ public final class FriendsScreen extends Screen {
 		Config c = Config.get();
 		for (var e : groups(list).entrySet()) {
 			boolean offline = e.getKey().equals("OFFLINE");
-			boolean folded = offline && c.friendsOfflineFolded && search.isBlank();
+			boolean folded = offline && c.friendsOfflineFolded && searchF.text().isBlank();
 			boolean overHead = inView(mouseY) && Draw.inside(mouseX, mouseY, x, ry, listW, 14);
 			Draw.text(g, font, (offline ? (folded ? "▸ " : "▾ ") : "") + e.getKey() + " · " + e.getValue().size(), x + 2, ry + 3, overHead && offline ? Theme.TEXT : Theme.FAINT);
 			if (offline && inView(ry + 7)) hits.add(new Hit(x, ry, listW, 14, true, b -> {
@@ -662,7 +660,7 @@ public final class FriendsScreen extends Screen {
 		int ry = viewTop - Math.round(scrollShown), start = ry;
 		for (var e : groups(list).entrySet()) {
 			boolean offline = e.getKey().equals("OFFLINE");
-			boolean folded = offline && c.friendsOfflineFolded && search.isBlank();
+			boolean folded = offline && c.friendsOfflineFolded && searchF.text().isBlank();
 			if (offline || c.friendsGroupByRank) {
 				Draw.text(g, font, (offline ? (folded ? "▸ " : "▾ ") : "") + e.getKey() + " (" + e.getValue().size() + ")", x + 2, ry + 2, Theme.FAINT);
 				if (offline && inView(ry + 6)) hits.add(new Hit(x, ry, w, 12, true, b -> {
@@ -750,8 +748,8 @@ public final class FriendsScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		int key = event.key();
 		if (searchFocused) {
-			if (key == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
-				search = search.substring(0, search.length() - 1);
+			if (searchF.key(event)) {
+				scroll = 0;
 				return true;
 			}
 			if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER) {
@@ -773,7 +771,7 @@ public final class FriendsScreen extends Screen {
 		String typed = event.codepointAsString();
 		if (typed.codePointAt(0) < 32 || typed.indexOf('§') >= 0) return true;
 		if (!searchFocused && (typed.isBlank() || dev.zenith.Config.get().searchNeedsClick)) return true;
-		if (search.length() < 24) search += typed;
+		searchF.type(typed);
 		searchFocused = true;
 		scroll = 0;
 		return true;

@@ -192,8 +192,8 @@ public final class FriendsSettingsScreen extends Screen {
 			picker.draw(g);
 			int hx = picker.x + ColorPicker.PAD + 22, hw = ColorPicker.WIDTH - ColorPicker.PAD * 2 - 22;
 			Draw.round(g, hx, picker.hexY(), hw, 16, 5, 0x40000000);
-			Draw.text(g, font, picker.text(), hx + 6, picker.hexY() + 4, Theme.TEXT);
-			if (typingHex && net.minecraft.util.Util.getMillis() / 500 % 2 == 0) Draw.rect(g, hx + 7 + font.width(picker.text()), picker.hexY() + 3, 1, 9, Theme.TEXT);
+			if (typingHex) hexF.draw(g, font, hx, picker.hexY(), hw, Theme.TEXT, true);
+			else Draw.text(g, font, picker.text(), hx + 6, picker.hexY() + 4, Theme.TEXT);
 		}
 		if (tooltip != null) Draw.tooltip(g, font, tooltip, mx, my, width, height);
 	}
@@ -214,6 +214,7 @@ public final class FriendsSettingsScreen extends Screen {
 	/** The open color popup, or null; and whether its hex box is being typed in. */
 	private ColorPicker picker;
 	private boolean typingHex;
+	private final TextField hexF = new TextField(7).only(c -> "0123456789abcdefABCDEF#".indexOf(c) >= 0);
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
@@ -235,7 +236,8 @@ public final class FriendsSettingsScreen extends Screen {
 	public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
 		String typed = event.codepointAsString();
 		if (picker == null || !typingHex || !typed.matches("[0-9a-fA-F#]")) return super.charTyped(event);
-		if (picker.text().length() < 7) picker.type(picker.text() + typed);
+		hexF.type(typed);
+		picker.type(hexF.text());
 		return true;
 	}
 
@@ -342,8 +344,13 @@ public final class FriendsSettingsScreen extends Screen {
 				picker = null;
 				Config.save();
 			} else {
+				boolean wasTyping = typingHex;
 				typingHex = picker.overHex(event.x(), event.y());
-				if (!typingHex) picker.press(event.x(), event.y());
+				if (typingHex) {
+					if (!wasTyping) hexF.set(picker.text());
+					int hx = picker.x + ColorPicker.PAD + 22, hw = ColorPicker.WIDTH - ColorPicker.PAD * 2 - 22;
+					hexF.click(font, hx, hw, event.x(), TextField.shiftHeld());
+				} else picker.press(event.x(), event.y());
 			}
 			return true;
 		}
@@ -382,7 +389,7 @@ public final class FriendsSettingsScreen extends Screen {
 		}
 		if (picker != null) {
 			if (event.key() == GLFW.GLFW_KEY_ESCAPE || event.key() == GLFW.GLFW_KEY_ENTER) picker = null;
-			else if (typingHex && event.key() == GLFW.GLFW_KEY_BACKSPACE && !picker.text().isEmpty()) picker.type(picker.text().substring(0, picker.text().length() - 1));
+			else if (typingHex && hexF.key(event)) picker.type(hexF.text());
 			Config.save();
 			return true;
 		}

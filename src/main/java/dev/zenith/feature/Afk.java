@@ -1,167 +1,210 @@
 package dev.zenith.feature;
 
 import dev.zenith.Config;
+import dev.zenith.api.Ext;
 import dev.zenith.core.Area;
 import dev.zenith.core.Chat;
+import dev.zenith.core.Say;
 import dev.zenith.core.Text;
+import dev.zenith.ui.Anim;
+import dev.zenith.ui.Draw;
 import dev.zenith.ui.Toasts;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AfterExtract;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AfterInit;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
+import org.joml.Matrix3x2fStack;
 
-/**
- * DragSim AFK mode: keeps the /afk menu open (it gives a Dragon Loot Credit every 15 minutes while it stays open).
- * While it's on, anything of Zenith's that opens a menu or acts on its own waits, the menu is reopened whenever the
- * server closes it (a teleport to another lobby, a restart), and after an auto reconnect /afk runs again. Closing the
- * menu yourself (Esc or your inventory key) ends AFK mode.
- */
 public final class Afk {
-	private static final String STARTED = "You are now AFK!";
-	private static final String STOPPED = "AFK rewards stopped.";
-	private static boolean active;
-	private static long lastTry, lastHub, enteredWorld, stoppedAt;
-	private static int tries;
-	private static boolean wasInWorld;
+   private static final String STARTED = "You are now AFK!";
+   private static final String STOPPED = "AFK rewards stopped.";
+   private static final Pattern REWARD = Pattern.compile("^AFK REWARD! You earned (\\d+) ");
+   private static int credits;
+   private static boolean active;
+   private static long lastTry;
+   private static long lastHub;
+   private static long enteredWorld;
+   private static long stoppedAt;
+   private static int tries;
+   private static boolean wasInWorld;
+   private static long since;
 
-	private Afk() {
-	}
+   private Afk() {
+   }
 
-	public static void init() {
-		Chat.listen(line -> {
-			if (!active) return;
-			String t = line.text();
-			if (Chat.fromPlayer(t)) return;
-			if (t.contains(STARTED)) tries = 0;
-			// The server closed it: open it again soon.
-			if (t.contains(STOPPED)) {
-				stoppedAt = Util.getMillis();
-				lastTry = 0;
-			}
-		});
-		ClientTickEvents.END_CLIENT_TICK.register(Afk::tick);
-		// The AFK banner: over the HUD in game, and over any menu (the /afk menu included).
-		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(net.minecraft.resources.Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, "afk_banner"), (g, d) -> {
-			if (Minecraft.getInstance().screen == null) banner(g);
-		});
-		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) ->
-				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((sc, g, mx, my, delta) -> banner(g)));
-	}
+   public static void init() {
+      Chat.listen(line -> {
+         if (active) {
+            String t = line.text();
+            if (!Chat.fromPlayer(t)) {
+               if (t.contains("You are now AFK!")) {
+                  tries = 0;
+               }
 
-	private static long since;
+               Matcher reward = REWARD.matcher(t);
+               if (reward.find()) {
+                  credits = credits + Integer.parseInt(reward.group(1));
+               }
 
-	/** A banner you can't miss while AFK mode is on: a glowing card at the top, and the screen's edges softly pulsing. */
-	static void banner(net.minecraft.client.gui.GuiGraphicsExtractor g) {
-		if (!active) return;
-		Minecraft mc = Minecraft.getInstance();
-		var font = mc.font;
-		int w = g.guiWidth(), h = g.guiHeight();
-		long now = Util.getMillis();
-		float pulse = 0.5f + 0.5f * (float) Math.sin(now / 600.0);
-		int glow = 0xFFB69CFF;
-		// Edges.
-		for (int i = 0; i < 8; i++) {
-			int c = dev.zenith.ui.Anim.withAlpha(glow, (0.10f + 0.10f * pulse) * (1 - i / 8f));
-			dev.zenith.ui.Draw.rect(g, 0, i * 2, w, 2, c);
-			dev.zenith.ui.Draw.rect(g, 0, h - i * 2 - 2, w, 2, c);
-			dev.zenith.ui.Draw.rect(g, i * 2, 0, 2, h, c);
-			dev.zenith.ui.Draw.rect(g, w - i * 2 - 2, 0, 2, h, c);
-		}
-		// The card.
-		long secs = Math.max(0, (now - since) / 1000);
-		String time = secs >= 3600 ? String.format("%dh %02dm", secs / 3600, secs / 60 % 60) : String.format("%dm %02ds", secs / 60, secs % 60);
-		String title = "☾ AFK MODE", sub = "Keeping /afk open · " + time + " · Esc to stop";
-		// At the top, clear of the corners.
-		int cw = Math.max(font.width(sub) + 24, 150), ch = 34, x = (w - cw) / 2, y = TopBar.atTop() ? TopBar.height() + 8 : 8;
-		dev.zenith.ui.Draw.round(g, x - 2, y - 2, cw + 4, ch + 4, 9, dev.zenith.ui.Anim.withAlpha(glow, 0.25f + 0.35f * pulse));
-		dev.zenith.ui.Draw.round(g, x, y, cw, ch, 8, 0xEE120E1E);
-		var pose = g.pose();
-		pose.pushMatrix();
-		pose.translate(w / 2f, y + 5);
-		pose.scale(1.5f, 1.5f);
-		g.text(font, title, -font.width(title) / 2, 0, dev.zenith.ui.Anim.lerpColor(0xFFB69CFF, 0xFFFFFFFF, pulse), true);
-		pose.popMatrix();
-		dev.zenith.ui.Draw.textCentered(g, font, "§7" + sub, w / 2, y + 22, 0xFFFFFFFF);
-	}
+               if (t.contains("AFK rewards stopped.")) {
+                  stoppedAt = Util.getMillis();
+                  lastTry = 0L;
+               }
+            }
+         }
+      });
+      ClientTickEvents.END_CLIENT_TICK.register(Afk::tick);
+      HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("zenith", "afk_banner"), (g, d) -> {
+         if (Minecraft.getInstance().screen == null) {
+            banner(g);
+         }
+      });
+      ScreenEvents.AFTER_INIT
+         .register((AfterInit)(mc, screen, w, h) -> ScreenEvents.afterExtract(screen).register((AfterExtract)(sc, g, mx, my, delta) -> banner(g)));
+   }
 
-	public static boolean active() {
-		return active;
-	}
+   static void banner(GuiGraphicsExtractor g) {
+      if (active) {
+         Minecraft mc = Minecraft.getInstance();
+         Font font = mc.font;
+         int w = g.guiWidth();
+         int h = g.guiHeight();
+         long now = Util.getMillis();
+         float pulse = 0.5F + 0.5F * (float)Math.sin(now / 600.0);
+         int glow = -4809473;
 
-	public static void toggle() {
-		set(!active);
-	}
+         for (int i = 0; i < 8; i++) {
+            int c = Anim.withAlpha(glow, (0.1F + 0.1F * pulse) * (1.0F - i / 8.0F));
+            Draw.rect(g, 0, i * 2, w, 2, c);
+            Draw.rect(g, 0, h - i * 2 - 2, w, 2, c);
+            Draw.rect(g, i * 2, 0, 2, h, c);
+            Draw.rect(g, w - i * 2 - 2, 0, 2, h, c);
+         }
 
-	public static void set(boolean on) {
-		if (on == active) return;
-		active = on;
-		tries = 0;
-		lastTry = 0;
-		if (on) {
-			since = Util.getMillis();
-			// Nothing that flies the camera or clicks for you while you're away.
-			if (dev.zenith.api.Ext.freecam()) dev.zenith.api.Ext.freecamOff();
-			Toasts.show("§d☾ §fAFK mode §aon§7 · keeping /afk open", 0xFFB69CFF);
-			dev.zenith.core.Say.say("§7AFK mode §aon§7. Zenith keeps the /afk menu open and pauses anything that would open another menu. Close the menu yourself (Esc) or press the AFK key to stop.");
-		} else {
-			Toasts.show("§d☾ §fAFK mode §coff", 0xFFB69CFF);
-			dev.zenith.core.Say.say("§7AFK mode §coff§7.");
-		}
-	}
+         long secs = Math.max(0L, (now - since) / 1000L);
+         String time = secs >= 3600L ? String.format("%dh %02dm", secs / 3600L, secs / 60L % 60L) : String.format("%dm %02ds", secs / 60L, secs % 60L);
+         String title = "☾ AFK MODE";
+         String sub = "Keeping /afk open · " + time + " · Esc to stop";
+         int cw = Math.max(font.width(sub) + 24, 150);
+         int ch = 34;
+         int x = (w - cw) / 2;
+         int y = TopBar.atTop() ? TopBar.height() + 8 : 8;
+         Draw.round(g, x - 2, y - 2, cw + 4, ch + 4, 9, Anim.withAlpha(glow, 0.25F + 0.35F * pulse));
+         Draw.round(g, x, y, cw, ch, 8, -300806626);
+         Matrix3x2fStack pose = g.pose();
+         pose.pushMatrix();
+         pose.translate(w / 2.0F, y + 5);
+         pose.scale(1.5F, 1.5F);
+         g.text(font, title, -font.width(title) / 2, 0, Anim.lerpColor(-4809473, -1, pulse), true);
+         pose.popMatrix();
+         Draw.textCentered(g, font, "§7" + sub, w / 2, y + 22, -1);
+      }
+   }
 
-	/** True for the /afk menu: "AFK Rewards · 14:57". */
-	public static boolean isMenu(Screen s) {
-		return s instanceof AbstractContainerScreen<?> && Text.plain(s.getTitle()).trim().startsWith("AFK Rewards");
-	}
+   public static boolean active() {
+      return active;
+   }
 
-	/** You closed a menu yourself (Esc or the inventory key, not the server): closing the AFK menu ends AFK mode. */
-	public static void closedByYou(Screen s) {
-		if (active && isMenu(s)) {
-			active = false;
-			Toasts.show("§d☾ §fAFK mode §coff§7 · you closed the menu", 0xFFB69CFF);
-			dev.zenith.core.Say.say("§7AFK mode §coff§7: you closed the AFK menu.");
-		}
-	}
+   static String presence() {
+      return presence(credits, (Util.getMillis() - since) / 60000L);
+   }
 
-	/** You left the server yourself (to the title screen or server list): AFK mode ends with it. */
-	public static void leftServer() {
-		if (active) {
-			active = false;
-			dev.zenith.core.Say.say("§7AFK mode §coff§7: you left the server.");
-		}
-	}
+   public static String presence(int credits, long minutes) {
+      return "AFKing · "
+         + credits
+         + (credits == 1 ? " credit" : " credits")
+         + " gained · "
+         + (minutes >= 60L ? minutes / 60L + "h " + minutes % 60L + "m" : minutes + "m");
+   }
 
-	private static void tick(Minecraft mc) {
-		boolean inWorld = mc.player != null && mc.getConnection() != null;
-		long now = Util.getMillis();
-		if (inWorld && !wasInWorld) enteredWorld = now;
-		wasInWorld = inWorld;
-		if (!active || !inWorld) return;
-		if (isMenu(mc.screen)) {
-			tries = 0;
-			return;
-		}
-		// Another menu (yours, or the server's) is open: leave it be.
-		if (mc.screen != null) return;
-		// Give the server a moment after joining, or after it closed the menu, before asking again.
-		if (now - enteredWorld < 3000 || now - stoppedAt < 1500) return;
-		long wait = tries < 4 ? 4000 : 15000;
-		if (now - lastTry < wait) return;
-		Area.Place place = Area.place();
-		boolean hub = place == Area.Place.HUB || (place == Area.Place.UNKNOWN && now - enteredWorld > 8000);
-		if (hub) {
-			lastTry = now;
-			tries++;
-			mc.getConnection().sendCommand("afk");
-			return;
-		}
-		// /afk only works in the hub (Village).
-		if (Config.get().afkGoHub && place != Area.Place.UNKNOWN && now - lastHub > 20000) {
-			lastHub = now;
-			lastTry = now;
-			dev.zenith.core.Say.say("§7AFK mode: heading to the hub, /afk only works there.");
-			mc.getConnection().sendCommand("hub");
-		}
-	}
+   public static void toggle() {
+      set(!active);
+   }
+
+   public static void set(boolean on) {
+      if (on != active) {
+         active = on;
+         tries = 0;
+         lastTry = 0L;
+         if (on) {
+            since = Util.getMillis();
+            credits = 0;
+            if (Ext.freecam()) {
+               Ext.freecamOff();
+            }
+
+            Toasts.show("§d☾ §fAFK mode §aon§7 · keeping /afk open", -4809473);
+            Say.say(
+               "§7AFK mode §aon§7. Zenith keeps the /afk menu open and pauses anything that would open another menu. Close the menu yourself (Esc) or press the AFK key to stop."
+            );
+         } else {
+            Toasts.show("§d☾ §fAFK mode §coff", -4809473);
+            Say.say("§7AFK mode §coff§7.");
+         }
+      }
+   }
+
+   public static boolean isMenu(Screen s) {
+      return s instanceof AbstractContainerScreen && Text.plain(s.getTitle()).trim().startsWith("AFK Rewards");
+   }
+
+   public static void closedByYou(Screen s) {
+      if (active && isMenu(s)) {
+         active = false;
+         Toasts.show("§d☾ §fAFK mode §coff§7 · you closed the menu", -4809473);
+         Say.say("§7AFK mode §coff§7: you closed the AFK menu.");
+      }
+   }
+
+   public static void leftServer() {
+      if (active) {
+         active = false;
+         Say.say("§7AFK mode §coff§7: you left the server.");
+      }
+   }
+
+   private static void tick(Minecraft mc) {
+      boolean inWorld = mc.player != null && mc.getConnection() != null;
+      long now = Util.getMillis();
+      if (inWorld && !wasInWorld) {
+         enteredWorld = now;
+      }
+
+      wasInWorld = inWorld;
+      if (active && inWorld) {
+         if (isMenu(mc.screen)) {
+            tries = 0;
+         } else if (mc.screen == null) {
+            if (now - enteredWorld >= 3000L && now - stoppedAt >= 1500L) {
+               long wait = tries < 4 ? 4000L : 15000L;
+               if (now - lastTry >= wait) {
+                  Area.Place place = Area.place();
+                  boolean hub = place == Area.Place.HUB || place == Area.Place.UNKNOWN && now - enteredWorld > 8000L;
+                  if (hub) {
+                     lastTry = now;
+                     tries++;
+                     mc.getConnection().sendCommand("afk");
+                  } else {
+                     if (Config.get().afkGoHub && place != Area.Place.UNKNOWN && now - lastHub > 20000L) {
+                        lastHub = now;
+                        lastTry = now;
+                        Say.say("§7AFK mode: heading to the hub, /afk only works there.");
+                        mc.getConnection().sendCommand("hub");
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
 }

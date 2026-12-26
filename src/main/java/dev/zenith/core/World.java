@@ -84,6 +84,12 @@ public final class World {
 		if (throughWalls) g.setAlwaysOnTop();
 	}
 
+	/** A box filled with exactly this color, alpha included, for soft layered glows. */
+	public static void tint(AABB box, int argb, boolean throughWalls) {
+		var g = Gizmos.cuboid(box, GizmoStyle.fill(argb));
+		if (throughWalls) g.setAlwaysOnTop();
+	}
+
 	public static void block(BlockPos pos, int argb, boolean fill, boolean throughWalls) {
 		box(new AABB(pos), argb, true, fill, throughWalls);
 	}

@@ -1,7 +1,13 @@
-# Zenith
+<p align="center">
+  <img src="src/main/resources/assets/zenith/icon.png" width="112" height="112" alt="Polaris, the Zenith star above a violet horizon">
+</p>
 
-A Fabric client mod for Minecraft 26.1.2: auto clicker, an animated array list, drop alerts, dungeon room
-trails, chat commands, Auto GG, emoji autocomplete, custom names and more, with a settings menu.
+<h1 align="center">Zenith</h1>
+
+<p align="center">A Fabric client mod for Minecraft 26.1.2 on DragSim</p>
+
+Customize your HUD, track rare drops, follow dungeon room trails, and choose animated capes.
+Press <kbd>Right Ctrl</kbd> or type <code>/zenith</code> to open the settings menu.
 
 ## Install
 

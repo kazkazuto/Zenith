@@ -180,7 +180,7 @@ public final class ZenithFriends {
 			if (n.statusCode() != 200) return fail(stage, "the server answered " + n.statusCode());
 			String serverId = JsonParser.parseString(n.body()).getAsJsonObject().get("serverId").getAsString();
 			stage = "proving your account to Mojang's session server";
-			mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+			mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), dev.zenith.core.SignInCode.check(serverId));
 			stage = "signing in to Zenith friends";
 			JsonObject body = new JsonObject();
 			body.addProperty("username", user.getName());

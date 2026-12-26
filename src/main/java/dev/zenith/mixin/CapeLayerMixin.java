@@ -16,6 +16,6 @@ abstract class CapeLayerMixin {
 	@Inject(method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V",
 			at = @At("HEAD"), cancellable = true)
 	private void zenith$cape(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot, CallbackInfo ci) {
-		if (Capes.submit(pose, collector, light, state)) ci.cancel();
+		if (dev.zenith.feature.fx.ParticleCosmetics.caped(state) || Capes.submit(pose, collector, light, state)) ci.cancel();
 	}
 }

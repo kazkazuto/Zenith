@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class GuiMixin {
 	@Inject(method = "setOverlayMessage", at = @At("HEAD"), cancellable = true)
 	private void zenith$actionBar(Component message, boolean tinted, CallbackInfo ci) {
-		if (DropAlerts.textPopUp(message)) ci.cancel();
+		if (DropAlerts.textPopUp(message, () -> ((Gui)(Object)this).setOverlayMessage(message, tinted))) ci.cancel();
 	}
 
 	/** The health and mana bars read their numbers here, and take them off the line. */
@@ -25,11 +25,11 @@ abstract class GuiMixin {
 
 	@Inject(method = "setTitle", at = @At("HEAD"), cancellable = true)
 	private void zenith$title(Component title, CallbackInfo ci) {
-		if (DropAlerts.textPopUp(title)) ci.cancel();
+		if (DropAlerts.textPopUp(title, () -> ((Gui)(Object)this).setTitle(title))) ci.cancel();
 	}
 
 	@Inject(method = "setSubtitle", at = @At("HEAD"), cancellable = true)
 	private void zenith$subtitle(Component subtitle, CallbackInfo ci) {
-		if (DropAlerts.textPopUp(subtitle)) ci.cancel();
+		if (DropAlerts.textPopUp(subtitle, () -> ((Gui)(Object)this).setSubtitle(subtitle))) ci.cancel();
 	}
 }

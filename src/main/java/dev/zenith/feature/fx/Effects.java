@@ -1,11 +1,15 @@
 package dev.zenith.feature.fx;
 
+import dev.zenith.Config;
+import dev.zenith.feature.fx.GlowAtlas.Shape;
+
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Every particle cosmetic, as where each of its motes is at a given moment. Nothing is stored or random: a mote's
- * place depends only on its number and the time, so the effect looks the same in the world and in the menu preview.
+ * Every particle cosmetic, drawn fresh each frame onto a {@link Glow}. Nothing is stored or random: everything depends
+ * only on the time, so an effect looks the same in the world and in the menu.
  */
 public final class Effects {
 	public enum Slot {
@@ -18,825 +22,826 @@ public final class Effects {
 		}
 	}
 
-	public enum Sprite {
-		ORB, SPARK, STAR, FLAME, HEART, NOTE, NOTES, SNOW, STREAK, SWORD, GEM, RUNE1, RUNE2, RUNE3, CRYSTAL;
-
-		public String file() {
-			return "fx_" + name().toLowerCase(java.util.Locale.ROOT);
-		}
-	}
-
 	/** {@code lift} is how far a head piece pushes the name tag up, in blocks, so both can be seen. */
-	public record Style(String id, String name, Slot slot, int count, int color, int color2, double lift) {
+	public record Style(String id, String name, Slot slot, int color, int color2, double lift) {
 	}
 
 	public static final List<Style> ALL = List.of(
-			new Style("music", "Music", Slot.HEAD, 112, 0x55E6FF, 0xC77DFF, 0.3),
-			new Style("hearts", "Hearts", Slot.HEAD, 50, 0xFF4D6D, 0xFF9EBB, 0.45),
-			new Style("halo", "Halo", Slot.HEAD, 114, 0xFFD24A, 0xFFF6D0, 0.4),
-			new Style("crown", "Crown", Slot.HEAD, 104, 0xFFB61E, 0xFFF1A8, 0.45),
-			new Style("stars", "Constellation", Slot.HEAD, 72, 0xFFF3B0, 0x9AD8FF, 0.4),
-			new Style("snow", "Snowfall", Slot.HEAD, 76, 0xEAF6FF, 0x9AD8FF, 0.75),
-			new Style("ufo", "Little UFO", Slot.HEAD, 150, 0x9FE8FF, 0x6CFF7A, 0.75),
-			new Style("galaxy", "Galaxy", Slot.HEAD, 147, 0x8C7BFF, 0xFF8AD8, 0.65),
-			new Style("seal", "Arcane seal", Slot.BACK, 205, 0xB46CFF, 0x4FE3FF, 0),
-			new Style("gyro", "Star gyroscope", Slot.BACK, 165, 0xFFD86B, 0x6FB8FF, 0),
-			new Style("lotus", "Spirit lotus", Slot.BACK, 244, 0xFF5FB0, 0xFFD0EA, 0),
-			new Style("crystals", "Crystal fan", Slot.BACK, 102, 0x7FE9FF, 0xC58CFF, 0),
-			new Style("moon", "Crescent moon", Slot.BACK, 196, 0xFFF0A8, 0x9AB8FF, 0),
-			new Style("sunwheel", "Sun wheel", Slot.BACK, 169, 0xFFC93C, 0xFF5A1E, 0),
-			new Style("orbit", "Orbiters", Slot.AURA, 135, 0x66E0FF, 0xFF66C4, 0),
-			new Style("helix", "Double helix", Slot.AURA, 118, 0x7CFF8A, 0x39C8FF, 0),
-			new Style("vortex", "Vortex", Slot.AURA, 140, 0xB266FF, 0x4B1FC9, 0),
-			new Style("storm", "Lightning storm", Slot.AURA, 106, 0x6FC8FF, 0xC79BFF, 0),
-			new Style("pulse", "Beat ring", Slot.AURA, 250, 0x35E0FF, 0xFF4FD8, 0),
-			new Style("lovestruck", "Heart ring", Slot.AURA, 76, 0xFF4D6D, 0xFFB3C6, 0),
-			new Style("melody", "Rising notes", Slot.AURA, 104, 0xFFD23F, 0xFF66C4, 0),
-			new Style("swords", "Spirit swords", Slot.AURA, 152, 0x8FD8FF, 0xFFD86B, 0));
+			new Style("music", "Music", Slot.HEAD, 0x55E6FF, 0xC77DFF, 0.35),
+			new Style("hearts", "Hearts", Slot.HEAD, 0xFF4D6D, 0xFF9EBB, 0.45),
+			new Style("halo", "Halo", Slot.HEAD, 0xFFC52E, 0xFFF1B8, 0.45),
+			new Style("crown", "Crown", Slot.HEAD, 0xFFB61E, 0xFF3B6B, 0.45),
+			new Style("stars", "Constellation", Slot.HEAD, 0xFFE58A, 0x7FC8FF, 0.45),
+			new Style("snow", "Snowfall", Slot.HEAD, 0xEAF6FF, 0x8FD0FF, 0.8),
+			new Style("ufo", "Little UFO", Slot.HEAD, 0x9DB4C8, 0x6CFF7A, 0.8),
+			new Style("galaxy", "Galaxy", Slot.HEAD, 0x8C7BFF, 0xFF8AD8, 0.75),
+			new Style("horns", "Dragon horns", Slot.HEAD, 0x3B2A4D, 0xD05CFF, 0.3),
+			new Style("thundercloud", "Thundercloud", Slot.HEAD, 0x6C7A99, 0x7FE3FF, 0.8),
+			new Style("wizard", "Wizard hat", Slot.HEAD, 0x4B2FC9, 0xFFD25E, 0.75),
+			new Style("soulfire", "Soul flames", Slot.HEAD, 0x1FA8FF, 0x9BFFF2, 0.5),
+			new Style("summoning", "Summoning eyes", Slot.HEAD, 0x35E08A, 0xB45CFF, 0.8),
+			new Style("planet", "Ringed planet", Slot.HEAD, 0xE8A35C, 0xFFE3B0, 0.8),
+			new Style("blossom", "Blossom wreath", Slot.HEAD, 0xFF8FC7, 0x7FD66B, 0.3),
+			new Style("seraph", "Seraph wings", Slot.BACK, 0xFFF6E3, 0xFFC04D, 0),
+			new Style("dragonwings", "Dragon wings", Slot.BACK, 0x5A2AA8, 0xFF5CE1, 0),
+			new Style("monarch", "Monarch wings", Slot.BACK, 0xFF8A1E, 0xFFD45E, 0),
+			new Style("firebird", "Firebird wings", Slot.BACK, 0xFFC53D, 0xFF3B14, 0),
+			new Style("crystalwings", "Crystal wings", Slot.BACK, 0x66E4FF, 0xB48CFF, 0),
+			new Style("nebulawings", "Nebula wings", Slot.BACK, 0x7A4DFF, 0xFF6BC9, 0),
+			new Style("starcape", "Starfield cape", Slot.BACK, 0x3A3FD6, 0xE7B8FF, 0),
+			new Style("auroracape", "Aurora cape", Slot.BACK, 0x3DFFB0, 0x7A6BFF, 0),
+			new Style("embercape", "Ember cape", Slot.BACK, 0xFF9A2E, 0xE0301E, 0),
+			new Style("voidshroud", "Voidgloom shroud", Slot.BACK, 0x7B2CFF, 0xFF4FE0, 0),
+			new Style("spiral", "Spiral galaxy", Slot.BACK, 0x7C8BFF, 0xFF7AD1, 0),
+			new Style("blackhole", "Black hole", Slot.BACK, 0xFFB347, 0xFF5A2B, 0),
+			new Style("solar", "Solar system", Slot.BACK, 0xFFC93C, 0x5FB4FF, 0),
+			new Style("kanji", "Kanji seal", Slot.BACK, 0xF0283E, 0xFFD27A, 0),
+			new Style("elements", "Five elements", Slot.BACK, 0xFFD98C, 0x8C7BFF, 0),
+			new Style("orbit", "Orbiters", Slot.AURA, 0x66E0FF, 0xFF66C4, 0),
+			new Style("helix", "Double helix", Slot.AURA, 0x7CFF8A, 0x39C8FF, 0),
+			new Style("vortex", "Vortex", Slot.AURA, 0xB266FF, 0x5B3BFF, 0),
+			new Style("storm", "Lightning storm", Slot.AURA, 0x6FC8FF, 0xC79BFF, 0),
+			new Style("pulse", "Beat ring", Slot.AURA, 0x35E0FF, 0xFF4FD8, 0),
+			new Style("lovestruck", "Heart ring", Slot.AURA, 0xFF4D6D, 0xFFB3C6, 0),
+			new Style("melody", "Rising notes", Slot.AURA, 0xFFD23F, 0xFF66C4, 0),
+			new Style("swords", "Spirit swords", Slot.AURA, 0x8FD8FF, 0xFFD86B, 0),
+			new Style("coil", "Coiling dragon", Slot.AURA, 0x2FD6A3, 0xFFD25E, 0),
+			new Style("asteroids", "Asteroid belt", Slot.AURA, 0x9C8F9E, 0xFFA45C, 0),
+			new Style("petals", "Cherry blossoms", Slot.AURA, 0xFF9CCB, 0xFFE3F0, 0),
+			new Style("tide", "Rising tide", Slot.AURA, 0x2F9BFF, 0x9FF4FF, 0),
+			new Style("souls", "Restless souls", Slot.AURA, 0x59F0E0, 0xCFFFF8, 0),
+			new Style("runes", "Rune wards", Slot.AURA, 0xFFB52E, 0xFF5AD0, 0),
+			new Style("endcrystals", "End crystals", Slot.AURA, 0xFF6BE8, 0x9A5CFF, 0));
 
 	/** Effects that were replaced, and what took their place. */
 	public static final Map<String, String> REPLACED = Map.ofEntries(
 			Map.entry("butterflies", "ufo"), Map.entry("dragon", "ufo"), Map.entry("raincloud", "galaxy"), Map.entry("fireflies", "storm"),
-			Map.entry("frost", "swords"), Map.entry("angel", "seal"), Map.entry("demon", "lotus"), Map.entry("fairy", "crystals"),
-			Map.entry("phoenix", "sunwheel"), Map.entry("cape", "moon"), Map.entry("comet", "gyro"), Map.entry("portal", "lotus"), Map.entry("clockwork", "gyro"));
+			Map.entry("frost", "swords"), Map.entry("angel", "seraph"), Map.entry("demon", "dragonwings"), Map.entry("fairy", "monarch"),
+			Map.entry("phoenix", "firebird"), Map.entry("cape", "starcape"), Map.entry("comet", "solar"), Map.entry("portal", "elements"),
+			Map.entry("clockwork", "solar"), Map.entry("seal", "kanji"), Map.entry("gyro", "solar"), Map.entry("lotus", "seraph"),
+			Map.entry("crystals", "crystalwings"), Map.entry("moon", "kanji"), Map.entry("sunwheel", "firebird"),
+			Map.entry("eclipse", "kanji"), Map.entry("wormhole", "elements"));
 
-	public static Style byId(Slot slot, String id) {
-		String now = REPLACED.getOrDefault(id, id);
-		for (Style s : ALL) if (s.slot == slot && s.id.equals(now)) return s;
-		return null;
+	/** The ones that hang like a cape. */
+	private static final Set<String> CAPES = Set.of("starcape", "auroracape", "embercape", "voidshroud");
+
+	private static final Set<String> WINGS = Set.of("seraph", "dragonwings", "monarch", "firebird", "crystalwings", "nebulawings");
+
+	public static boolean cape(String id) {
+		return CAPES.contains(id);
 	}
 
-	/**
-	 * One mote: blocks to the wearer's right, up from their feet and ahead of them; size in blocks. A mote with a
-	 * direction is turned so its picture's top points that way.
-	 */
-	public static final class Mote {
-		public double right, up, ahead, dirRight, dirUp, dirAhead;
-		public float size = 0.1f, alpha = 1f, mix, white;
-		public Sprite sprite = Sprite.ORB;
-
-		private void at(double right, double up, double ahead, double size, double alpha, double mix, Sprite sprite) {
-			this.right = right;
-			this.up = up;
-			this.ahead = ahead;
-			this.size = (float) size;
-			this.alpha = (float) Math.clamp(alpha, 0, 1);
-			this.mix = (float) Math.clamp(mix, 0, 1);
-			this.sprite = sprite;
-			dirRight = dirUp = dirAhead = 0;
-			white = 0;
-		}
-
-		private void point(double right, double up, double ahead) {
-			dirRight = right;
-			dirUp = up;
-			dirAhead = ahead;
-		}
-
-		/** A glowing line from one place to another. */
-		private void line(double ar, double au, double aa, double br, double bu, double ba, double alpha, double mix) {
-			double dr = br - ar, du = bu - au, da = ba - aa;
-			at((ar + br) / 2, (au + bu) / 2, (aa + ba) / 2, Math.sqrt(dr * dr + du * du + da * da), alpha, mix, Sprite.STREAK);
-			point(dr, du, da);
-		}
+	/** Capes and wings take the place of the cape you have on. */
+	public static boolean hidesCape(String id) {
+		return CAPES.contains(id) || WINGS.contains(id);
 	}
 
-	private static final double TAU = Math.PI * 2;
+	static final Shape[] RUNES = {Shape.RUNE1, Shape.RUNE2, Shape.RUNE3, Shape.RUNE4, Shape.RUNE5, Shape.RUNE6};
+	static final double TAU = Math.PI * 2;
 
 	private Effects() {
 	}
 
-	private static double frac(double v) {
+	public static Style byId(String id) {
+		String now = REPLACED.getOrDefault(id, id);
+		for (Style s : ALL) if (s.id.equals(now)) return s;
+		return null;
+	}
+
+	public static Style byId(Slot slot, String id) {
+		Style s = byId(id);
+		return s != null && s.slot == slot ? s : null;
+	}
+
+	/** Draws a style on someone whose eyes are {@code eye} blocks up. */
+	public static void draw(Style style, Config.Fx fx, Glow g, double eye) {
+		double size = fx.size / 100.0, lift = fx.height / 100.0;
+		switch (style.slot) {
+			case HEAD -> g.scale(0, eye + 0.2, 0, size, size, lift);
+			case BACK -> g.scale(0, eye - 0.35, -0.4, size, size, lift);
+			// A wider aura grows out more than up.
+			case AURA -> g.scale(0, 0, 0, size, 1 + (size - 1) * 0.4, lift);
+		}
+		double top = eye + 0.25, mid = eye - 0.35;
+		switch (style.id) {
+			case "music" -> music(g, top);
+			case "hearts" -> hearts(g, top);
+			case "halo" -> halo(g, top + 0.28);
+			case "crown" -> crown(g, top + 0.07);
+			case "stars" -> stars(g, top);
+			case "snow" -> snow(g, top);
+			case "ufo" -> ufo(g, top);
+			case "galaxy" -> galaxy(g, top + 0.5);
+			case "horns" -> HeadEffects.horns(g, top);
+			case "thundercloud" -> HeadEffects.thundercloud(g, top);
+			case "wizard" -> HeadEffects.wizard(g, top);
+			case "soulfire" -> HeadEffects.soulfire(g, top);
+			case "summoning" -> HeadEffects.summoning(g, top);
+			case "planet" -> HeadEffects.planet(g, top);
+			case "blossom" -> HeadEffects.blossom(g, top);
+			case "seraph" -> BackEffects.seraph(g, mid);
+			case "dragonwings" -> BackEffects.dragonwings(g, mid);
+			case "monarch" -> BackEffects.monarch(g, mid);
+			case "firebird" -> BackEffects.firebird(g, mid);
+			case "crystalwings" -> BackEffects.crystalwings(g, mid);
+			case "nebulawings" -> BackEffects.nebulawings(g, mid);
+			case "starcape" -> BackEffects.starcape(g, mid);
+			case "auroracape" -> BackEffects.auroracape(g, mid);
+			case "embercape" -> BackEffects.embercape(g, mid);
+			case "voidshroud" -> BackEffects.voidshroud(g, mid);
+			case "spiral" -> BackEffects.spiral(g, mid);
+			case "blackhole" -> BackEffects.blackhole(g, mid);
+			case "solar" -> BackEffects.solar(g, mid);
+			case "kanji" -> SpiritEffects.kanji(g, mid);
+			case "elements" -> SpiritEffects.elements(g, mid);
+			case "orbit" -> orbit(g, eye);
+			case "helix" -> helix(g, eye);
+			case "vortex" -> vortex(g, eye);
+			case "storm" -> storm(g, eye);
+			case "pulse" -> pulse(g, eye);
+			case "lovestruck" -> lovestruck(g, eye);
+			case "melody" -> melody(g, eye);
+			case "swords" -> swords(g, eye);
+			case "coil" -> AuraEffects.coil(g, eye);
+			case "asteroids" -> AuraEffects.asteroids(g, eye);
+			case "petals" -> AuraEffects.petals(g, eye);
+			case "tide" -> AuraEffects.tide(g, eye);
+			case "souls" -> AuraEffects.souls(g, eye);
+			case "runes" -> AuraEffects.runes(g, eye);
+			case "endcrystals" -> AuraEffects.endcrystals(g, eye);
+			default -> {
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ helpers
+
+	static double frac(double v) {
 		return v - Math.floor(v);
 	}
 
 	/** A number from 0 to 1 that is always the same for the same pair. */
-	private static double hash(int a, int b) {
+	static double hash(int a, int b) {
 		return frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
 	}
 
-	private static double fade(double phase) {
-		return Math.min(1, Math.min(phase * 5, (1 - phase) * 3));
+	/** The width of a wisp: widest a little behind its front, drawn out to nothing at both ends. */
+	static double drop(double s) {
+		return Math.sin(Math.PI * Math.pow(s, 0.6));
 	}
 
-	private static double lerp(double a, double b, double f) {
+	/** In quickly, out slowly. */
+	static double fade(double p) {
+		return Math.min(1, Math.min(p * 5, (1 - p) * 3));
+	}
+
+	static double lerp(double a, double b, double f) {
 		return a + (b - a) * f;
 	}
 
-	/** Puts mote {@code i} where it belongs {@code t} seconds in, for someone whose eyes are {@code eye} blocks up. */
-	public static void place(Style style, int i, double t, double eye, Mote m) {
-		switch (style.slot) {
-			case HEAD -> head(style, i, t, eye, m);
-			case BACK -> back(style, i, t, eye, m);
-			case AURA -> aura(style, i, t, eye, m);
+	/** A narrow bright spot passing by: 1 where {@code v} is a whole turn, near 0 elsewhere. */
+	static double glint(double v, double sharp) {
+		return Math.pow(Math.max(0, Math.cos(v)), sharp);
+	}
+
+	static double[] v(double x, double y, double z) {
+		return new double[]{x, y, z};
+	}
+
+	static Glow.Path ring(double r, double y, double from) {
+		return s -> v(Math.cos(s * TAU + from) * r, y, Math.sin(s * TAU + from) * r);
+	}
+
+	/** A circle standing up behind the back. */
+	private static Glow.Path wheel(double r, double mid, double depth, double from) {
+		return s -> v(Math.cos(s * TAU + from) * r, mid + Math.sin(s * TAU + from) * r, -depth);
+	}
+
+	/** Little sparkles coming and going in a ring round the body. */
+	static void sparkles(Glow g, int n, double inner, double outer, double low, double high, double size) {
+		for (int i = 0; i < g.sparkles(n); i++) {
+			double at = g.t * 0.6 + hash(i, 1), p = frac(at);
+			int turn = (int) Math.floor(at);
+			double a = hash(i, turn) * TAU, r = lerp(inner, outer, hash(turn, i)), shown = Math.sin(p * Math.PI);
+			g.dot(Shape.SPARK, Math.cos(a) * r, lerp(low, high, hash(i + 7, turn)) + p * 0.12, Math.sin(a) * r,
+					size * (0.5 + hash(i, 9) * 0.7) * shown, g.c(hash(i, 3), shown, 0.45), g.t * (i % 2 == 0 ? 0.8 : -0.8));
 		}
 	}
 
-	private static void head(Style style, int i, double t, double eye, Mote m) {
-		double top = eye + 0.25;
-		switch (style.id) {
-			case "music" -> {
-				if (i < 96) {
-					// Two wavy staff lines circling the head.
-					int line = i / 48, k = i % 48;
-					double a = TAU * k / 48 + t * 0.7;
-					m.at(Math.cos(a) * 0.55, top + 0.06 + line * 0.11 + Math.sin(a * 3 + t * 3) * 0.06, Math.sin(a) * 0.55, 0.045, 0.85, line, Sprite.ORB);
-				} else if (i < 104) {
-					int k = i - 96;
-					double a = TAU * k / 8 + t * 0.7;
-					m.at(Math.cos(a) * 0.57, top + 0.15 + Math.sin(a * 3 + t * 3) * 0.06 + Math.sin(t * 4 + k) * 0.03, Math.sin(a) * 0.57,
-							0.18 + 0.03 * Math.max(0, Math.sin(t * 8 + k * 2)), 1, k % 2, k % 2 == 0 ? Sprite.NOTE : Sprite.NOTES);
-					m.white = 0.15f;
-				} else {
-					double v = t * 0.9 + hash(i, 2), p = frac(v);
-					double a = hash(i, (int) v) * TAU;
-					m.at(Math.cos(a) * 0.6, top + p * 0.45, Math.sin(a) * 0.6, 0.1 * Math.sin(p * Math.PI), 1, hash(i, 4), Sprite.SPARK);
-				}
-			}
-			case "hearts" -> {
-				if (i >= 48) {
-					double a = t * 1.1 + (i - 48) * Math.PI;
-					m.at(Math.cos(a) * 0.45, top + 0.12 + Math.sin(t * 2 + i) * 0.05, Math.sin(a) * 0.45,
-							0.2 + 0.05 * Math.pow(Math.max(0, Math.sin(t * 6)), 6), 1, 0, Sprite.HEART);
-					return;
-				}
-				int who = i % 12, part = i / 12;
-				double v = t * 0.45 + (double) who / 12 - part * 0.035, p = frac(v);
-				int cycle = (int) Math.floor(v);
-				double a = hash(who, cycle) * TAU + p * 1.5, r = 0.22 + hash(cycle, who) * 0.28;
-				m.at(Math.cos(a) * r, eye - 0.05 + p * 0.95, Math.sin(a) * r,
-						part == 0 ? 0.09 + 0.08 * Math.min(1, p * 2) : 0.07 - part * 0.012, fade(p) * (1 - part * 0.2), hash(who, 7),
-						part == 0 ? Sprite.HEART : Sprite.SPARK);
-			}
-			case "halo" -> {
-				double y = top + 0.3 + Math.sin(t * 2) * 0.025;
-				haloMote(i, t, y, m);
-				m.up += m.ahead * 0.35;
-			}
-			case "crown" -> {
-				crownMote(i, t, top, m);
-			}
-			default -> headMore(style, i, t, eye, m);
+	/** The same, over a round patch behind the back. */
+	static void sparklesBehind(Glow g, int n, double mid, double inner, double outer, double depth, double size) {
+		for (int i = 0; i < g.sparkles(n); i++) {
+			double at = g.t * 0.5 + hash(i, 1), p = frac(at);
+			int turn = (int) Math.floor(at);
+			double a = hash(i, turn) * TAU, r = lerp(inner, outer, Math.sqrt(hash(turn, i))), shown = Math.sin(p * Math.PI);
+			g.dot(Shape.SPARK, Math.cos(a) * r, mid + Math.sin(a) * r + p * 0.15, -depth, size * (0.5 + hash(i, 9) * 0.7) * shown,
+					g.c(hash(i, 3), shown, 0.45), g.t * (i % 2 == 0 ? 0.7 : -0.7));
 		}
 	}
 
-	private static void haloMote(int i, double t, double y, Mote m) {
-				if (i < 80) {
-					boolean outer = i < 48;
-					int k = outer ? i : i - 48, n = outer ? 48 : 32;
-					double a = TAU * k / n + t * (outer ? 0.6 : -1.1), r = outer ? 0.36 : 0.27;
-					double glint = Math.pow(Math.max(0, Math.cos(a - t * 3)), 12);
-					m.at(Math.cos(a) * r, y + (outer ? 0 : 0.012), Math.sin(a) * r, (outer ? 0.075 : 0.05) + glint * 0.04, 1, outer ? 0.15 : 0.8, Sprite.ORB);
-					m.white = (float) glint;
-				} else if (i < 96) {
-					int k = i - 80;
-					double a = TAU * k / 16 + t * 0.6, len = (k % 2 == 0 ? 0.2 : 0.11) * (0.8 + 0.2 * Math.sin(t * 4 + k));
-					m.line(Math.cos(a) * 0.4, y, Math.sin(a) * 0.4, Math.cos(a) * (0.4 + len), y + 0.03, Math.sin(a) * (0.4 + len), 0.85, 0.5);
-				} else if (i < 100) {
-					double a = TAU * (i - 96) / 4 + t * 0.6;
-					m.at(Math.cos(a) * 0.36, y + 0.04, Math.sin(a) * 0.36, 0.1, 1, 0, Sprite.GEM);
-					m.white = 0.3f;
-				} else {
-					double v = t * 0.6 + hash(i, 1), p = frac(v);
-					double a = hash(i, (int) v) * TAU, r = 0.15 + hash((int) v, i) * 0.3;
-					m.at(Math.cos(a) * r, y - p * 0.45, Math.sin(a) * r, 0.085 * Math.sin(p * Math.PI), 1 - p * 0.5, 0.7, Sprite.SPARK);
-				}
-	}
+	// ------------------------------------------------------------------ head
 
-	private static void crownMote(int i, double t, double top, Mote m) {
-				double spin = t * 0.45, y = top + 0.1 + Math.sin(t * 2) * 0.012, r = 0.31;
-				if (i < 64) {
-					int row = i / 32, k = i % 32;
-					double a = TAU * k / 32 + spin;
-					m.at(Math.cos(a) * r, y + row * 0.075, Math.sin(a) * r, 0.085, 1, row == 0 ? 0 : 0.35, Sprite.ORB);
-					m.white = (float) Math.pow(Math.max(0, Math.cos(a - t * 2.5)), 16);
-				} else if (i < 80) {
-					// The two sides of each point.
-					int k = (i - 64) / 2, edge = i % 2 == 0 ? -1 : 1;
-					double a = TAU * k / 8 + spin, foot = a + edge * TAU / 18, peak = k % 2 == 0 ? 0.3 : 0.21;
-					m.line(Math.cos(foot) * r, y + 0.07, Math.sin(foot) * r, Math.cos(a) * r, y + peak, Math.sin(a) * r, 1, 0.25);
-				} else if (i < 88) {
-					int k = i - 80;
-					double a = TAU * k / 8 + spin;
-					m.at(Math.cos(a) * r, y + (k % 2 == 0 ? 0.33 : 0.24), Math.sin(a) * r, k % 2 == 0 ? 0.11 : 0.085, 1, 1, Sprite.STAR);
-				} else if (i < 96) {
-					int k = i - 88;
-					double a = TAU * (k + 0.5) / 8 + spin;
-					m.at(Math.cos(a) * (r + 0.02), y + 0.038, Math.sin(a) * (r + 0.02), 0.085, 1, 0, Sprite.GEM);
-					m.white = 0.55f;
-				} else {
-					double v = t * 0.8 + hash(i, 1), p = frac(v);
-					double a = hash(i, (int) v) * TAU;
-					m.at(Math.cos(a) * 0.36, y + hash((int) v, i) * 0.32, Math.sin(a) * 0.36, 0.14 * Math.sin(p * Math.PI), 1, 1, Sprite.SPARK);
-				}
-	}
-
-	private static void headMore(Style style, int i, double t, double eye, Mote m) {
-		double top = eye + 0.25;
-		switch (style.id) {
-			case "stars" -> {
-				// Stars on a slowly turning dome, joined by fine lines of light.
-				if (i < 62) {
-					boolean star = i < 14;
-					int a1 = star ? i : (i - 14) / 4, b1 = (a1 + 1) % 14;
-					double part = star ? 0 : ((i - 14) % 4 + 1) / 5.0;
-					double[] p = starAt(a1, t, top), q = starAt(b1, t, top);
-					double tw = 0.5 + 0.5 * Math.sin(t * 3 + a1 * 2.1);
-					if (star) m.at(p[0], p[1], p[2], 0.11 + 0.09 * tw, 1, hash(i, 5), Sprite.STAR);
-					else m.at(lerp(p[0], q[0], part), lerp(p[1], q[1], part), lerp(p[2], q[2], part), 0.032,
-							0.35 + 0.5 * Math.max(0, Math.sin(t * 2.5 - part * 4 - a1)), 1, Sprite.ORB);
-				} else {
-					double v = t * 0.8 + hash(i, 3), p = frac(v);
-					double a = hash(i, (int) v) * TAU, r = 0.3 + hash((int) v, i) * 0.45;
-					m.at(Math.cos(a) * r, eye - 0.1 + hash(i + 11, (int) v) * 0.75, Math.sin(a) * r, 0.12 * Math.sin(p * Math.PI), 1, hash(i, 5), Sprite.SPARK);
-				}
-			}
-			case "snow" -> {
-				if (i < 44) {
-					double v = t * 0.33 + hash(i, 1), p = frac(v);
-					int c = (int) Math.floor(v);
-					double a = hash(i, c) * TAU, r = Math.sqrt(hash(c, i)) * 0.72;
-					m.at(Math.cos(a) * r + Math.sin(t * 2 + i) * 0.05, top + 0.68 - p * 1.45, Math.sin(a) * r,
-							i % 7 == 0 ? 0.17 : 0.06 + hash(i, 2) * 0.06, fade(p), hash(i, 9) * 0.6, Sprite.SNOW);
-				} else if (i < 56) {
-					double v = t * 0.9 + hash(i, 6), p = frac(v);
-					double a = hash(i, (int) v) * TAU;
-					m.at(Math.cos(a) * 0.5, top + hash((int) v, i) * 0.6 - 0.2, Math.sin(a) * 0.5, 0.1 * Math.sin(p * Math.PI), 1, 0, Sprite.SPARK);
-				} else {
-					int k = i - 56;
-					double a = TAU * k / 20 + t * 0.25, r = 0.42 + 0.1 * hash(k, 1);
-					m.at(Math.cos(a) * r, top + 0.66 + Math.sin(t + k) * 0.03, Math.sin(a) * r, 0.3, 0.33, 0.7, Sprite.ORB);
-				}
-			}
-			case "ufo" -> {
-				// A saucer that drifts about over your head, shining a beam down onto it.
-				double x = Math.sin(t * 0.9) * 0.1, z = Math.cos(t * 0.7) * 0.08, y = top + 0.5 + Math.sin(t * 2.2) * 0.035;
-				double tilt = Math.sin(t * 0.9 + 1.2) * 0.12;
-				if (i < 104) {
-					// The hull, as rings stacked from the belly to the dome.
-					double r, h, mix = 0, size = 0.055, a;
-					if (i < 48) {
-						a = TAU * i / 48;
-						r = 0.4;
-						h = 0;
-						size = 0.07;
-					} else if (i < 72) {
-						a = TAU * (i - 48) / 24;
-						r = 0.27;
-						h = 0.065;
-					} else if (i < 90) {
-						a = TAU * (i - 72) / 18;
-						r = 0.16;
-						h = 0.13;
-						mix = 1;
-					} else if (i < 98) {
-						a = TAU * (i - 90) / 8;
-						r = 0.09;
-						h = 0.18;
-						mix = 1;
-					} else {
-						a = TAU * (i - 98) / 6;
-						r = 0.21;
-						h = -0.06;
-					}
-					m.at(x + Math.cos(a) * r, y + h + Math.cos(a) * r * tilt, z + Math.sin(a) * r, size, 1, mix, Sprite.ORB);
-					m.white = i < 48 ? 0.15f : 0;
-				} else if (i < 112) {
-					// Lights chasing round the rim.
-					double a = TAU * (i - 104) / 8 + t * 2.4;
-					boolean lit = ((int) Math.floor(t * 6) + i) % 2 == 0;
-					m.at(x + Math.cos(a) * 0.41, y - 0.01 + Math.cos(a) * 0.41 * tilt, z + Math.sin(a) * 0.41, lit ? 0.15 : 0.09, 1, lit ? 1 : 0, Sprite.ORB);
-					m.white = lit ? 0.5f : 0;
-				} else if (i < 144) {
-					// The beam: rings of light travelling down to your head.
-					int ring = (i - 112) / 8, k = (i - 112) % 8;
-					double p = frac(t * 0.9 + ring / 4.0), a = TAU * k / 8 + t + ring, r = 0.09 + p * 0.22;
-					m.at(x * (1 - p) + Math.cos(a) * r, y - 0.08 - p * 0.42, z * (1 - p) + Math.sin(a) * r, 0.055, fade(p) * 0.9, 1, Sprite.ORB);
-				} else {
-					double v = t * 0.7 + hash(i, 1), p = frac(v);
-					double a = hash(i, (int) v) * TAU, r = 0.5 + hash((int) v, i) * 0.3;
-					m.at(Math.cos(a) * r, top + 0.2 + hash(i, 6) * 0.6, Math.sin(a) * r, 0.1 * Math.sin(p * Math.PI), 1, 0.3, Sprite.STAR);
-					m.white = 0.6f;
-				}
-			}
-			case "galaxy" -> {
-				double cy = top + 0.5 + Math.sin(t * 1.4) * 0.02;
-				double x = 0, y = 0, z = 0;
-				if (i < 3) {
-					m.at(0, cy, 0, i == 0 ? 0.42 : i == 1 ? 0.24 : 0.16, i == 0 ? 0.45 : 1, i == 0 ? 0.6 : 0, i == 2 ? Sprite.STAR : Sprite.ORB);
-					m.white = i == 0 ? 0.3f : 0.85f;
-					return;
-				} else if (i < 111) {
-					int arm = (i - 3) % 3, k = (i - 3) / 3;
-					double p = (k + 1) / 36.0, a = arm * TAU / 3 + p * 4.3 + t * 0.9, r = 0.07 + p * 0.55;
-					x = Math.cos(a) * r + (hash(i, 1) - 0.5) * 0.07;
-					z = Math.sin(a) * r + (hash(i, 2) - 0.5) * 0.07;
-					y = (hash(i, 3) - 0.5) * 0.04;
-					m.at(0, 0, 0, i % 9 == 0 ? 0.085 : 0.075 - p * 0.04, 1 - p * 0.35, p, i % 9 == 0 ? Sprite.SPARK : Sprite.ORB);
-					m.white = (float) Math.max(0, 0.6 - p * 1.5);
-				} else if (i < 133) {
-					// Two planets, each with a ring.
-					int k = i - 111, which = k < 11 ? 0 : 1, part = k % 11;
-					double a = -t * (which == 0 ? 0.8 : 0.55) + which * Math.PI, r = which == 0 ? 0.68 : 0.8;
-					x = Math.cos(a) * r;
-					z = Math.sin(a) * r;
-					y = which == 0 ? 0.04 : -0.06;
-					if (part > 0) {
-						double b = TAU * part / 10 + t * 2, ring = which == 0 ? 0.1 : 0.07;
-						x += Math.cos(b) * ring;
-						z += Math.sin(b) * ring;
-						y += Math.sin(b) * 0.025;
-					}
-					m.at(0, 0, 0, part == 0 ? 0.13 - which * 0.035 : 0.03, 1, which, Sprite.ORB);
-				} else {
-					double v = t * 0.6 + hash(i, 4), p = frac(v);
-					double a = hash(i, (int) v) * TAU, r = 0.2 + hash((int) v, i) * 0.6;
-					x = Math.cos(a) * r;
-					z = Math.sin(a) * r;
-					y = (hash(i, 8) - 0.5) * 0.4;
-					m.at(0, 0, 0, 0.1 * Math.sin(p * Math.PI), 1, 0.5, Sprite.STAR);
-					m.white = 0.6f;
-				}
-				// The whole disk leans a little.
-				m.right = x;
-				m.up = cy + y + z * 0.22;
-				m.ahead = z;
-			}
-			default -> m.at(0, eye, 0, 0, 0, 0, Sprite.ORB);
+	private static void music(Glow g, double top) {
+		double t = g.t, r = 0.56;
+		// A stave of five lines rolling round the head like a wave.
+		for (int line = 0; line < 5; line++) {
+			int l = line;
+			g.ribbon(56, true, s -> {
+				double a = s * TAU, y = top + 0.02 + l * 0.05 + Math.sin(a * 2 + t * 1.8) * 0.06;
+				return v(Math.cos(a + t * 0.45) * r, y, Math.sin(a + t * 0.45) * r);
+			}, s -> 0.013, s -> g.c(l / 4.0, 0.8, 0.5 * glint(s * TAU - t * 1.6, 8)));
 		}
+		for (int i = 0; i < 9; i++) {
+			double s = i / 9.0, a = s * TAU, hop = Math.pow(Math.abs(Math.sin(t * 2.4 + i * 1.9)), 3);
+			double y = top + 0.1 + (i * 2 % 5) * 0.04 + Math.sin(a * 2 + t * 1.8) * 0.06 + hop * 0.07, b = a + t * 0.45;
+			double mix = i % 3 / 2.0;
+			g.shine(Math.cos(b) * r, y, Math.sin(b) * r, 0.36, g.c(mix, 0.28 + hop * 0.25));
+			g.dot(i % 3 == 1 ? Shape.NOTES : Shape.NOTE, Math.cos(b) * (r + 0.02), y, Math.sin(b) * (r + 0.02), 0.2 + hop * 0.04, g.c(mix, 1, 0.25 + hop * 0.3),
+					Math.sin(t * 2.4 + i) * 0.2);
+		}
+		sparkles(g, 9, 0.5, 0.7, top - 0.05, top + 0.45, 0.13);
+	}
+
+	private static void hearts(Glow g, double top) {
+		double t = g.t;
+		for (int i = 0; i < 3; i++) {
+			double a = t * 1.1 + i * TAU / 3, y = top + 0.16 + Math.sin(t * 1.7 + i * 2) * 0.05, mix = i / 2.0;
+			// Two quick beats, then a rest.
+			double beat = Math.max(glint(t * 5, 14), 0.6 * glint(t * 5 - 1.3, 14));
+			g.ribbon(22, false, s -> {
+				double b = a - s * 1.7;
+				return v(Math.cos(b) * 0.47, lerp(y, top + 0.16 + Math.sin(t * 1.7 + (b - t * 1.1) * 3) * 0.05, s), Math.sin(b) * 0.47);
+			}, s -> 0.05 * (1 - s), s -> g.c(mix, (1 - s) * 0.75, 0.2));
+			g.shine(Math.cos(a) * 0.47, y, Math.sin(a) * 0.47, 0.46 + beat * 0.16, g.c(mix, 0.34 + beat * 0.2));
+			g.dot(Shape.HEART, Math.cos(a) * 0.47, y, Math.sin(a) * 0.47, 0.36 + beat * 0.06, g.c(mix, 1, 0.1 + beat * 0.15), Math.sin(t * 2 + i) * 0.12);
+		}
+		int rising = g.sparkles(12);
+		for (int i = 0; i < rising; i++) {
+			double at = t * 0.38 + (double) i / Math.max(1, rising), p = frac(at);
+			int turn = (int) Math.floor(at);
+			double a = hash(i, turn) * TAU, r = 0.12 + hash(turn, i) * 0.3;
+			g.dot(Shape.HEART, Math.cos(a) * r + Math.sin(t * 2 + i) * 0.03, top - 0.02 + p * 0.72, Math.sin(a) * r, (0.07 + hash(i, 5) * 0.06) * Math.min(1, p * 4),
+					g.c(hash(i, 7), fade(p), 0.1), Math.sin(t * 2.2 + i * 2) * 0.35);
+		}
+	}
+
+	private static void halo(Glow g, double y0) {
+		double t = g.t, y = y0 + Math.sin(t * 1.7) * 0.02, r = 0.33, thick = 0.032;
+		java.util.function.UnaryOperator<double[]> tilt = p -> v(p[0], y + p[1] + p[2] * 0.3, p[2]);
+		// A solid ring of polished gold, with light running round it.
+		int around = g.pieces(40), tube = 8;
+		for (int i = 0; i < around; i++) for (int k = 0; k < tube; k++) {
+			double[][] p = new double[4][];
+			int[] c = new int[4];
+			for (int j = 0; j < 4; j++) {
+				double a = TAU * (i + (j == 2 || j == 3 ? 1 : 0)) / around, b = TAU * (k + (j == 1 || j == 2 ? 1 : 0)) / tube;
+				double nx = Math.cos(a) * Math.cos(b), ny = Math.sin(b), nz = Math.sin(a) * Math.cos(b);
+				p[j] = tilt.apply(v(Math.cos(a) * r + nx * thick, ny * thick, Math.sin(a) * r + nz * thick));
+				double run = glint(a - t * 1.9, 24) + glint(a - t * 1.9 + Math.PI, 24);
+				c[j] = run > 0.05 ? g.c(0.15 + run * 0.85, 1, run * 0.8) : g.lit(0.12, 1, nx, ny, nz);
+			}
+			g.face(p[0], p[1], p[2], p[3], c[0], c[1], c[2], c[3]);
+		}
+		g.ribbon(48, true, s -> tilt.apply(ring(r, 0, 0).at(s)), s -> 0.05, s -> g.c(0.4, 0.35));
+		g.ribbon(48, true, s -> tilt.apply(ring(0.43, 0, 0).at(s)), s -> 0.01, s -> g.c(1, 0.45 + 0.55 * glint(s * TAU * 3 + t, 4), 0.3));
+		for (int i = 0; i < 24; i++) {
+			double a = TAU * i / 24 - t * 0.25, len = (i % 3 == 0 ? 0.13 : 0.06) * (0.8 + 0.2 * Math.sin(t * 3 + i * 1.7));
+			double[] from = tilt.apply(v(Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46)), to = tilt.apply(v(Math.cos(a) * (0.46 + len), 0, Math.sin(a) * (0.46 + len)));
+			g.line(from, to, 0.014, g.c(0.8, 0.95, 0.3), g.c(0.4, 0.15));
+		}
+		// Soft light falling from the ring onto the head.
+		g.sheet(32, s -> tilt.apply(ring(r, 0, 0).at(s)), ring(0.25, y0 - 0.32, 0), s -> g.c(0.6, 0.2), s -> g.c(0.6, 0));
+		for (int i = 0; i < g.sparkles(12); i++) {
+			double at = t * 0.4 + hash(i, 1), p = frac(at);
+			int turn = (int) Math.floor(at);
+			double a = hash(i, turn) * TAU, q = 0.2 + hash(turn, i) * 0.2;
+			g.dot(Shape.SPARK, Math.cos(a) * q, y - p * 0.42, Math.sin(a) * q, 0.09 * Math.sin(p * Math.PI), g.c(0.9, 1 - p * 0.5, 0.4), t + i);
+		}
+	}
+
+	private static void crown(Glow g, double y0) {
+		double t = g.t, spin = t * 0.35, y = y0 + Math.sin(t * 1.6) * 0.012, r = 0.3;
+		int points = 8;
+		java.util.function.DoubleUnaryOperator shine = a -> glint(a - t * 1.7, 30) * 0.85;
+		// The band, flaring outward, with a rolled rim top and bottom.
+		int n = 48;
+		for (int i = 0; i < n; i++) {
+			double a = TAU * i / n + spin, b = TAU * (i + 1) / n + spin;
+			for (int wall = 0; wall < 2; wall++) {
+				double in = wall == 0 ? 0 : 0.022, dark = wall == 0 ? 0 : -0.35;
+				int ka = tone(g, a, dark, shine), kb = tone(g, b, dark, shine);
+				g.face(on(a, r - in, y), on(a, r + 0.012 - in, y + 0.095), on(b, r + 0.012 - in, y + 0.095), on(b, r - in, y), ka, ka, kb, kb);
+			}
+			// The points: tall and short in turn, curving out at the tips.
+			double sa = frac((double) i / n * points), sb = sa + (double) points / n;
+			int which = i * points / n;
+			double ha = peak(sa, which), hb = peak(sb, which);
+			for (int wall = 0; wall < 2; wall++) {
+				double in = wall == 0 ? 0 : 0.016, dark = wall == 0 ? 0.06 : -0.3;
+				int ka = tone(g, a, dark, shine), kb = tone(g, b, dark, shine), ta = tone(g, a, dark + 0.18, shine), tb = tone(g, b, dark + 0.18, shine);
+				g.face(on(a, r + 0.012 - in, y + 0.095), on(a, r + 0.012 + ha * 0.2 - in, y + 0.095 + ha), on(b, r + 0.012 + hb * 0.2 - in, y + 0.095 + hb),
+						on(b, r + 0.012 - in, y + 0.095), ka, ta, tb, kb);
+			}
+		}
+		for (double[] rim : new double[][]{{0, r + 0.006, 0.026}, {0.095, r + 0.018, 0.02}})
+			g.ribbon(48, true, ring(rim[1], y + rim[0], 0), s -> rim[2], s -> g.c(0, 1, 0.3 + shine.applyAsDouble(s * TAU) * 0.7));
+		// A bright edge along every point.
+		g.ribbon(96, true, s -> {
+			double h = peak(frac(s * points), (int) (s * points) % points);
+			return on(s * TAU + spin, r + 0.013 + h * 0.2, y + 0.095 + h);
+		}, s -> 0.013, s -> g.c(0, 0.95, 0.4));
+		for (int i = 0; i < points; i++) {
+			double a = TAU * (i + 0.5) / points + spin, h = i % 2 == 0 ? 0.2 : 0.13, tw = 0.5 + 0.5 * Math.sin(t * 2.6 + i * 1.7);
+			double[] tip = on(a, r + 0.012 + h * 0.2, y + 0.115 + h);
+			g.dot(Shape.ORB, tip[0], tip[1], tip[2], i % 2 == 0 ? 0.1 : 0.075, g.c(i % 2 == 0 ? 1 : 0, 1, 0.2 + tw * 0.2));
+			// Gems set flat into the band.
+			double[] at = on(a, r + 0.026, y + 0.047);
+			double w = i % 2 == 0 ? 0.052 : 0.036;
+			g.plane(Shape.GEM, at[0], at[1], at[2], -Math.sin(a) * w, 0, Math.cos(a) * w, 0, w, 0, g.c(i % 2 == 0 ? 1 : 0.6, 1, tw * 0.25));
+			if (i % 2 == 0) g.dot(Shape.SPARK, at[0], at[1] + 0.02, at[2], 0.13 * Math.pow(tw, 6), g.c(1, 1, 0.8), t);
+		}
+		sparkles(g, 8, 0.32, 0.42, y, y + 0.35, 0.13);
+	}
+
+	static double[] on(double a, double r, double y) {
+		return v(Math.cos(a) * r, y, Math.sin(a) * r);
+	}
+
+	private static int tone(Glow g, double a, double light, java.util.function.DoubleUnaryOperator shine) {
+		return g.c(0, 1, light - 0.12 + 0.1 * Math.sin(a * 2) + shine.applyAsDouble(a));
+	}
+
+	/** How high a crown's point stands, partway across it. */
+	private static double peak(double s, int which) {
+		double from = Math.abs(Math.min(1, s) - 0.5) * 2;
+		return (which % 2 == 0 ? 0.2 : 0.13) * Math.pow(1 - from, 1.35) + 0.012;
 	}
 
 	private static double[] starAt(int s, double t, double top) {
-		double a = TAU * s / 14 + t * 0.35 + hash(s, 2) * 0.3, r = 0.4 + hash(s, 3) * 0.22;
-		return new double[]{Math.cos(a) * r, top - 0.05 + (s % 2) * 0.28 + hash(s, 4) * 0.18, Math.sin(a) * r};
+		double a = TAU * s / 12 + t * 0.25 + hash(s, 2) * 0.3, r = 0.42 + hash(s, 3) * 0.18;
+		return v(Math.cos(a) * r, top + (s % 2) * 0.24 + hash(s, 4) * 0.2 + Math.sin(t * 1.2 + s) * 0.015, Math.sin(a) * r);
 	}
 
-	/** A mote on the flat picture behind your back: across, up from its middle, and how far back. */
-	private static void behind(Mote m, double x, double y, double depth, double middle, double size, double alpha, double mix, Sprite sprite) {
-		m.at(x, middle + y, -depth, size, alpha, mix, sprite);
-	}
-
-	/** A glowing line on that same picture. */
-	private static void stroke(Mote m, double ax, double ay, double bx, double by, double depth, double middle, double alpha, double mix) {
-		m.line(ax, middle + ay, -depth, bx, middle + by, -depth, alpha, mix);
-	}
-
-	private static void back(Style style, int i, double t, double eye, Mote m) {
-		double mid = eye - 0.35;
-		switch (style.id) {
-			case "seal" -> {
-				// A turning magic circle: two rings with runes between them, a six-pointed star and an eye in the middle.
-				double breathe = 1 + Math.sin(t * 1.8) * 0.025;
-				if (i < 112) {
-					boolean outer = i < 64;
-					int k = outer ? i : i - 64, n = outer ? 64 : 48;
-					double a = TAU * k / n + t * (outer ? 0.25 : -0.35), r = (outer ? 1.08 : 0.84) * breathe;
-					double glint = Math.pow(Math.max(0, Math.cos(a - t * 2.2)), 14);
-					behind(m, Math.cos(a) * r, Math.sin(a) * r, 0.36, mid, (outer ? 0.06 : 0.048) + glint * 0.04, 1, outer ? 0 : 1, Sprite.ORB);
-					m.white = (float) glint;
-				} else if (i < 122) {
-					int k = i - 112;
-					double a = TAU * k / 10 + t * 0.25;
-					behind(m, Math.cos(a) * 0.96 * breathe, Math.sin(a) * 0.96 * breathe, 0.36, mid, 0.17, 1, 0.5,
-							k % 3 == 0 ? Sprite.RUNE1 : k % 3 == 1 ? Sprite.RUNE2 : Sprite.RUNE3);
-					m.white = (float) (0.7 * Math.max(0, Math.sin(t * 3 - k * 0.63)));
-				} else if (i < 146) {
-					// Two triangles, each edge in four short strokes.
-					int edge = (i - 122) / 4, part = (i - 122) % 4;
-					double a = TAU * edge / 6 - t * 0.35 + Math.PI / 2, b = a + TAU / 3;
-					double f = part / 4.0, g = (part + 1) / 4.0, r = 0.82 * breathe;
-					stroke(m, lerp(Math.cos(a), Math.cos(b), f) * r, lerp(Math.sin(a), Math.sin(b), f) * r,
-							lerp(Math.cos(a), Math.cos(b), g) * r, lerp(Math.sin(a), Math.sin(b), g) * r, 0.37, mid, 0.95, edge % 2);
-				} else if (i < 178) {
-					double a = TAU * (i - 146) / 32 + t * 0.6;
-					behind(m, Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.36, mid, 0.05, 0.9, 0.3, Sprite.ORB);
-				} else if (i < 184) {
-					double a = TAU * (i - 178) / 6 - t * 0.35 + Math.PI / 2;
-					behind(m, Math.cos(a) * 0.82 * breathe, Math.sin(a) * 0.82 * breathe, 0.34, mid, 0.15, 1, 1, Sprite.GEM);
-					m.white = 0.4f;
-				} else if (i == 184) {
-					behind(m, 0, 0, 0.36, mid, 0.26 + 0.05 * Math.sin(t * 3), 1, 0, Sprite.STAR);
-					m.white = 0.7f;
-				} else {
-					double v = t * 0.5 + hash(i, 1), p = frac(v);
-					double a = hash(i, (int) v) * TAU, r = 0.3 + hash((int) v, i) * 0.8;
-					behind(m, Math.cos(a) * r, Math.sin(a) * r + p * 0.35, 0.33, mid, 0.11 * Math.sin(p * Math.PI), 1, 0.5, Sprite.SPARK);
-				}
-			}
-			case "gyro" -> {
-				// Three rings of light tumbling inside one another round a bright star.
-				if (i < 132) {
-					int ring = i < 56 ? 0 : i < 100 ? 1 : 2;
-					int k = i - (ring == 0 ? 0 : ring == 1 ? 56 : 100), n = ring == 0 ? 56 : ring == 1 ? 44 : 32;
-					double a = TAU * k / n + t * (0.5 + ring * 0.25);
-					double[] p = gyroAt(ring, a, t);
-					double glint = Math.pow(Math.max(0, Math.cos(a - t * (3 + ring))), 10);
-					behind(m, p[0], p[1], 0.62 - p[2] * 0.35, mid, 0.075 - ring * 0.008 + glint * 0.05, 1, ring == 1 ? 1 : 0, Sprite.ORB);
-					m.white = (float) glint;
-				} else if (i < 135) {
-					int ring = i - 132;
-					double[] p = gyroAt(ring, t * (2.2 + ring * 0.5) + ring * 2, t);
-					behind(m, p[0], p[1], 0.6 - p[2] * 0.35, mid, 0.3, 1, ring == 1 ? 1 : 0, Sprite.STAR);
-					m.white = 0.55f;
-				} else if (i == 135) {
-					behind(m, 0, 0, 0.68, mid, 0.62 + 0.06 * Math.sin(t * 3), 0.45, 0, Sprite.ORB);
-				} else if (i == 136) {
-					behind(m, 0, 0, 0.62, mid, 0.34 + 0.05 * Math.sin(t * 3), 1, 0, Sprite.STAR);
-					m.white = 0.7f;
-				} else {
-					double v = t * 0.55 + hash(i, 1), p = frac(v);
-					int cycle = (int) Math.floor(v);
-					double a = hash(i, cycle) * TAU, r = 0.5 + hash(cycle, i) * 0.7;
-					behind(m, Math.cos(a) * r, Math.sin(a) * r, 0.5, mid, 0.13 * Math.sin(p * Math.PI), 1, hash(i, 3), Sprite.SPARK);
-					m.white = 0.4f;
-				}
-			}
-			case "lotus" -> {
-				// A lotus of light opening behind you: seven tall petals, four shorter ones in front, ripples below.
-				double open = 0.93 + Math.sin(t * 1.3) * 0.07;
-				if (i < 176) {
-					boolean outline = i < 132;
-					int petal = outline ? i / 12 : (i - 132) / 4;
-					boolean back = petal < 7;
-					double lean = (back ? (petal - 3) * 0.5 : (petal - 8.5) * 0.56) * open;
-					double length = back ? 1.28 - Math.abs(petal - 3) * 0.08 : 0.82, wide = back ? 0.19 : 0.17;
-					double depth = back ? 0.45 : 0.38;
-					if (outline) {
-						int side = i % 12 < 6 ? -1 : 1, part = i % 6;
-						double[] a = petalAt(lean, length, wide * side, part / 6.0), b = petalAt(lean, length, wide * side, (part + 1) / 6.0);
-						stroke(m, a[0], a[1], b[0], b[1], depth, mid, 1, back ? part / 8.0 : 0.35 + part / 9.0);
-						m.size = (float) Math.max(m.size * 1.2, 0.17);
-						m.white = (float) Math.pow(Math.max(0, Math.sin(t * 2.6 - part * 0.7 - petal * 0.4)), 8) * 0.7f;
-					} else {
-						// The vein up the middle of each petal.
-						int k = (i - 132) % 4;
-						double[] p = petalAt(lean, length, 0, (k + 1) / 6.0);
-						behind(m, p[0], p[1], depth, mid, 0.07 - k * 0.008, 0.85, 1, Sprite.ORB);
-					}
-				} else if (i < 216) {
-					int ring = (i - 176) / 20, k = (i - 176) % 20;
-					double a = TAU * k / 20 + t * (ring == 0 ? 0.4 : -0.3), grow = frac(t * 0.35 + ring * 0.5);
-					double r = 0.45 + grow * 0.6;
-					behind(m, Math.cos(a) * r, -0.55 + Math.sin(a) * r * 0.22, 0.4, mid, 0.06, fade(grow), 0.8, Sprite.ORB);
-				} else if (i == 216) {
-					behind(m, 0, -0.38, 0.36, mid, 0.34 + 0.05 * Math.sin(t * 3), 1, 1, Sprite.STAR);
-					m.white = 0.6f;
-				} else if (i < 226) {
-					int k = i - 217;
-					double a = (k - 4) * 0.27, r = 0.34 + (k % 2) * 0.09 + Math.sin(t * 2 + k) * 0.02;
-					behind(m, Math.sin(a) * r, -0.45 + Math.cos(a) * r, 0.35, mid, 0.09, 1, 0, Sprite.GEM);
-					m.white = 0.75f;
-				} else {
-					double v = t * 0.4 + hash(i, 1), p = frac(v);
-					int cycle = (int) Math.floor(v);
-					behind(m, (hash(i, cycle) - 0.5) * 2 + Math.sin(t * 2 + i) * 0.06, -0.4 + p * 1.6, 0.4, mid,
-							0.11 * Math.sin(p * Math.PI), 1, hash(i, 3), Sprite.SPARK);
-				}
-			}
-			case "crystals" -> {
-				// Seven shards of crystal fanned out behind you, each bobbing on its own.
-				if (i < 14) {
-					int k = i % 7, from = Math.abs(k - 3);
-					double[] p = shardAt(k, t);
-					double size = 0.72 - from * 0.08;
-					if (i < 7) {
-						behind(m, p[0], p[1], 0.4, mid, size, 1, k % 2 == 0 ? 0 : 1, Sprite.CRYSTAL);
-						m.point(Math.sin(p[2]), Math.cos(p[2]), 0);
-					} else {
-						behind(m, p[0], p[1], 0.44, mid, size * 0.75, 0.28 + 0.14 * Math.sin(t * 2.4 + k), k % 2 == 0 ? 0 : 1, Sprite.ORB);
-					}
-				} else if (i < 28) {
-					int k = (i - 14) % 7, which = (i - 14) / 7;
-					double[] p = shardAt(k, t);
-					double a = t * (1.6 + which * 0.5) + k * 1.3 + which * Math.PI;
-					behind(m, p[0] + Math.cos(a) * 0.2, p[1] + Math.sin(a) * 0.1, 0.4 + Math.sin(a) * 0.08, mid, 0.11, 1, which, Sprite.CRYSTAL);
-					m.point(Math.cos(a) * 0.3, 1, 0);
-					m.white = 0.3f;
-				} else if (i < 76) {
-					// A thread of light joining them.
-					double f = (i - 28) / 47.0, a = lerp(-1.85, 1.85, f);
-					behind(m, Math.sin(a) * 0.55, Math.cos(a) * 0.55 - 0.1, 0.38, mid, 0.04,
-							0.35 + 0.65 * Math.max(0, Math.sin(t * 3 - f * 9)), f, Sprite.ORB);
-				} else {
-					double v = t * 0.7 + hash(i, 1), p = frac(v);
-					int cycle = (int) Math.floor(v);
-					behind(m, (hash(i, cycle) - 0.5) * 2.4, hash(cycle, i) * 1.5 - 0.5 - p * 0.25, 0.36, mid, 0.13 * Math.sin(p * Math.PI), 1, hash(i, 3), Sprite.SPARK);
-					m.white = 0.4f;
-				}
-			}
-			case "moon" -> {
-				// A big crescent with stars hanging off its tip.
-				double sway = Math.sin(t * 1.3) * 0.05, lean = 0.55 + sway;
-				if (i < 160) {
-					// Five curves from the outer edge of the crescent to the inner one.
-					int curve = i / 32, k = i % 32;
-					double a = Math.PI * k / 31.0, wide = 1 - curve * 0.135;
-					double x = -Math.sin(a) * 0.92 * wide, y = Math.cos(a) * 0.92;
-					boolean edge = curve == 0 || curve == 4;
-					behind(m, x * Math.cos(lean) - y * Math.sin(lean) + 0.12, x * Math.sin(lean) + y * Math.cos(lean), 0.42, mid,
-							edge ? 0.07 : 0.11, edge ? 1 : 0.5, edge ? 0 : curve / 5.0, Sprite.ORB);
-					m.white = (float) Math.pow(Math.max(0, Math.cos(a * 2 - t * 2.2)), 10) * 0.8f;
-				} else if (i < 178) {
-					// Three threads with a star on the end of each.
-					int thread = (i - 160) / 6, k = (i - 160) % 6;
-					double tipX = -0.92 * Math.cos(lean) * 0 - 0.92 * Math.sin(lean) + 0.12, tipY = 0.92 * Math.cos(lean);
-					double hang = 0.35 + thread * 0.27, x = tipX + thread * 0.3, y = tipY - thread * 0.08;
-					double swing = Math.sin(t * 2 + thread * 1.7) * 0.09, f = (k + 1) / 6.0;
-					if (k < 5) behind(m, x + swing * f, y - hang * f, 0.36, mid, 0.032, 0.75, 1, Sprite.ORB);
-					else {
-						behind(m, x + swing * f, y - hang * f, 0.35, mid, 0.2 + 0.05 * Math.sin(t * 4 + thread), 1, 0, Sprite.STAR);
-						m.white = 0.3f;
-					}
-				} else {
-					double v = t * 0.45 + hash(i, 1), p = frac(v);
-					int cycle = (int) Math.floor(v);
-					behind(m, (hash(i, cycle) - 0.5) * 2.3, (hash(cycle, i) - 0.5) * 2.1, 0.45, mid, 0.15 * Math.sin(p * Math.PI), 1, hash(i, 3), Sprite.STAR);
-					m.white = 0.5f;
-				}
-			}
-			case "sunwheel" -> {
-				// A blazing wheel: rays that stretch and shrink around a ring of fire.
-				double turn = t * 0.45;
-				if (i < 48) {
-					double a = TAU * i / 48 - turn;
-					behind(m, Math.cos(a) * 0.55, Math.sin(a) * 0.55, 0.4, mid, 0.075, 1, 0, Sprite.ORB);
-					m.white = (float) (0.3 + 0.3 * Math.sin(a * 6 + t * 5));
-				} else if (i < 96) {
-					// Sixteen rays, long and short in turn, three strokes each so they taper.
-					int ray = (i - 48) / 3, part = (i - 48) % 3;
-					double a = TAU * ray / 16 + turn;
-					double len = (ray % 2 == 0 ? 0.56 : 0.32) * (0.85 + 0.15 * Math.sin(t * 3.4 + ray * 1.9));
-					double r0 = 0.62 + len * part / 3, r1 = 0.62 + len * (part + 1) / 3;
-					stroke(m, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1, 0.41, mid, 1 - part * 0.25, part / 2.0);
-					m.size *= (float) (1.7 - part * 0.4);
-				} else if (i < 104) {
-					double a = TAU * (i - 96) / 8 + turn;
-					behind(m, Math.cos(a) * 1.25, Math.sin(a) * 1.25, 0.4, mid, 0.13, 1, 0.5, Sprite.GEM);
-					m.point(Math.cos(a), Math.sin(a), 0);
-				} else if (i < 144) {
-					double a = TAU * (i - 104) / 40 + turn * 0.6;
-					behind(m, Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.39, mid, 0.04, 0.8, 0.5, Sprite.ORB);
-				} else if (i == 144) {
-					behind(m, 0, 0, 0.45, mid, 0.85 + 0.06 * Math.sin(t * 2.6), 0.35, 0.3, Sprite.ORB);
-				} else {
-					double v = t * 0.8 + hash(i, 1), p = frac(v);
-					double a = hash(i, (int) v) * TAU, r = 0.55 + p * 0.85;
-					behind(m, Math.cos(a) * r, Math.sin(a) * r + p * p * 0.3, 0.37, mid, 0.13 * (1 - p), 1, p, Sprite.FLAME);
-					m.point(Math.cos(a), Math.sin(a) + p, 0);
-				}
-			}
-			default -> m.at(0, eye, 0, 0, 0, 0, Sprite.ORB);
+	private static void stars(Glow g, double top) {
+		double t = g.t;
+		// Fine lines between the stars, with light travelling along them.
+		for (int i = 0; i < 12; i++) {
+			link(g, starAt(i, t, top), starAt((i + 1) % 12, t, top), i);
+			if (i % 3 == 0) link(g, starAt(i, t, top), starAt((i + 2) % 12, t, top), i + 5);
+		}
+		for (int i = 0; i < 12; i++) {
+			double[] p = starAt(i, t, top);
+			double tw = 0.5 + 0.5 * Math.sin(t * 2.4 + i * 2.1), mix = i % 3 / 2.0;
+			g.shine(p[0], p[1], p[2], 0.34 + tw * 0.12, g.c(mix, 0.35 + tw * 0.2));
+			g.dot(Shape.SPARK, p[0], p[1], p[2], (i % 4 == 0 ? 0.26 : 0.17) + tw * 0.06, g.c(mix, 1, 0.55));
+			g.dot(Shape.ORB, p[0], p[1], p[2], 0.05, g.c(mix, 1, 0.9));
+		}
+		// Star dust drifting inside the dome, and now and then a shooting star.
+		for (int i = 0; i < g.sparkles(26); i++) {
+			double a = hash(i, 1) * TAU + t * (0.1 + hash(i, 2) * 0.2), r = 0.25 + hash(i, 3) * 0.45, tw = 0.5 + 0.5 * Math.sin(t * 3 + i * 1.3);
+			g.dot(Shape.ORB, Math.cos(a) * r, top - 0.02 + hash(i, 4) * 0.55, Math.sin(a) * r, 0.022 + hash(i, 5) * 0.014, g.c(hash(i, 6), 0.3 + tw * 0.6, 0.4));
+		}
+		double shot = t * 0.4, p = frac(shot) * 2.2;
+		if (p < 1.25) {
+			double from = hash((int) shot, 3) * TAU;
+			g.ribbon(14, false, s -> {
+				double q = Math.clamp(p - s * 0.3, 0, 1), a = from + q * 2;
+				return v(Math.cos(a) * 0.62, top + 0.55 - q * 0.42, Math.sin(a) * 0.62);
+			}, s -> 0.035 * (1 - s), s -> g.c(s, (1 - s) * Math.clamp((1.25 - p) * 4, 0, 1), 0.6));
 		}
 	}
 
-	/** A point partway up one side of a lotus petal leaning this far from upright, as {across, up}. */
-	private static double[] petalAt(double lean, double length, double wide, double s) {
-		double along = 0.08 + length * s, off = wide * Math.sin(Math.PI * Math.pow(s, 0.75)) * (1 - s * 0.15);
-		return new double[]{Math.sin(lean) * along + Math.cos(lean) * off, -0.5 + Math.cos(lean) * along - Math.sin(lean) * off};
+	static void link(Glow g, double[] a, double[] b, int i) {
+		g.ribbon(8, false, s -> v(lerp(a[0], b[0], s), lerp(a[1], b[1], s), lerp(a[2], b[2], s)), s -> 0.012,
+				s -> g.c(s, 0.35 + 0.65 * glint(s * 2.5 - g.t * 1.6 + i, 10), 0.3));
 	}
 
-	/** A point on one ring of the gyroscope, as {across, up, towards you}. Each ring tumbles its own way. */
-	private static double[] gyroAt(int ring, double a, double t) {
-		double r = 1.08 - ring * 0.24;
-		double tip = t * (0.7 + ring * 0.35) + ring * 1.1, swing = t * (0.45 - ring * 0.4) + ring * 2.1;
-		double x = Math.cos(a) * r, y = Math.sin(a) * r;
-		double up = y * Math.cos(tip), near = y * Math.sin(tip);
-		return new double[]{x * Math.cos(swing) - near * Math.sin(swing), up, x * Math.sin(swing) + near * Math.cos(swing)};
+	private static void snow(Glow g, double top) {
+		double t = g.t, y = top + 0.62;
+		// A soft little cloud, layer on layer.
+		for (int i = 0; i < 16; i++) {
+			double a = hash(i, 1) * TAU + t * 0.07, r = Math.sqrt(hash(i, 2)) * 0.36, h = (1 - r / 0.4) * 0.13 * hash(i, 3);
+			g.dot(Shape.PUFF, Math.cos(a) * r, y + h + Math.sin(t * 0.8 + i) * 0.01, Math.sin(a) * r * 0.8, 0.36 + hash(i, 4) * 0.16,
+					g.c(0.15 + 0.5 * (1 - h / 0.13), 0.62, h * 2), (hash(i, 6) - 0.5) * 0.5);
+		}
+		int flakes = g.pieces(26);
+		for (int i = 0; i < flakes; i++) {
+			double at = t * (0.24 + hash(i, 8) * 0.1) + hash(i, 1), p = frac(at);
+			int turn = (int) Math.floor(at);
+			double a = hash(i, turn) * TAU, r = Math.sqrt(hash(turn, i)) * 0.62;
+			boolean big = i % 3 == 0;
+			g.dot(big ? Shape.SNOW : Shape.ORB, Math.cos(a) * r + Math.sin(t * 1.5 + i) * 0.05, y - 0.06 - p * 1.3, Math.sin(a) * r + Math.cos(t * 1.2 + i) * 0.04,
+					big ? 0.13 + hash(i, 2) * 0.09 : 0.03 + hash(i, 2) * 0.025, g.c(hash(i, 9) * 0.7, fade(p), 0.25), t * (hash(i, 5) - 0.5) * 2.4);
+		}
+		sparkles(g, 10, 0.2, 0.65, top - 0.3, top + 0.55, 0.11);
 	}
 
-	/** A crystal in the fan, as {across, up, which way it leans}. */
-	private static double[] shardAt(int k, double t) {
-		double a = (k - 3) * 0.6, r = 0.9 + Math.sin(t * 1.9 + k * 1.4) * 0.055;
-		return new double[]{Math.sin(a) * r, Math.cos(a) * r - 0.1, a + Math.sin(t * 1.3 + k) * 0.06};
+	private static void ufo(Glow g, double top) {
+		double t = g.t, x = Math.sin(t * 0.8) * 0.09, z = Math.cos(t * 0.65) * 0.07, y = top + 0.5 + Math.sin(t * 1.9) * 0.03;
+		double lean = Math.cos(t * 0.8) * 0.16, nod = Math.sin(t * 0.65) * 0.12;
+		java.util.function.UnaryOperator<double[]> to = p -> v(x + p[0], y + p[1] + p[0] * lean + p[2] * nod, z + p[2]);
+		g.lathe(28, new double[][]{{0.03, -0.085, 1, 1}, {0.13, -0.08, 0.7, 1}, {0.2, -0.055, 0, 1}, {0.36, -0.018, 0, 1}, {0.4, 0.004, 0, 1}, {0.37, 0.024, 0, 1}, {0.19, 0.075, 0, 1}, {0.165, 0.085, 0, 1}}, to);
+		// A little pilot under a glass dome.
+		double look = Math.sin(t * 0.7) * 0.04;
+		double[] head = to.apply(v(look, 0.13, 0)), body = to.apply(v(look, 0.085, 0));
+		g.dot(Shape.DISC, body[0], body[1], body[2], 0.075, g.c(1, 1, -0.25));
+		g.dot(Shape.DISC, head[0], head[1], head[2], 0.095, g.c(1, 1, 0.1));
+		g.lathe(24, new double[][]{{0.165, 0.085, 1, 0.3}, {0.155, 0.135, 1, 0.24}, {0.12, 0.185, 1, 0.26}, {0.065, 0.215, 1, 0.34}, {0, 0.225, 1, 0.45}}, to);
+		g.ribbon(40, true, s -> to.apply(ring(0.4, 0.003, 0).at(s)), s -> 0.018, s -> g.c(0, 0.9, 0.45));
+		g.ribbon(28, true, s -> to.apply(ring(0.168, 0.085, 0).at(s)), s -> 0.014, s -> g.c(1, 0.9, 0.2));
+		for (int i = 0; i < 12; i++) {
+			double a = TAU * i / 12 + t * 0.4, on = glint((i - t * 5) * TAU / 6, 3);
+			double[] p = to.apply(v(Math.cos(a) * 0.375, -0.012, Math.sin(a) * 0.375));
+			g.shine(p[0], p[1], p[2], 0.2, g.c(1, on * 0.6));
+			g.dot(Shape.ORB, p[0], p[1], p[2], 0.055 + on * 0.02, g.c(1, 1, -0.4 + on));
+		}
+		// The beam: a cone of light with rings sinking through it.
+		for (int layer = 0; layer < 2; layer++) {
+			double wide = layer == 0 ? 0.34 : 0.22, from = layer == 0 ? 0.13 : 0.08, a0 = layer == 0 ? 0.3 : 0.38;
+			g.sheet(28, s -> to.apply(ring(from, -0.08, 0).at(s)), ring(wide, top - 0.03, 0), s -> g.c(1, a0 + 0.08 * Math.sin(s * TAU * 5 + t * 3), 0.25), s -> g.c(1, 0.02));
+		}
+		for (int i = 0; i < 4; i++) {
+			double p = frac(t * 0.55 + i / 4.0);
+			g.ribbon(24, true, s -> {
+				double[] a = to.apply(ring(0.13, -0.08, 0).at(s)), b = ring(0.32, top - 0.02, 0).at(s);
+				return v(lerp(a[0], b[0], p), lerp(a[1], b[1], p), lerp(a[2], b[2], p));
+			}, s -> 0.014, s -> g.c(1, fade(p) * 0.8, 0.35));
+		}
+		sparkles(g, 8, 0.45, 0.7, top + 0.15, top + 0.8, 0.12);
 	}
 
-	private static void aura(Style style, int i, double t, double eye, Mote m) {
-		switch (style.id) {
-			case "orbit" -> {
-				// Three glowing worlds on tilted, slowly turning rings, each pulling a long smooth trail.
-				if (i < 123) {
-					int who = i / 41, k = i % 41;
-					double tilt = 0.5, lean = who * TAU / 3 + t * 0.25;
-					double a = t * 2.4 + who * TAU / 3 - Math.max(0, k - 8) * 0.062;
-					double[] p = ringAt(a, lean, tilt, 0.82, eye * 0.62);
-					if (k == 0) {
-						m.at(p[0], p[1], p[2], 0.27, 1, who / 2.0, Sprite.ORB);
-						m.white = 0.25f;
-					} else if (k == 1) {
-						m.at(p[0], p[1], p[2], 0.3 + 0.05 * Math.sin(t * 7 + who), 0.9, who / 2.0, Sprite.STAR);
-						m.white = 0.75f;
-					} else if (k < 9) {
-						double b = TAU * (k - 2) / 7 + t * 5;
-						m.at(p[0] + Math.cos(b) * 0.16, p[1] + Math.sin(b) * 0.06, p[2] + Math.sin(b) * 0.16, 0.045, 1, who / 2.0, Sprite.ORB);
-					} else {
-						double[] q = ringAt(a - 0.12, lean, tilt, 0.82, eye * 0.62);
-						double fadeOut = Math.pow(1 - (k - 9) / 32.0, 0.6);
-						m.line(q[0], q[1], q[2], p[0], p[1], p[2], fadeOut, who / 2.0);
-						m.size *= (float) (1.4 + fadeOut);
-					}
-				} else {
-					double v = t * 0.7 + hash(i, 1), p = frac(v);
-					double a = hash(i, (int) v) * TAU;
-					m.at(Math.cos(a) * 0.85, eye * (0.2 + hash((int) v, i) * 0.9), Math.sin(a) * 0.85, 0.13 * Math.sin(p * Math.PI), 1, hash(i, 2), Sprite.SPARK);
-				}
-			}
-			case "helix" -> {
-				if (i < 72) {
-					int strand = i % 2, k = i / 2;
-					double p = frac(k / 36.0 + t * 0.2);
-					double a = p * TAU * 2 + t * 1.2 + strand * Math.PI;
-					m.at(Math.cos(a) * 0.6, p * (eye + 0.45), Math.sin(a) * 0.6, k % 6 == 0 ? 0.16 : 0.1, fade(p), strand, Sprite.ORB);
-					m.white = k % 6 == 0 ? 0.6f : 0;
-				} else if (i < 108) {
-					// The rungs between the two strands.
-					int rung = (i - 72) / 3, part = (i - 72) % 3;
-					double p = frac(rung / 12.0 + t * 0.2);
-					double a = p * TAU * 2 + t * 1.2, r = 0.3 * (part - 1);
-					m.at(Math.cos(a) * r, p * (eye + 0.45), Math.sin(a) * r, 0.055, fade(p) * 0.85, part / 2.0, Sprite.ORB);
-				} else {
-					double v = t * 0.8 + hash(i, 1), p = frac(v);
-					double a = hash(i, (int) v) * TAU;
-					m.at(Math.cos(a) * 0.72, hash((int) v, i) * (eye + 0.4), Math.sin(a) * 0.72, 0.12 * Math.sin(p * Math.PI), 1, 0.5, Sprite.SPARK);
-				}
-			}
-			case "vortex" -> {
-				if (i < 104) {
-					int arm = i % 4, k = i / 4;
-					double p = frac(k / 26.0 + t * 0.3), q = Math.max(0, p - 0.035);
-					double a = p * 8 + t * 2.4 + arm * TAU / 4, b = q * 8 + t * 2.4 + arm * TAU / 4;
-					double ra = 0.3 + p * 0.68, rb = 0.3 + q * 0.68;
-					m.line(Math.cos(b) * rb, q * (eye + 0.4), Math.sin(b) * rb, Math.cos(a) * ra, p * (eye + 0.4), Math.sin(a) * ra, fade(p), p);
-					m.size *= 1.5f;
-				} else if (i < 120) {
-					int k = i - 104;
-					double p = frac(hash(k, 1) + t * 0.22);
-					double a = hash(k, 2) * TAU + t * 3.4, r = 0.42 + p * 0.7;
-					m.at(Math.cos(a) * r, p * (eye + 0.5), Math.sin(a) * r, 0.05 + hash(k, 3) * 0.08, fade(p), hash(k, 4), Sprite.GEM);
-					m.point(Math.sin(t * 4 + k), Math.cos(t * 4 + k), 0);
-				} else {
-					double a = TAU * (i - 120) / 20 - t * 1.6;
-					m.at(Math.cos(a) * 0.45, 0.06, Math.sin(a) * 0.45, 0.14, 0.75, 1, Sprite.ORB);
-				}
-			}
-			case "storm" -> {
-				if (i < 60) {
-					// Five bolts, each striking a new jagged path several times a second.
-					int bolt = i / 12, part = i % 12;
-					int strike = (int) Math.floor(t * 8 + bolt * 0.37);
-					double age = frac(t * 8 + bolt * 0.37);
-					boolean branch = part >= 9;
-					int from = branch ? 3 + (part - 9) * 2 : part;
-					double[] a = boltAt(bolt, strike, from, eye), b = boltAt(bolt, strike, branch ? from : from + 1, eye);
-					if (branch) {
-						b[0] += (hash(strike, i) - 0.5) * 0.45;
-						b[1] += (hash(i, strike) - 0.3) * 0.3;
-						b[2] += (hash(strike + 5, i) - 0.5) * 0.45;
-					}
-					double on = hash(bolt, strike) < 0.6 ? 1 - age * 0.55 : 0;
-					m.line(a[0], a[1], a[2], b[0], b[1], b[2], on, branch ? 1 : hash(bolt, 3));
-					m.size *= branch ? 0.9f : 1.25f;
-					m.white = branch ? 0.2f : 0.55f;
-				} else if (i < 66) {
-					int k = i - 60;
-					double a = t * 3.2 + TAU * k / 6;
-					m.at(Math.cos(a) * 0.82, eye * 0.6 + Math.sin(t * 4 + k * 2) * 0.35, Math.sin(a) * 0.82, 0.17, 1, k % 2, Sprite.ORB);
-					m.white = 0.35f;
-				} else if (i < 90) {
-					int k = i - 66;
-					double a = TAU * k / 24 + t * 0.8, b = a + TAU / 24;
-					double r = 0.8 + (hash(k, (int) (t * 12)) - 0.5) * 0.12, r2 = 0.8 + (hash((k + 1) % 24, (int) (t * 12)) - 0.5) * 0.12;
-					m.line(Math.cos(a) * r, 0.07, Math.sin(a) * r, Math.cos(b) * r2, 0.07, Math.sin(b) * r2, 0.9, 0.4);
-				} else {
-					double v = t * 1.6 + hash(i, 1), p = frac(v);
-					int c = (int) Math.floor(v);
-					double a = hash(i, c) * TAU, r = 0.7 + hash(c, i) * 0.3;
-					m.at(Math.cos(a) * r, 0.1 + p * hash(i + 2, c) * eye, Math.sin(a) * r, 0.14 * (1 - p), 1, hash(i, 3), Sprite.SPARK);
-				}
-			}
-			case "pulse" -> {
-				// A spectrum of bars around the feet that jumps on a steady beat, with a ring thrown out each time.
-				double beat = frac(t * 2), kick = Math.pow(1 - beat, 3);
-				if (i < 160) {
-					int bar = i / 5, step = i % 5;
-					double a = TAU * bar / 32 + t * 0.25;
-					int mirrored = bar < 16 ? bar : 31 - bar;
-					double wave = Math.abs(Math.sin(mirrored * 0.75 + t * 3.1) * Math.sin(mirrored * 0.31 - t * 4.7));
-					double height = 0.06 + wave * 0.42 + kick * 0.2 * (0.4 + hash(mirrored, (int) (t * 2)));
-					double y = step * 0.095;
-					m.at(Math.cos(a) * 0.95, 0.08 + y, Math.sin(a) * 0.95, 0.12, y <= height ? 1 : 0, step / 4.0, Sprite.ORB);
-					m.white = y <= height && y + 0.095 > height ? 0.5f : 0;
-				} else if (i < 240) {
-					int ring = (i - 160) / 40, k = (i - 160) % 40;
-					double p = frac(t + ring * 0.5), a = TAU * k / 40 - t * 0.25;
-					double r = 1.0 + p * 0.85;
-					m.at(Math.cos(a) * r, 0.07, Math.sin(a) * r, 0.1 * (1 - p) + 0.03, (1 - p) * 0.9, p, Sprite.ORB);
-				} else {
-					int k = i - 240;
-					double v = t * 0.8 + hash(k, 1), p = frac(v);
-					double a = hash(k, (int) v) * TAU;
-					m.at(Math.cos(a) * 1.05, 0.3 + p * (eye * 0.9), Math.sin(a) * 1.05, 0.15 + 0.04 * kick, fade(p), hash(k, 2), k % 2 == 0 ? Sprite.NOTE : Sprite.NOTES);
-					m.white = (float) (0.3 * kick);
-				}
-			}
-			case "lovestruck" -> {
-				double y = eye * 0.62;
-				if (i < 12) {
-					double a = -t * 1.2 + i * TAU / 12;
-					m.at(Math.cos(a) * 0.8, y + Math.sin(t * 2.4 + i * 1.4) * 0.18, Math.sin(a) * 0.8,
-							(i % 2 == 0 ? 0.2 : 0.14) + 0.05 * Math.pow(Math.max(0, Math.sin(t * 5 + i)), 4), 1, i % 2, Sprite.HEART);
-				} else if (i < 60) {
-					double pos = (i - 12) / 4.0, a = -t * 1.2 + pos * TAU / 12;
-					m.at(Math.cos(a) * 0.8, y + Math.sin(t * 2.4 + pos * 1.4) * 0.18, Math.sin(a) * 0.8, 0.04, (i - 12) % 4 == 0 ? 0 : 0.85, 0.6, Sprite.ORB);
-				} else {
-					double v = t * 0.6 + hash(i, 1), p = frac(v);
-					double a = hash(i, (int) v) * TAU, r = 0.55 + hash((int) v, i) * 0.4;
-					m.at(Math.cos(a) * r, y - 0.5 + p * 1.1, Math.sin(a) * r, 0.08 * Math.sin(p * Math.PI) + 0.02, fade(p), hash(i, 2), i % 2 == 0 ? Sprite.HEART : Sprite.SPARK);
-				}
-			}
-			case "melody" -> {
-				if (i < 80) {
-					// Two ribbons of music paper winding upward.
-					int line = i / 40, k = i % 40;
-					double p = frac(k / 40.0 + t * 0.12);
-					double a = p * TAU * 1.5 + t * 0.4 + line * Math.PI;
-					m.at(Math.cos(a) * 0.72, 0.1 + p * (eye + 0.35), Math.sin(a) * 0.72, 0.05, fade(p), line, Sprite.ORB);
-				} else if (i < 94) {
-					int k = i - 80, line = k % 2;
-					double p = frac(k / 14.0 + t * 0.12);
-					double a = p * TAU * 1.5 + t * 0.4 + line * Math.PI;
-					m.at(Math.cos(a) * 0.75, 0.2 + p * (eye + 0.35) + Math.sin(t * 5 + k) * 0.03, Math.sin(a) * 0.75, 0.19, fade(p), line, k % 3 == 0 ? Sprite.NOTES : Sprite.NOTE);
-					m.white = 0.15f;
-				} else {
-					double v = t * 0.8 + hash(i, 1), p = frac(v);
-					double a = hash(i, (int) v) * TAU;
-					m.at(Math.cos(a) * 0.82, hash((int) v, i) * (eye + 0.3), Math.sin(a) * 0.82, 0.11 * Math.sin(p * Math.PI), 1, hash(i, 2), Sprite.SPARK);
-				}
-			}
-			case "swords" -> {
-				// Six blades standing guard over a turning circle of runes.
-				double turn = t * 0.9;
-				if (i < 30) {
-					int who = i / 5, part = i % 5;
-					double a = turn + who * TAU / 6 - part * 0.09, bob = Math.sin(t * 2 + who * 1.3) * 0.09;
-					if (part == 0) {
-						m.at(Math.cos(a) * 0.95, eye * 0.66 + bob, Math.sin(a) * 0.95, 0.72, 1, 0, Sprite.SWORD);
-						m.point(0, -1, 0);
-					} else if (part == 1) {
-						double b = turn + who * TAU / 6;
-						m.at(Math.cos(b) * 0.95, eye * 0.66 + bob + 0.18, Math.sin(b) * 0.95, 0.11, 1, 1, Sprite.GEM);
-					} else {
-						m.at(Math.cos(a) * 0.95, eye * 0.66 + bob + 0.12, Math.sin(a) * 0.95, 0.24 - part * 0.035, 0.5 - part * 0.1, 0, Sprite.ORB);
-					}
-				} else if (i < 36) {
-					int who = i - 30;
-					double a = turn + who * TAU / 6, p = frac(t * 0.8 + who / 6.0);
-					m.at(Math.cos(a) * 0.95, eye * 0.66 + Math.sin(t * 2 + who * 1.3) * 0.09 + 0.3 - p * 0.6, Math.sin(a) * 0.95,
-							0.16 * Math.sin(p * Math.PI), 1, 0, Sprite.SPARK);
-					m.white = 0.9f;
-				} else if (i < 100) {
-					int ring = i < 68 ? 0 : 1, k = (i - 36) % 32;
-					double a = TAU * k / 32 - turn * (ring == 0 ? 0.6 : -0.9), r = ring == 0 ? 1.08 : 0.72;
-					m.at(Math.cos(a) * r, 0.06, Math.sin(a) * r, 0.085, 0.95, 1, Sprite.ORB);
-				} else if (i < 108) {
-					int k = i - 100;
-					double a = TAU * k / 8 - turn * 0.6;
-					m.at(Math.cos(a) * 0.9, 0.16 + Math.sin(t * 3 + k) * 0.03, Math.sin(a) * 0.9, 0.17, 1, 1,
-							k % 3 == 0 ? Sprite.RUNE1 : k % 3 == 1 ? Sprite.RUNE2 : Sprite.RUNE3);
-					m.white = (float) (0.5 * Math.max(0, Math.sin(t * 4 - k * 0.8)));
-				} else if (i < 144) {
-					// A six-pointed star drawn inside, as beads of light.
-					int k = (i - 108) / 6;
-					double f = ((i - 108) % 6) / 6.0;
-					double a = TAU * k / 6 + turn * 0.9, b = a + TAU / 3;
-					m.at(lerp(Math.cos(a), Math.cos(b), f) * 0.72, 0.06, lerp(Math.sin(a), Math.sin(b), f) * 0.72, 0.05, 0.85, 0.7, Sprite.ORB);
-				} else {
-					double v = t * 0.6 + hash(i, 1), p = frac(v);
-					double a = hash(i, (int) v) * TAU;
-					m.at(Math.cos(a) * 0.9, 0.1 + p * 1.1, Math.sin(a) * 0.9, 0.09 * (1 - p) + 0.02, fade(p), p, Sprite.SPARK);
-				}
-			}
-			default -> m.at(0, eye, 0, 0, 0, 0, Sprite.ORB);
+	private static void galaxy(Glow g, double y0) {
+		double t = g.t, y = y0 + Math.sin(t * 1.2) * 0.02;
+		java.util.function.UnaryOperator<double[]> disk = p -> v(p[0], y + p[1] + p[2] * 0.32, p[2]);
+		// Mist, then the arms, then the stars in them, then the bright middle.
+		for (int i = 0; i < 14; i++) {
+			double p = (i + 1) / 14.0, a = i * Math.PI + p * 5 + t * 0.5, r = 0.08 + p * 0.45;
+			double[] q = disk.apply(v(Math.cos(a) * r, 0, Math.sin(a) * r));
+			g.shine(q[0], q[1], q[2], 0.42, g.c(p, 0.2));
+		}
+		for (int arm = 0; arm < 4; arm++) {
+			double from = arm * TAU / 4, main = arm % 2 == 0 ? 1 : 0.55;
+			g.ribbon(30, false, s -> {
+				double a = from + s * 4.4 + t * 0.5, r = 0.05 + s * 0.55;
+				return disk.apply(v(Math.cos(a) * r, 0, Math.sin(a) * r));
+			}, s -> 0.06 * main * (1 - s * 0.7), s -> g.c(s, main * 0.75 * (1 - s) * Math.min(1, s * 8 + 0.3), Math.max(0, 0.5 - s)));
+		}
+		for (int i = 0; i < g.pieces(110); i++) {
+			double p = Math.sqrt(hash(i, 1)), a = (i % 4) * TAU / 4 + p * 4.4 + t * 0.5 + (hash(i, 2) - 0.5) * 0.65, r = 0.05 + p * 0.57;
+			double[] q = disk.apply(v(Math.cos(a) * r, (hash(i, 3) - 0.5) * 0.07 * (1.2 - p), Math.sin(a) * r));
+			double tw = 0.55 + 0.45 * Math.sin(t * 3 + i * 1.7);
+			if (i % 13 == 0) g.dot(Shape.SPARK, q[0], q[1], q[2], 0.1 + tw * 0.04, g.c(p, 1, 0.6));
+			else g.dot(Shape.ORB, q[0], q[1], q[2], 0.018 + hash(i, 4) * 0.022, g.c(p, tw * (1 - p * 0.3), 0.5 - p * 0.3));
+		}
+		g.shine(0, y, 0, 0.6, g.c(0.2, 0.75, 0.25));
+		g.dot(Shape.GLOW, 0, y, 0, 0.3, g.c(0, 1, 0.75));
+		g.dot(Shape.SPARK, 0, y, 0, 0.34 + 0.03 * Math.sin(t * 2.5), g.c(0, 1, 0.9));
+		for (int i = 0; i < 2; i++) {
+			double a = -t * (i == 0 ? 0.55 : 0.4) + i * Math.PI, r = i == 0 ? 0.7 : 0.82, size = i == 0 ? 0.075 : 0.055, h = i == 0 ? 0.06 : -0.05;
+			double[] p = disk.apply(v(Math.cos(a) * r, h, Math.sin(a) * r));
+			int which = i;
+			g.lathe(14, ball(size, which, 1), q -> v(p[0] + q[0], p[1] + q[1], p[2] + q[2]));
+			g.ribbon(24, true, s -> v(p[0] + Math.cos(s * TAU) * size * 1.9, p[1] + Math.sin(s * TAU) * size * 0.55, p[2] + Math.sin(s * TAU) * size * 1.8), s -> 0.014, s -> g.c(1 - which, 0.9, 0.35));
+		}
+		sparkles(g, 8, 0.3, 0.8, y - 0.2, y + 0.25, 0.12);
+	}
+
+	/** A ball for the lathe. */
+	static double[][] ball(double r, double mix, double alpha) {
+		double[][] out = new double[8][];
+		for (int i = 0; i < 8; i++) {
+			double a = Math.PI * i / 7 - Math.PI / 2;
+			out[i] = new double[]{Math.cos(a) * r, Math.sin(a) * r, mix, alpha};
+		}
+		return out;
+	}
+
+	/** A six-sided crystal pointing along {@code lean} from upright, turning about its own length. */
+	static void shard(Glow g, double x, double y, double z, double lean, double length, double wide, double turn, double mix) {
+		double[] tip = place(x, y, z, lean, 0, length * 0.55, 0), foot = place(x, y, z, lean, 0, -length * 0.45, 0);
+		for (int i = 0; i < 6; i++) {
+			double a = TAU * i / 6 + turn, b = TAU * (i + 1) / 6 + turn, w = wide / 2, low = wide * 0.32;
+			double[] ua = place(x, y, z, lean, Math.cos(a) * w, length * 0.24, Math.sin(a) * w), ub = place(x, y, z, lean, Math.cos(b) * w, length * 0.24, Math.sin(b) * w);
+			double[] la = place(x, y, z, lean, Math.cos(a) * low, -length * 0.3, Math.sin(a) * low), lb = place(x, y, z, lean, Math.cos(b) * low, -length * 0.3, Math.sin(b) * low);
+			g.solid(ua, tip, tip, ub, mix, 0.88);
+			g.solid(la, ua, ub, lb, mix, 0.72);
+			g.solid(foot, la, lb, foot, Math.min(1, mix + 0.25), 0.88);
+			int edge = g.c(mix, 0.85, 0.6);
+			g.line(ua, tip, 0.01, edge, g.c(mix, 1, 0.9));
+			g.line(ua, ub, 0.008, edge, edge);
+			g.line(la, ua, 0.008, g.c(mix, 0.5, 0.3), edge);
 		}
 	}
+
+	static double[] place(double x, double y, double z, double lean, double a, double along, double b) {
+		return v(x + Math.sin(lean) * along + Math.cos(lean) * a, y + Math.cos(lean) * along - Math.sin(lean) * a, z + b);
+	}
+
+	// ------------------------------------------------------------------ aura
 
 	private static double[] ringAt(double a, double lean, double tilt, double r, double height) {
 		double x = Math.cos(a) * r, z = Math.sin(a) * r * Math.cos(tilt), y = Math.sin(a) * r * Math.sin(tilt);
-		return new double[]{x * Math.cos(lean) - z * Math.sin(lean), height + y, x * Math.sin(lean) + z * Math.cos(lean)};
+		return v(x * Math.cos(lean) - z * Math.sin(lean), height + y, x * Math.sin(lean) + z * Math.cos(lean));
+	}
+
+	private static void orbit(Glow g, double eye) {
+		double t = g.t, h = eye * 0.6;
+		for (int who = 0; who < 3; who++) {
+			double lean = who * TAU / 3 + t * 0.18, a = t * 1.9 + who * TAU / 3, mix = who / 2.0, tilt = 0.55;
+			int k = who;
+			g.ribbon(64, true, s -> ringAt(s * TAU, lean, tilt, 0.86, h), s -> 0.007, s -> g.c(mix, 0.3));
+			// A long tail that thins away behind a small world with a ring of its own.
+			g.ribbon(44, false, s -> ringAt(a - s * 2.7, lean, tilt, 0.86, h), s -> 0.1 * Math.pow(1 - s, 1.4), s -> g.c(mix, Math.pow(1 - s, 1.2), 0.55 * (1 - s) * (1 - s)));
+			double[] p = ringAt(a, lean, tilt, 0.86, h);
+			g.shine(p[0], p[1], p[2], 0.62, g.c(mix, 0.6));
+			g.lathe(16, ball(0.085, mix, 1), q -> v(p[0] + q[0], p[1] + q[1], p[2] + q[2]));
+			g.ribbon(24, true, s -> {
+				double b = s * TAU + t * 2;
+				return v(p[0] + Math.cos(b) * 0.155, p[1] + Math.sin(b + k) * 0.05, p[2] + Math.sin(b) * 0.155);
+			}, s -> 0.018, s -> g.c(1 - mix, 0.95, 0.35));
+			double b = t * 4 + who;
+			g.dot(Shape.ORB, p[0] + Math.cos(b) * 0.19, p[1] + Math.sin(b) * 0.09, p[2] + Math.sin(b) * 0.19, 0.045, g.c(1 - mix, 1, 0.6));
+			for (int i = 0; i < g.sparkles(7); i++) {
+				double q = frac(hash(i, who) + t * 0.5), back = q * 2.4;
+				double[] at = ringAt(a - 0.2 - back, lean, tilt, 0.86 + (hash(i, 4) - 0.5) * 0.16, h + (hash(i, 6) - 0.5) * 0.12);
+				g.dot(Shape.SPARK, at[0], at[1], at[2], 0.11 * (1 - q), g.c(mix, fade(q), 0.5), t + i);
+			}
+		}
+		sparkles(g, 8, 0.7, 1, 0.2, eye + 0.2, 0.12);
+	}
+
+	private static void helix(Glow g, double eye) {
+		double t = g.t, tall = eye + 0.42, turns = 1.6, r = 0.64;
+		for (int strand = 0; strand < 2; strand++) {
+			int k = strand;
+			g.ribbon(64, false, s -> {
+				double a = s * TAU * turns + t * 1.1 + k * Math.PI;
+				return v(Math.cos(a) * r, 0.04 + s * tall, Math.sin(a) * r);
+			}, s -> 0.052, s -> g.c(k, ends(s) * 0.95, 0.65 * glint(s * 9 - t * 2.4 + k * 2, 10)));
+		}
+		for (int i = 0; i < 18; i++) {
+			double s = frac(i / 18.0 + t * 0.045), a = s * TAU * turns + t * 1.1, y = 0.04 + s * tall, on = ends(s);
+			double x = Math.cos(a) * r, z = Math.sin(a) * r;
+			// Each rung is two halves that meet at a bead.
+			g.line(v(x, y, z), v(x * 0.06, y, z * 0.06), 0.016, g.c(0, on * 0.85, 0.2), g.c(0.25, on * 0.75));
+			g.line(v(-x, y, -z), v(-x * 0.06, y, -z * 0.06), 0.016, g.c(1, on * 0.85, 0.2), g.c(0.75, on * 0.75));
+			double beat = glint(s * 9 - t * 2.4, 6);
+			g.dot(Shape.ORB, x, y, z, 0.12 + beat * 0.03, g.c(0, on, 0.25 + beat * 0.5));
+			g.dot(Shape.ORB, -x, y, -z, 0.12 + beat * 0.03, g.c(1, on, 0.25 + beat * 0.5));
+			g.dot(Shape.ORB, 0, y, 0, 0.055, g.c(0.5, on, 0.4));
+		}
+		g.ribbon(48, true, ring(r, 0.05, 0), s -> 0.02, s -> g.c(0.5, 0.45, 0.6 * glint(s * TAU * 2 - t * 3, 8)));
+		sparkles(g, 12, 0.6, 0.85, 0.1, tall, 0.12);
+	}
+
+	/** Fades both ends of something that runs from the feet to over the head. */
+	static double ends(double s) {
+		return Math.clamp(Math.min(s, 1 - s) * 7, 0, 1);
+	}
+
+	private static void vortex(Glow g, double eye) {
+		double t = g.t, tall = eye + 0.45;
+		for (int i = 0; i < 9; i++) {
+			// Bands of wind of different heights and lengths, wider toward the top.
+			double at = t * 0.22 + i / 9.0, p = frac(at), y = p * tall, r = 0.36 + p * 0.62, mix = i % 3 / 2.0, on = fade(p);
+			double a = t * (3 - p) + i * 2.4, len = 2.2 + hash(i, 1) * 1.6;
+			g.ribbon(34, false, s -> {
+				double q = r - s * 0.05;
+				return v(Math.cos(a - s * len) * q, 0.05 + y - s * 0.16, Math.sin(a - s * len) * q);
+			}, s -> 0.09 * Math.sin(Math.pow(1 - s, 1.6) * Math.PI) + 0.004, s -> g.c(mix, on * Math.pow(1 - s, 0.8) * 0.9, 0.45 * (1 - s)));
+		}
+		for (int k = 0; k < 3; k++) {
+			int arm = k;
+			double from = t * 2.3 + k * TAU / 3;
+			g.ribbon(48, false, s -> {
+				double r = 0.32 + s * 0.66, a = from + s * 7;
+				return v(Math.cos(a) * r, 0.05 + s * tall, Math.sin(a) * r);
+			}, s -> 0.026, s -> g.c(arm / 2.0, ends(s) * 0.7, 0.3 * glint(s * 8 - t * 4, 6)));
+			// Swirl on the ground.
+			g.ribbon(26, false, s -> {
+				double r = 0.9 - s * 0.62, a = from + s * 3.4;
+				return v(Math.cos(a) * r, 0.03, Math.sin(a) * r);
+			}, s -> 0.07 * Math.sin(s * Math.PI), s -> g.c(1, Math.sin(s * Math.PI) * 0.75, 0.15));
+		}
+		for (int i = 0; i < g.sparkles(16); i++) {
+			double p = frac(hash(i, 1) + t * 0.2), a = hash(i, 2) * TAU + t * 3, r = 0.42 + p * 0.62, x = Math.cos(a) * r, y = 0.08 + p * tall, z = Math.sin(a) * r;
+			if (i % 3 == 0 && g.pieces(10) > 6) shard(g, x, y, z, t * 2 + i, 0.13 * Math.min(1, fade(p)), 0.055, t * 3 + i, hash(i, 4));
+			else g.dot(Shape.SPARK, x, y, z, 0.11, g.c(hash(i, 4), fade(p), 0.4), t * 2 + i);
+		}
+		g.shine(0, 0.1, 0, 1.3, g.c(1, 0.25));
 	}
 
 	private static double[] boltAt(int bolt, int strike, int step, double eye) {
-		double a = hash(bolt, strike / 3) * TAU + bolt * TAU / 5, p = step / 9.0;
-		double jag = step == 0 || step >= 9 ? 0 : 0.26;
-		double r = 0.82 - p * 0.3;
-		return new double[]{Math.cos(a) * r + (hash(strike + step, bolt) - 0.5) * jag,
-				0.07 + p * (eye + 0.35) * (0.7 + 0.3 * hash(strike, bolt)),
-				Math.sin(a) * r + (hash(bolt, strike + step * 7) - 0.5) * jag};
+		double a = hash(bolt, strike) * TAU + bolt * TAU / 5, p = step / 9.0, jag = step == 0 ? 0.02 : 0.24, r = 0.55 + 0.35 * hash(strike + 3, bolt);
+		return v(Math.cos(a) * r + (hash(strike * 13 + step, bolt) - 0.5) * jag, 0.05 + p * (eye + 0.4), Math.sin(a) * r + (hash(bolt, strike * 17 + step) - 0.5) * jag);
 	}
 
-	/** The color of mote {@code i} with these settings, as RGB. */
-	public static int color(int first, int second, boolean rainbow, Mote m, int i, int count, double t) {
-		int rgb = rainbow ? java.awt.Color.HSBtoRGB((float) frac(t * 0.15 + (double) i / count), 0.75f, 1f) & 0xFFFFFF
-				: dev.zenith.ui.Anim.lerpColor(0xFF000000 | first, 0xFF000000 | second, m.mix) & 0xFFFFFF;
-		return m.white <= 0 ? rgb : dev.zenith.ui.Anim.lerpColor(0xFF000000 | rgb, 0xFFFFFFFF, m.white) & 0xFFFFFF;
+	static double[] along(double[][] p, double s) {
+		double at = s * (p.length - 1);
+		int i = Math.min(p.length - 2, (int) at);
+		return v(lerp(p[i][0], p[i + 1][0], at - i), lerp(p[i][1], p[i + 1][1], at - i), lerp(p[i][2], p[i + 1][2], at - i));
+	}
+
+	private static void storm(Glow g, double eye) {
+		double t = g.t;
+		for (int bolt = 0; bolt < 5; bolt++) {
+			double at = t * 1.7 + bolt * 0.41, age = frac(at);
+			int strike = (int) Math.floor(at);
+			// A flash, a flicker, then gone until the next one.
+			double on = age < 0.42 ? (1 - age / 0.42) * (0.7 + 0.3 * Math.sin(age * 90)) : 0;
+			if (on <= 0.02) continue;
+			double[][] p = new double[10][];
+			for (int i = 0; i < 10; i++) p[i] = boltAt(bolt, strike, i, eye);
+			double mix = hash(bolt, 3);
+			g.ribbon(27, false, s -> along(p, s), s -> 0.05 * (1.15 - s * 0.6), s -> g.c(mix, on, 0.72));
+			for (int b = 0; b < 3; b++) {
+				double[] from = p[2 + b * 2];
+				double[][] q = new double[4][];
+				for (int i = 0; i < 4; i++)
+					q[i] = v(from[0] + (hash(strike + b, bolt * 9 + i) - 0.5) * 0.24 * i, from[1] + i * 0.07 * (hash(b, strike) - 0.2), from[2] + (hash(bolt * 5 + i, strike + b) - 0.5) * 0.24 * i);
+				g.ribbon(9, false, s -> along(q, s), s -> 0.026 * (1 - s * 0.8), s -> g.c(1 - mix, on * (1 - s * 0.6), 0.5));
+			}
+			g.shine(p[0][0], 0.08, p[0][2], 0.7, g.c(mix, on * 0.8, 0.3));
+			g.ribbon(24, true, s -> v(p[0][0] + Math.cos(s * TAU) * age * 0.6, 0.04, p[0][2] + Math.sin(s * TAU) * age * 0.6), s -> 0.02, s -> g.c(mix, on * 0.7, 0.3));
+		}
+		// A crackling ring on the ground and charged balls that arc to each other.
+		for (int layer = 0; layer < 2; layer++) {
+			int k = layer, tick = (int) Math.floor(t * 14) + layer * 7;
+			g.ribbon(60, true, s -> {
+				int i = (int) Math.round(s * 60) % 60;
+				double r = 0.86 + (hash(i, tick) - 0.5) * 0.09, a = s * TAU;
+				return v(Math.cos(a) * r, 0.05 + hash(tick, i) * 0.05, Math.sin(a) * r);
+			}, s -> 0.022, s -> g.c(k, 0.75, 0.45));
+		}
+		for (int i = 0; i < 6; i++) {
+			double a = t * 1.4 + TAU * i / 6, y = eye * 0.6 + Math.sin(t * 2.2 + i * 2) * 0.35, x = Math.cos(a) * 0.84, z = Math.sin(a) * 0.84, mix = i % 2;
+			g.shine(x, y, z, 0.42, g.c(mix, 0.55));
+			g.dot(Shape.ORB, x, y, z, 0.15, g.c(mix, 1, 0.55));
+			int tick = (int) Math.floor(t * 11) + i;
+			if (hash(tick, i) > 0.55) {
+				double b = a + TAU / 6, y2 = eye * 0.6 + Math.sin(t * 2.2 + (i + 1) * 2) * 0.35;
+				g.ribbon(9, false, s -> {
+					int q = (int) Math.round(s * 9);
+					double jag = Math.sin(s * Math.PI) * 0.16, m = lerp(a, b, s);
+					return v(Math.cos(m) * 0.84 + (hash(tick, q) - 0.5) * jag, lerp(y, y2, s) + (hash(q, tick) - 0.5) * jag, Math.sin(m) * 0.84);
+				}, s -> 0.02, s -> g.c(s, 0.9, 0.65));
+			}
+		}
+		sparkles(g, 14, 0.65, 1, 0.05, eye, 0.13);
+	}
+
+	private static void pulse(Glow g, double eye) {
+		double t = g.t, beat = frac(t * 1.8), kick = Math.pow(1 - beat, 3), r = 0.95;
+		int bars = 32;
+		for (int i = 0; i < bars; i++) {
+			int m = i < bars / 2 ? i : bars - 1 - i;
+			double wave = Math.abs(Math.sin(m * 0.75 + t * 2.6) * Math.sin(m * 0.31 - t * 3.9)), h = 0.05 + wave * 0.42 + kick * 0.16 * (0.4 + hash(m, 2));
+			double a = TAU * i / bars + t * 0.2, half = TAU / bars * 0.34, low = 0.06, d = 0.03;
+			double[] p = on(a - half, r + d, low), q = on(a + half, r + d, low), pi = on(a - half, r - d, low), qi = on(a + half, r - d, low);
+			int foot = g.c(0, 0.85, -0.1), side = g.c(0, 0.85, -0.3), head = g.c(h / 0.6, 0.95, 0.1), edge = g.c(h / 0.6, 0.95, -0.15), lid = g.c(h / 0.6, 1, 0.6);
+			g.face(p, up(p, h), up(q, h), q, foot, head, head, foot);
+			g.face(pi, up(pi, h), up(qi, h), qi, side, edge, edge, side);
+			g.face(p, up(p, h), up(pi, h), pi, side, edge, edge, side);
+			g.face(q, up(q, h), up(qi, h), qi, side, edge, edge, side);
+			g.face(up(p, h), up(pi, h), up(qi, h), up(q, h), lid, lid, lid, lid);
+			// A cap that hangs in the air a moment.
+			double cap = low + h + 0.045 + 0.03 * Math.sin(t * 5 + m);
+			g.line(on(a - half, r, cap), on(a + half, r, cap), 0.028, g.c(1, 1, 0.4), g.c(1, 1, 0.4));
+		}
+		g.ribbon(64, true, ring(r - 0.08, 0.05, 0), s -> 0.022, s -> g.c(0, 0.9, 0.3));
+		g.ribbon(64, true, ring(r + 0.08, 0.05, 0), s -> 0.022, s -> g.c(0.4, 0.9, 0.3));
+		for (int i = 0; i < 2; i++) {
+			double p = frac(t * 0.9 + i * 0.5), q = 1.05 + p * 0.7;
+			g.ribbon(64, true, ring(q, 0.04, 0), s -> 0.06 * (1 - p), s -> g.c(p, (1 - p) * 0.85, 0.35 * (1 - p)));
+			g.sheet(48, ring(q, 0.03, 0), ring(q - 0.22 * (1 - p), 0.03, 0), s -> g.c(p, (1 - p) * 0.35), s -> g.c(p, 0));
+		}
+		for (int i = 0; i < 6; i++) {
+			double at = t * 0.3 + i / 6.0, p = frac(at), a = hash(i, (int) Math.floor(at)) * TAU, x = Math.cos(a) * 1.02, z = Math.sin(a) * 1.02;
+			g.shine(x, 0.5 + p * eye * 0.75, z, 0.36, g.c(i % 2, fade(p) * 0.35));
+			g.dot(i % 2 == 0 ? Shape.NOTE : Shape.NOTES, x, 0.5 + p * eye * 0.75, z, 0.2 + kick * 0.04, g.c(i % 2, fade(p), 0.2 + kick * 0.3), Math.sin(t * 2 + i) * 0.25);
+		}
+		sparkles(g, 8, 0.9, 1.15, 0.2, eye, 0.12);
+	}
+
+	static double[] up(double[] p, double h) {
+		return v(p[0], p[1] + h, p[2]);
+	}
+
+	private static void lovestruck(Glow g, double eye) {
+		double t = g.t, y = eye * 0.62, r = 0.82;
+		// Two silk ribbons weaving round each other, with hearts riding where they cross.
+		for (int k = 0; k < 2; k++) {
+			int which = k;
+			java.util.function.DoubleFunction<Glow.Path> edge = h -> s -> {
+				double a = s * TAU - t * 0.6, w = s * TAU * 4 + which * Math.PI + t * 0.9;
+				return v(Math.cos(a) * (r + Math.cos(w) * 0.03), y + Math.sin(w) * 0.09 + h * 0.03, Math.sin(a) * (r + Math.cos(w) * 0.03));
+			};
+			g.sheet(72, edge.apply(-1), edge.apply(1), s -> g.c(which, 0.75, -0.15 + 0.2 * Math.sin(s * TAU * 4 + t)), s -> g.c(which, 0.75, 0.1 + 0.25 * Math.sin(s * TAU * 4 + t)));
+			g.ribbon(72, true, edge.apply(1), s -> 0.012, s -> g.c(which, 0.95, 0.45));
+		}
+		for (int i = 0; i < 8; i++) {
+			double a = TAU * i / 8 - t * 0.6, beat = Math.max(glint(t * 4.4 - i * 0.2, 14), 0.6 * glint(t * 4.4 - 1.3 - i * 0.2, 14)), h = y + Math.sin(t * 1.8 + i * 1.6) * 0.06;
+			boolean big = i % 2 == 0;
+			g.shine(Math.cos(a) * r, h, Math.sin(a) * r, big ? 0.6 : 0.4, g.c(i % 2, 0.38 + beat * 0.25));
+			g.dot(Shape.HEART, Math.cos(a) * (r + 0.05), h, Math.sin(a) * (r + 0.05), (big ? 0.32 : 0.2) + beat * 0.05, g.c(i % 2, 1, beat * 0.15), Math.sin(t * 1.6 + i) * 0.15);
+		}
+		for (int i = 0; i < g.sparkles(18); i++) {
+			double at = t * 0.32 + hash(i, 1), p = frac(at);
+			int turn = (int) Math.floor(at);
+			double a = hash(i, turn) * TAU, q = 0.55 + hash(turn, i) * 0.45;
+			g.dot(i % 3 == 0 ? Shape.SPARK : Shape.HEART, Math.cos(a) * q + Math.sin(t + i) * 0.04, 0.15 + p * (eye + 0.2), Math.sin(a) * q, (0.07 + hash(i, 4) * 0.06) * Math.sin(p * Math.PI),
+					g.c(hash(i, 2), fade(p), 0.2), Math.sin(t * 2 + i) * 0.3);
+		}
+	}
+
+	private static void melody(Glow g, double eye) {
+		double t = g.t, tall = eye + 0.1, r = 0.76, turns = 1.15;
+		for (int k = 0; k < 2; k++) {
+			int which = k;
+			// A stave winding up from the feet, five lines on a faint sheet.
+			java.util.function.DoubleFunction<Glow.Path> line = h -> s -> {
+				double a = s * TAU * turns + t * 0.45 + which * Math.PI;
+				return v(Math.cos(a) * r, 0.06 + s * tall + h + Math.sin(s * 9 - t * 2) * 0.025, Math.sin(a) * r);
+			};
+			g.sheet(48, line.apply(0), line.apply(0.2), s -> g.c(which, ends(s) * 0.12), s -> g.c(which, ends(s) * 0.12));
+			for (int i = 0; i < 5; i++) {
+				double h = i * 0.05;
+				g.ribbon(52, false, line.apply(h), s -> 0.011, s -> g.c(which, ends(s) * 0.85, 0.2 + 0.6 * glint(s * 8 - t * 2, 12)));
+			}
+			for (int i = 0; i < 8; i++) {
+				double s = frac(i / 8.0 + t * 0.07), on = ends(s), h = (i * 3 % 5) * 0.05, hop = glint(s * 8 - t * 2, 8);
+				double[] p = line.apply(h + 0.05).at(s);
+				g.shine(p[0], p[1], p[2], 0.38, g.c(which, on * (0.3 + hop * 0.35)));
+				g.dot(i % 3 == 1 ? Shape.NOTES : Shape.NOTE, p[0] * 1.03, p[1], p[2] * 1.03, 0.23 + hop * 0.05, g.c(which, on, 0.25 + hop * 0.45), Math.sin(t * 2 + i) * 0.12);
+			}
+		}
+		sparkles(g, 12, 0.7, 0.95, 0.1, eye + 0.3, 0.12);
+	}
+
+	/** A sword standing on its point, its flat side facing outward. */
+	private static void sword(Glow g, double a, double r, double y, double tilt, double shine) {
+		java.util.function.UnaryOperator<double[]> to = p -> {
+			double x = p[0] * Math.cos(tilt) - p[1] * Math.sin(tilt), h = p[0] * Math.sin(tilt) + p[1] * Math.cos(tilt), out = r + p[2];
+			return v(Math.cos(a) * out - Math.sin(a) * x, y + h, Math.sin(a) * out + Math.cos(a) * x);
+		};
+		double w = 0.048, thick = 0.018, top = 0.14, shoulder = -0.36, point = -0.5;
+		for (int out = -1; out <= 1; out += 2) for (int side = -1; side <= 1; side += 2) {
+			double light = out * side > 0 ? 0.35 : -0.05;
+			int hilt = g.c(0, 0.95, light + 0.1), end = g.c(0, 0.95, light + 0.25 + shine * 0.4);
+			double[] ridgeTop = to.apply(v(0, top, out * thick)), ridge = to.apply(v(0, shoulder, out * thick)), tip = to.apply(v(0, point, 0));
+			double[] edgeTop = to.apply(v(side * w, top, 0)), edge = to.apply(v(side * w * 0.86, shoulder, 0));
+			g.face(ridgeTop, ridge, edge, edgeTop, hilt, end, end, hilt);
+			g.face(ridge, tip, tip, edge, end, end, end, end);
+		}
+		for (int side = -1; side <= 1; side += 2) {
+			int k = side;
+			double[][] p = {to.apply(v(k * w, top, 0)), to.apply(v(k * w * 0.86, shoulder, 0)), to.apply(v(0, point, 0))};
+			g.ribbon(8, false, s -> along(p, s), s -> 0.012, s -> g.c(0, 1, 0.65));
+		}
+		// Guard, grip and pommel.
+		box(g, to, 0, top + 0.015, 0.125, 0.02, 0.03, 1);
+		box(g, to, 0.125, top + 0.032, 0.02, 0.03, 0.024, 1);
+		box(g, to, -0.125, top + 0.032, 0.02, 0.03, 0.024, 1);
+		box(g, to, 0, top + 0.09, 0.02, 0.06, 0.02, 0.5);
+		double[] gem = to.apply(v(0, top + 0.17, 0)), heart = to.apply(v(0, top + 0.015, 0.034));
+		g.dot(Shape.GEM, gem[0], gem[1], gem[2], 0.09, g.c(1, 1, 0.2));
+		g.dot(Shape.ORB, heart[0], heart[1], heart[2], 0.05, g.c(0, 1, 0.5));
+	}
+
+	static void box(Glow g, java.util.function.UnaryOperator<double[]> to, double x, double y, double w, double h, double d, double mix) {
+		double[][] p = new double[8][];
+		for (int i = 0; i < 8; i++) p[i] = to.apply(v(x + ((i & 1) == 0 ? -w : w), y + ((i & 2) == 0 ? -h : h), (i & 4) == 0 ? -d : d));
+		for (int[] f : new int[][]{{0, 2, 3, 1}, {4, 6, 7, 5}, {0, 4, 6, 2}, {1, 5, 7, 3}, {2, 6, 7, 3}, {0, 4, 5, 1}}) g.solid(p[f[0]], p[f[1]], p[f[2]], p[f[3]], mix, 1);
+	}
+
+	private static void swords(Glow g, double eye) {
+		double t = g.t, turn = t * 0.6, r = 0.95;
+		for (int i = 0; i < 6; i++) {
+			double a = turn + TAU * i / 6, y = eye * 0.66 + Math.sin(t * 1.6 + i * 1.3) * 0.06, shine = glint(t * 1.4 - i * 0.7, 10);
+			double x = Math.cos(a) * r, z = Math.sin(a) * r;
+			g.shine(x, y - 0.12, z, 0.75, g.c(0, 0.3 + shine * 0.25));
+			// The air each blade has just moved through.
+			g.sheet(12, s -> v(Math.cos(a - s * 0.5) * r, y + 0.1, Math.sin(a - s * 0.5) * r), s -> v(Math.cos(a - s * 0.5) * r, y - 0.42, Math.sin(a - s * 0.5) * r), s -> g.c(0, 0.3 * (1 - s)), s -> g.c(1, 0.08 * (1 - s)));
+			sword(g, a, r, y, Math.sin(t * 1.3 + i) * 0.06, shine);
+			g.dot(Shape.SPARK, Math.cos(a) * (r + 0.04), y + 0.1 - frac(t * 0.45 + i / 6.0) * 0.55, Math.sin(a) * (r + 0.04), 0.2 * shine, g.c(0, 1, 0.9));
+		}
+		// The circle they guard, drawn on the ground.
+		double y = 0.04;
+		g.sheet(48, ring(0.5, y, 0), ring(1.12, y, 0), s -> g.c(1, 0), s -> g.c(1, 0.2));
+		for (double[] c : new double[][]{{1.12, 0.026, 1}, {1.07, 0.01, 1}, {0.86, 0.016, 0}, {0.44, 0.014, 1}})
+			g.ribbon(64, true, ring(c[0], y + 0.01, 0), s -> c[1], s -> g.c(c[2], 0.9, 0.7 * glint(s * TAU + turn * 2, 14)));
+		for (int i = 0; i < 6; i++) {
+			double p = TAU * i / 6 + turn * 0.7, q = p + TAU / 3;
+			int c = g.c(1 - i % 2, 0.85, 0.15);
+			g.line(on(p, 0.86, y + 0.01), on(q, 0.86, y + 0.01), 0.016, c, c);
+		}
+		for (int i = 0; i < 12; i++) {
+			double a = TAU * i / 12 - turn * 0.5, h = 0.075, lit = glint(a + t * 1.6, 6), c = Math.cos(a), s = Math.sin(a);
+			g.plane(RUNES[i % 6], c * 0.965, y + 0.015, s * 0.965, -s * h, 0, c * h, c * h, 0, s * h, g.c(1, 0.65 + lit * 0.35, lit * 0.7));
+		}
+		for (int i = 0; i < g.sparkles(16); i++) {
+			double at = t * 0.4 + hash(i, 1), p = frac(at), a = hash(i, (int) Math.floor(at)) * TAU;
+			g.dot(i % 2 == 0 ? Shape.SPARK : Shape.ORB, Math.cos(a) * 0.95, 0.08 + p * 1.2, Math.sin(a) * 0.95, (i % 2 == 0 ? 0.12 : 0.045) * (1 - p), g.c(1 - p, fade(p), 0.4), t);
+		}
 	}
 }

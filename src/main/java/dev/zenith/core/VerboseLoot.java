@@ -34,7 +34,7 @@ final class VerboseLoot {
 	private long last;
 
 	boolean accept(Chat.Line line) {
-		if (!DebugMessages.active() && !CloseMisses.active()) {
+		if (!DebugMessages.active() && !CloseMisses.active() && !LootPreferences.hasRules()) {
 			flush();
 			return false;
 		}

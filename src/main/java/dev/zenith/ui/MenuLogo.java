@@ -57,10 +57,8 @@ final class MenuLogo {
 		float glint = (float) (Math.sin(t * 2.2) * 0.5 + 0.5);
 		int a = (int) (60 + 150 * glint);
 		int col = a << 24 | 0xFFFFFF;
-		px(g, x + 7, y + 4, col);
-		px(g, x + 7, y + 10, col);
-		px(g, x + 4, y + 7, col);
-		px(g, x + 10, y + 7, col);
+		px(g, x + 11, y + 2, col);
+		px(g, x + 3, y + 4, col);
 	}
 
 	private static void heart(GuiGraphicsExtractor g, int x, int y, int main, int light) {

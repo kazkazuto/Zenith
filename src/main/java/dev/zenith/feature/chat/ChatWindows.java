@@ -55,7 +55,7 @@ public final class ChatWindows extends Feature {
 			if (!enabled()) return;
 			for (Window w : windows) {
 				if (!w.on.on() || !w.takes(l.text())) continue;
-				w.lines.addLast(new Entry(l.component(), Util.getMillis()));
+				w.lines.addLast(new Entry(dev.zenith.feature.ChatBadges.decorate(l.component()), Util.getMillis()));
 				while (w.lines.size() > 50) w.lines.removeFirst();
 			}
 		});

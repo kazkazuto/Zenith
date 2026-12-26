@@ -65,7 +65,7 @@ public final class TokenBoard {
 					HttpResponse.BodyHandlers.ofString());
 			if (n.statusCode() != 200) return;
 			String serverId = JsonParser.parseString(n.body()).getAsJsonObject().get("serverId").getAsString();
-			mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+			mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), dev.zenith.core.SignInCode.check(serverId));
 			JsonObject body = new JsonObject();
 			body.addProperty("username", user.getName());
 			body.addProperty("serverId", serverId);

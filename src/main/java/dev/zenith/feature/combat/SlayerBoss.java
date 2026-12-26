@@ -56,6 +56,10 @@ public final class SlayerBoss extends Panel {
 	private final BoolSetting guide = add(new BoolSetting("guide", "Nihil phase tips", "While you fight Nihil, which phase he's in and what to do, under his health.", true));
 	private final BoolSetting outline = add(new BoolSetting("outline", "Boss outline", "A box around your boss's body that stays on, for when the server's own glow flickers off. Walls hide it.", true));
 	private final BoolSetting tracer = add(new BoolSetting("line", "Line to boss", "A line from you to your boss's body, or to the mini bosses while they are up.", false));
+	private final BoolSetting glow = add(new BoolSetting("glow", "Box glow", "A soft glow around the boss outline, in the same color.", false));
+	private final BoolSetting voidbound = add(new BoolSetting("forVoidbound", "Voidbound slayer", "Show this for Voidbound bosses (Nihil and the rest).", true));
+	private final BoolSetting voidgloom = add(new BoolSetting("forVoidgloom", "Voidgloom slayer", "Show this for the Voidgloom Seraph.", true));
+	private final BoolSetting revenant = add(new BoolSetting("forRevenant", "Revenant slayer", "Show this for the Revenant Horror.", true));
 	private final dev.zenith.setting.ColorSetting outlineColor = add(new dev.zenith.setting.ColorSetting("outlineColor", "Outline color", "The box's and the line's color.", 0xFFB060FF));
 	private int bossId = -1;
 	/** The mini bosses a phase spawned, and when one was last seen: between two waves of them there is a moment with none. */
@@ -69,7 +73,7 @@ public final class SlayerBoss extends Panel {
 	private int phase;
 
 	public SlayerBoss() {
-		super("slayerBoss", "Voidbound Slayer", "Your slayer boss's health, level and timer on screen, as its name tag says them, with Nihil's phases and his mini bosses.", Category.COMBAT, true, 0.02f, 0.58f);
+		super("slayerBoss", "Slayer Boss Info", "Your slayer boss's health, level and timer on screen, as its name tag says them, with Nihil's phases and his mini bosses. Pick which slayers it shows for.", Category.COMBAT, true, 0.02f, 0.58f);
 	}
 
 	@Override
@@ -88,6 +92,12 @@ public final class SlayerBoss extends Panel {
 					|| line.contains("has risen") || line.contains("SLAYER BOSS SPAWNING")) {
 				phase = 0;
 				stage = null;
+				// The boss is gone: take the panel, box and line down now.
+				if (!line.contains("SLAYER BOSS SPAWNING") && !line.contains("has risen")) {
+					seen = 0;
+					lines = List.of();
+					bossId = -1;
+				}
 			}
 		});
 	}
@@ -119,6 +129,12 @@ public final class SlayerBoss extends Panel {
 			return;
 		}
 		bossId = bodyOf(mc, tag);
+		// A dead boss's tag lingers a moment: its body being dead or at no health ends it here.
+		if (bossId >= 0 && mc.level.getEntity(bossId) instanceof net.minecraft.world.entity.LivingEntity body && (!body.isAlive() || body.getHealth() <= 0f && body.deathTime > 0)) {
+			seen = 0;
+			lines = List.of();
+			return;
+		}
 		// The rest of the tag is in the same text, or in others riding the same boss or floating with it.
 		List<Entity> parts = new ArrayList<>();
 		parts.add(tag);
@@ -233,7 +249,7 @@ public final class SlayerBoss extends Panel {
 	private void paintBody() {
 		if (!enabled() || !outline.on() && !tracer.on()) return;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null || mc.player == null || System.currentTimeMillis() - seen > 1_000) return;
+		if (mc.level == null || mc.player == null || System.currentTimeMillis() - seen > FRESH) return;
 		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 		int colour = 0xFF000000 | outlineColor.get() & 0xFFFFFF;
 		// While a phase's mini bosses are up the box and the line are on them; a moment after the last one is gone, back on the boss.
@@ -252,6 +268,13 @@ public final class SlayerBoss extends Panel {
 			AABB box = e.getBoundingBox().move(e.getPosition(pt).subtract(e.position())).inflate(.05);
 			// Both are drawn in the world like anything else, so a wall in the way hides them.
 			if (outline.on()) dev.zenith.core.World.box(box, colour, true, true, false);
+			if (outline.on() && glow.on()) {
+				// Wider boxes, fainter each time, for a soft edge.
+				for (int i = 1; i <= 4; i++) {
+					int faint = (colour & 0xFFFFFF) | ((0x50 - i * 0x12) << 24);
+					dev.zenith.core.World.tint(box.inflate(i * .07), faint, false);
+				}
+			}
 			if (tracer.on()) dev.zenith.core.World.line(mc.player.getEyePosition(pt).add(mc.player.getViewVector(pt).scale(0.5)), box.getCenter(), colour, 1.5f, false);
 		}
 	}
@@ -260,11 +283,22 @@ public final class SlayerBoss extends Panel {
 		// A phase call is only good for the fight it was made in.
 		if (guide.on() && bossText.toLowerCase(java.util.Locale.ROOT).contains("nihil")) nihil(out, bossLeft);
 		else if (phase > 0 && System.currentTimeMillis() - phasedAt < 600_000) out.add(Component.literal("\u00a7dPhase " + phase).getVisualOrderText());
-		lines = out;
-		seen = System.currentTimeMillis();
 		String l = bossText.toLowerCase(java.util.Locale.ROOT);
 		title = l.contains("nihil") || l.contains("endermauler") || l.contains("harbinger") || l.contains("drake") || l.contains("wyrmling") ? "Voidbound Slayer"
 				: l.contains("voidgloom") || l.contains("seraph") ? "Voidgloom Slayer" : l.contains("revenant") || l.contains("horror") ? "Revenant Slayer" : "Slayer Boss";
+		boolean wanted = switch (title) {
+			case "Voidbound Slayer" -> voidbound.on();
+			case "Voidgloom Slayer" -> voidgloom.on();
+			case "Revenant Slayer" -> revenant.on();
+			default -> true;
+		};
+		if (!wanted) {
+			lines = List.of();
+			seen = 0;
+			return;
+		}
+		lines = out;
+		seen = System.currentTimeMillis();
 	}
 
 	private String title = "Slayer Boss";
@@ -316,7 +350,7 @@ public final class SlayerBoss extends Panel {
 	}
 
 	private List<FormattedCharSequence> current(boolean sample) {
-		if (enabled() && System.currentTimeMillis() - seen < 1_000) return lines;
+		if (enabled() && System.currentTimeMillis() - seen < FRESH) return lines;
 		if (!sample) return List.of();
 		List<FormattedCharSequence> out = new ArrayList<>();
 		for (String line : new String[]{"§f4:28", "§cYour SLAYER BOSS", "§7[Lv140] §cEndermauler", "§a7.5B§f/§a15B§c❤"})
@@ -352,6 +386,8 @@ public final class SlayerBoss extends Panel {
 	}
 
 	private static final float BIG = 1.7f;
+	/** How long what was last read stays up: short, so the panel is gone almost as soon as the boss is. */
+	private static final long FRESH = 350;
 
 	@Override
 	public int[] size(boolean sample) {

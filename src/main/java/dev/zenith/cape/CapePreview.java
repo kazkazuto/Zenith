@@ -13,6 +13,8 @@ import org.joml.Vector3f;
 
 /** The menu's live preview: a player in your own skin wearing the cape, turning slowly so you see it from every side. */
 public final class CapePreview {
+	private static java.util.function.Supplier<PlayerSkin> own;
+
 	private CapePreview() {
 	}
 
@@ -23,6 +25,9 @@ public final class CapePreview {
 				var info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
 				if (info != null) return info.getSkin();
 			}
+			// Not on a server: ask for the account's own skin, which arrives a moment later.
+			if (own == null) own = mc.getSkinManager().createLookup(mc.getGameProfile(), false);
+			return own.get();
 		} catch (Exception ignored) {
 		}
 		Identifier steve = Identifier.withDefaultNamespace("textures/entity/player/wide/steve.png");

@@ -305,6 +305,11 @@ public final class Catalog {
 	/** NPC sell value of one of {@code id}, or -1 when unknown. */
 	public static long npcSell(String id) {
 		Item i = item(id);
+		// DragSim's NPC price update wins over the catalog's older number.
+		if (i != null) {
+			long updated = dev.zenith.feature.price.NpcPrices.of(i.name);
+			if (updated > 0) return updated;
+		}
 		return i == null ? -1 : i.npcSell;
 	}
 

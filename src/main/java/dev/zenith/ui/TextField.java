@@ -21,6 +21,27 @@ public final class TextField {
 		this.max = max;
 	}
 
+	/** Whether Shift is held now, for a click that extends the selection. */
+	public static boolean shiftHeld() {
+		var w = Minecraft.getInstance().getWindow();
+		return com.mojang.blaze3d.platform.InputConstants.isKeyDown(w, GLFW.GLFW_KEY_LEFT_SHIFT) || com.mojang.blaze3d.platform.InputConstants.isKeyDown(w, GLFW.GLFW_KEY_RIGHT_SHIFT);
+	}
+
+	/** Only characters this allows are typed or pasted; null allows everything. */
+	private java.util.function.IntPredicate allowed;
+	/** Lower-cases what is typed, for a search box that ignores case. */
+	private boolean lower;
+
+	public TextField only(java.util.function.IntPredicate allowed) {
+		this.allowed = allowed;
+		return this;
+	}
+
+	public TextField lowerCase() {
+		this.lower = true;
+		return this;
+	}
+
 	public String text() {
 		return text;
 	}
@@ -37,6 +58,11 @@ public final class TextField {
 
 	public void clear() {
 		set("");
+	}
+
+	public void selectAll() {
+		anchor = 0;
+		caret = text.length();
 	}
 
 	private boolean selecting() {
@@ -57,6 +83,8 @@ public final class TextField {
 		for (int i = 0; i < s.length(); i++) {
 			char c = s.charAt(i);
 			if (c == '§') continue;
+			if (allowed != null && !allowed.test(c)) continue;
+			if (lower) c = Character.toLowerCase(c);
 			clean.append(c < 32 || c == 127 ? ' ' : c);
 		}
 		String in = clean.toString();

@@ -1,83 +1,103 @@
 package dev.zenith.feature.fx;
 
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.zenith.Config;
+import dev.zenith.cape.WaveyCloth;
 import dev.zenith.share.Looks;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.Camera;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.SingleQuadParticle;
-import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.data.AtlasIds;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * The free particle cosmetics in the world. Each worn effect is a set of client-only particles that stay with their
- * wearer and are moved every frame by {@link Effects}. Other Zenith users' choices arrive through {@link Looks}.
+ * The free particle cosmetics on players. They're drawn as part of the wearer, so they move and turn exactly with them
+ * and pass properly in front of and behind the body. Other Zenith users' choices arrive through {@link Looks}.
  */
 public final class ParticleCosmetics {
+	/** The menu's own figure, which carries what to draw on it. */
+	public static final class PreviewState extends AvatarRenderState {
+		public final List<Config.Fx> worn = new ArrayList<>();
+		public double time;
+	}
+
 	private static final double RANGE = 40;
-	private static final Map<String, Rig> RIGS = new HashMap<>();
-	private static long tick;
+	private static final int MOST = 16;
+	/** How long someone else's picture is kept, in milliseconds, before it's drawn anew. */
+	private static final long KEEP = 30;
+	private static final double EYES = 1.62, CROUCHED = 1.4;
+
+	/** Set while a player is being drawn on a menu. */
+	public static boolean onMenu;
+	private static RenderType type, solid;
+	private static final boolean SHADERS = FabricLoader.getInstance().isModLoaded("iris");
+	private static volatile Set<UUID> nearest = Set.of();
+
+	private record Kept(Glow glow, long at) {
+	}
+
+	private static final Map<String, Kept> KEPT = new HashMap<>();
 
 	private ParticleCosmetics() {
 	}
 
-	private static final class Rig {
-		Effects.Style style;
-		Config.Fx fx;
-		Player wearer;
-		ClientLevel level;
-		MoteParticle[] motes;
-		long seen;
-
-		void remove() {
-			for (MoteParticle m : motes) m.remove();
-		}
-	}
-
 	public static void init() {
+		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entity, renderer, helper, context) -> {
+			if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new Layer(avatar));
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(ParticleCosmetics::tick);
 	}
 
+	/** Picks whose effects are shown: the nearest few, so a full hub stays smooth. */
 	private static void tick(Minecraft mc) {
-		tick++;
 		if (mc.level == null || mc.player == null) {
-			RIGS.clear();
+			nearest = Set.of();
+			KEPT.clear();
 			return;
 		}
-		if (mc.isPaused()) return;
-		int others = 0;
-		for (Player p : mc.level.players()) {
-			if (p.isInvisible() || p.isSpectator() || p.distanceToSqr(mc.player) > RANGE * RANGE) continue;
-			boolean me = p == mc.player;
-			boolean firstPerson = me && mc.options.getCameraType().isFirstPerson();
-			boolean any = false;
+		if (mc.level.getGameTime() % 10 != 0) return;
+		List<Player> found = new ArrayList<>();
+		if (Config.get().fxOthers) for (Player p : mc.level.players()) {
+			if (p == mc.player || p.distanceToSqr(mc.player) > RANGE * RANGE) continue;
 			for (Effects.Slot slot : Effects.Slot.values()) {
-				Config.Fx fx = me ? Config.get().fx(slot) : Config.get().fxOthers ? Looks.fx(p.getUUID(), slot) : null;
+				Config.Fx fx = Looks.fx(p.getUUID(), slot);
 				if (fx == null || fx.style.isEmpty()) continue;
-				// Yours would sit in front of your eyes.
-				if (firstPerson) continue;
-				if (!me && others >= 20) continue;
-				Effects.Style style = Effects.byId(slot, fx.style);
-				if (style == null) continue;
-				any = true;
-				keep(mc, p, slot, style, fx);
+				found.add(p);
+				break;
 			}
-			if (any && !me) others++;
 		}
-		RIGS.values().removeIf(r -> {
-			if (r.seen == tick) return false;
-			r.remove();
-			return true;
-		});
+		found.sort(Comparator.comparingDouble(p -> p.distanceToSqr(mc.player)));
+		Set<UUID> ids = new HashSet<>();
+		for (Player p : found.subList(0, Math.min(MOST, found.size()))) ids.add(p.getUUID());
+		nearest = ids;
+		long now = Util.getMillis();
+		KEPT.values().removeIf(k -> now - k.at > 2000);
 	}
 
 	/** How far a player's name tag moves up to clear what's worn on their head. */
@@ -86,110 +106,126 @@ public final class ParticleCosmetics {
 		Config.Fx fx = p == mc.player ? Config.get().fx(Effects.Slot.HEAD) : Config.get().fxOthers ? Looks.fx(p.getUUID(), Effects.Slot.HEAD) : null;
 		if (fx == null || fx.style.isEmpty() || p.isInvisible()) return 0;
 		Effects.Style style = Effects.byId(Effects.Slot.HEAD, fx.style);
-		return style == null ? 0 : style.lift() * Math.max(1, fx.size / 100.0);
+		return style == null ? 0 : Math.max(0, style.lift() * Math.max(1, fx.size / 100.0) + fx.height / 100.0);
 	}
 
-	private static void keep(Minecraft mc, Player p, Effects.Slot slot, Effects.Style style, Config.Fx fx) {
-		String key = p.getUUID() + "/" + slot;
-		Rig rig = RIGS.get(key);
-		if (rig == null || rig.style != style || rig.level != mc.level || rig.wearer != p || !rig.motes[0].isAlive()) {
-			if (rig != null) rig.remove();
-			rig = new Rig();
-			rig.style = style;
-			rig.level = mc.level;
-			rig.wearer = p;
-			rig.fx = fx;
-			rig.motes = new MoteParticle[style.count()];
-			TextureAtlasSprite first = sprite(Effects.Sprite.ORB);
-			for (int i = 0; i < rig.motes.length; i++) {
-				rig.motes[i] = new MoteParticle(mc.level, rig, i, first);
-				rig.motes[i].place(1f);
-				mc.particleEngine.add(rig.motes[i]);
-			}
-			RIGS.put(key, rig);
-		}
-		rig.fx = fx;
-		rig.seen = tick;
-		for (MoteParticle m : rig.motes) m.idle = 0;
+	/** Whether this player wears wings or a cape made of particles, so their other cape isn't drawn through them. */
+	public static boolean caped(AvatarRenderState state) {
+		if (state instanceof PreviewState preview) return preview.worn.stream().anyMatch(fx -> Effects.hidesCape(fx.style));
+		Minecraft mc = Minecraft.getInstance();
+		if (onMenu || mc.level == null || !(mc.level.getEntity(state.id) instanceof Player p)) return false;
+		Config.Fx fx = p == mc.player ? Config.get().fx(Effects.Slot.BACK) : nearest.contains(p.getUUID()) ? Looks.fx(p.getUUID(), Effects.Slot.BACK) : null;
+		return fx != null && Effects.hidesCape(fx.style);
 	}
 
-	private static TextureAtlasSprite sprite(Effects.Sprite s) {
-		return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES)
-				.getSprite(Identifier.fromNamespaceAndPath(dev.zenith.Zenith.ID, s.file()));
+	private static RenderType type() {
+		GlowAtlas.get();
+		// The game's own glowing-eyes drawing: full brightness, see-through, and shader packs know it.
+		if (type == null) type = RenderType.create("zenith_cosmetics", RenderSetup.builder(RenderPipelines.EYES)
+				.withTexture("Sampler0", GlowAtlas.ID, GlowAtlas::smooth).sortOnUpload().createRenderSetup());
+		return type;
 	}
 
-	private static final class MoteParticle extends SingleQuadParticle {
-		private final Rig rig;
-		private final int index;
-		private final Effects.Mote mote = new Effects.Mote();
-		private Effects.Sprite shown = Effects.Sprite.ORB;
-		private int idle;
+	/**
+	 * What's solid in a cosmetic is drawn with the solid world first, so portals, floating text and other see-through
+	 * things behind it stay behind it. Null with a shader pack mod, which wouldn't know this way of drawing.
+	 */
+	private static RenderType solid() {
+		if (SHADERS) return null;
+		if (solid == null) solid = RenderType.create("zenith_cosmetics_solid", RenderSetup.builder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+				.withLocation(Identifier.fromNamespaceAndPath("zenith", "pipeline/cosmetics_solid")).withVertexShader("core/entity").withFragmentShader("core/entity")
+				.withShaderDefine("EMISSIVE").withShaderDefine("NO_OVERLAY").withShaderDefine("NO_CARDINAL_LIGHTING").withShaderDefine("ALPHA_CUTOUT", 0.9f)
+				.withSampler("Sampler0").withCull(false).withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
+				.withDepthStencilState(DepthStencilState.DEFAULT).build()).withTexture("Sampler0", GlowAtlas.ID, GlowAtlas::smooth).createRenderSetup());
+		return solid;
+	}
 
-		MoteParticle(ClientLevel level, Rig rig, int index, TextureAtlasSprite sprite) {
-			super(level, rig.wearer.getX(), rig.wearer.getY(), rig.wearer.getZ(), sprite);
-			this.rig = rig;
-			this.index = index;
-			this.hasPhysics = false;
-			setLifetime(Integer.MAX_VALUE);
-		}
-
-		/** Where it belongs this instant, following the wearer as smoothly as they're drawn. */
-		void place(float partial) {
-			Player p = rig.wearer;
-			double t = (level.getGameTime() % 1_000_000 + partial) / 20.0 + (p.getUUID().hashCode() & 255) / 40.0;
-			Effects.place(rig.style, index, t, p.getEyeHeight(), mote);
-			double scale = rig.fx.size / 100.0;
-			float yaw = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot) * Mth.DEG_TO_RAD;
-			double sin = Math.sin(yaw), cos = Math.cos(yaw);
-			Vec3 at = p.getPosition(partial);
-			x = xo = at.x - cos * mote.right - sin * mote.ahead;
-			y = yo = at.y + mote.up;
-			z = zo = at.z - sin * mote.right + cos * mote.ahead;
-			quadSize = (float) (mote.size * 0.6 * scale);
-			int rgb = Effects.color(rig.fx.color, rig.fx.color2, rig.fx.rainbow, mote, index, rig.motes.length, t);
-			setColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
-			alpha = mote.alpha;
-			roll = oRoll = turn(mote, sin, cos);
-			if (mote.sprite != shown) {
-				shown = mote.sprite;
-				setSprite(sprite(shown));
-			}
-		}
-
-		/** The turn, as seen by the camera, that points the picture's top along the mote's direction. */
-		private float turn(Effects.Mote mote, double sin, double cos) {
-			if (mote.dirRight == 0 && mote.dirUp == 0 && mote.dirAhead == 0) return 0;
-			double dx = -cos * mote.dirRight - sin * mote.dirAhead, dy = mote.dirUp, dz = -sin * mote.dirRight + cos * mote.dirAhead;
-			Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-			var left = camera.leftVector();
-			var up = camera.upVector();
-			return (float) Math.atan2(dx * left.x() + dy * left.y() + dz * left.z(), dx * up.x() + dy * up.y() + dz * up.z());
+	private static final class Layer extends RenderLayer<AvatarRenderState, PlayerModel> {
+		Layer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
+			super(parent);
 		}
 
 		@Override
-		public void tick() {
-			// Nobody wearing it any more.
-			if (++idle > 3) remove();
-			else place(1f);
-		}
-
-		@Override
-		public void extract(QuadParticleRenderState state, Camera camera, float partial) {
-			// Yours go the moment you switch to first person, not when the particle engine next tidies up.
+		public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
+			if (state.isInvisible || state.isSpectator) return;
+			if (state instanceof PreviewState preview) {
+				Looking look = looking(pose, state, true);
+				for (Config.Fx fx : preview.worn) {
+					Effects.Style style = Effects.byId(fx.style);
+					if (style != null) draw(look, collector, build(style, fx, preview.time, 1, look, EYES, state));
+				}
+				return;
+			}
+			if (onMenu) return;
 			Minecraft mc = Minecraft.getInstance();
-			if (rig.wearer == mc.player && mc.options.getCameraType().isFirstPerson()) return;
-			place(partial);
-			super.extract(state, camera, partial);
+			if (mc.level == null || mc.player == null || !(mc.level.getEntity(state.id) instanceof Player p)) return;
+			boolean me = p == mc.player;
+			// Yours would sit in front of your eyes.
+			if (me ? mc.options.getCameraType().isFirstPerson() : !nearest.contains(p.getUUID())) return;
+			Looking look = null;
+			float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+			double time = (mc.level.getGameTime() % 1_000_000 + partial) / 20.0 + (p.getUUID().hashCode() & 255) / 40.0;
+			for (Effects.Slot slot : Effects.Slot.values()) {
+				Config.Fx fx = me ? Config.get().fx(slot) : Looks.fx(p.getUUID(), slot);
+				Effects.Style style = fx == null || fx.style.isEmpty() ? null : Effects.byId(slot, fx.style);
+				if (style == null) continue;
+				if (look == null) look = looking(pose, state, false);
+				double eye = state.isCrouching ? CROUCHED : EYES;
+				if (me) {
+					draw(look, collector, build(style, fx, time, 1, look, eye, state));
+					continue;
+				}
+				String key = p.getUUID() + slot.name() + fx.style + state.isCrouching;
+				Kept kept = KEPT.get(key);
+				long now = Util.getMillis();
+				if (kept == null || now - kept.at > KEEP) {
+					double detail = Math.clamp(1.1 - look.eye.length() / 30, 0.35, 0.8);
+					KEPT.put(key, kept = new Kept(build(style, fx, time, detail, look, eye, state), now));
+				}
+				draw(look, collector, kept.glow);
+			}
 		}
+	}
 
-		@Override
-		protected Layer getLayer() {
-			return Layer.TRANSLUCENT;
-		}
+	/** Where the wearer's feet are drawn, and where the viewer is as seen from there. */
+	private record Looking(PoseStack pose, Vector3f right, Vector3f up, Vector3f eye, boolean flat) {
+	}
 
-		@Override
-		protected int getLightCoords(float partial) {
-			return 0xF000F0;
+	private static Looking looking(PoseStack at, AvatarRenderState state, boolean menu) {
+		PoseStack pose = new PoseStack();
+		pose.last().set(at.last());
+		// From the model's own space (upside down, back to front, a little smaller) to blocks from the feet.
+		float s = -1 / 0.9375f;
+		pose.translate(0, 1.501f, 0);
+		pose.scale(s, s, s);
+		Matrix4f back = new Matrix4f(pose.last().pose()).invert();
+		if (menu) return new Looking(pose, back.transformDirection(new Vector3f(1, 0, 0)).normalize(), back.transformDirection(new Vector3f(0, -1, 0)).normalize(),
+				back.transformDirection(new Vector3f(0, 0, 1)).normalize(), true);
+		var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+		return new Looking(pose, back.transformDirection(new Vector3f(camera.leftVector()).negate()).normalize(),
+				back.transformDirection(new Vector3f(camera.upVector())).normalize(), back.transformPosition(new Vector3f()), false);
+	}
+
+	private static Glow build(Effects.Style style, Config.Fx fx, double time, double detail, Looking look, double eye, AvatarRenderState state) {
+		Glow glow = new Glow(fx, time, detail, look.right, look.up, look.eye, look.flat);
+		// Hanging the way the game's own cape does.
+		glow.sway = 6 + state.capeLean / 2 + state.capeFlap + (state.isCrouching ? 32 : 0);
+		glow.crouched = state.isCrouching;
+		glow.sweep = state.capeLean2 / 2;
+		if (Effects.cape(style.id())) {
+			Config c = Config.get();
+			Player me = Minecraft.getInstance().player;
+			// Your own switch is for your own cape; everyone else's always moves.
+			if (state instanceof PreviewState) glow.cloth = c.fxWavy ? WaveyCloth.breeze(22, time, c.fxWave) : null;
+			else if (c.fxWavy || me == null || state.id != me.getId()) glow.cloth = WaveyCloth.chain(state.id, 22, c.fxWave, true, state.isCrouching);
 		}
+		Effects.draw(style, fx, glow, eye);
+		return glow;
+	}
+
+	private static void draw(Looking look, SubmitNodeCollector collector, Glow glow) {
+		if (glow.count() == 0) return;
+		if (solid() != null && glow.solid()) collector.submitCustomGeometry(look.pose, solid(), glow::writeSolid);
+		collector.submitCustomGeometry(look.pose, type(), glow::write);
 	}
 }
