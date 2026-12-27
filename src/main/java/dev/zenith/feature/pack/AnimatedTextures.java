@@ -300,7 +300,7 @@ public final class AnimatedTextures {
 		if (from.getPath().endsWith(".frames")) {
 			Film film;
 			try (InputStream in = strip.open()) {
-				film = new Film(in);
+				film = new Film(in, file.sourcePackId().startsWith("zenith/inventory/") && to.getPath().equals("textures/gui/container/inventory.png") && x == 0 && y == 0);
 			}
 			if (film.width != w || film.height != h) {
 				film.close();

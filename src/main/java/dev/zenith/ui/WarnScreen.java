@@ -1,7 +1,6 @@
 package dev.zenith.ui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -10,7 +9,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /** A small "are you sure" box over the game: a title, a few lines, and two buttons. */
-public final class WarnScreen extends Screen {
+public final class WarnScreen extends FrostedScreen {
 	private final String heading, yes, no;
 	private final List<String> lines;
 	private final Runnable onYes;
@@ -38,8 +37,7 @@ public final class WarnScreen extends Screen {
 		bh = 56 + seqs.size() * 11 + 14;
 		bx = (width - bw) / 2;
 		by = (height - bh) / 2;
-		Draw.round(g, bx, by, bw, bh, 8, Theme.PANEL);
-		Draw.roundOutline(g, bx, by, bw, bh, 8, Theme.accent(bx, by));
+		glassPanel(g, bx, by, bw, bh);
 		Draw.text(g, font, heading, bx + 14, by + 12, Theme.TEXT);
 		int y = by + 28;
 		for (String s : seqs) {

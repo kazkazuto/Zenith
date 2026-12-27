@@ -91,12 +91,13 @@ public final class ZealotProfit extends Tracker {
    @Override
    List<Tracker.Row> rows() {
       Tracker.Stats s = this.shown();
-      double profit = this.worth(s.drops);
+      var valuation = valueDrops(s.drops);
+      double profit = valuation.total();
       List<Tracker.Row> out = new ArrayList<>();
       out.add(new Tracker.Row("Kills", Integer.toString(s.count("kills")), -1));
       this.addActivityRate(out, "Kills per hour", s.count("kills"), s.activeMs);
       out.add(new Tracker.Row("Since special", Integer.toString(s.count("since")), -1));
-      out.addAll(this.dropRows(s.drops));
+      out.addAll(valuation.rows());
       out.add(Tracker.Row.divider());
       out.add(new Tracker.Row("Profit", signed(profit), -10688932));
       out.add(new Tracker.Row("Per hour", hourly(profit, s.activeMs), -10688932));

@@ -1,5 +1,6 @@
 package dev.zenith.mixin;
 
+import dev.zenith.feature.item.MissingAccessories;
 import dev.zenith.feature.item.SlotLock;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -21,5 +22,6 @@ abstract class SlotClickMixin {
 	@Inject(method = "extractSlot", at = @At("TAIL"), require = 0)
 	private void zenith$lockMark(GuiGraphicsExtractor g, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
 		SlotLock.mark(g, slot);
+		MissingAccessories.mark((AbstractContainerScreen<?>) (Object) this, g, slot);
 	}
 }

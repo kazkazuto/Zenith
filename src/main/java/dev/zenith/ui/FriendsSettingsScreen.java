@@ -19,7 +19,7 @@ import java.util.function.IntConsumer;
 
 /**
  * The friends list's own settings, as the third tab beside Server friends and Zenith friends: its theme, keys, sorting
- * and what each friend shows. In the friends list's colors and moving background.
+ * and what each friend shows. In the friends list's colors and gradient.
  */
 public final class FriendsSettingsScreen extends Screen {
 	private record Hit(int x, int y, int w, int h, Consumer<Integer> action) {
@@ -69,29 +69,35 @@ public final class FriendsSettingsScreen extends Screen {
 		};
 	}
 
-	/** The three tabs above the friends panels; {@code active} is 0 server friends, 1 Zenith friends, 2 settings. */
-	static void tabs(GuiGraphicsExtractor g, net.minecraft.client.gui.Font f, int x, int y, int mx, int my, int active, TabHit hit) {
+	static void tabs(GuiGraphicsExtractor g, net.minecraft.client.gui.Font f, int x, int y, int w, int mx, int my, int active, Screen parent, TabHit hit) {
 		int unread = dev.zenith.feature.ZenithFriends.unreadTotal() + dev.zenith.feature.ZenithFriends.incoming().size();
-		String[] names = {"Server friends", "Zenith friends" + (unread > 0 ? " (" + unread + ")" : ""), "⚙ Settings"};
+		String[] names = w < 320 ? new String[]{"Server", "Zenith", "Settings"} : new String[]{"Server friends", "Zenith friends", "Settings"};
+		if (unread > 0) names[1] += " " + Math.min(99, unread);
 		int tx = x;
 		for (int i = 0; i < names.length; i++) {
-			int tw = f.width(names[i]) + 16;
-			boolean on = i == active, over = Draw.inside(mx, my, tx, y, tw, 15);
-			Draw.round(g, tx, y, tw, 15, 7, on ? FriendsScreen.accent(tx, y) : over ? Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.07f) : FriendsScreen.cardColor());
-			Draw.text(g, f, names[i], tx + 8, y + 4, on ? 0xFF111111 : Theme.MUTED);
-			if (!on) {
+			int tw = f.width(names[i]) + (w < 310 ? 12 : 22);
+			boolean on = i == active, over = Draw.inside(mx, my, tx, y, tw, 19);
+			int accent = FriendsScreen.accent(tx, y);
+			if (on || over) Draw.round(g, tx, y, tw, 19, 5, on ? Anim.withAlpha(accent, .17f) : 0x18FFFFFF);
+			Draw.textCentered(g, f, names[i], tx + tw / 2, y + 6, on ? accent : over ? Theme.TEXT : Theme.MUTED);
+			if (on) Draw.round(g, tx + 8, y + 23, tw - 16, 2, 1, accent);
+			else {
 				int idx = i;
-				hit.add(tx, y, tw, 15, () -> {
-					switch (idx) {
-						case 0 -> FriendsScreen.open(Config.get().friendsStyle);
-						case 1 -> ZenithFriendsScreen.open();
-						default -> open();
-					}
-				});
+				hit.add(tx, y, tw, 19, () -> net.minecraft.client.Minecraft.getInstance().setScreen(switch (idx) {
+					case 0 -> new FriendsScreen(parent, Config.get().friendsStyle, false);
+					case 1 -> new ZenithFriendsScreen(parent);
+					default -> new FriendsSettingsScreen(parent);
+				}));
 			}
-			tx += tw + 4;
+			tx += tw + 2;
 		}
+		int bx = x + w - 17;
+		boolean over = Draw.inside(mx, my, bx, y, 17, 19);
+		Draw.textCentered(g, f, "×", bx + 8, y + 6, over ? Theme.BAD : Theme.MUTED);
+		hit.add(bx, y, 17, 19, () -> net.minecraft.client.Minecraft.getInstance().screen.onClose());
 	}
+
+	private int section;
 
 	interface TabHit {
 		void add(int x, int y, int w, int h, Runnable action);
@@ -109,24 +115,29 @@ public final class FriendsSettingsScreen extends Screen {
 		tooltip = null;
 		mouseX = mx;
 		mouseY = my;
-		pw = Math.min(560, width - 20);
-		ph = Math.min(330, height - 40);
+		pw = Math.min(574, width - 16);
+		ph = Math.min(356, height - 16);
 		px = (width - pw) / 2;
-		py = (height - ph) / 2 + 8;
-		Draw.rect(g, 0, 0, width, height, 0x66000000);
+		py = (height - ph) / 2;
+		Draw.rect(g, 0, 0, width, height, 0x58030712);
 		FriendsScreen.panel(g, px, py, pw, ph);
-		if (Config.get().themeDecorations) {
-			var scene = FriendsScreen.sceneFor(Config.get().friendsTheme);
-			ThemeFx.videoActive = false;
-			ThemeFx.backdrop(g, px, py, pw, ph, scene);
-			ThemeFx.foreground(g, px, py, pw, ph, scene);
+		tabs(g, font, px + 10, py + 6, pw - 20, mx, my, 2, parent, (x, y, w, h, a) -> hits.add(new Hit(x, y, w, h, b -> a.run())));
+		String[] sections = {"Appearance", "Friends list", "Messages"};
+		int sw = (pw - 24) / 3;
+		for (int i = 0; i < sections.length; i++) {
+			int bx = px + 12 + i * sw, by = py + 38;
+			boolean over = Draw.inside(mx, my, bx, by, sw - 2, 18);
+			Draw.round(g, bx, by, sw - 2, 18, 5, section == i ? FriendsScreen.accent(bx, by) : over ? 0x30FFFFFF : 0x45000000);
+			Draw.textCentered(g, font, sections[i], bx + sw / 2, by + 5, section == i ? 0xFF11131F : Theme.TEXT);
+			int idx = i;
+			hits.add(new Hit(bx, by, sw - 2, 18, b -> {
+				section = idx;
+				scroll = 0;
+				anim.set("scroll", 0);
+			}));
 		}
-		Draw.roundOutline(g, px, py, pw, ph, 8, Anim.withAlpha(FriendsScreen.accent(px, py), 0.45f));
-		tabs(g, font, px, py - 17, mx, my, 2, (x, y, w, h, a) -> hits.add(new Hit(x, y, w, h, b -> a.run())));
 		tabHits = hits.size();
-		Draw.textScaled(g, font, "Friends list settings", px + 14, py + 12, 1.3f, Theme.TEXT);
-
-		viewTop = py + 32;
+		viewTop = py + 61;
 		viewBottom = py + ph - 8;
 		scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - (viewBottom - viewTop)));
 		scrollShown = anim.to("scroll", scroll, 22f);
@@ -134,87 +145,102 @@ public final class FriendsSettingsScreen extends Screen {
 		int y = viewTop - Math.round(scrollShown), start = y;
 		g.enableScissor(px + 2, viewTop, px + pw - 2, viewBottom);
 		Config c = Config.get();
-		Config.FriendsTheme[] themes = Config.FriendsTheme.values();
+		if (section == 0) {
+			y = heading(g, x, y, "Palette  ·  " + themeName(c.friendsTheme));
+			var themes = Config.FriendsTheme.values();
+			for (int i = 0; i < themes.length; i++) {
+				var t = themes[i];
+				int bx = x + i * w / themes.length, bw = (i + 1) * w / themes.length - i * w / themes.length - 3;
+				boolean over = inView(my) && Draw.inside(mx, my, bx, y, bw, 24);
+				FriendsScreen.gradient(g, bx + 2, y + 2, bw - 4, 20, 5, FriendsScreen.tone(t, false), FriendsScreen.tone(t, true));
+				if (over || t == c.friendsTheme) Draw.roundOutline(g, bx, y, bw, 24, 6, over ? 0xBBFFFFFF : 0xFFFFFFFF);
+				if (over) tooltip = themeName(t);
+				hits.add(new Hit(bx, y, bw, 24, b -> c.friendsTheme = t));
+			}
+			y += 30;
+			int a = FriendsScreen.tone(c.friendsTheme, false), b = FriendsScreen.tone(c.friendsTheme, true);
+			color(g, x, y, (w - 4) / 2, "Top", a, v -> custom(v, b));
+			color(g, x + (w + 4) / 2, y, (w - 4) / 2, "Bottom", b, v -> custom(a, v));
+			y += 30;
+			if (c.friendsTheme == Config.FriendsTheme.CUSTOM)
+				y = toggle(g, x, y, w, "Pure black", "Use the gradient on highlights only.", c.friendsBlack, v -> c.friendsBlack = v);
+			y = toggle(g, x, y, w, "Frosted glass", "Blur the world behind the menu.", c.friendsFrosted, v -> c.friendsFrosted = v);
+			if (c.friendsFrosted) {
+				y = choice(g, x, y, w, "Frost", "Adjust the blur strength.", Integer.toString(c.friendsFrost),
+						step -> c.friendsFrost = Math.clamp(c.friendsFrost + step, 1, 10));
+				y = choice(g, x, y, w, "Glass tint", "Lower values reveal more of the world.", c.friendsGlass + "%",
+						step -> c.friendsGlass = Math.clamp(c.friendsGlass + step * 5, 10, 90));
+			}
+		} else if (section == 1) {
+			y = heading(g, x, y, "Layout");
+			y = segment(g, x, y, w, "View", "Your default friends layout.", new String[]{"List", "Grid", "Panel"}, c.friendsStyle.ordinal(), i -> c.friendsStyle = Config.FriendsStyle.values()[i]);
+			y = segment(g, x, y, w, "Panel side", "Which side the side panel slides in from.", new String[]{"Left", "Right"}, c.friendsPanelRight ? 1 : 0, i -> c.friendsPanelRight = i == 1);
 
-		y = heading(g, x, y, "Look");
-		y = choice(g, x, y, w, "Theme", "Colors and a moving background: petals, stars, bubbles, embers, snow and more.", themeName(c.friendsTheme),
-				step -> c.friendsTheme = themes[Math.floorMod(c.friendsTheme.ordinal() + step, themes.length)]);
-		if (c.friendsTheme == Config.FriendsTheme.CUSTOM) {
-			y = color(g, x, y, w, "Theme color", "The panels, buttons and highlights are built from it.", c.friendsColor, v -> c.friendsColor = v);
-			y = toggle(g, x, y, w, "Pure black", "Black panels, with your color on the highlights.", c.friendsBlack, v -> c.friendsBlack = v);
-		}
-		y = toggle(g, x, y, w, "Frosted glass", "See-through panels with the game blurred behind them. In a world only.", c.friendsFrosted, v -> c.friendsFrosted = v);
-		if (c.friendsFrosted) {
-			y = choice(g, x, y, w, "Frost", "How blurred things look through the glass.", Integer.toString(c.friendsFrost),
-					step -> c.friendsFrost = Math.clamp(c.friendsFrost + step, 1, 10));
-			y = choice(g, x, y, w, "Glass tint", "How dark the glass is: lower shows more of what's behind.", c.friendsGlass + "%",
-					step -> c.friendsGlass = Math.clamp(c.friendsGlass + step * 5, 10, 90));
-		}
-		y = segment(g, x, y, w, "Panel side", "Which side the side panel slides in from.", new String[]{"Left", "Right"}, c.friendsPanelRight ? 1 : 0, i -> c.friendsPanelRight = i == 1);
+			y = heading(g, x, y, "Keys");
+			y = key(g, x, y, w, "Friends key", "Opens the friends list in the layout you picked.", Zenith.FRIENDS_KEY);
+			y = key(g, x, y, w, "Quick panel key", "Slides the side panel in over the game.", Zenith.FRIENDS_PANEL_KEY);
 
-		y = heading(g, x, y, "Keys");
-		y = key(g, x, y, w, "Friends key", "Opens the friends list in the layout you picked.", Zenith.FRIENDS_KEY);
-		y = key(g, x, y, w, "Quick panel key", "Slides the side panel in over the game.", Zenith.FRIENDS_PANEL_KEY);
+			y = heading(g, x, y, "The list");
+			y = segment(g, x, y, w, "Sort", "How friends are ordered (online first either way).", new String[]{"Rank", "Name", "Place"}, c.friendsSort.ordinal(), i -> c.friendsSort = Config.FriendsSort.values()[i]);
+			y = toggle(g, x, y, w, "Group by rank", "Online friends under a heading for each rank.", c.friendsGroupByRank, v -> c.friendsGroupByRank = v);
+			y = toggle(g, x, y, w, "Hide offline", "Only show who's online.", c.friendsHideOffline, v -> c.friendsHideOffline = v);
+			y = toggle(g, x, y, w, "Fold offline friends", "Offline friends start folded under one heading.", c.friendsOfflineFolded, v -> c.friendsOfflineFolded = v);
 
-		y = heading(g, x, y, "The list");
-		y = segment(g, x, y, w, "Sort", "How friends are ordered (online first either way).", new String[]{"Rank", "Name", "Place"}, c.friendsSort.ordinal(), i -> c.friendsSort = Config.FriendsSort.values()[i]);
-		y = toggle(g, x, y, w, "Group by rank", "Online friends under a heading for each rank.", c.friendsGroupByRank, v -> c.friendsGroupByRank = v);
-		y = toggle(g, x, y, w, "Hide offline", "Only show who's online.", c.friendsHideOffline, v -> c.friendsHideOffline = v);
-		y = toggle(g, x, y, w, "Fold offline friends", "Offline friends start folded under one heading.", c.friendsOfflineFolded, v -> c.friendsOfflineFolded = v);
+			y = heading(g, x, y, "What each friend shows");
+			y = toggle(g, x, y, w, "Where they are", "The Village, the End, rift-1…", c.friendsShowLocation, v -> c.friendsShowLocation = v);
+			y = toggle(g, x, y, w, "Ranks", "Ranks like [DRAGON] in their colors.", c.friendsShowRank, v -> c.friendsShowRank = v);
+			y = toggle(g, x, y, w, "Custom names", "Players' custom (rainbow) names, as in chat.", c.friendsCustomNames, v -> c.friendsCustomNames = v);
+			y = toggle(g, x, y, w, "Ironman icon", "♲ by players on an Ironman profile.", c.friendsShowIronman, v -> c.friendsShowIronman = v);
+			y = toggle(g, x, y, w, "Zenith icon", "The Zenith icon by friends known to use Zenith.", c.friendsShowZenith, v -> c.friendsShowZenith = v);
 
-		y = heading(g, x, y, "What each friend shows");
-		y = toggle(g, x, y, w, "Where they are", "The Village, the End, rift-1…", c.friendsShowLocation, v -> c.friendsShowLocation = v);
-		y = toggle(g, x, y, w, "Ranks", "Ranks like [DRAGON] in their colors.", c.friendsShowRank, v -> c.friendsShowRank = v);
-		y = toggle(g, x, y, w, "Custom names", "Players' custom (rainbow) names, as in chat.", c.friendsCustomNames, v -> c.friendsCustomNames = v);
-		y = toggle(g, x, y, w, "Ironman icon", "♲ by players on an Ironman profile.", c.friendsShowIronman, v -> c.friendsShowIronman = v);
-		y = toggle(g, x, y, w, "Zenith icon", "The Zenith icon by friends known to use Zenith.", c.friendsShowZenith, v -> c.friendsShowZenith = v);
-
-		y = heading(g, x, y, "Zenith friends");
-		y = toggle(g, x, y, w, "Message pop-ups", "A card with their head when a Zenith friend messages you.", c.friendMessageToasts, v -> c.friendMessageToasts = v);
-		if (c.friendMessageToasts) {
-			y = choice(g, x, y, w, "Pop-up corner", "Where the card shows.", new String[]{"Bottom right", "Bottom left", "Top right", "Top left"}[Math.floorMod(c.friendToastCorner, 4)], step -> {
-				c.friendToastCorner = Math.floorMod(c.friendToastCorner + step, 4);
-				MessageToasts.push("preview", MessageToasts.myName(), "Pop-ups show here");
-			});
-		}
-		y = toggle(g, x, y, w, "Message sound", "A sound when a Zenith friend messages you.", c.friendMessageSound, v -> c.friendMessageSound = v);
-		if (c.friendMessageSound) {
-			y = choice(g, x, y, w, "Sound volume", "Each change plays it, to hear how loud it is.", c.friendSoundVolume + "%", step -> {
-				c.friendSoundVolume = Math.clamp(c.friendSoundVolume + step * 10, 10, 100);
-				MessageToasts.sound();
-			});
+		} else {
+			y = heading(g, x, y, "Zenith friends");
+			y = toggle(g, x, y, w, "Message pop-ups", "A card with their head when a Zenith friend messages you.", c.friendMessageToasts, v -> c.friendMessageToasts = v);
+			if (c.friendMessageToasts) {
+				y = choice(g, x, y, w, "Pop-up corner", "Where the card shows.", new String[]{"Bottom right", "Bottom left", "Top right", "Top left"}[Math.floorMod(c.friendToastCorner, 4)], step -> {
+					c.friendToastCorner = Math.floorMod(c.friendToastCorner + step, 4);
+					MessageToasts.preview();
+				});
+			}
+			y = toggle(g, x, y, w, "Message sound", "A sound when a Zenith friend messages you.", c.friendMessageSound, v -> c.friendMessageSound = v);
+			if (c.friendMessageSound) {
+				y = choice(g, x, y, w, "Sound volume", "Each change plays it, to hear how loud it is.", c.friendSoundVolume + "%", step -> {
+					c.friendSoundVolume = Math.clamp(c.friendSoundVolume + step * 10, 10, 100);
+					MessageToasts.sound();
+				});
+			}
 		}
 		g.disableScissor();
 		contentHeight = y - start;
+		FriendsScreen.scrollbar(g, px + pw - 7, viewTop, viewBottom - viewTop, contentHeight, scrollShown);
 		if (picker != null) {
 			tooltip = null;
-			g.nextStratum();
-			picker.draw(g);
-			int hx = picker.x + ColorPicker.PAD + 22, hw = ColorPicker.WIDTH - ColorPicker.PAD * 2 - 22;
-			Draw.round(g, hx, picker.hexY(), hw, 16, 5, 0x40000000);
-			if (typingHex) hexF.draw(g, font, hx, picker.hexY(), hw, Theme.TEXT, true);
-			else Draw.text(g, font, picker.text(), hx + 6, picker.hexY() + 4, Theme.TEXT);
+			picker.drawEditable(g, font);
 		}
-		if (tooltip != null) Draw.tooltip(g, font, tooltip, mx, my, width, height);
+		if (tooltip != null) MenuTooltip.panel(g, font, tooltip, mx, my, width, height);
 	}
 
-	/** A color row: its swatch and code, which open the picker. */
-	private int color(GuiGraphicsExtractor g, int x, int y, int w, String label, String desc, int current, IntConsumer set) {
-		int bw = font.width("#DDDDDD") + 32;
-		int h = card(g, x, y, w, label, desc, bw);
-		int bx = x + w - 10 - bw, by = y + (h - 16) / 2;
-		Draw.round(g, bx, by, bw, 16, 5, 0x40000000);
-		Draw.round(g, bx + 4, by + 3, 12, 10, 3, current | 0xFF000000);
-		Draw.text(g, font, ColorPicker.hex(current), bx + 22, by + 4, Theme.TEXT);
-		hits.add(new Hit(bx, by, bw, 16, b -> picker = new ColorPicker("friends", Math.max(4, bx - ColorPicker.WIDTH - 6),
-				Math.clamp(by - ColorPicker.HEIGHT / 2, 4, Math.max(4, height - ColorPicker.HEIGHT - 4)), current, set)));
-		return y + h + 4;
+	private static void custom(int top, int bottom) {
+		Config c = Config.get();
+		c.friendsColor = top;
+		c.friendsColorEnd = bottom;
+		c.friendsTheme = Config.FriendsTheme.CUSTOM;
 	}
 
-	/** The open color popup, or null; and whether its hex box is being typed in. */
+	private void color(GuiGraphicsExtractor g, int x, int y, int w, String title, int current, IntConsumer set) {
+		boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, w, 24);
+		Draw.round(g, x, y, w, 24, 5, over ? 0x28FFFFFF : 0x54050914);
+		Draw.round(g, x + 7, y + 6, 12, 12, 3, current);
+		Draw.text(g, font, title, x + 25, y + 8, Theme.MUTED);
+		Draw.textRight(g, font, ColorPicker.hex(current), x + w - 8, y + 8, Theme.TEXT);
+		hits.add(new Hit(x, y, w, 24, b -> {
+			picker = new ColorPicker(title, Math.clamp(x + w / 2 - ColorPicker.WIDTH / 2, 4, width - ColorPicker.WIDTH - 4),
+					Math.clamp(y - ColorPicker.HEIGHT / 2, 4, height - ColorPicker.HEIGHT - 4), current, set);
+		}));
+	}
+
+	/** The open color popup, or null. */
 	private ColorPicker picker;
-	private boolean typingHex;
-	private final TextField hexF = new TextField(7).only(c -> "0123456789abcdefABCDEF#".indexOf(c) >= 0);
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
@@ -234,10 +260,8 @@ public final class FriendsSettingsScreen extends Screen {
 
 	@Override
 	public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
-		String typed = event.codepointAsString();
-		if (picker == null || !typingHex || !typed.matches("[0-9a-fA-F#]")) return super.charTyped(event);
-		hexF.type(typed);
-		picker.type(hexF.text());
+		if (picker == null) return super.charTyped(event);
+		picker.input(event.codepointAsString());
 		return true;
 	}
 
@@ -250,7 +274,6 @@ public final class FriendsSettingsScreen extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 		// The glass does its own blur, and a frame can only be blurred once.
-		if (!FriendsScreen.frosted()) super.extractBackground(g, mx, my, partialTick);
 	}
 
 	private int heading(GuiGraphicsExtractor g, int x, int y, String text) {
@@ -262,9 +285,9 @@ public final class FriendsSettingsScreen extends Screen {
 	/** A row's card with its label and one-line description; returns the card's height. */
 	private int card(GuiGraphicsExtractor g, int x, int y, int w, String label, String desc, int controlW) {
 		int h = 30;
-		Draw.round(g, x, y, w, h, 6, Anim.withAlpha(FriendsScreen.cardColor(), 0.9f));
-		Draw.text(g, font, label, x + 10, y + 6, Theme.TEXT);
-		Draw.text(g, font, Draw.fit(font, desc, w - controlW - 30), x + 10, y + 17, Theme.FAINT);
+		Draw.round(g, x, y, w, h, 6, inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, w, h) ? 0x18FFFFFF : 0x46050914);
+		Draw.text(g, font, Draw.fit(font, label, w - controlW - 26), x + 10, y + 6, Theme.TEXT);
+		Draw.text(g, font, Draw.fit(font, desc, w - controlW - 30), x + 10, y + 17, Theme.MUTED);
 		if (inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, w - controlW - 20, h) && font.width(desc) > w - controlW - 30) tooltip = desc;
 		return h;
 	}
@@ -343,15 +366,7 @@ public final class FriendsSettingsScreen extends Screen {
 			if (!picker.over(event.x(), event.y())) {
 				picker = null;
 				Config.save();
-			} else {
-				boolean wasTyping = typingHex;
-				typingHex = picker.overHex(event.x(), event.y());
-				if (typingHex) {
-					if (!wasTyping) hexF.set(picker.text());
-					int hx = picker.x + ColorPicker.PAD + 22, hw = ColorPicker.WIDTH - ColorPicker.PAD * 2 - 22;
-					hexF.click(font, hx, hw, event.x(), TextField.shiftHeld());
-				} else picker.press(event.x(), event.y());
-			}
+			} else picker.clickEditable(font, event.x(), event.y());
 			return true;
 		}
 		for (int i = hits.size() - 1; i >= 0; i--) {
@@ -364,7 +379,7 @@ public final class FriendsSettingsScreen extends Screen {
 				return true;
 			}
 		}
-		if (!Draw.inside(event.x(), event.y(), px, py - 18, pw, ph + 18)) {
+		if (!Draw.inside(event.x(), event.y(), px, py, pw, ph)) {
 			onClose();
 			return true;
 		}
@@ -373,7 +388,7 @@ public final class FriendsSettingsScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-		picker = null;
+		if (picker != null) return true;
 		scroll -= (float) dy * 22;
 		return true;
 	}
@@ -389,7 +404,7 @@ public final class FriendsSettingsScreen extends Screen {
 		}
 		if (picker != null) {
 			if (event.key() == GLFW.GLFW_KEY_ESCAPE || event.key() == GLFW.GLFW_KEY_ENTER) picker = null;
-			else if (typingHex && hexF.key(event)) picker.type(hexF.text());
+			else picker.key(event);
 			Config.save();
 			return true;
 		}

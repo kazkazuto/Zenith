@@ -109,7 +109,7 @@ public final class NpcPrices {
 	/** The NPC price for an item of this name, or -1 when the update didn't change it. */
 	public static long of(String name) {
 		if (name == null) return -1;
-		Long v = BY_NAME.get(Text.lower(name).replaceAll("[✪➊➋➌➍➎]+", "").trim());
+		Long v = BY_NAME.get(Text.itemKey(name));
 		return v == null ? -1 : v;
 	}
 }

@@ -137,7 +137,7 @@ public final class SlayerProfit extends Tracker {
    }
 
    static boolean from(String mob, String boss, boolean fighting) {
-      return mob == null ? fighting : mob.equals(boss);
+      return mob == null ? fighting : mob.equals(boss) || DropTable.nihil(mob) && DropTable.nihil(boss);
    }
 
    @Override
@@ -383,17 +383,26 @@ public final class SlayerProfit extends Tracker {
          return List.of("Voidgloom Seraph II", "Voidgloom Seraph III", "Voidgloom Seraph IV", "Riftborn Seraph");
       } else {
          return group.equals(SlayerProfit.Slayer.VOIDBOUND.label)
-            ? List.of("Umbral Wyrmling", "Dreadfang Drake", "Abyssal Harbinger", "Endermauler", "Nihil, the Eclipsed One")
+            ? List.of("Umbral Wyrmling", "Dreadfang Drake", "Abyssal Harbinger", "Endermauler", DropTable.NIHIL)
             : List.of();
       }
    }
 
+   // The bundled drop table is immutable for the lifetime of the client. User choices stay live.
+   private static final Map<String, List<String>> DROPS = new LinkedHashMap<>();
+   static {
+      for (Slayer group : Slayer.values()) {
+         DROPS.put(group.label, List.copyOf(DropTable.of(tiersOf(group.label)::contains)));
+      }
+   }
+
    private static List<String> dropsOf(String group) {
-      return DropTable.of(tiersOf(group)::contains);
+      return DROPS.getOrDefault(group, List.of());
    }
 
    private static boolean has(List<String> list, String item) {
-      return list.stream().anyMatch(item::equalsIgnoreCase);
+      for (String name : list) if (name.equalsIgnoreCase(item)) return true;
+      return false;
    }
 
    @Override
@@ -421,20 +430,25 @@ public final class SlayerProfit extends Tracker {
 
    @Override
    public boolean counted(String group, String item) {
-      group = group.split("\\|")[0];
+      int separator = group.indexOf('|');
+      if (separator >= 0) group = group.substring(0, separator);
       Boolean chosen = Config.get().trackerDrops.getOrDefault(this.id(), Map.of()).get((group + ":" + item).toLowerCase(Locale.ROOT));
       return chosen != null ? chosen : has(dropsOf(group), item);
    }
 
    @Override
    public void setCounted(String group, String item, boolean on) {
-      group = group.split("\\|")[0];
+      int separator = group.indexOf('|');
+      if (separator >= 0) group = group.substring(0, separator);
       Config.get().trackerDrops.computeIfAbsent(this.id(), k -> new LinkedHashMap<>()).put((group + ":" + item).toLowerCase(Locale.ROOT), on);
    }
 
    @Override
    public boolean counted(String item) {
-      return has(dropsOf(this.slayer.label), item) && this.counted(this.slayer.label, item);
+      String group = this.slayer.label;
+      if (!has(dropsOf(group), item)) return false;
+      var choices = Config.get().trackerDrops.get(this.id());
+      return choices == null || !Boolean.FALSE.equals(choices.get((group + ":" + item).toLowerCase(Locale.ROOT)));
    }
 
    @Override
@@ -470,7 +484,8 @@ public final class SlayerProfit extends Tracker {
    @Override
    List<Tracker.Row> rows() {
       SlayerProfit.Quests s = this.current();
-      double earned = this.worth(s.drops);
+      var valuation = valueDrops(s.drops);
+      double earned = valuation.total();
       double profit = earned - s.fees;
       List<Tracker.Row> out = new ArrayList<>();
       out.add(new Tracker.Row("Bosses", Integer.toString(s.bosses), -1));
@@ -481,7 +496,7 @@ public final class SlayerProfit extends Tracker {
       out.add(new Tracker.Row("Time", time(s.activeMs), -1));
       out.add(new Tracker.Row("Per hour", hourly(profit, s.activeMs), profit < 0.0 ? -38037 : -10688932));
       out.add(new Tracker.Row("Avg kill", s.timed == 0 ? "..." : String.format(Locale.ROOT, "%.1fs", s.killMs / 1000.0 / s.timed), -1));
-      List<Tracker.Row> best = this.dropRows(s.drops);
+      List<Tracker.Row> best = valuation.rows();
       if (!best.isEmpty()) {
          out.add(Tracker.Row.divider());
       }

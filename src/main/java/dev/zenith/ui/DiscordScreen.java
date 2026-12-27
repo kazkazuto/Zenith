@@ -27,7 +27,7 @@ public final class DiscordScreen extends PickerScreen {
 	}
 
 	private EditBox box(int x, int y, int w, int most, String value, String hint, Consumer<String> set) {
-		EditBox b = new EditBox(font, x, y, w, 14, Component.literal(hint));
+		EditBox b = glassField(x, y, w, 14, Component.literal(hint));
 		b.setMaxLength(most);
 		b.setValue(value);
 		b.setHint(Component.literal(hint));

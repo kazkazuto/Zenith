@@ -47,15 +47,16 @@ public final class HudStyle {
 		pose.pushMatrix();
 		pose.translate(x, y);
 		pose.scale(1f / k, 1f / k);
+		Quads border = new Quads(w + h + 4 * r + 4);
 		for (int px = r; px < pw - r; px += step) {
 			int end = Math.min(pw - r, px + step);
-			g.fill(px, 0, end, k, color.applyAsInt(x + px / k, y));
-			g.fill(px, ph - k, end, ph, color.applyAsInt(x + px / k, y + h));
+			border.add(px, 0, end, k, color.applyAsInt(x + px / k, y));
+			border.add(px, ph - k, end, ph, color.applyAsInt(x + px / k, y + h));
 		}
 		for (int py = Math.max(r, k); py < ph - Math.max(r, k); py += step) {
 			int end = Math.min(ph - Math.max(r, k), py + step);
-			g.fill(0, py, k, end, color.applyAsInt(x, y + py / k));
-			g.fill(pw - k, py, pw, end, color.applyAsInt(x + w, y + py / k));
+			border.add(0, py, k, end, color.applyAsInt(x, y + py / k));
+			border.add(pw - k, py, pw, end, color.applyAsInt(x + w, y + py / k));
 		}
 		double inner = Math.max(0, r - k);
 		for (int i = 0; i < r; i++) {
@@ -65,11 +66,12 @@ public final class HudStyle {
 			to = Math.max(from + 1, to);
 			int top = color.applyAsInt(x, y + i / k), bottom = color.applyAsInt(x, y + h - i / k);
 			int topRight = color.applyAsInt(x + w, y + i / k), bottomRight = color.applyAsInt(x + w, y + h - i / k);
-			g.fill(from, i, to, i + 1, top);
-			g.fill(pw - to, i, pw - from, i + 1, topRight);
-			g.fill(from, ph - i - 1, to, ph - i, bottom);
-			g.fill(pw - to, ph - i - 1, pw - from, ph - i, bottomRight);
+			border.add(from, i, to, i + 1, top);
+			border.add(pw - to, i, pw - from, i + 1, topRight);
+			border.add(from, ph - i - 1, to, ph - i, bottom);
+			border.add(pw - to, ph - i - 1, pw - from, ph - i, bottomRight);
 		}
+		border.draw(g);
 		pose.popMatrix();
 	}
 
@@ -88,19 +90,22 @@ public final class HudStyle {
 		pose.pushMatrix();
 		pose.translate(x, y);
 		pose.scale(1f / k, 1f / k);
-		g.fill(0, r, pw, ph - r, color);
+		Quads panel = new Quads(1 + 6 * r);
+		panel.add(0, r, pw, ph - r, color);
 		for (int i = 0; i < r; i++) {
 			double dy = r - i - 0.5, inset = r - Math.sqrt(Math.max(0, (double) r * r - dy * dy));
 			int full = (int) Math.ceil(inset);
 			int edge = Math.round((color >>> 24) * (float) (full - inset)) << 24 | color & 0xFFFFFF;
-			for (int top : new int[]{i, ph - i - 1}) {
-				g.fill(full, top, pw - full, top + 1, color);
+			for (int side = 0; side < 2; side++) {
+				int top = side == 0 ? i : ph - i - 1;
+				panel.add(full, top, pw - full, top + 1, color);
 				if (full > 0 && edge >>> 24 > 0) {
-					g.fill(full - 1, top, full, top + 1, edge);
-					g.fill(pw - full, top, pw - full + 1, top + 1, edge);
+					panel.add(full - 1, top, full, top + 1, edge);
+					panel.add(pw - full, top, pw - full + 1, top + 1, edge);
 				}
 			}
 		}
+		panel.draw(g);
 		pose.popMatrix();
 	}
 }

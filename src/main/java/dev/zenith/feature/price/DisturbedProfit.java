@@ -149,12 +149,13 @@ public final class DisturbedProfit extends Tracker {
    List<Tracker.Row> rows() {
       Tracker.Stats s = this.shown();
       double goop = this.price("Goop") * s.count("goop");
-      double profit = this.worth(s.drops) - goop;
+      var valuation = valueDrops(s.drops);
+      double profit = valuation.total() - goop;
       List<Tracker.Row> out = new ArrayList<>();
       out.add(new Tracker.Row("Fights", Integer.toString(s.count("fights")), -1));
       this.addActivityRate(out, "Fights per hour", s.count("fights"), s.activeMs);
       out.add(new Tracker.Row("Goop placed", Integer.toString(s.count("goop")), -1));
-      out.addAll(this.dropRows(s.drops));
+      out.addAll(valuation.rows());
       out.add(Tracker.Row.divider());
       out.add(new Tracker.Row("Goop cost", signed(-goop), -38037));
       out.add(new Tracker.Row("Profit", signed(profit), profit < 0.0 ? -38037 : -10688932));

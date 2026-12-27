@@ -290,8 +290,11 @@ public final class ProfileItems {
                   );
                }
 
-               Catalog.Item override = Catalog.item(first(o, "skinOverride"));
-               String skin = override != null && !override.skin().isEmpty() ? override.skin() : Catalog.petSkin(first(o, "type", "name", "pet", "id"));
+               Catalog.Item override = Catalog.item(first(o, "skinOverride", "skin_override"));
+               String skin = override == null ? "" : override.skin();
+               if (skin.isEmpty()) skin = bundledSkin(first(o, "skinOverride", "skin_override"));
+               boolean skinned = !skin.isEmpty();
+               if (!skinned) skin = Catalog.petSkin(first(o, "type", "name", "pet", "id"));
                ItemStack s = new ItemStack(skin.isEmpty() ? Items.BONE : Items.PLAYER_HEAD);
                if (!skin.isEmpty()) {
                   skin(s, skin);
@@ -306,7 +309,6 @@ public final class ProfileItems {
                   s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
                }
 
-               boolean skinned = override != null && !override.skin().isEmpty();
                ItemStack shown = skinned ? s : ItemLooks.pet(s, first(o, "type", "name", "pet", "id"), rarity, level);
                shown.set(DataComponents.CUSTOM_DATA, CustomData.of(petTag(o, def, rarity)));
                out.put(i++, shown);
@@ -437,32 +439,23 @@ public final class ProfileItems {
    }
 
    public static ItemStack icon(String name) {
-      ItemStack seen = ItemLooks.named(name);
+      ItemStack seen = plainIcon(name);
       if (seen != null) {
          return seen;
       } else {
-         ItemStack shipped = ItemIcons.get(name);
-         if (shipped != null) {
-            return shipped;
-         } else {
-            ItemStack made = ICONS.get(name);
-            if (made != null) {
-               return made;
-            } else {
-               String id = Catalog.id(name);
-               if (id != null && !id.isEmpty() && Catalog.item(id) != null) {
-                  made = plain(id);
-                  ICONS.put(name, made);
-                  return made;
-               } else {
-                  return null;
-               }
-            }
-         }
+         ItemStack made = ICONS.get(name);
+         if (made != null) return made;
+         String id = Catalog.id(name);
+         if (id == null || id.isEmpty() || Catalog.item(id) == null) return null;
+         made = plain(id);
+         ICONS.put(name, made);
+         return made;
       }
    }
 
    public static ItemStack plainIcon(String name) {
+      ItemStack scanned = ItemIcons.scannedHead(name);
+      if (scanned != null) return scanned;
       ItemStack seen = ItemLooks.named(name);
       return seen != null ? seen : ItemIcons.get(name);
    }
@@ -531,6 +524,18 @@ public final class ProfileItems {
          item = Items.PLAYER_HEAD;
       }
 
+      if (skin.isBlank() && (item == Items.PLAYER_HEAD || item == Items.PAPER || item == Items.AIR)) {
+         ItemStack scanned = ItemIcons.scannedHead(entry0);
+         if (scanned == null) scanned = ItemIcons.scannedHead(first(obj(o, "item_data"), "item_name"));
+         if (scanned != null) {
+            item = Items.PLAYER_HEAD;
+            skin = scanned.get(DataComponents.PROFILE).partialProfile().properties().get("textures").iterator().next().value();
+         }
+      }
+      if (item == Items.PLAYER_HEAD && skin.isBlank()) {
+         skin = bundledSkin(entry0);
+         if (skin.isEmpty()) skin = bundledSkin(first(obj(o, "item_data"), "item_name"));
+      }
       int count = o.has("count") ? Math.max(1, o.get("count").getAsInt()) : 1;
       ItemStack s = new ItemStack(item, Math.min(count, 99));
       JsonObject data = obj(o, "item_data");
@@ -545,6 +550,10 @@ public final class ProfileItems {
       }
 
       int rgb = rgb(dye(data, extra, def));
+      if (rgb < 0 && BuiltInRegistries.ITEM.getKey(item).getPath().startsWith("leather_")) {
+         ItemStack icon = ItemIcons.get(entry0);
+         if (icon != null && icon.has(DataComponents.DYED_COLOR)) rgb = icon.get(DataComponents.DYED_COLOR).rgb();
+      }
       if (rgb >= 0) {
          s.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb));
       }
@@ -563,7 +572,7 @@ public final class ProfileItems {
          + (stars > 0 ? " §6" + "✪".repeat(Math.min(stars, 5)) : "");
       s.set(DataComponents.CUSTOM_NAME, Component.literal(colour(rarity) + shown).withStyle(st -> st.withItalic(false)));
       List<Component> lore = new ArrayList<>();
-      boolean recomb = bool(mods, "recombobulated");
+      boolean recomb = ItemData.recombobulated(mods);
       String type = itemType(data, item);
       boolean dungeon = stars > 0 || extra.has("dungeon_quality") || extra.has("dungeon_upgrade");
       lore.addAll(statLines(obj(obj(o, "item_stats"), "base"), obj(obj(data, "reforge_stats"), "base"), mods, stars, type, dungeon));
@@ -939,36 +948,52 @@ public final class ProfileItems {
       return found == Items.AIR ? Items.BARRIER : found;
    }
 
-   private static String appliedSkin(JsonObject o, JsonObject extra, Catalog.Item def) {
-      for (String field : new String[]{"item_skin_applied", "item_skin"}) {
-         Catalog.Item cosmetic = Catalog.item(first(obj(extra, field), "skinId"));
-         if (cosmetic != null && !cosmetic.skin().isEmpty()) {
-            return cosmetic.skin();
-         }
-      }
+   private static String bundledSkin(String id) {
+      if (id.isBlank()) return "";
+      ItemStack seen = ItemLooks.cosmetic(id);
+      if (seen == null) seen = ItemIcons.get(switch (id.toLowerCase(Locale.ROOT)) {
+         case "off_white_warden_skin" -> "Off White Warden Helmet Skin";
+         case "final_destination_ender_knight" -> "Ender Knight Skin";
+         default -> id;
+      });
+      if (seen == null || !seen.has(DataComponents.PROFILE)) return "";
+      var textures = seen.get(DataComponents.PROFILE).partialProfile().properties().get("textures");
+      return textures.isEmpty() ? "" : textures.iterator().next().value();
+   }
 
-      JsonElement own = o.get("item_skin");
-      if (own != null && own.isJsonPrimitive()) {
-         return own.getAsString();
-      } else if (own != null && own.isJsonObject() && own.getAsJsonObject().has("value")) {
-         return first(own.getAsJsonObject(), "value");
-      } else {
-         return def != null ? def.skin() : "";
+   private static String appliedSkin(JsonObject o, JsonObject extra, Catalog.Item def) {
+      for (String field : List.of("item_skin_applied", "item_skin")) {
+         String id = first(obj(extra, field), "skinId", "skin_id");
+         if (id.isBlank()) continue;
+         Catalog.Item cosmetic = Catalog.item(id);
+         if (cosmetic != null && !cosmetic.skin().isEmpty()) return cosmetic.skin();
+         String fallback = bundledSkin(id);
+         if (!fallback.isEmpty()) return fallback;
       }
+      String own = Catalog.texture(o.get("item_skin"));
+      if (!own.isBlank()) return own;
+      return def != null ? def.skin() : "";
    }
 
    private static boolean isHelmetSkin(JsonObject o, JsonObject extra) {
-      return obj(extra, "item_skin_applied").has("skinId") || obj(extra, "item_skin").has("skinId") || o.has("item_skin");
+      return extra.has("item_skin_applied") || extra.has("item_skin") || o.has("item_skin");
    }
 
    private static String dye(JsonObject data, JsonObject extra, Catalog.Item def) {
-      Catalog.Item dye = Catalog.item(first(obj(extra, "item_dye"), "dyeId"));
-      if (dye != null && !dye.color().isEmpty()) {
-         return dye.color();
-      } else {
-         String own = first(data, "color");
-         return !own.isEmpty() ? own : (def != null ? def.color() : "");
+      String id = first(obj(extra, "item_dye"), "dyeId", "dye_id");
+      if (!id.isBlank()) {
+         Catalog.Item dye = Catalog.item(id);
+         if (dye != null && rgb(dye.color()) >= 0) return dye.color();
+         ItemStack seen = ItemLooks.cosmetic(id);
+         if (seen != null && seen.has(DataComponents.DYED_COLOR)) return Integer.toString(seen.get(DataComponents.DYED_COLOR).rgb());
+         // Representative frames from in-game armor for dyes omitted by the catalog.
+         switch (id.toLowerCase(Locale.ROOT)) {
+            case "dye_bleach": return "#E6EFF3";
+            case "pastel_sky_dye": return "#82AFFF";
+         }
       }
+      String own = first(data, "color");
+      return !own.isEmpty() ? own : (def != null ? def.color() : "");
    }
 
    private static int rgb(String color) {
@@ -978,6 +1003,8 @@ public final class ProfileItems {
             return Integer.parseInt(c.substring(1), 16) & 16777215;
          }
 
+         if (c.matches("-?[0-9]+")) return Integer.parseInt(c) & 0xFFFFFF;
+         if (c.matches("(?i)(?:0x)?[a-f0-9]{6}")) return Integer.parseInt(c.substring(c.length() - 6), 16);
          String[] bits = c.split(",");
          if (bits.length == 3) {
             return Integer.parseInt(bits[0].trim()) << 16 | Integer.parseInt(bits[1].trim()) << 8 | Integer.parseInt(bits[2].trim());

@@ -686,23 +686,25 @@ public final class TopBar extends Feature {
       return seconds < 0L ? raw.strip() : duration(seconds);
    }
 
+   private static final long[] SIZES = {1000000000000000L, 1000000000000L, 1000000000L, 1000000L, 1000L};
+   private static final String[] SUFFIXES = {"Q", "T", "B", "M", "K"};
+
    static String shorten(String raw, long smallest) {
-      String digits = raw.replaceAll("[^0-9]", "");
-      if (!digits.isEmpty() && digits.length() <= 18) {
-         long value = Long.parseLong(digits);
-         long[] sizes = new long[]{1000000000000000L, 1000000000000L, 1000000000L, 1000000L, 1000L};
-         String[] letters = new String[]{"Q", "T", "B", "M", "K"};
-
-         for (int i = 0; i < sizes.length; i++) {
-            if (value >= sizes[i] && sizes[i] >= smallest) {
-               return value / sizes[i] + "." + value % sizes[i] / (sizes[i] / 10L) + letters[i];
-            }
-         }
-
-         return raw;
-      } else {
-         return raw;
+      long value = 0;
+      int digits = 0;
+      for (int i = 0; i < raw.length(); i++) {
+         char c = raw.charAt(i);
+         if (c < '0' || c > '9') continue;
+         if (++digits > 18) return raw;
+         value = value * 10 + (c - '0');
       }
+      for (int i = 0; i < SIZES.length; i++) {
+         long size = SIZES[i];
+         if (value >= size && size >= smallest) {
+            return value / size + "." + value % size / (size / 10L) + SUFFIXES[i];
+         }
+      }
+      return raw;
    }
 
    private void draw(GuiGraphicsExtractor g) {
@@ -729,9 +731,7 @@ public final class TopBar extends Feature {
       float size = size();
       List<BarLayout.Segment> mine = new ArrayList<>();
       List<BarLayout.Segment> theirs = new ArrayList<>();
-      this.parts(g, mc, s, labels, mine, theirs);
-      mine.removeIf(p -> Config.get().barLoose.contains(p.id()));
-      theirs.removeIf(p -> Config.get().barLoose.contains(p.id()));
+      this.parts(g, mc, s, labels, mine, theirs, null);
       List<List<BarLayout.Segment>> sides = BarLayout.arrange("bar", mine, theirs, g, 0, 16);
       int gap = detailed ? 16 : 7;
       int leftWidth = width(sides.get(0), gap);
@@ -800,15 +800,22 @@ public final class TopBar extends Feature {
       }
    }
 
-   private void parts(GuiGraphicsExtractor g, Minecraft mc, TopBar.Shown s, boolean labels, List<BarLayout.Segment> mine, List<BarLayout.Segment> theirs) {
+   // A detached HUD element measures and draws its own segment. Skip unrelated inventory,
+   // sidebar and player lookups, and leave the detached segments out of the bar itself.
+   private static boolean included(String only, String id) {
+      return only == null ? !Config.get().barLoose.contains(id) : id.equals(only);
+   }
+
+   private void parts(GuiGraphicsExtractor g, Minecraft mc, TopBar.Shown s, boolean labels,
+                      List<BarLayout.Segment> mine, List<BarLayout.Segment> theirs, String only) {
       Font font = mc.font;
       boolean detailed = this.style.get() == TopBar.BarStyle.DETAILED;
       int y = 4;
       boolean dungeonRun = s.time() != null || s.cleared() != null;
-      String purse = !this.purseOn.on() || dungeonRun || s.purse() == null ? null : (this.shortPurse.on() ? shorten(s.purse(), 1000L) : s.purse());
-      String gems = !this.gemsOn.on() || dungeonRun || s.gems() == null ? null : (this.shortPurse.on() ? shorten(s.gems(), 1000L) : s.gems());
+      String purse = !included(only, "bar.purse") || !this.purseOn.on() || dungeonRun || s.purse() == null ? null : (this.shortPurse.on() ? shorten(s.purse(), 1000L) : s.purse());
+      String gems = !included(only, "bar.gems") || !this.gemsOn.on() || dungeonRun || s.gems() == null ? null : (this.shortPurse.on() ? shorten(s.gems(), 1000L) : s.gems());
       String area = null;
-      if (this.areaOn.on()) {
+      if (included(only, "bar.area") && this.areaOn.on()) {
          for (String line : Area.sidebar()) {
             Matcher m = PLACE.matcher(line);
             if (m.find()) {
@@ -818,9 +825,9 @@ public final class TopBar extends Feature {
       }
 
       String pet = Config.get().activePet;
-      String petText = !holdsPet() ? null : (pet.isEmpty() ? "None" : petLabel(pet));
+      String petText = !included(only, "bar.pet") || !holdsPet() ? null : (pet.isEmpty() ? "None" : petLabel(pet));
       boolean goop = petText != null && Config.get().goopOut && !pet.equals("Goop") && Area.place() == Area.Place.RIFT;
-      if (this.yourName.on()) {
+      if (included(only, "bar.me") && this.yourName.on()) {
          Component me = myName(mc);
          mine.add(new BarLayout.Segment("bar.me", 14 + font.width(me), x -> {
             PlayerFaceExtractor.extractRenderState(g, mc.player.getSkin(), x, 3, 10);
@@ -829,15 +836,15 @@ public final class TopBar extends Feature {
       }
 
       if (purse != null) {
-         mine.add(item(g, font, "bar.purse", new ItemStack(detailed ? Items.GOLD_INGOT : Items.GOLD_BLOCK), labels && detailed ? "PURSE" : null, purse, -22016));
+         mine.add(item(g, font, "bar.purse", barIcon(detailed ? Items.GOLD_INGOT : Items.GOLD_BLOCK), labels && detailed ? "PURSE" : null, purse, -22016));
       }
 
       if (gems != null) {
-         mine.add(item(g, font, "bar.gems", new ItemStack(Items.EMERALD), labels && detailed ? "GEMS" : null, gems, -11141206));
+         mine.add(item(g, font, "bar.gems", barIcon(Items.EMERALD), labels && detailed ? "GEMS" : null, gems, -11141206));
       }
 
       if (area != null) {
-         mine.add(item(g, font, "bar.area", new ItemStack(Items.COMPASS), labels && detailed ? "AREA" : null, area, -7362305));
+         mine.add(item(g, font, "bar.area", barIcon(Items.COMPASS), labels && detailed ? "AREA" : null, area, -7362305));
       }
 
       if (petText != null) {
@@ -849,18 +856,18 @@ public final class TopBar extends Feature {
                icon(g, pets.icon(pet), at, 2);
                x = pets.drawText(g, font, pet, at + 12 + 3, y);
             } else {
-               x = value(g, font, new ItemStack(Items.BONE), petText, -8947849, at, y);
+               x = value(g, font, barIcon(Items.BONE), petText, -8947849, at, y);
             }
 
             if (goop) {
                x = text(g, font, " + ", x, y, -5592406);
                ItemStack head = ProfileItems.icon("Goop");
-               value(g, font, head == null ? new ItemStack(Items.SLIME_BALL) : head, "Goop", -22016, x, y);
+               value(g, font, head == null ? barIcon(Items.SLIME_BALL) : head, "Goop", -22016, x, y);
             }
          }));
       }
 
-      if (this.arrowsOn.on()) {
+      if (included(only, "bar.arrows") && this.arrowsOn.on()) {
          int count = 0;
          ItemStack first = null;
 
@@ -881,13 +888,13 @@ public final class TopBar extends Feature {
          }
       }
 
-      if (this.carrotOn.on()) {
+      if (included(only, "bar.carrot") && this.carrotOn.on()) {
          theirs.add(
-            item(g, font, "bar.carrot", new ItemStack(Items.CARROT), null, s.carrot() == null ? "None" : s.carrot(), s.carrot() == null ? -8947849 : -43521)
+            item(g, font, "bar.carrot", barIcon(Items.CARROT), null, s.carrot() == null ? "None" : s.carrot(), s.carrot() == null ? -8947849 : -43521)
          );
       }
 
-      if (this.boosterOn.on()) {
+      if (included(only, "bar.booster") && this.boosterOn.on()) {
          TopBar.Booster booster = s.boosters().isEmpty() ? null : s.boosters().get((int)(System.currentTimeMillis() / 15000L % s.boosters().size()));
          String more = s.boosters().size() > 1 ? "+" + (s.boosters().size() - 1) + " " : "";
          int boosterWidth = 15
@@ -897,7 +904,7 @@ public final class TopBar extends Feature {
                   : font.width(more) + font.width(booster.name()) + (booster.time() == null ? 0 : font.width(" " + booster.time()))
             );
          theirs.add(new BarLayout.Segment("bar.booster", boosterWidth, at -> {
-            icon(g, new ItemStack(Items.POTION), at, 2);
+            icon(g, barIcon(Items.POTION), at, 2);
             int x = at + 12 + 3;
             if (booster == null) {
                text(g, font, "None", x, y, -8947849);
@@ -911,13 +918,14 @@ public final class TopBar extends Feature {
          }));
       }
 
+      if (only != null && !only.equals("bar.date") && !only.equals("bar.time")) return;
       LocalDateTime now = LocalDateTime.now();
-      if (this.dateOn.on()) {
+      if (included(only, "bar.date") && this.dateOn.on()) {
          String date = DATE.format(now);
          theirs.add(new BarLayout.Segment("bar.date", font.width(date), x -> g.text(font, date, x, y, -1)));
       }
 
-      if (this.timeOn.on()) {
+      if (included(only, "bar.time") && this.timeOn.on()) {
          String time = Clock.time(now);
          theirs.add(new BarLayout.Segment("bar.time", font.width(time), x -> g.text(font, time, x, y, -1)));
       }
@@ -997,11 +1005,13 @@ public final class TopBar extends Feature {
          g.fillGradient(0, 0, width, 16, low ? -401271268 : -234288627, low ? -234288627 : -401271268);
          int accent = Theme.accent() & 16777215;
          int edge = low ? 0 : 15;
+         var strip = new dev.zenith.ui.Quads((width + 3) / 4);
 
          for (int x = 0; x < width; x += 4) {
             float near = 1.0F - Math.abs(x + 2 - width / 2.0F) / (width / 2.0F);
-            g.fill(x, edge, x + 4, edge + 1, Math.round(40.0F + 190.0F * Math.max(0.0F, near)) << 24 | accent);
+            strip.add(x, edge, x + 4, edge + 1, Math.round(40.0F + 190.0F * Math.max(0.0F, near)) << 24 | accent);
          }
+         strip.draw(g);
       }
    }
 
@@ -1033,7 +1043,7 @@ public final class TopBar extends Feature {
       dx = text(g, font, health, dx + 12 + 3, below, -11141291);
       if (!damage.isEmpty()) {
          dx = text(g, font, " | ", dx, below, -8947849);
-         icon(g, new ItemStack(Items.DIAMOND_SWORD), dx, below - 2);
+         icon(g, barIcon(Items.DIAMOND_SWORD), dx, below - 2);
          text(g, font, damage, dx + 12 + 3, below, -43691);
       }
    }
@@ -1095,7 +1105,7 @@ public final class TopBar extends Feature {
             }
 
             Item mark = s.slayer().startsWith("Rev") ? Items.ROTTEN_FLESH : (s.slayer().startsWith("Eman") ? Items.ENDER_PEARL : Items.DRAGON_HEAD);
-            return new TopBar.Middle(new ItemStack(mark), parts);
+            return new TopBar.Middle(barIcon(mark), parts);
          } else {
             return null;
          }
@@ -1143,6 +1153,13 @@ public final class TopBar extends Feature {
    private static int text(GuiGraphicsExtractor g, Font font, String s, int x, int y, int color) {
       g.text(font, s, x, y, color);
       return x + font.width(s);
+   }
+
+   // Only the fixed decorative icons are shared. Real player stacks still draw as supplied.
+   private static final Map<Item, ItemStack> ICONS = new HashMap<>();
+
+   private static ItemStack barIcon(Item item) {
+      return ICONS.computeIfAbsent(item, ItemStack::new);
    }
 
    private static void icon(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
@@ -1302,7 +1319,7 @@ public final class TopBar extends Feature {
          if (this.switchedOn() && TopBar.this.shown != null && mc.player != null && !mc.options.hideGui) {
             List<BarLayout.Segment> mine = new ArrayList<>();
             List<BarLayout.Segment> theirs = new ArrayList<>();
-            TopBar.this.parts(g, mc, TopBar.this.shown, TopBar.this.style.get() == TopBar.BarStyle.DETAILED, mine, theirs);
+            TopBar.this.parts(g, mc, TopBar.this.shown, TopBar.this.style.get() == TopBar.BarStyle.DETAILED, mine, theirs, this.id);
             mine.addAll(theirs);
 
             for (BarLayout.Segment p : mine) {

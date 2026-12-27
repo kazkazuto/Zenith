@@ -62,6 +62,10 @@ public final class CommandFix {
 	private static boolean dirty;
 	private static long savedAt;
 
+	public static void tick() {
+		if (dirty && System.currentTimeMillis() - savedAt >= 2000) saveSoon();
+	}
+
 	private CommandFix() {
 	}
 
@@ -98,6 +102,8 @@ public final class CommandFix {
 				CommandNode child = (CommandNode) o;
 				roots.add(child.getName().toLowerCase(Locale.ROOT));
 				JsonObject tree = save(child, 0, new int[]{0});
+				// A lobby may send only a subset of a command's subcommands.
+				if (tree != null) mergeLiterals(tree, mine.get(child.getName()));
 				if (tree != null && !tree.equals(mine.get(child.getName()))) {
 					mine.put(child.getName(), tree);
 					dirty = true;
@@ -118,13 +124,46 @@ public final class CommandFix {
 		try {
 			CommandNode root = target.getRoot();
 			for (Map.Entry<String, JsonObject> e : forServer().entrySet()) {
-				if (root.getChild(e.getKey()) != null) continue;
-				CommandNode node = build(e.getValue());
-				if (node != null) root.addChild(node);
+				if (root.getChild(e.getKey()) == null || serverRoots.contains(e.getKey()))
+					install(root, build(e.getValue()));
 			}
 		} catch (RuntimeException e) {
 			Zenith.LOG.warn("Couldn't add remembered commands", e);
 		}
+	}
+
+	/** Restore missing literal branches without replacing the live argument types or suggestion providers. */
+	@SuppressWarnings({"rawtypes", "unchecked"})
+	private static void install(CommandNode parent, CommandNode saved) {
+		CommandNode existing = parent.getChild(saved.getName());
+		if (existing == null) parent.addChild(saved);
+		else for (Object child : saved.getChildren()) {
+			if (child instanceof LiteralCommandNode literal) install(existing,literal);
+		}
+	}
+
+	private static boolean mergeLiterals(JsonObject target, JsonObject other) {
+		if (other == null || !other.has("c")) return false;
+		boolean changed = false;
+		var children = target.has("c") ? target.getAsJsonArray("c") : new JsonArray();
+		for (var entry : other.getAsJsonArray("c")) {
+			var branch = entry.getAsJsonObject();
+			if (branch.has("a")) continue;
+			JsonObject found = null;
+			for (var sibling : children) {
+				if (sibling.getAsJsonObject().get("n").equals(branch.get("n"))) {
+					found = sibling.getAsJsonObject();
+					break;
+				}
+			}
+			if (found != null) changed |= mergeLiterals(found, branch);
+			else {
+				children.add(branch);
+				changed = true;
+			}
+		}
+		if (changed) target.add("c", children);
+		return changed;
 	}
 
 	/** True when a command should go to the server even though a client-side command of the same name rejects it. */
@@ -316,7 +355,8 @@ public final class CommandFix {
 		if (parts.length == 0 || !parts[0].matches("[A-Za-z][\\w:-]{0,30}")) return;
 		Map<String, JsonObject> mine = forServer();
 		String root = parts[0].toLowerCase(Locale.ROOT);
-		if (mine.containsKey(root)) return;
+		if (root.equals("admin") && parts.length == 2 && parts[1].equalsIgnoreCase("profile"))
+			parts = new String[]{root, "profile", "<player>"};
 		JsonObject top = new JsonObject();
 		top.addProperty("n", root);
 		top.addProperty("x", true);
@@ -345,8 +385,10 @@ public final class CommandFix {
 		JsonArray tail = new JsonArray();
 		tail.add(more);
 		at.add("c", tail);
-		mine.put(root, top);
-		saveSoon();
+		JsonObject previous = mine.putIfAbsent(root,top);
+		if (previous == null || mergeLiterals(previous,top)) saveSoon();
+		var connection = Minecraft.getInstance().getConnection();
+		if (connection != null) install(connection.getCommands().getRoot(), build(top));
 	}
 
 	// ---------------------------------------------------------------- storage

@@ -1,5 +1,6 @@
 package dev.zenith.feature.world;
 
+import dev.zenith.ui.FrostedScreen;
 import dev.zenith.feature.dungeon.BlockPickerScreen;
 import dev.zenith.ui.Draw;
 import net.minecraft.client.Minecraft;
@@ -14,7 +15,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /** The list of block swaps: what becomes what, and where. */
-public final class BlockSwapScreen extends Screen {
+public final class BlockSwapScreen extends FrostedScreen {
 	private static final int ROW = 24, W = 340, TOP = 44;
 
 	private final Screen parent;
@@ -37,7 +38,8 @@ public final class BlockSwapScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		g.fill(0, 0, width, height, 0xC0101014);
+		super.extractBackground(g,mouseX,mouseY,partialTick);
+		glassPanel(g,4,4,width-8,height-8);
 	}
 
 	@Override

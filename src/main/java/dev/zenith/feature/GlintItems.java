@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Map;
-import java.util.WeakHashMap;
+import com.google.common.collect.MapMaker;
 
 /**
  * Glint on chosen items: /z glint makes the item in your hand shine (and so get an enchantment outline), for items the
@@ -17,7 +17,9 @@ import java.util.WeakHashMap;
  * none), so it keeps shining when the server resends it.
  */
 public final class GlintItems {
-	private static final Map<Object, String> KEYS = new WeakHashMap<>();
+	// Weak identity keys avoid walking the entire nested custom-data tag on every foil check.
+	private static final Map<ItemStack, Key> KEYS = new MapMaker().weakKeys().makeMap();
+	private record Key(Object data, Component name, String value) {}
 
 	private GlintItems() {
 	}
@@ -26,14 +28,15 @@ public final class GlintItems {
 	static String key(ItemStack stack) {
 		if (stack == null || stack.isEmpty()) return null;
 		Object data = stack.get(DataComponents.CUSTOM_DATA);
-		if (data != null) {
-			String cached = KEYS.get(data);
-			if (cached != null) return cached;
+		Key cached = KEYS.get(stack);
+		if (cached != null && cached.data == data && (cached.name == null || cached.name == stack.getHoverName())) {
+			return cached.value;
 		}
 		String unique = ItemData.unique(stack);
+		Component name = unique == null ? stack.getHoverName() : null;
 		String key = unique != null ? "uuid:" + unique
-				: BuiltInRegistries.ITEM.getKey(stack.getItem()) + "|" + dev.zenith.core.Text.plain(stack.getHoverName());
-		if (data != null) KEYS.put(data, key);
+				: BuiltInRegistries.ITEM.getKey(stack.getItem()) + "|" + dev.zenith.core.Text.plain(name);
+		KEYS.put(stack, new Key(data, name, key));
 		return key;
 	}
 

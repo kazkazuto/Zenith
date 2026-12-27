@@ -1,16 +1,16 @@
 package dev.zenith.testmode;
 
+import dev.zenith.ui.FrostedScreen;
 import dev.zenith.ui.Anim;
 import dev.zenith.ui.Draw;
 import dev.zenith.ui.Theme;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-public final class TestScreen extends Screen {
+public final class TestScreen extends FrostedScreen {
    private static final int HEAD = 40;
    private static final int ROW = 18;
    private static final int GAP = 3;
@@ -38,7 +38,7 @@ public final class TestScreen extends Screen {
       this.ph = this.height - 24;
       this.px = (this.width - this.pw) / 2;
       this.py = 12;
-      Draw.round(g, this.px, this.py, this.pw, this.ph, 6, Theme.PANEL | -268435456);
+      glassPanel(g, this.px, this.py, this.pw, this.ph);
       Draw.text(g, this.font, "§lTest mode", this.px + 10, this.py + 8, Theme.TEXT);
       Draw.text(g, this.font, Draw.fit(this.font, "Only you see these. Nothing is sent or counted.", this.pw - 130), this.px + 10, this.py + 20, Theme.MUTED);
       int right = this.button(g, this.px + this.pw - 8, "Run all", -11870592, mx, my, TestMode::all);

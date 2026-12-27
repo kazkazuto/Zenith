@@ -207,7 +207,8 @@ public final class CacheProfit extends Tracker {
    @Override
    List<Tracker.Row> rows() {
       Tracker.Stats s = this.shown();
-      double earned = this.worth(s.drops);
+      var valuation = valueDrops(s.drops);
+      double earned = valuation.total();
       int opened = s.count("opened");
       double each = this.cacheCost.get() > 0.0 ? this.cacheCost.get() : ItemValue.of("Crypt Cache", true);
       double spent = each * opened;
@@ -216,7 +217,7 @@ public final class CacheProfit extends Tracker {
       List<Tracker.Row> out = new ArrayList<>();
       out.add(new Tracker.Row("Opened", Integer.toString(opened), -1));
       this.addActivityRate(out, "Opens per hour", opened, s.activeMs);
-      out.addAll(this.dropRows(s.drops));
+      out.addAll(valuation.rows());
       out.add(Tracker.Row.divider());
       out.add(new Tracker.Row("Cache costs", each > 0.0 ? signed(-spent) : "Unknown", -38037));
       out.add(new Tracker.Row("Profit", each > 0.0 ? signed(value) : "Cost unknown", color));

@@ -16,6 +16,26 @@ public final class TextField {
 	private int caret, anchor;
 	/** The first character shown, so the cursor stays in view in a box too narrow for everything. */
 	private int scroll;
+	private boolean emoji;
+
+	TextField emojis() {
+		emoji = true;
+		return this;
+	}
+
+	private int width(Font font, String value) {
+		return emoji ? SocialEmoji.width(font, value) : font.width(value);
+	}
+
+	private int next(int pos) {
+		return pos == text.length() ? pos : text.offsetByCodePoints(pos, 1);
+	}
+
+	private static String limit(String value, int room) {
+		if (value.length() <= room) return value;
+		if (room > 0 && Character.isHighSurrogate(value.charAt(room - 1))) room--;
+		return value.substring(0, room);
+	}
 
 	public TextField(int max) {
 		this.max = max;
@@ -51,7 +71,7 @@ public final class TextField {
 	}
 
 	public void set(String s) {
-		text = s.length() > max ? s.substring(0, max) : s;
+		text = limit(s, max);
 		caret = anchor = text.length();
 		scroll = 0;
 	}
@@ -77,6 +97,10 @@ public final class TextField {
 		return Math.max(caret, anchor);
 	}
 
+	int room() {
+		return max - (text.length() - (to() - from()));
+	}
+
 	/** Types text at the cursor, in place of what's selected. Line breaks and control characters become spaces. */
 	public void type(String s) {
 		StringBuilder clean = new StringBuilder();
@@ -88,11 +112,20 @@ public final class TextField {
 			clean.append(c < 32 || c == 127 ? ' ' : c);
 		}
 		String in = clean.toString();
-		int room = max - (text.length() - (to() - from()));
+		int room = room();
 		if (room <= 0 || in.isEmpty()) return;
-		if (in.length() > room) in = in.substring(0, room);
+		in = limit(in, room);
+		if (in.isEmpty()) return;
 		text = text.substring(0, from()) + in + text.substring(to());
 		caret = anchor = from() + in.length();
+		if (emoji && in.indexOf(':') >= 0) {
+			String prefix = SocialEmoji.expand(text.substring(0, caret));
+			if (prefix.length() <= caret) {
+				text = prefix + text.substring(caret);
+				caret = anchor = prefix.length();
+			}
+		}
+		scroll = Math.min(scroll, caret);
 	}
 
 	/** Handles an editing key; false when it isn't one (Enter, Escape and the like are the screen's). */
@@ -130,12 +163,12 @@ public final class TextField {
 		switch (key) {
 			case GLFW.GLFW_KEY_LEFT -> {
 				if (selecting() && !shift && !ctrl) caret = anchor = from();
-				else move(ctrl ? wordBack(caret) : Math.max(0, caret - 1), shift);
+				else move(ctrl ? wordBack(caret) : caret == 0 ? 0 : text.offsetByCodePoints(caret, -1), shift);
 				return true;
 			}
 			case GLFW.GLFW_KEY_RIGHT -> {
 				if (selecting() && !shift && !ctrl) caret = anchor = to();
-				else move(ctrl ? wordForward(caret) : Math.min(text.length(), caret + 1), shift);
+				else move(ctrl ? wordForward(caret) : next(caret), shift);
 				return true;
 			}
 			case GLFW.GLFW_KEY_HOME -> {
@@ -147,12 +180,12 @@ public final class TextField {
 				return true;
 			}
 			case GLFW.GLFW_KEY_BACKSPACE -> {
-				if (!selecting() && caret > 0) anchor = ctrl ? wordBack(caret) : caret - 1;
+				if (!selecting() && caret > 0) anchor = ctrl ? wordBack(caret) : text.offsetByCodePoints(caret, -1);
 				erase();
 				return true;
 			}
 			case GLFW.GLFW_KEY_DELETE -> {
-				if (!selecting() && caret < text.length()) anchor = ctrl ? wordForward(caret) : caret + 1;
+				if (!selecting() && caret < text.length()) anchor = ctrl ? wordForward(caret) : next(caret);
 				erase();
 				return true;
 			}
@@ -190,30 +223,31 @@ public final class TextField {
 	public void click(Font font, int boxX, int boxW, double mouseX, boolean shift) {
 		double rel = mouseX - (boxX + 6);
 		int i = scroll, end = visibleEnd(font, boxW);
-		while (i < end && font.width(text.substring(scroll, i + 1)) - (font.width(text.substring(i, i + 1)) / 2f) < rel) i++;
+		while (i < end && width(font, text.substring(scroll, next(i))) - width(font, text.substring(i, next(i))) / 2f < rel) i = next(i);
 		move(i, shift);
 	}
 
 	private int visibleEnd(Font font, int boxW) {
 		int end = scroll;
-		while (end < text.length() && font.width(text.substring(scroll, end + 1)) <= boxW - 14) end++;
+		while (end < text.length() && width(font, text.substring(scroll, next(end))) <= boxW - 14) end = next(end);
 		return end;
 	}
 
 	/** The box's text with its selection and blinking cursor. Call with the box's inside width, 6 pixels in from x. */
 	public void draw(net.minecraft.client.gui.GuiGraphicsExtractor g, Font font, int x, int y, int boxW, int color, boolean focused) {
 		if (caret < scroll) scroll = caret;
-		while (scroll < caret && font.width(text.substring(scroll, caret)) > boxW - 14) scroll++;
+		while (scroll < caret && width(font, text.substring(scroll, caret)) > boxW - 14) scroll = next(scroll);
 		int end = visibleEnd(font, boxW);
 		if (focused && selecting()) {
 			int a = Math.max(from(), scroll), b = Math.min(to(), end);
 			if (b > a) {
-				int sx = x + 6 + font.width(text.substring(scroll, a)), ex = x + 6 + font.width(text.substring(scroll, b));
+				int sx = x + 6 + width(font, text.substring(scroll, a)), ex = x + 6 + width(font, text.substring(scroll, b));
 				Draw.rect(g, sx, y + 2, ex - sx, 11, 0x663399FF);
 			}
 		}
-		Draw.text(g, font, text.substring(scroll, end), x + 6, y + 4, color);
+		if (emoji) SocialEmoji.draw(g, font, text.substring(scroll, end), x + 6, y + 4, color);
+		else Draw.text(g, font, text.substring(scroll, end), x + 6, y + 4, color);
 		if (focused && !selecting() && net.minecraft.util.Util.getMillis() / 500 % 2 == 0)
-			Draw.rect(g, x + 6 + font.width(text.substring(scroll, Math.min(caret, end))), y + 3, 1, 9, color);
+			Draw.rect(g, x + 6 + width(font, text.substring(scroll, Math.min(caret, end))), y + 3, 1, 9, color);
 	}
 }

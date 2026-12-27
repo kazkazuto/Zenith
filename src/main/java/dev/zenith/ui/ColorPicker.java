@@ -1,6 +1,8 @@
 package dev.zenith.ui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.input.KeyEvent;
 
 import java.awt.Color;
 import java.util.Locale;
@@ -23,6 +25,45 @@ final class ColorPicker {
 	private String typed;
 	/** 1 while dragging in the shade box, 2 on the hue bar. */
 	private int dragging;
+
+	private final TextField hexField = new TextField(7).only(c -> "0123456789abcdefABCDEF#".indexOf(c) >= 0);
+	private boolean editing;
+
+	/** Shared standalone picker for the social screens, including keyboard and clipboard input. */
+	void drawEditable(GuiGraphicsExtractor g, Font font) {
+		g.nextStratum();
+		draw(g);
+		int hx = x + PAD + 22, hw = WIDTH - PAD * 2 - 22;
+		Draw.round(g, hx, hexY(), hw, 16, 5, 0x50000000);
+		if (editing) {
+			Draw.roundOutline(g, hx, hexY(), hw, 16, 5, parse(hexField.text()) == null ? Theme.BAD : 0x60FFFFFF);
+			hexField.draw(g, font, hx, hexY(), hw, Theme.TEXT, true);
+		} else Draw.text(g, font, hex(color), hx + 6, hexY() + 4, Theme.TEXT);
+	}
+
+	void clickEditable(Font font, double mx, double my) {
+		if (overHex(mx, my)) {
+			if (!editing) {
+				hexField.set(hex(color));
+				hexField.selectAll();
+			} else hexField.click(font, x + PAD + 22, WIDTH - PAD * 2 - 22, mx, TextField.shiftHeld());
+			editing = true;
+		} else {
+			editing = false;
+			stopTyping();
+			press(mx, my);
+		}
+	}
+
+	void key(KeyEvent event) {
+		if (editing && hexField.key(event)) type(hexField.text());
+	}
+
+	void input(String text) {
+		if (!editing) return;
+		hexField.type(text);
+		type(hexField.text());
+	}
 
 	ColorPicker(String owner, int x, int y, int current, IntConsumer set) {
 		this.owner = owner;

@@ -136,6 +136,12 @@ public final class Looks {
 	}
 
 	private static void send(String want) throws Exception {
+		post("/looks",want);
+		sent = want.equals("{}") ? "" : want;
+	}
+
+	/** Share the verified cosmetic session, including when friends are turned off. */
+	static synchronized String post(String path, String payload) throws Exception {
 		if (token == null || System.currentTimeMillis() > tokenUntil) {
 			var user = Minecraft.getInstance().getUser();
 			String serverId = JsonParser.parseString(body(request("/nonce").GET().build())).getAsJsonObject().get("serverId").getAsString();
@@ -148,9 +154,8 @@ public final class Looks {
 			token = got.get("token").getAsString();
 			tokenUntil = got.get("expires").getAsLong() - 60_000;
 		}
-		body(request("/looks").header("content-type", "application/json").header("authorization", "Bearer " + token)
-				.POST(HttpRequest.BodyPublishers.ofString(want)).build());
-		sent = want.equals("{}") ? "" : want;
+		return body(request(path).header("content-type", "application/json").header("authorization", "Bearer " + token)
+				.POST(HttpRequest.BodyPublishers.ofString(payload)).build());
 	}
 
 	/** Everyone's particles and statuses, from the shared fetch. */

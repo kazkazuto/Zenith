@@ -9,6 +9,19 @@ import java.util.function.Predicate;
 public final class DropTable {
    private static final Map<String, List<String>> ALL = new LinkedHashMap<>();
 
+   public static final String NIHIL = "Nihil, the Eclipsed One";
+   private static final java.util.regex.Pattern NIHIL_SOURCE = java.util.regex.Pattern.compile(
+      "(?i)^(?:\\[lvl \\d+]\\s*)?(?:nihil(?:,?[ _]+the[ _]+eclipsed[ _]+one)?|voidbound[ _]+dragon)(?:[ _]+(?:mob|v|5|tier[ _]+5))*$");
+
+   /** The bestiary, kill and drop channels use different names for the same Tier V slayer. */
+   public static boolean nihil(String source) {
+      return source != null && NIHIL_SOURCE.matcher(source.strip()).matches();
+   }
+
+   public static List<String> nihilDrops() {
+      return ALL.get("Slayers|" + NIHIL);
+   }
+
    private DropTable() {
    }
 
@@ -31,7 +44,7 @@ public final class DropTable {
             + d
             + "Boots; "
             + own
-            + "; Ender Dragon; Mysterious Handle; Mythic Carrot; Dragon Scale; Dragon Claw; Aspect of the Dragons; Crystal Fragment; Frozen Fragment; Frozen Core; Porier's Present"
+            + "; [Lvl 1] Ender Dragon; Mysterious Handle; Mythic Carrot; Dragon Scale; Dragon Claw; Aspect of the Dragons; Crystal Fragment; Frozen Fragment; Frozen Core; Porier's Present"
       );
    }
 
@@ -81,8 +94,8 @@ public final class DropTable {
       put("Slayers|Abyssal Harbinger", low + "; End Sludgestone; Worldshard; Mana Soulstone; Enquickening");
       put("Slayers|Endermauler", "Rift Coagulant; Cystblob; End Sludgestone; Worldshard; " + meter);
       put(
-         "Slayers|Nihil, the Eclipsed One",
-         "Rift Coagulant; " + meter + "; Empyrean; Eye of Nihility; Singularity Core; Crown of the Eclipsed; Peak of the Void; Eclipsed Knight Skin"
+         "Slayers|" + NIHIL,
+         "Rift Coagulant; Worldshard; Cystblob; End Sludgestone; Voidbound Wormhole Cell; Voidstalker Cell; Empyrean; Mana Soulstone; Enquickening; Slimy Engraving; Rune-etched Blade; Riftspirit; Voidstalker Carapace; Soul of the Forgotten; Eye of Nihility; Singularity Core; Crown of the Eclipsed; Peak of the Void; Rift Apex; Void Knight Skin; Eclipsed Knight Skin"
       );
       put(
          "Bosses|Endstone Protector",
@@ -90,33 +103,34 @@ public final class DropTable {
       );
       put(
          "Bosses|Warden",
-         "Hot Potato Book; Endstone Rose Bush; End Stone Rose; Livid Dagger; Precursor Gear; [Lvl 1] Golem; Defender Talisman; Mysterious Handle; Giant's Core; Tier Boost Core; Golem Upgrader; Lament; Warden; Warden Core; Wither Shield Scroll"
+         "Hot Potato Book; Endstone Rose Bush; End Stone Rose; Livid Dagger; Precursor Gear; [Lvl 1] Golem; Defender Talisman; Mysterious Handle; Giant's Core; Tier Boost Core; Golem Upgrader; Lament; [Lvl 1] Warden; Warden Core; Wither Shield Scroll"
       );
-      dragon("Protector", "Dwarf Turtle Shelmet; Pure Seeds; Hardened Scales; Hot Potato Book");
+      dragon("Protector", "Dwarf Turtle Shelmet; Jolly Pink Rock; Pure Seeds; Hardened Scales; Hot Potato Book");
       dragon("Old", "Fierce Feather; Hot Potato Book");
       dragon("Unstable", "Maxor's Wand; Suspicious Vial; Travel Scroll to Dragon Nest");
       dragon("Young", "Spirit Stone; Optical Lens; Rapid Cannon");
-      dragon("Strong", "Necron Aegis; Iron Claws; Sharpened Claws; Tiger");
-      dragon("Wise", "Heroic Stone; Storm's Wand; Sheep; Textbook; Crown of Greed; Necromancer's Brooch");
-      dragon("Superior", "Golden Gun; Lucky Clover; Black Cat; Dragon Horn");
+      dragon("Strong", "Necron Aegis; Iron Claws; Sharpened Claws; [Lvl 1] Tiger");
+      dragon("Wise", "Heroic Stone; Storm's Wand; [Lvl 1] Sheep; Textbook; Crown of Greed; Necromancer's Brooch");
+      dragon("Superior", "Golden Gun; Lucky Clover; [Lvl 1] Black Cat; Dragon Horn");
       put(
          "Bosses|Golden Dragon",
          "Golden Fragment; Golden Dragon Helmet; Golden Dragon Chestplate; Golden Dragon Leggings; Golden Dragon Boots; Golden Egg; Golden Droplet; Midas Jewel; Recombobulator 3000; Golden Hot Potato Book; Crystal Fragment; Frozen Fragment; Frozen Core; Porier's Present"
       );
       String late = "Draconic Talisman; Swallowed Pickaxe; Ancestral Scale; Hot Potato Book; Superior Dragon Fragment; Null Ovoid; Summoning Eye";
-      dragon("Arcane", late + "; Sheep; Magical Wool Coat; Arcane Heart");
+      dragon("Arcane", late + "; [Lvl 1] Sheep; Magical Wool Coat; Arcane Heart");
       dragon("Chaotic", late + "; [Lvl 1] Enderman; Enderman Cortex Rewriter; Chaotic Stinger");
-      dragon("Berserk", late + "; Tiger; Canned Cat Food; Berserk Fang");
+      dragon("Berserk", late + "; [Lvl 1] Tiger; Canned Cat Food; Berserk Fang");
       String zealot = "Summoning Eye; Null Ovoid; [Lvl 1] Enderman; Spicy Wart; Warped Stone; InfiniEye™; Porier's Present";
       put("The End|Zealot", zealot);
       put("The End|Zealot Bruiser", zealot + "; [Lvl 1] Wolf");
       put("The End|Special Zealot", "Summoning Eye; Golden Eye; Warden Catalyst; Rift Pass; Divine Golden Eye; Lustrous Orb");
+      put("The End|Enderman", "[Lvl 1] Enderman");
       put("The End|Obsidian Defender", "Combat XP Boost");
       put("The End|Voidling Fanatic", "Null Atom");
       put("The End|Voidling Extremist", "Null Atom");
       put("Crypts|Crypt Ghoul", "Zombie Talisman; [Lvl 1] Wolf");
       put("Crypts|Golden Ghoul", "Golden Ghoul Talisman; [Lvl 1] Wolf");
-      put("Rift|Goop", "Goop; Rift Goo; Gelatinous Glob; Gooey Talisman; Gelatinous Heart");
+      put("Rift|Goop", "Goop; Rift Goo; Gelatinous Glob; Gooey Talisman; Gelatinous Heart; [Lvl 1] Goop");
       put(
          "Rift|The Disturbed",
          "Rift Goo; Gelatinous Membrane; Porier's Present; Goop; Spicy Wart; Training Weights; Rift Shard; Primordial Ooze; Heart of the Disturbed; Rift Hourglass; Corrupted Core; The Art of War; Implosion Scroll; Necron's Handle"

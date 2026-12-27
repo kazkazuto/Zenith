@@ -375,8 +375,7 @@ public final class StoragePreview {
         Font font = Minecraft.getInstance().font;
         Draw.textCentered(g, font, ">", x + 9, y + 2, hovered ? Theme.accent() : Theme.text());
         if (hovered) {
-            g.setTooltipForNextFrame(font, Component.literal("Next page: PV 1"), mx, my);
-            g.extractDeferredElements(mx, my, 0f);
+            dev.zenith.ui.Draw.tooltip(g, font, "Next page: PV 1", mx, my, screen.width, screen.height);
         }
     }
 

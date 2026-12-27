@@ -88,6 +88,7 @@ public final class CustomNames {
 
 	public static void init() {
 		readCache();
+		ClientTickEvents.END_CLIENT_TICK.register(dev.zenith.share.RainbowNames::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (!fetching && Util.getMillis() - lastFetch >= REFRESH_MS) fetch();
 		});
@@ -189,6 +190,11 @@ public final class CustomNames {
 
 	// ------------------------------------------------------------------ replacing names
 
+	public static boolean hasRainbow(String ign) {
+		Custom custom = names.get(ign.toLowerCase(Locale.ROOT));
+		return custom != null && custom.rainbow;
+	}
+
 	private static boolean listOn() {
 		return Config.get().customNamesEnabled && !names.isEmpty();
 	}
@@ -203,6 +209,7 @@ public final class CustomNames {
 	 */
 	private static Custom get(String lower) {
 		Custom c = listOn() ? names.get(lower) : null;
+		if (c != null && c.rainbow && dev.zenith.share.RainbowNames.hidden(lower)) c = null;
 		boolean gold = Cosmetics.goldNames().contains(lower);
 		if (!gold) return c;
 		return new Custom(c == null ? null : c.name, false, 0xFFC93D, true);

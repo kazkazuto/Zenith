@@ -1,6 +1,8 @@
 package dev.zenith.feature.dungeon;
 
+import dev.zenith.ui.FrostedScreen;
 import dev.zenith.ui.Draw;
+import dev.zenith.ui.MenuTooltip;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,7 +22,7 @@ import java.util.Locale;
  * Funny Map's block picker: every block in the game in a searchable grid. Click one to place it in edit mode; the
  * blocks you've used lately sit in a row at the top.
  */
-public final class BlockPickerScreen extends Screen {
+public final class BlockPickerScreen extends FrostedScreen {
 	private static final int CELL = 20;
 	private static final List<Block> ALL = new ArrayList<>();
 	private final Screen parent;
@@ -54,7 +56,7 @@ public final class BlockPickerScreen extends Screen {
 	@Override
 	protected void init() {
 		String was = search == null ? "" : search.getValue();
-		search = new EditBox(font, width / 2 - 100, 28, 200, 16, Component.literal("Search blocks"));
+		search = glassField(width / 2 - 100, 28, 200, 16, Component.literal("Search blocks"));
 		search.setHint(Component.literal("Search blocks…"));
 		search.setValue(was);
 		search.setResponder(s -> filter());
@@ -87,7 +89,8 @@ public final class BlockPickerScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		g.fill(0, 0, width, height, 0xC0101014);
+		super.extractBackground(g,mouseX,mouseY,partialTick);
+		glassPanel(g,4,4,width-8,height-8);
 	}
 
 	@Override
@@ -120,13 +123,13 @@ public final class BlockPickerScreen extends Screen {
 			int by = top + Math.round((bottom - top - bh) * (scroll / max));
 			g.fill(gx + cols * CELL + 4, by, gx + cols * CELL + 6, by + bh, 0x80FFFFFF);
 		}
-		if (hover != null) g.setTooltipForNextFrame(font, Component.literal(hover), mouseX, mouseY);
+		if (hover != null) MenuTooltip.panel(g, font, hover, mouseX, mouseY, width, height);
 	}
 
 	private String cell(GuiGraphicsExtractor g, Block b, int x, int y, int mx, int my, String hover) {
 		boolean over = mx >= x && mx < x + CELL && my >= y && my < y + CELL;
 		boolean chosen = current != null && current.get() == b;
-		g.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, chosen ? 0xFF6B3FB8 : over ? 0x50FFFFFF : 0x22FFFFFF);
+		Draw.round(g,x+1,y+1,CELL-2,CELL-2,4,chosen ? 0xB56B73DA : over ? 0x50FFFFFF : 0x22FFFFFF);
 		ItemStack icon = new ItemStack(b.asItem());
 		if (icon.isEmpty() || icon.is(Items.AIR)) {
 			// Blocks with no item of their own (fire, portals, wall signs…): a letter.

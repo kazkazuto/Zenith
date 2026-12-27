@@ -1,4 +1,7 @@
 {
+  "dopamine_impact": {
+    "sounds": ["zenith:dopamine_impact"]
+  },
   "friend_message": {
     "sounds": [
       "zenith:friend_message"

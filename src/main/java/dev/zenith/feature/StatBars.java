@@ -7,6 +7,7 @@ import dev.zenith.setting.ChoiceSetting;
 import dev.zenith.setting.ColorSetting;
 import dev.zenith.ui.Anim;
 import dev.zenith.ui.Hud;
+import dev.zenith.ui.Quads;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -42,11 +43,11 @@ public final class StatBars extends Feature {
 
 	public enum Look { APEC, ZENITH, SKYSOFT }
 
-	private final ChoiceSetting<Look> look = add(new ChoiceSetting<>("look", "Style", "Apec, Zenith or Skysoft. Each bar moves on its own in Edit HUD; drag the handles on its sides to stretch it.", Look.APEC));
+	private final ChoiceSetting<Look> look = add(new ChoiceSetting<>("look", "Style", "Zenith pairs animated bars with exact numbers. Move and resize each bar in Edit HUD.", Look.APEC));
 	private final BoolSetting attached = add(new BoolSetting("attached", "Numbers on the bars", "Each number stays on its bar and moves with it. Off: move the numbers on their own.", true));
 	private final BoolSetting manaLost = add(new BoolSetting("manaLost", "Mana used", "Zenith's own count of what your mana just dropped by. Movable in Edit HUD.", true));
 	private final BoolSetting healthLost = add(new BoolSetting("healthLost", "Health lost", "What your health just dropped by. Movable in Edit HUD.", true));
-	private final BoolSetting gained = add(new BoolSetting("gained", "Show what you get back", "Also count health and mana coming back, in green.", false));
+	private final BoolSetting gained = add(new BoolSetting("gained", "Show what you get back", "Show how much health and mana you recover. Zenith uses each bar's color for gains and losses.", false));
 	private final BoolSetting serverUsed = add(new BoolSetting("serverUsed", "Server's mana used line", "The server's own \"-200 Mana (Wither Impact)\". Off: it's hidden.", false));
 	private final BoolSetting abilityName = add(new BoolSetting("abilityName", "Ability name", "On the server's line, say which ability it was. Off: just the mana.", true));
 	private final BoolSetting level = add(new BoolSetting("level", "XP bar", "Your XP level and its bar as their own piece, beside the hotbar to start with. Off: no XP bar.", true));
@@ -192,19 +193,29 @@ public final class StatBars extends Feature {
 	}
 
 	private static final int CELLS = 18, TALL = 6, WHITE = 0xFFFFFFFF, BLACK = 0xFF000000, GOLD = 0xFFB9861A;
-	/** 7 by 6 pixel icons, a row per string. */
-	private static final String[] HEART = {".##.##.", "#o#####", "#######", ".#####.", "..###..", "...#..."};
-	private static final String[] DROP = {"...#...", "..###..", ".#o###.", "#o#####", "#######", ".#####."};
+	private static final String[] HEART = {".###.###.", "#o#######", "#########", ".#######.", "..#####..", "...###...", "....#...."};
+	private static final String[] DROP = {"....#....", "...###...", "..#####..", ".##o####.", ".#o#####.", ".#######.", "..#####.."};
 
 	/** A number on its way to what the server said, and the fading trail of what was just lost. */
 	private static final class Gauge {
 		double shown = -1, trail;
 		private double last;
-		private long held;
+		private long held, gainedAt, maximum;
 
-		void step(double target, float dt, long now) {
-			if (shown < 0 || dt > 1) shown = trail = last = target;
-			if (target < last) held = now;
+		float gain(long now) {
+			return gainedAt == 0 ? 0 : Math.clamp(1f - (now - gainedAt) / 480f, 0f, 1f);
+		}
+
+		void step(double target, long max, float dt, long now) {
+			if (shown < 0 || dt > 1 || dt < 0 || maximum != max) {
+				shown = trail = last = target;
+				maximum = max;
+				held = gainedAt = 0;
+			}
+			if (target < last) {
+				held = now;
+				gainedAt = 0;
+			} else if (target > last) gainedAt = now;
 			last = target;
 			shown += (target - shown) * (1 - Math.exp(-dt * 14));
 			if (Math.abs(target - shown) < 0.5) shown = target;
@@ -222,8 +233,8 @@ public final class StatBars extends Feature {
 		if (now == stepped) return;
 		float dt = (now - stepped) / 1000f;
 		stepped = now;
-		if (maxHealth > 0) healthGauge.step(health, dt, now);
-		if (maxMana > 0) manaGauge.step(mana, dt, now);
+		if (maxHealth > 0) healthGauge.step(health, maxHealth, dt, now);
+		if (maxMana > 0) manaGauge.step(mana, maxMana, dt, now);
 	}
 
 	private static final Identifier APEC = texture("apec/status_bar");
@@ -273,6 +284,7 @@ public final class StatBars extends Feature {
 
 	/** The room a number on a bar takes above it. */
 	private int textRoom() {
+		if (look.get() == Look.ZENITH) return attached.on() ? 10 : 0;
 		return !attached.on() ? 0 : sideBySide() ? 10 : 5;
 	}
 
@@ -282,6 +294,7 @@ public final class StatBars extends Feature {
 
 	/** How far above the screen's bottom a bar's top starts, numbers aside. */
 	private int barUp(Part part) {
+		if (look.get() == Look.ZENITH) return ofHealth(part) ? 48 : 29;
 		if (sideBySide()) return 24 + barSize()[1];
 		return ofHealth(part) ? 44 : 30;
 	}
@@ -373,8 +386,11 @@ public final class StatBars extends Feature {
 			if (isBar()) return stretch()[0];
 			if (part == Part.XP_BAR) return Math.max(stretch()[0], font.width(instance.levelText()));
 			if (part == Part.MANA_USE) return font.width(instance.shownUse()) + 2;
-			if (isChange()) return font.width(instance.shownChange(part)) + 2;
-			return font.width(instance.number(part == Part.HEALTH_TEXT)) + 2;
+			if (isChange()) {
+				int width = font.width(instance.shownChange(part));
+				return instance.look.get()==Look.ZENITH ? Math.max(40,width+8) : width+2;
+			}
+			return font.width(instance.number(part == Part.HEALTH_TEXT)) + (instance.look.get() == Look.ZENITH ? 20 : 2);
 		}
 
 		@Override
@@ -416,6 +432,7 @@ public final class StatBars extends Feature {
 			// The changes sit just off the outer end of their bars.
 			if (isChange()) {
 				boolean before = part == Part.HEALTH_CHANGE && instance.sideBySide();
+				if (instance.look.get()==Look.ZENITH) return (middle+left+bar+3+width()/2f)/wide;
 				return (middle + (before ? left - 18 : left + bar + 18)) / wide;
 			}
 			return (middle + left + bar / 2f) / wide;
@@ -426,9 +443,9 @@ public final class StatBars extends Feature {
 			int screen = Math.max(1, Minecraft.getInstance().getWindow().getGuiScaledHeight());
 			int up = switch (part) {
 				case XP_BAR -> 17;
-				case MANA_USE -> 60;
-				case HEALTH_CHANGE, MANA_CHANGE -> instance.barUp(part);
-				case HEALTH_TEXT, MANA_TEXT -> instance.barUp(part) + (instance.sideBySide() ? 10 : 5);
+				case MANA_USE -> instance.look.get()==Look.ZENITH ? 69 : 60;
+				case HEALTH_CHANGE, MANA_CHANGE -> instance.barUp(part) + (instance.look.get()==Look.ZENITH ? 1 : 0);
+				case HEALTH_TEXT, MANA_TEXT -> instance.barUp(part) + (instance.sideBySide() || instance.look.get()==Look.ZENITH ? 10 : 5);
 				default -> instance.barUp(part) + instance.textRoom();
 			};
 			return (screen - up) / (float) screen;
@@ -448,7 +465,7 @@ public final class StatBars extends Feature {
 		@Override
 		public void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
 			if (size(sample) == null) return;
-			instance.piece(g, this, x, y);
+			instance.piece(g, this, x, y, sample);
 		}
 	}
 
@@ -500,7 +517,7 @@ public final class StatBars extends Feature {
 	private String number(boolean isHealth) {
 		Reading r = reading(isHealth);
 		return switch (look.get()) {
-			case SKYSOFT -> String.format(Locale.ROOT, "%,d/%,d", r.value(), r.max());
+			case ZENITH, SKYSOFT -> String.format(Locale.ROOT, "%,d/%,d", r.value(), r.max());
 			default -> r.value() + "/" + r.max() + (isHealth ? " HP" : " MP");
 		};
 	}
@@ -515,17 +532,33 @@ public final class StatBars extends Feature {
 	}
 
 	/** A bar's number, centered on {@code middle}; the Zenith style gives it its icon. */
-	private void drawNumber(GuiGraphicsExtractor g, Font font, boolean isHealth, int middle, int y) {
+	private void drawNumber(GuiGraphicsExtractor g, Font font, boolean isHealth, int middle, int y, int space) {
 		String text = number(isHealth);
 		int color = numberColor(isHealth), left = middle - font.width(text) / 2;
 		if (look.get() == Look.ZENITH) {
-			left += 5;
-			icon(g, isHealth ? HEART : DROP, left - 10, y + 1, color);
+			var r = reading(isHealth);
+			int w = font.width(text)+14;
+			int tint = accent(isHealth,r);
+			float glow = (isHealth ? healthGauge : manaGauge).gain(stepped);
+			float scale = Math.min(1f,space/(float)w);
+			var pose = g.pose();
+			pose.pushMatrix();
+			pose.translate(middle-Math.round(w*scale/2),y+8*(1-scale));
+			pose.scale(scale,scale);
+			icon(g,isHealth ? HEART : DROP,0,0,Anim.lerpColor(tint,WHITE,glow*.65f));
+			int slash = text.indexOf('/');
+			String value = text.substring(0,slash), limit = text.substring(slash+1);
+			int at = 12+font.width(value);
+			g.text(font,value,12,0,Anim.lerpColor(WHITE,color,.15f+glow*.85f),true);
+			g.text(font,"/",at+1,0,0xFFB4BFCF,true);
+			g.text(font,limit,at+font.width("/")+2,0,r.over()>0 ? 0xFFFFCA60 : color,true);
+			pose.popMatrix();
+			return;
 		}
 		outlined(g, font, text, left, y, color);
 	}
 
-	private void piece(GuiGraphicsExtractor g, Piece piece, int x, int y) {
+	private void piece(GuiGraphicsExtractor g, Piece piece, int x, int y, boolean sample) {
 		Part part = piece.part;
 		Font font = Minecraft.getInstance().font;
 		if (part == Part.MANA_USE) {
@@ -534,12 +567,22 @@ public final class StatBars extends Feature {
 		}
 		if (part == Part.HEALTH_CHANGE || part == Part.MANA_CHANGE) {
 			String text = shownChange(part);
+			if (look.get()==Look.ZENITH) {
+				long age = Math.max(0,System.currentTimeMillis()-change(part).at);
+				float alpha = sample ? 1f : Math.clamp((USED_FOR-age)/320f,0f,1f);
+				if (alpha<.03f) return;
+				int slide = sample ? 0 : (int)Math.round(3*Math.exp(-age/65.0));
+				int color = Anim.lerpColor(accent(ofHealth(part),reading(ofHealth(part))),WHITE,.28f);
+				int width = piece.width();
+				g.text(font,text,x+slide+(width-font.width(text))/2,y,Anim.withAlpha(color,alpha),true);
+				return;
+			}
 			outlined(g, font, text, x + 1, y, text.startsWith("+") ? 0xFF55FF55 : part == Part.HEALTH_CHANGE ? 0xFFFF5555 : 0xFF55FFFF);
 			return;
 		}
 		if (part == Part.HEALTH_TEXT || part == Part.MANA_TEXT) {
 			boolean isHealth = part == Part.HEALTH_TEXT;
-			drawNumber(g, font, isHealth, x + (font.width(number(isHealth)) + 2) / 2, y);
+			drawNumber(g, font, isHealth, x + piece.width() / 2, y, piece.width());
 			return;
 		}
 		int[] size = piece.stretch();
@@ -564,7 +607,7 @@ public final class StatBars extends Feature {
 			case SKYSOFT -> skysoft(g, isHealth, r, w, h, f);
 		}
 		pose.popMatrix();
-		if (attached.on()) drawNumber(g, font, isHealth, x + size[0] / 2, y);
+		if (attached.on()) drawNumber(g, font, isHealth, x + size[0] / 2, y, size[0]);
 	}
 
 	/** How many of {@code w} pixels a share fills: nothing left shows nothing, anything left shows something. */
@@ -605,15 +648,64 @@ public final class StatBars extends Feature {
 		if (gold > 0) slice(g, APEC, gold, h, 0, 65, 47, 5, 3, 256, 256, 0, gold, WHITE);
 	}
 
-	private void zenith(GuiGraphicsExtractor g, boolean isHealth, Reading r, int w, int h, int f) {
-		int color = (isHealth ? healthColor.get() : manaColor.get()) | BLACK;
-		// Under a quarter of your health, the bar beats.
-		if (isHealth && r.share() < 0.25 && r.share() > 0) {
-			float beat = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 110.0);
-			color = Anim.lerpColor(color, WHITE, beat * 0.45f);
+	private int accent(boolean hp, Reading r) {
+		int tint = (hp ? healthColor.get() : manaColor.get()) | BLACK;
+		// Lift dark swatches while retaining their hue against the charcoal track.
+		float[] hsv = java.awt.Color.RGBtoHSB(tint >> 16 & 255,tint >> 8 & 255,tint & 255,null);
+		int bright = java.awt.Color.HSBtoRGB(hsv[0],hsv[1]*.81f,Math.max(.94f,hsv[2]));
+		if (hp && r.share()>0 && r.share()<.25)
+			bright = Anim.lerpColor(bright,WHITE,.13f+.13f*(float)Math.sin(stepped/128.0));
+		return bright;
+	}
+
+	/** Faceted fill, clipped to the two tapered ends. The lost portion lingers as a pale afterimage. */
+	private void zenith(GuiGraphicsExtractor g, boolean hp, Reading r, int w, int h, int f) {
+		int tint = accent(hp,r);
+		float shine = (hp ? healthGauge : manaGauge).gain(stepped);
+		int fill = part(r.over()>0 ? 1/(1+r.over()) : r.share(),w);
+		int tail = part(r.trail(),w);
+		int trail = Anim.lerpColor(tint, WHITE, .59f);
+		int empty = Anim.lerpColor(0xFF0C1020,tint,.17f);
+		int tip = Anim.lerpColor(tint, WHITE, .24f+shine*.44f);
+		int root = Anim.lerpColor(tint, BLACK, .28f);
+		int cap = Math.min(w/5,Math.min(4*f,h/2));
+		int step = Math.max(1,w/80);
+		// Three strips per slice, with up to two extra splits at the fill and trail.
+		int slices = 2 * cap + (w - 2 * cap + step - 1) / step + 2;
+		var q = new Quads(3 * slices + 7 + (shine > 0 ? 2 * h : 0));
+		for (int i=0;i<w;) {
+			int edge = Math.min(i,w-1-i);
+			int pad = Math.max(0,cap-edge);
+			int next = edge<cap ? i+1 : Math.min(w-cap,i+step);
+			if (i<fill) next=Math.min(next,fill);
+			else if (i<tail) next=Math.min(next,tail);
+			float t = i/(float)Math.max(1,fill);
+			int base = Anim.lerpColor(Anim.lerpColor(root,tint,t*1.8f),tip,t*t);
+			if (i>=fill) base = r.over()>0 ? 0xFFFFB735 : i<tail ? trail : empty;
+			int top = Math.min(pad,(h-1)/2);
+			int bottom = h-top;
+			int bevel = Math.min(f,(bottom-top)/2);
+			q.add(i,top,next,top+bevel,Anim.lerpColor(base,WHITE,i<fill ? .34f : .10f));
+			q.add(i,top+bevel,next,bottom-bevel,base);
+			q.add(i,bottom-bevel,next,bottom,Anim.lerpColor(base,BLACK,.32f));
+			i = next;
 		}
-		if (isHealth && r.over() > 0) color = GOLD;
-		cells(g, 0, 0, w, h, color, 0, (float) r.share(), (float) r.trail(), f);
+		// Inset measuring marks. A slanted reflection traverses the restored bar once.
+		for (int i=1;i<4;i++) {
+			int at = w*i/4;
+			q.add(at,0,at+f,Math.min(2*f,h/2),0x72050916);
+			q.add(at,h-f,at+f,h,0x77050916);
+		}
+		if (shine>0 && fill>2*cap) {
+			int x = Math.round((1-shine)*(fill+h+8*f))-4*f;
+			for (int y=0;y<h;y++) {
+				int a = x-y/2;
+				q.add(Math.max(cap,a),y,Math.min(fill-cap,a+4*f),y+1,0x62FFFFFF);
+				q.add(Math.max(cap,a-3*f),y,Math.min(fill-cap,a-2*f),y+1,0x47FFFFFF);
+			}
+		}
+		if (fill>cap && fill<w-cap) q.add(fill-f,0,fill,h,0xADFFFFFF);
+		q.draw(g);
 	}
 
 	/** Skysoft's rounded, glossy bar. Health over the maximum takes its own gold share. */
@@ -692,16 +784,17 @@ public final class StatBars extends Feature {
 	}
 
 	private static void icon(GuiGraphicsExtractor g, String[] rows, int x, int y, int color) {
-		for (int pass = 0; pass < 2; pass++) {
-			for (int r = 0; r < rows.length; r++) {
-				for (int i = 0; i < rows[r].length(); i++) {
-					char c = rows[r].charAt(i);
-					if (c == '.') continue;
-					if (pass == 0) g.fill(x + i - 1, y + r - 1, x + i + 2, y + r + 2, BLACK);
-					else g.fill(x + i, y + r, x + i + 1, y + r + 1, c == 'o' ? Anim.lerpColor(color, WHITE, 0.7f) : color);
-				}
+		var pixels = new Quads();
+		for (int r=0;r<rows.length;r++) {
+			int tint = Anim.lerpColor(color,BLACK,.18f*r/rows.length);
+			for (int i=0;i<rows[r].length();i++) {
+				char c = rows[r].charAt(i);
+				if (c=='.') continue;
+				pixels.add(x+i+1,y+r+1,x+i+2,y+r+2,0xAB000000);
+				pixels.add(x+i,y+r,x+i+1,y+r+1,c=='o' ? Anim.lerpColor(tint,WHITE,.6f) : tint);
 			}
 		}
+		pixels.draw(g);
 	}
 
 	/** Text with a black ring round it, readable over anything. */

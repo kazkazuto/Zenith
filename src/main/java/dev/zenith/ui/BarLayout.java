@@ -64,8 +64,10 @@ public final class BarLayout {
 		List<String> savedLeft = Config.get().barOrder.getOrDefault(name + ".left", List.of());
 		List<String> savedRight = Config.get().barOrder.getOrDefault(name + ".right", List.of());
 		List<Segment> onLeft = new ArrayList<>(), onRight = new ArrayList<>();
-		for (Segment s : all) {
-			boolean toRight = savedRight.contains(s.id()) || !savedLeft.contains(s.id()) && right.contains(s);
+		for (int i = 0; i < all.size(); i++) {
+			Segment s = all.get(i);
+			boolean originallyRight = i >= left.size() && i < left.size() + right.size();
+			boolean toRight = savedRight.contains(s.id()) || originallyRight && !savedLeft.contains(s.id());
 			(toRight ? onRight : onLeft).add(s);
 		}
 		sort(onLeft, savedLeft);
@@ -75,10 +77,11 @@ public final class BarLayout {
 
 	/** Saved parts in their saved order; ones never moved keep where they came. */
 	private static void sort(List<Segment> side, List<String> saved) {
-		List<Segment> sorted = new ArrayList<>(side);
-		sorted.sort(java.util.Comparator.comparingInt(s -> saved.contains(s.id()) ? saved.indexOf(s.id()) : saved.size()));
-		side.clear();
-		side.addAll(sorted);
+		if (saved.isEmpty() || side.size() < 2) return;
+		side.sort(java.util.Comparator.comparingInt(s -> {
+			int index = saved.indexOf(s.id());
+			return index < 0 ? saved.size() : index;
+		}));
 	}
 
 	/** Starts a bar's report of a frame; {@code draw} draws the whole bar again. */

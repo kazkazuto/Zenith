@@ -1,11 +1,11 @@
 package dev.zenith.feature.mining;
 
+import dev.zenith.ui.FrostedScreen;
 import dev.zenith.Zenith;
 import dev.zenith.ui.Draw;
 import dev.zenith.ui.Theme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** The wormhole map, full screen: drag to move, scroll to zoom, step through the layers and flag spots. */
-final class WormholeMapScreen extends Screen {
+final class WormholeMapScreen extends FrostedScreen {
 	private record Button(int x, int y, int w, int h, Runnable press) {
 	}
 
@@ -48,7 +48,7 @@ final class WormholeMapScreen extends Screen {
 	@Override
 	protected void init() {
 		String old = name == null ? "" : name.getValue();
-		name = new EditBox(font, 10, height - 26, 110, 16, Component.literal("Flag name"));
+		name = glassField(10, height - 26, 110, 16, Component.literal("Flag name"));
 		name.setMaxLength(24);
 		name.setValue(old);
 		name.setHint(Component.literal("Flag name"));
@@ -79,7 +79,7 @@ final class WormholeMapScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		Theme.refresh();
 		buttons.clear();
-		Draw.rect(g, 0, 0, width, height, 0xE60B0D12);
+		glassPanel(g, 4, 4, mapLeft()-8, height-8);
 		// The map itself: whole blocks, lined up with the screen.
 		int mapWidth = width - mapLeft();
 		int fromX = (int) Math.floor(centerX - mapWidth / 2.0 / zoom) - 1, fromZ = (int) Math.floor(centerZ - height / 2.0 / zoom) - 1;
@@ -102,7 +102,6 @@ final class WormholeMapScreen extends Screen {
 		}
 		g.disableScissor();
 
-		Draw.round(g, 4, 4, mapLeft() - 8, height - 8, 8, Theme.PANEL);
 		Draw.text(g, font, "Wormhole map", 10, 12, Theme.TEXT);
 		int y = 28;
 		Draw.text(g, font, "Layer", 10, y, Theme.MUTED);

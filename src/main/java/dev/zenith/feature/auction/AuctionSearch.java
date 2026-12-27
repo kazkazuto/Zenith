@@ -161,6 +161,19 @@ public final class AuctionSearch extends Feature {
 		return false;
 	}
 
+	/** Explicit search from an item detail view. Only navigate the auction menus. */
+	public static void forItem(String name) {
+		var mc = Minecraft.getInstance();
+		if (instance == null || mc.player == null || mc.getConnection() == null || name.isBlank()) return;
+		if (!mc.player.containerMenu.getCarried().isEmpty()) return;
+		instance.running = name;
+		instance.signAt = 0;
+		instance.clickedIn = -1;
+		instance.runUntil = System.currentTimeMillis() + 6000;
+		mc.player.closeContainer();
+		dev.zenith.core.ServerCommand.send("ah");
+	}
+
 	/** Walks to the search sign for a clicked recent search: the gold block first if it isn't on this page. */
 	private void run(Minecraft mc) {
 		if (running == null) return;
@@ -169,9 +182,10 @@ public final class AuctionSearch extends Feature {
 			return;
 		}
 		if (!(mc.screen instanceof AbstractContainerScreen<?> menu) || menu.getMenu().containerId == clickedIn) return;
+		if (!auction(menu)) return;
 		int slot = find(menu, AuctionSearch::searchSign);
 		boolean sign = slot >= 0;
-		if (!sign && auction(menu)) slot = find(menu, stack -> stack.is(Items.GOLD_BLOCK));
+		if (!sign) slot = find(menu, stack -> stack.is(Items.GOLD_BLOCK) && name(stack).contains("auction"));
 		if (slot < 0 || !menu.getMenu().getCarried().isEmpty()) return;
 		clickedIn = menu.getMenu().containerId;
 		if (sign) signAt = System.currentTimeMillis();
@@ -182,7 +196,7 @@ public final class AuctionSearch extends Feature {
 	/** Called as a sign is about to open for editing; true when Zenith deals with it instead. */
 	public static boolean signOpening(SignBlockEntity sign, boolean front) {
 		AuctionSearch a = instance;
-		if (a == null || !a.enabled() || System.currentTimeMillis() - a.signAt > 5_000) return false;
+		if (a == null || (!a.enabled() && a.running == null) || System.currentTimeMillis() - a.signAt > 5_000) return false;
 		if (a.running != null) {
 			String query = a.running;
 			a.running = null;

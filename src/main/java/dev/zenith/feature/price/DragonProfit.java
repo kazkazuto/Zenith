@@ -107,7 +107,7 @@ public class DragonProfit extends BossProfit {
 
    @Override
    boolean from(String mob) {
-      return mob.endsWith("_dragon");
+      return mob.endsWith("_dragon") && !DropTable.nihil(mob);
    }
 
    @Override
@@ -136,7 +136,8 @@ public class DragonProfit extends BossProfit {
    @Override
    List<Tracker.Row> rows() {
       Tracker.Stats s = this.shown();
-      double earned = this.worth(s.drops);
+      var valuation = valueDrops(s.drops);
+      double earned = valuation.total();
       double spent = this.price("Summoning Eye") * s.count("eyes");
       double goldenSpent = s.count("goldenEyes") == 0 ? 0.0 : this.price("Golden Eye") * s.count("goldenEyes");
       double profit = earned - spent - goldenSpent;
@@ -147,7 +148,7 @@ public class DragonProfit extends BossProfit {
          out.add(new Tracker.Row("Golden Dragon kills", Integer.toString(s.count("goldenKills")), -1));
       }
 
-      out.addAll(this.dropRows(s.drops));
+      out.addAll(valuation.rows());
       out.add(Tracker.Row.divider());
       out.add(new Tracker.Row("Eyes placed (" + s.count("eyes") + ")", signed(-spent), -38037));
       if (s.count("goldenEyes") > 0) {

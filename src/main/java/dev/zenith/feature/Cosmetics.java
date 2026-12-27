@@ -125,7 +125,7 @@ public final class Cosmetics {
 		}
 		if (mc.level == null || mc.player == null || mc.isPaused()) return;
 		for (Player p : mc.level.players()) {
-			if (p.isInvisible() || p.distanceToSqr(mc.player) > 48 * 48) continue;
+			if (HideSpawnPlayers.hidden(p) || p.isInvisible() || p.distanceToSqr(mc.player) > 48 * 48) continue;
 			Set<String> on = wornBy(p);
 			if (on.isEmpty()) continue;
 			boolean me = p == mc.player && mc.options.getCameraType().isFirstPerson();

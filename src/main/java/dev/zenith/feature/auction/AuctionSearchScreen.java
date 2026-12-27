@@ -1,12 +1,12 @@
 package dev.zenith.feature.auction;
 
+import dev.zenith.ui.FrostedScreen;
 import dev.zenith.Config;
 import dev.zenith.feature.price.ItemPrices;
 import dev.zenith.ui.Draw;
 import dev.zenith.ui.Theme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** What the auction search sign becomes: a box to type in, then your recent searches or the item names that match. */
-public final class AuctionSearchScreen extends Screen {
+public final class AuctionSearchScreen extends FrostedScreen {
 	private static final int WIDTH = 220, ROW = 16, MATCHES = 7;
 
 	private final SignBlockEntity sign;
@@ -44,7 +44,7 @@ public final class AuctionSearchScreen extends Screen {
 
 	@Override
 	protected void init() {
-		text = new EditBox(font, left() + 10, top() + 26, WIDTH - 20, 16, Component.literal("Item name"));
+		text = glassField(left() + 10, top() + 26, WIDTH - 20, 16, Component.literal("Item name"));
 		text.setMaxLength(40);
 		text.setHint(Component.literal("Item name, or part of it"));
 		text.setValue(typed);
@@ -76,8 +76,7 @@ public final class AuctionSearchScreen extends Screen {
 		List<String> rows = rows();
 		int x = left(), y = top();
 		int h = 48 + 14 + Math.max(1, rows.size()) * ROW + 20;
-		Draw.round(g, x, y, WIDTH, h, 8, Theme.CARD);
-		Draw.roundOutline(g, x, y, WIDTH, h, 8, Theme.accentSoft(x, y, 0.5f));
+		glassPanel(g, x, y, WIDTH, h);
 		Draw.text(g, font, "Search the auction house", x + 10, y + 10, Theme.accent(x + 10, y));
 		int ry = y + 50;
 		Draw.text(g, font, typed.trim().isEmpty() ? "Recent" : "Matches", x + 10, ry, Theme.FAINT);

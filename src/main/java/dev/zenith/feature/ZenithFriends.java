@@ -151,9 +151,9 @@ public final class ZenithFriends {
 		// slower still with nobody online, and rarely when you have nobody to hear from.
 		long now = System.currentTimeMillis();
 		boolean talking = now - lastNews < 2 * 60_000;
-		long every = viewing ? talking ? 2_000 : 4_000
+		long every = viewing ? talking ? 1_000 : 2_000
 				: friends.isEmpty() && incoming.isEmpty() && outgoing.isEmpty() ? 2 * 60_000
-				: talking ? 3_000 : friends.stream().anyMatch(Person::online) ? 8_000 : 30_000;
+				: talking ? 1_500 : friends.stream().anyMatch(Person::online) ? 4_000 : 15_000;
 		if (System.currentTimeMillis() - lastPoll < every) return;
 		lastPoll = System.currentTimeMillis();
 		busy = true;
@@ -229,11 +229,11 @@ public final class ZenithFriends {
 	private static void poll() {
 		try {
 			if (!ensureSession()) return;
-			HttpResponse<String> r = HTTP.send(getAuthed("/social/poll?after=" + (primed ? lastId : 0)), HttpResponse.BodyHandlers.ofString());
+			HttpResponse<String> r = HTTP.send(getAuthed("/social/poll?after=" + lastId), HttpResponse.BodyHandlers.ofString());
 			if (r.statusCode() == 401) {
 				token = "";
 				if (!ensureSession()) return;
-				r = HTTP.send(getAuthed("/social/poll?after=" + (primed ? lastId : 0)), HttpResponse.BodyHandlers.ofString());
+				r = HTTP.send(getAuthed("/social/poll?after=" + lastId), HttpResponse.BodyHandlers.ofString());
 			}
 			if (r.statusCode() == 503) {
 				connected = false;
@@ -260,14 +260,25 @@ public final class ZenithFriends {
 				Msg msg = new Msg(m.get("id").getAsLong(), m.get("from").getAsString(), m.get("to").getAsString(), m.get("text").getAsString(), m.get("ts").getAsLong());
 				String other = msg.from().equals(myUuid) ? msg.to() : msg.from();
 				List<Msg> list = CHATS.computeIfAbsent(other, k -> Collections.synchronizedList(new ArrayList<>()));
-				if (list.stream().noneMatch(x -> x.id() == msg.id())) {
-					// Your own message coming back replaces the copy shown when you sent it.
-					if (msg.from().equals(myUuid)) list.removeIf(x -> x.id() < 0 && x.text().equals(msg.text()));
-					list.add(msg);
-					if (primed && !msg.from().equals(myUuid) && !(viewing && other.equals(openChat))) {
-						String who = fr.stream().filter(p -> p.uuid().equals(other)).map(Person::name).findFirst().orElse("A friend");
-						dev.zenith.ui.MessageToasts.sound();
-						if (Config.get().friendMessageToasts) dev.zenith.ui.MessageToasts.push(other, who, dev.zenith.feature.ChatPictures.idOf(msg.text()) != null ? "Sent a picture" : msg.text());
+				synchronized (list) {
+					if (list.stream().noneMatch(x -> x.id() == msg.id())) {
+						// Your own message coming back replaces the copy shown when you sent it.
+						int pending = -1;
+						if (msg.from().equals(myUuid)) {
+							for (int i = 0; i < list.size(); i++) {
+								Msg item = list.get(i);
+								if (item.id() < 0 && item.text().equals(msg.text())) {
+									pending = i;
+									break;
+								}
+							}
+						}
+						if (pending >= 0) list.set(pending, msg);
+						else list.add(msg);
+						if (primed && !msg.from().equals(myUuid) && !(viewing && other.equals(openChat))) {
+							String who = fr.stream().filter(p -> p.uuid().equals(other)).map(Person::name).findFirst().orElse("A friend");
+							dev.zenith.ui.MessageToasts.push(other, who, dev.zenith.feature.ChatPictures.idOf(msg.text()) != null ? "Sent a picture" : msg.text());
+						}
 					}
 				}
 				lastId = Math.max(lastId, msg.id());
@@ -279,7 +290,9 @@ public final class ZenithFriends {
 				int waiting = un.values().stream().mapToInt(Integer::intValue).sum();
 				if (waiting > 0) Toasts.show("§d" + waiting + " unread message" + (waiting == 1 ? "" : "s") + " in Zenith friends", 0xFFE879F9);
 			}
-			primed = o.getAsJsonArray("messages").size() < 200;
+			// A full page needs another poll from its last ID, including during initial sync.
+			if (o.getAsJsonArray("messages").size() < 200) primed = true;
+			else lastPoll = 0;
 			// Reading the open chat clears its unread count.
 			if (viewing && !openChat.isEmpty() && un.getOrDefault(openChat, 0) > 0) {
 				markRead(openChat);
@@ -357,6 +370,24 @@ public final class ZenithFriends {
 		});
 	}
 
+	// Serialized on SENDER. Never stall rendering, polling or playback of notifications.
+	private static long nextText, nextPicture;
+
+	private static HttpResponse<String> deliver(HttpRequest request, boolean picture) throws Exception {
+		for (int attempt = 0; ; attempt++) {
+			long delay = (picture ? nextPicture : nextText) - net.minecraft.util.Util.getMillis();
+			if (delay > 0) Thread.sleep(delay);
+			HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+			boolean cooldown = response.statusCode() == 429 && response.body().contains("slow down a little");
+			if (response.statusCode() == 200 || cooldown) {
+				long now = net.minecraft.util.Util.getMillis();
+				nextText = now + 625;
+				if (picture) nextPicture = now + 3050;
+			}
+			if (!cooldown || attempt >= 2) return response;
+		}
+	}
+
 	public static void send(String uuid, String text, java.util.function.Consumer<String> done) {
 		JsonObject b = new JsonObject();
 		b.addProperty("to", uuid);
@@ -375,7 +406,7 @@ public final class ZenithFriends {
 					done.accept(status);
 					return;
 				}
-				HttpResponse<String> r = HTTP.send(post("/social/send", b, token), HttpResponse.BodyHandlers.ofString());
+				HttpResponse<String> r = deliver(post("/social/send", b, token), false);
 				if (r.statusCode() == 200) {
 					result = "ok";
 					try {
@@ -412,7 +443,7 @@ public final class ZenithFriends {
 	/** Sends a picture, already a small enough PNG. */
 	public static void sendPicture(String uuid, byte[] png, java.util.function.Consumer<String> done) {
 		lastNews = System.currentTimeMillis();
-		POOL.execute(() -> {
+		SENDER.execute(() -> {
 			String result;
 			try {
 				if (!ensureSession()) {
@@ -422,7 +453,7 @@ public final class ZenithFriends {
 				HttpRequest request = HttpRequest.newBuilder(URI.create(Capes.WORKER + "/social/picture?to=" + uuid)).timeout(Duration.ofSeconds(30))
 						.header("User-Agent", "Zenith").header("Authorization", "Bearer " + token).header("content-type", "image/png")
 						.POST(HttpRequest.BodyPublishers.ofByteArray(png)).build();
-				HttpResponse<String> r = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+				HttpResponse<String> r = deliver(request, true);
 				if (r.statusCode() == 200) result = "ok";
 				else if (r.statusCode() == 404) result = "server needs an update";
 				else {
@@ -484,10 +515,12 @@ public final class ZenithFriends {
 				for (JsonElement el : JsonParser.parseString(r.body()).getAsJsonObject().getAsJsonArray("messages")) {
 					JsonObject m = el.getAsJsonObject();
 					Msg msg = new Msg(m.get("id").getAsLong(), m.get("from").getAsString(), m.get("to").getAsString(), m.get("text").getAsString(), m.get("ts").getAsLong());
-					if (list.stream().noneMatch(x -> x.id() == msg.id())) list.add(msg);
+					synchronized (list) {
+						if (list.stream().noneMatch(x -> x.id() == msg.id())) list.add(msg);
+					}
 				}
 				synchronized (list) {
-					list.sort((x, y) -> Long.compare(x.id(), y.id()));
+					list.sort(java.util.Comparator.comparingLong(x -> x.id() < 0 ? Long.MAX_VALUE : x.id()));
 				}
 			} catch (Exception e) {
 				HISTORY_LOADED.remove(uuid);

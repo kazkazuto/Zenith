@@ -45,6 +45,29 @@ final class ItemLooks {
 	/** Learned stacks: "pet:<type>:<rarity>:<level>", "pet:<type>:<rarity>", "item:<id>" and "uuid:<item uuid>". */
 	private static final Map<String, ItemStack> looks = new HashMap<>();
 	private static boolean loaded, dirty;
+	// A cosmetic can be absent from the public catalog. Index only exact applied IDs
+	// so another player's custom appearance never becomes the base item's look.
+	private static final Map<String, ItemStack> cosmetics = new HashMap<>();
+
+	static ItemStack cosmetic(String id) {
+		if (id.isBlank()) return null;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level != null) ensureLoaded(mc);
+		return cosmetics.get(id.toLowerCase(Locale.ROOT));
+	}
+
+	private static void indexCosmetics(ItemStack stack) {
+		if (!stack.has(DataComponents.PROFILE) && !stack.has(DataComponents.DYED_COLOR)) return;
+		var custom = stack.get(DataComponents.CUSTOM_DATA);
+		if (custom == null) return;
+		var extra = custom.copyTag().getCompoundOrEmpty("extra");
+		for (String key : List.of("item_skin_applied", "item_skin", "item_dye")) {
+			boolean dye = key.equals("item_dye");
+			if (!stack.has(dye ? DataComponents.DYED_COLOR : DataComponents.PROFILE)) continue;
+			String id = extra.getCompoundOrEmpty(key).getStringOr(dye ? "dyeId" : "skinId", "");
+			if (!id.isBlank()) cosmetics.put(id.toLowerCase(Locale.ROOT), stack);
+		}
+	}
 	private static int ticks;
 	/** The file is large after a catalogue scan, so it's written off the game thread and not for every menu. */
 	private static final long SAVE_EVERY = 60_000;
@@ -137,6 +160,7 @@ final class ItemLooks {
 		ItemStack old = looks.get(key);
 		if (old != null && ItemStack.isSameItemSameComponents(old, clean)) return;
 		looks.put(key, clean);
+		indexCosmetics(clean);
 		dirty = true;
 	}
 
@@ -214,7 +238,10 @@ final class ItemLooks {
 			RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, mc.level.registryAccess());
 			for (String key : root.keySet()) {
 				Tag t = root.get(key);
-				ItemStack.OPTIONAL_CODEC.parse(ops, t).result().filter(s -> !s.isEmpty()).ifPresent(s -> looks.putIfAbsent(key, s));
+				ItemStack.OPTIONAL_CODEC.parse(ops, t).result().filter(s -> !s.isEmpty()).ifPresent(s -> {
+					looks.putIfAbsent(key, s);
+					indexCosmetics(s);
+				});
 			}
 		} catch (IOException | RuntimeException e) {
 			dev.zenith.Zenith.LOG.warn("Could not read learned item looks", e);

@@ -7,6 +7,7 @@ import dev.zenith.feature.Cosmetics;
 import dev.zenith.testmode.TestMode;
 import dev.zenith.ui.Anim;
 import dev.zenith.ui.Draw;
+import dev.zenith.ui.Quads;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -249,11 +250,12 @@ public final class PirateToken {
       int cy = h / 2 - 10;
       float out = t > 5500L ? (float)(6200L - t) / 700.0F : 1.0F;
       float in = clamp01((float)t / 350.0F);
-      Draw.rect(g, 0, 0, w, h, Anim.withAlpha(-16379617, 0.62F * in * out));
+      Quads rays = new Quads(38 + (t > 850L ? 2 * Math.min(w, h) : 0));
+      Draw.rect(rays, 0, 0, w, h, Anim.withAlpha(-16379617, 0.62F * in * out));
 
       for (int i = 0; i < 24; i++) {
          float k = i / 24.0F;
-         Draw.rect(g, 0, h - Math.round(h * 0.5F * (k + 1.0F) / 24.0F * 12.0F), w, Math.max(1, h / 48), Anim.withAlpha(-19680, 0.025F * (1.0F - k) * in * out));
+         Draw.rect(rays, 0, h - Math.round(h * 0.5F * (k + 1.0F) / 24.0F * 12.0F), w, Math.max(1, h / 48), Anim.withAlpha(-19680, 0.025F * (1.0F - k) * in * out));
       }
 
       if (t < 1400L) {
@@ -261,7 +263,7 @@ public final class PirateToken {
 
          for (int i = -6; i <= 6; i++) {
             float a = (1.0F - Math.abs(i) / 7.0F) * 0.45F * b * out;
-            Draw.rect(g, cx + i * 3 - 1, 0, 3, h, Anim.withAlpha(i == 0 ? -1 : -11443, a));
+            Draw.rect(rays, cx + i * 3 - 1, 0, 3, h, Anim.withAlpha(i == 0 ? -1 : -11443, a));
          }
       }
 
@@ -283,14 +285,17 @@ public final class PirateToken {
                int x = cx + (int)Math.round(Math.cos(a) * d);
                int y = coinY + (int)Math.round(Math.sin(a) * d);
                int s = 2 + Math.round(fall * 3.0F);
-               Draw.rect(g, x - s / 2, y - s / 2, s, s, Anim.withAlpha(r % 2 == 0 ? -7558 : -19154, 0.35F * fall * ra));
+               Draw.rect(rays, x - s / 2, y - s / 2, s, s, Anim.withAlpha(r % 2 == 0 ? -7558 : -19154, 0.35F * fall * ra));
             }
          }
 
+         rays.draw(g);
          for (int k = 6; k >= 1; k--) {
             int rr = radius + k * 6;
             Draw.circle(g, cx, coinY, rr, Anim.withAlpha(-14006, 0.05F * ra));
          }
+      } else {
+         rays.draw(g);
       }
 
       token(g, cx, coinY, radius, face, t, out);
@@ -302,6 +307,7 @@ public final class PirateToken {
       if (t > 900L) {
          float sa = clamp01((float)(t - 900L) / 300.0F) * out;
 
+         Quads sparks = new Quads(SPARKS.length * 3);
          for (float[] s : SPARKS) {
             float life = ((float)(t - 900L) / 2600.0F * s[1] + s[2]) % 1.0F;
             int x = Math.round(s[0] * w + (float)Math.sin((float)t / 400.0F + s[2] * 9.0F) * 6.0F);
@@ -309,12 +315,13 @@ public final class PirateToken {
             float tw = (float)Math.abs(Math.sin((float)t / 120.0F + s[2] * 20.0F));
             int sz = Math.round(s[3]);
             int col = Anim.withAlpha(tw > 0.7F ? -1 : -11443, sa * (1.0F - life) * (0.4F + 0.6F * tw));
-            Draw.rect(g, x, y, sz, sz, col);
+            Draw.rect(sparks, x, y, sz, sz, col);
             if (tw > 0.85F) {
-               Draw.rect(g, x - 2, y + sz / 2, sz + 4, 1, col);
-               Draw.rect(g, x + sz / 2, y - 2, 1, sz + 4, col);
+               Draw.rect(sparks, x - 2, y + sz / 2, sz + 4, 1, col);
+               Draw.rect(sparks, x + sz / 2, y - 2, 1, sz + 4, col);
             }
          }
+         sparks.draw(g);
       }
 
       if (t > 1000L) {
@@ -359,14 +366,16 @@ public final class PirateToken {
             int gr = Math.round(size * 0.24F * squash);
             int sx = Math.round(cx - gr + s * gr * 2.0F);
 
+            Quads shine = new Quads(size / 2 + 1);
             for (int dy = -Math.round(size * 0.24F); dy <= Math.round(size * 0.24F); dy++) {
                float k = dy / (size * 0.24F);
                int half = Math.round((float)Math.sqrt(Math.max(0.0F, 1.0F - k * k)) * gr);
                int x = sx + dy / 3;
                if (x > cx - half && x < cx + half - 2) {
-                  Draw.rect(g, x, cy + dy, 2, 1, Anim.withAlpha(-1, 0.45F * out));
+                  Draw.rect(shine, x, cy + dy, 2, 1, Anim.withAlpha(-1, 0.45F * out));
                }
             }
+            shine.draw(g);
          }
       }
    }

@@ -1,6 +1,7 @@
 package dev.zenith.mixin;
 
 import dev.zenith.core.GroundLoot;
+import dev.zenith.feature.HideSpawnPlayers;
 import dev.zenith.feature.ScytheEffects;
 import dev.zenith.feature.scene.DropScenes;
 import dev.zenith.feature.scene.Gamble;
@@ -21,7 +22,7 @@ abstract class HiddenEntityMixin {
       require = 0
    )
    private <E extends Entity> void zenith$hidden(E entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
-      if (ScytheEffects.entityHidden(entity) || GroundLoot.unread(entity) || DropScenes.hides(entity.getId()) || Gamble.hides(entity.getId())) {
+      if (HideSpawnPlayers.hidden(entity) || ScytheEffects.entityHidden(entity) || GroundLoot.unread(entity) || DropScenes.hides(entity.getId()) || Gamble.hides(entity.getId())) {
          cir.setReturnValue(false);
       }
    }

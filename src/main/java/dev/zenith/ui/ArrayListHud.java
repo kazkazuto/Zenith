@@ -21,7 +21,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Util;
 
-public final class ArrayListHud implements Hud.Element {
+public final class ArrayListHud implements Hud.PreparedElement {
    public static final List<ArrayListHud.Module> EXTRA = new ArrayList<>();
    private static final int ROW = 11;
    private static final Map<String, Float> SHOWN = new HashMap<>();
@@ -38,8 +38,15 @@ public final class ArrayListHud implements Hud.Element {
       return Config.get().arrayList;
    }
 
+   private static Config moduleConfig;
+   private static List<Module> cachedModules;
+   private static List<Module> cachedExtra = List.of();
+   private static int featureCount;
+
    public static List<ArrayListHud.Module> modules() {
       Config c = Config.get();
+      var features = Features.all();
+      if (moduleConfig == c && featureCount == features.size() && cachedExtra.equals(EXTRA)) return cachedModules;
       List<ArrayListHud.Module> out = new ArrayList<>();
       out.add(
          new ArrayListHud.Module(
@@ -77,7 +84,7 @@ public final class ArrayListHud implements Hud.Element {
       }));
       out.add(new ArrayListHud.Module("packanim", "Animated Textures", false, () -> c.packAnimations && dev.zenith.feature.pack.AnimatedTextures.count() > 0, () -> String.valueOf(dev.zenith.feature.pack.AnimatedTextures.count())));
       out.add(new ArrayListHud.Module("fullbright", "Fullbright", false, () -> c.fullbright, () -> c.fullbrightLevel + "%"));
-      out.add(new ArrayListHud.Module("dopamine", "Dopamine", false, () -> c.dopamine, () -> c.dopamineAllSounds ? "All" : ""));
+      out.add(new ArrayListHud.Module("dopamine", "Dopamine", false, () -> c.dopamine, () -> c.dopamineMax ? "Max" : c.dopamineMix().allSounds ? "All" : ""));
       out.add(new ArrayListHud.Module("meowmere", "Meowmere", false, () -> c.meowmere, () -> c.meowmereStrength + "%"));
       out.add(new ArrayListHud.Module("meowmode", "Meow Mode", false, () -> c.meowMode, () -> ""));
       out.add(new ArrayListHud.Module("hidearmor", "Hide Armor", false, () -> c.hideArmor != Config.ArmorHide.OFF, () -> {
@@ -120,11 +127,15 @@ public final class ArrayListHud implements Hud.Element {
       out.add(new ArrayListHud.Module("discord", "Discord Activity", false, () -> c.discordPresence, () -> ""));
       out.addAll(EXTRA);
 
-      for (Feature f : Features.all()) {
+      for (Feature f : features) {
          out.add(new ArrayListHud.Module("f." + f.id, f.name, false, f::enabled, () -> ""));
       }
 
-      return out;
+      moduleConfig = c;
+      cachedExtra = List.copyOf(EXTRA);
+      featureCount = features.size();
+      cachedModules = List.copyOf(out);
+      return cachedModules;
    }
 
    private static String trim(float f) {
@@ -217,25 +228,24 @@ public final class ArrayListHud implements Hud.Element {
       return Config.get().arrayLowercase ? s.toLowerCase(Locale.ROOT) : s;
    }
 
-   private static int width(Font font, ArrayListHud.Row r) {
+   private static Row row(String name, String suffix, float shown) {
       Config c = Config.get();
-      int w = font.width(text(r.name));
-      if (c.arraySuffix && !r.suffix.isEmpty()) {
-         w += 4 + font.width(text(r.suffix));
-      }
-
-      return w + 6 + (c.arrayBar ? 2 : 0);
+      Font font = Minecraft.getInstance().font;
+      String label = text(name);
+      String detail = c.arraySuffix ? text(suffix) : "";
+      int width = font.width(label) + (detail.isEmpty() ? 0 : 4 + font.width(detail)) + 6 + (c.arrayBar ? 2 : 0);
+      return new Row(name, label, detail, shown, width);
    }
 
    private static List<ArrayListHud.Row> rows(boolean sample) {
       Config c = Config.get();
       List<ArrayListHud.Row> rows = new ArrayList<>();
       if (sample) {
-         rows.add(new ArrayListHud.Row("Left Clicker", "10 CPS", 1.0F));
-         rows.add(new ArrayListHud.Row("Chat Commands", "", 1.0F));
-         rows.add(new ArrayListHud.Row("AFK Mode", "", 1.0F));
-         rows.add(new ArrayListHud.Row("Auto W", "", 1.0F));
-         rows.add(new ArrayListHud.Row("ESP", "All", 1.0F));
+         rows.add(row("Left Clicker", "10 CPS", 1.0F));
+         rows.add(row("Chat Commands", "", 1.0F));
+         rows.add(row("AFK Mode", "", 1.0F));
+         rows.add(row("Auto W", "", 1.0F));
+         rows.add(row("ESP", "All", 1.0F));
       } else {
          Minecraft mc = Minecraft.getInstance();
          long now = Util.getMillis();
@@ -248,98 +258,77 @@ public final class ArrayListHud implements Hud.Element {
                boolean on = visible && c.arrayModules.contains(m.id) && m.on.getAsBoolean();
                float s = SHOWN.getOrDefault(m.id, 0.0F);
                s = on ? Math.min(1.0F, s + dt * 5.0F) : Math.max(0.0F, s - dt * 5.0F);
-               SHOWN.put(m.id, s);
+               if (s > 0) SHOWN.put(m.id, s);
+               else SHOWN.remove(m.id);
                if (s > 0.001F) {
-                  rows.add(new ArrayListHud.Row(m.name, m.suffix.get(), s));
+                  rows.add(row(m.name, m.suffix.get(), s));
                }
             }
          }
       }
 
-      Font font = Minecraft.getInstance().font;
-      rows.sort(Comparator.<ArrayListHud.Row>comparingInt(r -> -width(font, r)).thenComparing(ArrayListHud.Row::name));
+      rows.sort(Comparator.comparingInt(Row::width).reversed().thenComparing(Row::name));
       return rows;
    }
 
    @Override
-   public int[] size(boolean sample) {
-      if (!sample && !Config.get().arrayList) {
-         return null;
-      } else {
-         List<ArrayListHud.Row> rows = rows(sample);
-         if (rows.isEmpty()) {
-            return null;
-         } else {
-            Font font = Minecraft.getInstance().font;
-            int w = 0;
-            float h = 0.0F;
-
-            for (ArrayListHud.Row r : rows) {
-               w = Math.max(w, width(font, r));
-               h += 11.0F * Anim.out(r.shown);
-            }
-
-            return new int[]{w, Math.max(1, Math.round(h))};
-         }
-      }
+   public Hud.Layout prepare(boolean sample) {
+      if (!sample && !Config.get().arrayList) return null;
+      var rows = rows(sample);
+      if (rows.isEmpty()) return null;
+      int total = rows.getFirst().width;
+      float h = 0;
+      for (Row r : rows) h += 11.0F * Anim.out(r.shown);
+      int[] size = {total, Math.max(1, Math.round(h))};
+      return new Hud.Layout(size, (g, x, y) -> drawRows(g, x, y, rows, total));
    }
 
-   @Override
-   public void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
+   private void drawRows(GuiGraphicsExtractor g, int x, int y, List<Row> rows, int total) {
       Config c = Config.get();
-      List<ArrayListHud.Row> rows = rows(sample);
-      if (!rows.isEmpty()) {
-         Font font = Minecraft.getInstance().font;
-         int total = 0;
+      Font font = Minecraft.getInstance().font;
+      float[] at = c.hud.get(this.id());
+      boolean right = (at != null && at.length >= 2 ? at[0] : this.defaultX()) >= 0.5F;
+      float ry = y;
 
-         for (ArrayListHud.Row r : rows) {
-            total = Math.max(total, width(font, r));
+      for (int i = 0; i < rows.size(); i++) {
+         ArrayListHud.Row r = rows.get(i);
+         float e = Anim.out(r.shown);
+         int w = r.width;
+         int slide = Math.round((1.0F - e) * (w + 6));
+         int rx = right ? x + total - w + slide : x - slide;
+         int top = Math.round(ry);
+         float alpha = Math.min(1.0F, r.shown * 1.6F);
+         float place = i * 0.09F;
+         int bar = Anim.withAlpha(color(c.arrayTheme, place, rx, top), alpha);
+         if (c.arrayBackground) {
+            Draw.rect(g, rx, top, w, 11, Anim.withAlpha(Hud.look().color | 0xFF000000, alpha * Hud.look().opacity / 100.0F));
          }
 
-         float[] at = c.hud.get(this.id());
-         boolean right = (at != null && at.length >= 2 ? at[0] : this.defaultX()) >= 0.5F;
-         float ry = y;
-
-         for (int i = 0; i < rows.size(); i++) {
-            ArrayListHud.Row r = rows.get(i);
-            float e = Anim.out(r.shown);
-            int w = width(font, r);
-            int slide = Math.round((1.0F - e) * (w + 6));
-            int rx = right ? x + total - w + slide : x - slide;
-            int top = Math.round(ry);
-            float alpha = Math.min(1.0F, r.shown * 1.6F);
-            float place = i * 0.09F;
-            int bar = Anim.withAlpha(color(c.arrayTheme, place, rx, top), alpha);
-            if (c.arrayBackground) {
-               Draw.rect(g, rx, top, w, 11, Anim.withAlpha(Hud.look().color | 0xFF000000, alpha * Hud.look().opacity / 100.0F));
-            }
-
-            if (c.arrayBar) {
-               Draw.rect(g, right ? rx + w - 2 : rx, top, 2, 11, bar);
-            }
-
-            int tx = rx + 3 + (c.arrayBar && !right ? 2 : 0);
-            String name = text(r.name);
-            int cx = tx;
-
-            for (int k = 0; k < name.length(); k++) {
-               String ch = name.substring(k, k + 1);
-               Draw.text(g, font, ch, cx, top + 2, Anim.withAlpha(color(c.arrayTheme, place + (cx - tx) * 0.004F, cx, top), alpha));
-               cx += font.width(ch);
-            }
-
-            if (c.arraySuffix && !r.suffix.isEmpty()) {
-               Draw.text(g, font, text(r.suffix), cx + 4, top + 2, Anim.withAlpha(-5590850, alpha));
-            }
-
-            ry += 11.0F * e;
+         if (c.arrayBar) {
+            Draw.rect(g, right ? rx + w - 2 : rx, top, 2, 11, bar);
          }
+
+         int tx = rx + 3 + (c.arrayBar && !right ? 2 : 0);
+         String name = r.label;
+         int cx = tx;
+
+         for (int k = 0; k < name.length(); k++) {
+            String ch = name.substring(k, k + 1);
+            Draw.text(g, font, ch, cx, top + 2, Anim.withAlpha(color(c.arrayTheme, place + (cx - tx) * 0.004F, cx, top), alpha));
+            cx += font.width(ch);
+         }
+
+         if (c.arraySuffix && !r.suffix.isEmpty()) {
+            Draw.text(g, font, r.suffix, cx + 4, top + 2, Anim.withAlpha(-5590850, alpha));
+         }
+
+         ry += 11.0F * e;
       }
    }
 
    public record Module(String id, String name, boolean staffOnly, BooleanSupplier on, Supplier<String> suffix) {
    }
 
-   private record Row(String name, String suffix, float shown) {
+   private record Row(String name, String label, String suffix, float shown, int width) {
    }
 }

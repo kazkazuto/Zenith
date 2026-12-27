@@ -25,7 +25,7 @@ import java.util.UUID;
 /**
  * Everything other Zenith users show (capes, collectibles, badges, particles and statuses) in one request to the
  * Zenith Worker: every half minute with Zenith users around you (and at once when one turns up), every few minutes
- * without, and not at all alone or in singleplayer. A Worker without /sync yet is asked list by list, far less often.
+ * without, including in an empty lobby for cross-server chat. Singleplayer stays offline. A Worker without /sync yet is asked list by list, far less often.
  */
 public final class Sync {
 	private static final long NEAR = 30_000, ALONE = 3 * 60_000, AWAY = 10 * 60_000, ARRIVAL = 10_000;
@@ -63,11 +63,9 @@ public final class Sync {
 
 	private static void tick(Minecraft mc) {
 		if (dev.zenith.core.DragSimOnly.hidden() || ++ticks % 40 != 0 || mc.level == null || mc.player == null || mc.hasSingleplayerServer()) return;
-		boolean company = false;
 		Set<UUID> here = new HashSet<>();
 		for (Player p : mc.level.players()) {
 			if (p == mc.player) continue;
-			company = true;
 			if (Badges.isUser(p.getUUID())) here.add(p.getUUID());
 		}
 		near = !here.isEmpty();
@@ -76,7 +74,7 @@ public final class Sync {
 		boolean away = Afk.active() || !mc.isWindowActive();
 		long every = away ? AWAY : near ? combined ? NEAR : LISTS_NEAR : combined ? ALONE : LISTS_ALONE;
 		if (arrived && !away && combined) every = ARRIVAL;
-		if (!company || busy || !BACKOFF.ready() || Util.getMillis() - last < every) return;
+		if (busy || !BACKOFF.ready() || Util.getMillis() - last < every) return;
 		last = Util.getMillis();
 		arrived = false;
 		busy = true;
@@ -108,6 +106,8 @@ public final class Sync {
 					Cosmetics.apply(all.getAsJsonObject("cosmetics"));
 					Badges.apply(all.getAsJsonObject("badges"));
 					Looks.apply(all.getAsJsonObject("looks"));
+					if (all.get("rainbowOff") instanceof com.google.gson.JsonArray hidden)
+						Minecraft.getInstance().execute(() -> RainbowNames.apply(hidden));
 				}
 			}
 			if (!combined) {

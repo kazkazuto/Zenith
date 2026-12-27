@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.zenith.Zenith;
 import dev.zenith.profile.Http;
+import dev.zenith.profile.ItemData;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,7 +25,23 @@ public final class Market {
    private static final Map<String, String> HEADS = new ConcurrentHashMap<>();
    private static volatile Map<String, Market.Orders> bazaar = Map.of();
    private static volatile Map<String, Long> listed = Map.of();
+   private static volatile Map<String, Long> anyBin = Map.of();
+   private static volatile Set<String> activeAuctions = Set.of();
    private static volatile long snapshotAt;
+
+   /** Include upgraded copies when looking for an accessory to buy, without changing clean item valuations. */
+   public static Long lowestBin(String id) {
+      if (IronmanPrices.on()) return null;
+      refresh();
+      return anyBin.get(id);
+   }
+
+   public static boolean onAuction(String id) {
+      if (IronmanPrices.on()) return false;
+      refresh();
+      return activeAuctions.contains(id);
+   }
+
    private static volatile boolean ready;
    private static volatile List<String> names = List.of();
 
@@ -170,18 +187,23 @@ public final class Market {
                   orders.put(p.get("id").getAsString(), new Market.Orders(number(p, "best_bid"), number(p, "best_ask")));
                }
 
-               Map<String, Long> cheapest = new ConcurrentHashMap<>();
-
+               Map<String, Long> cheapest = new java.util.HashMap<>();
+               Map<String, Long> bins = new java.util.HashMap<>();
+               Set<String> active = new HashSet<>();
                for (JsonElement e : all.getAsJsonArray("auctions")) {
                   JsonObject a = e.getAsJsonObject();
-                  if (!(number(a, "bin") <= 0.0) && a.get("item") instanceof JsonObject item && Market.Upgrades.of(item).equals(Market.Upgrades.NONE)) {
-                     long price = (long)(number(a, "price") / Math.max(1.0, number(item, "count")));
-                     if (price > 0L) {
-                        cheapest.merge(item.get("entry").getAsString(), price, Math::min);
-                     }
-                  }
+                  if (!(a.get("item") instanceof JsonObject item) || !(item.get("entry") instanceof JsonPrimitive entry)) continue;
+                  String id = entry.getAsString();
+                  active.add(id);
+                  if (number(a, "bin") <= 0) continue;
+                  long price = (long)(number(a, "price") / Math.max(1.0, number(item, "count")));
+                  if (price <= 0) continue;
+                  bins.merge(id, price, Math::min);
+                  if (Upgrades.of(item).equals(Market.Upgrades.NONE)) cheapest.merge(id, price, Math::min);
                }
 
+               activeAuctions = active;
+               anyBin = bins;
                bazaar = orders;
                listed = cheapest;
                ready = true;
@@ -273,7 +295,7 @@ public final class Market {
       static Market.Upgrades of(JsonObject item) {
          return item.get("item_modifiers") instanceof JsonObject m
             ? new Market.Upgrades(
-               Market.number(m, "recombobulated") > 0.0,
+               ItemData.recombobulated(m),
                Market.number(m, "art_of_war") > 0.0,
                (int)Market.number(m, "star_level"),
                (int)Market.number(m, "hot_potato_books"),

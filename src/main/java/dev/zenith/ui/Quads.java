@@ -18,14 +18,27 @@ import java.util.Arrays;
  * one made of the same twenty strips together.
  */
 public final class Quads {
-	private int[] data = new int[5 * 16];
+	private int[] data;
+	private boolean shared;
+
+	public Quads() {
+		this(16);
+	}
+
+	public Quads(int capacity) {
+		data = new int[5 * Math.max(1, capacity)];
+	}
 	private int size;
 	private int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
 
 	/** The same arguments as {@code fill}: two corners and a color. */
 	public Quads add(int x0, int y0, int x1, int y1, int color) {
 		if (x1 <= x0 || y1 <= y0 || (color >>> 24) == 0) return this;
-		if (size == data.length) data = Arrays.copyOf(data, size * 2);
+		// GuiRenderState reads the data later. Copy only when appending after submission.
+		if (shared || size == data.length) {
+			data = Arrays.copyOf(data, size == data.length ? size * 2 : data.length);
+			shared = false;
+		}
 		data[size++] = x0;
 		data[size++] = y0;
 		data[size++] = x1;
@@ -45,13 +58,14 @@ public final class Quads {
 		ScreenRectangle bounds = new ScreenRectangle(minX, minY, maxX - minX, maxY - minY).transformMaxBounds(pose);
 		if (scissor != null) bounds = scissor.intersection(bounds);
 		if (bounds == null) return;
-		g.guiRenderState.addGuiElement(new Batch(pose, Arrays.copyOf(data, size), scissor, bounds));
+		shared = true;
+		g.guiRenderState.addGuiElement(new Batch(pose, data, size, scissor, bounds));
 	}
 
-	private record Batch(Matrix3x2fc pose, int[] data, ScreenRectangle scissorArea, ScreenRectangle bounds) implements GuiElementRenderState {
+	private record Batch(Matrix3x2fc pose, int[] data, int size, ScreenRectangle scissorArea, ScreenRectangle bounds) implements GuiElementRenderState {
 		@Override
 		public void buildVertices(VertexConsumer out) {
-			for (int i = 0; i < data.length; i += 5) {
+			for (int i = 0; i < size; i += 5) {
 				int x0 = data[i], y0 = data[i + 1], x1 = data[i + 2], y1 = data[i + 3], color = data[i + 4];
 				out.addVertexWith2DPose(pose, x0, y0).setColor(color);
 				out.addVertexWith2DPose(pose, x0, y1).setColor(color);

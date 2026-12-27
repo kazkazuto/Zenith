@@ -78,6 +78,8 @@ public final class Emojis {
 		ClientSendMessageEvents.MODIFY_COMMAND.register(Emojis::toNames);
 	}
 
+	public static String lookup(String name) { return BY_NAME.get(name); }
+
 	private static void loadBundled() {
 		try (InputStream in = Emojis.class.getResourceAsStream("/assets/zenith/emojis.json")) {
 			if (in == null) return;

@@ -37,23 +37,23 @@ public final class Theme {
 		boolean black = c.profileBg == 1;
 		PANEL = alpha << 24 | background();
 		PANEL_HI = black ? 0xFF0D0D0D : dev.zenith.ui.Theme.SIDEBAR;
-		CARD = black ? 0xFF0F0F0F : dev.zenith.ui.Theme.CARD;
 		CARD_HOVER = black ? 0xFF181818 : dev.zenith.ui.Theme.CARD_HOVER;
-		FIELD = black ? 0xFF161616 : dev.zenith.ui.Theme.FIELD;
-		FIELD_HOVER = black ? 0xFF222222 : dev.zenith.ui.Theme.FIELD_HOVER;
-		LINE = black ? 0xFF222222 : dev.zenith.ui.Theme.LINE;
-		TEXT = dev.zenith.ui.Theme.TEXT;
-		MUTED = dev.zenith.ui.Theme.MUTED;
-		FAINT = dev.zenith.ui.Theme.FAINT;
+		FAINT = 0xFF99A1B6;
+		MUTED = 0xFFBAC2D6;
+		TEXT = 0xFFF5F6FF;
+		CARD = 0x10FFFFFF;
+		FIELD = 0x16FFFFFF;
+		FIELD_HOVER = 0x30FFFFFF;
+		LINE = 0x22FFFFFF;
 		OFF = black ? 0xFF262626 : dev.zenith.ui.Theme.OFF;
-		ACCENT = dev.zenith.ui.Theme.accent(0, 0);
+		ACCENT = accent(0, 0);
 		ACCENT_SOFT = 0x40000000 | ACCENT & 0xFFFFFF;
 		ACCENT_HOVER = dev.zenith.ui.Anim.lerpColor(ACCENT, 0xFFFFFFFF, 0.3f);
 	}
 
 	/** The accent at a spot, flowing when the menu's accent is a rainbow. */
 	public static int accent(int x, int y) {
-		return dev.zenith.ui.Theme.accent(x, y);
+		return dev.zenith.ui.FriendsScreen.accent(x, y);
 	}
 
 	/** A progress bar's colour at a spot: rainbow when maxed (if on), else the bar setting. */

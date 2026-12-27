@@ -6,6 +6,7 @@ import dev.zenith.Config;
 import dev.zenith.ui.Anim;
 import dev.zenith.ui.Draw;
 import dev.zenith.ui.Hud;
+import dev.zenith.ui.Quads;
 import dev.zenith.ui.Theme;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -633,18 +634,22 @@ public final class MediaPlayer {
 				case 1 -> {
 					Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFF0C0C12, op));
 					// The tint covers the whole card, inside its ring: narrow strips at the rounded ends, wider between.
+					Quads tint = new Quads(W / 4 + 12);
 					for (int k = 1; k < W - 1; ) {
 						int step = k < 7 || k >= W - 7 ? 1 : Math.min(4, W - 7 - k);
 						int inset = Math.max(1, Draw.corner(7, Math.min(6, Math.min(k, W - 1 - k))));
 						int col = color(k / (float) W * 0.6f, x + k, y);
-						Draw.rect(g, x + k, y + inset, step, H - inset * 2, Anim.withAlpha(col, 0.16f * op));
+						Draw.rect(tint, x + k, y + inset, step, H - inset * 2, Anim.withAlpha(col, 0.16f * op));
 						k += step;
 					}
+					tint.draw(g);
 				}
 				case 2 -> {
 					// Smoky glass: see-through, but dark enough for white text over a bright sky, with a light sheen on top.
 					Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFF14141C, 0.42f * op + 0.08f));
-					for (int k = 0; k < 6; k++) Draw.rect(g, x + 4, y + 1 + k, W - 8, 1, Anim.withAlpha(0xFFFFFFFF, 0.10f - k * 0.016f));
+					Quads sheen = new Quads(6);
+					for (int k = 0; k < 6; k++) Draw.rect(sheen, x + 4, y + 1 + k, W - 8, 1, Anim.withAlpha(0xFFFFFFFF, 0.10f - k * 0.016f));
+					sheen.draw(g);
 				}
 				default -> Draw.round(g, x, y, W, H, 7, Anim.withAlpha(0xFF0C0C12, op));
 			}
@@ -680,6 +685,7 @@ public final class MediaPlayer {
 			boolean chat = Minecraft.getInstance().screen instanceof ChatScreen;
 			double mx = Minecraft.getInstance().mouseHandler.xpos() * g.guiWidth() / Math.max(1, Minecraft.getInstance().getWindow().getScreenWidth());
 			double my = Minecraft.getInstance().mouseHandler.ypos() * g.guiHeight() / Math.max(1, Minecraft.getInstance().getWindow().getScreenHeight());
+			Quads controls = new Quads(20);
 			for (int i = 0; i < 3; i++) {
 				int[] r = button(i);
 				int bx = x + r[0], by = y + r[1];
@@ -687,7 +693,7 @@ public final class MediaPlayer {
 				boolean over = chat && local(mx, my, bx, by, r[2], r[3], g);
 				if (over && enabled) Draw.round(g, bx, by, r[2], r[3], 3, 0x30FFFFFF);
 				int col = !enabled ? Theme.FAINT : over ? acc : Theme.TEXT;
-				icon(g, i == 1 ? (t.playing ? 3 : 1) : i == 0 ? 0 : 2, bx + r[2] / 2, by + r[3] / 2, col);
+				icon(controls, i == 1 ? (t.playing ? 3 : 1) : i == 0 ? 0 : 2, bx + r[2] / 2, by + r[3] / 2, col);
 			}
 			if (c.mediaShowApp) {
 				String app = appName(t.app);
@@ -698,14 +704,15 @@ public final class MediaPlayer {
 			if (vol >= 0) {
 				int vx = x + volumeX(), vw = volumeWidth(t), mid = y + 33;
 				int ink = draggingVolume ? Theme.TEXT : Theme.FAINT;
-				Draw.rect(g, vx - 10, mid - 1, 2, 3, ink);
-				for (int q = 0; q < 3; q++) Draw.rect(g, vx - 8 + q, mid - 2 - q, 1, 5 + q * 2, ink);
-				if (vol == 0) Draw.rect(g, vx - 4, mid, 2, 1, ink);
+				Draw.rect(controls, vx - 10, mid - 1, 2, 3, ink);
+				for (int q = 0; q < 3; q++) Draw.rect(controls, vx - 8 + q, mid - 2 - q, 1, 5 + q * 2, ink);
+				if (vol == 0) Draw.rect(controls, vx - 4, mid, 2, 1, ink);
 				Draw.round(g, vx, mid - 1, vw, 3, 1, 0x40FFFFFF);
 				int filled = Math.round(vw * vol / 100f);
-				for (int q = 0; q < filled; q += 2) Draw.rect(g, vx + q, mid - 1, Math.min(2, filled - q), 3, color(q / (float) vw * 0.5f, vx + q, mid));
+				strip(g, vx, mid, vw, filled);
 				Draw.round(g, vx + Math.clamp(filled - 2, 0, vw - 4), mid - 2, 4, 5, 2, 0xFFFFFFFF);
 			}
+			controls.draw(g);
 			// Progress.
 			long now = t.now();
 			int bx = tx, bw = tw, by = y + H - 7;
@@ -718,8 +725,17 @@ public final class MediaPlayer {
 				int px = bx + Math.round(font.width(a) * 0.75f) + 4, pw = bw - Math.round(timesW * 0.75f) - 4;
 				Draw.round(g, px, by - 1, pw, 3, 1, 0x40FFFFFF);
 				int fill = Math.max(3, Math.round(pw * k));
-				for (int q = 0; q < fill; q += 2) Draw.rect(g, px + q, by - 1, Math.min(2, fill - q), 3, color(q / (float) pw * 0.5f, px + q, by));
+				strip(g, px, by, pw, fill);
 			}
+		}
+
+		private static void strip(GuiGraphicsExtractor g, int x, int y, int width, int fill) {
+			if (fill <= 0) return;
+			Quads strip = new Quads((fill + 1) / 2);
+			for (int q = 0; q < fill; q += 2) {
+				Draw.rect(strip, x + q, y - 1, Math.min(2, fill - q), 3, color(q / (float) width * 0.5f, x + q, y));
+			}
+			strip.draw(g);
 		}
 
 		private String scrolled = "";
@@ -754,7 +770,7 @@ public final class MediaPlayer {
 	}
 
 	/** 0 previous, 1 play, 2 next, 3 pause: small shapes centered on (cx, cy). */
-	private static void icon(GuiGraphicsExtractor g, int kind, int cx, int cy, int col) {
+	private static void icon(Quads g, int kind, int cx, int cy, int col) {
 		switch (kind) {
 			case 1 -> triangle(g, cx - 2, cy, 5, true, col);
 			case 3 -> {
@@ -773,7 +789,7 @@ public final class MediaPlayer {
 	}
 
 	/** A pixel triangle pointing right (or left), its flat side at x0, size columns wide. */
-	private static void triangle(GuiGraphicsExtractor g, int x0, int cy, int size, boolean right, int col) {
+	private static void triangle(Quads g, int x0, int cy, int size, boolean right, int col) {
 		for (int i = 0; i < size; i++) {
 			int half = size - 1 - i;
 			int x = right ? x0 + i : x0 - i;

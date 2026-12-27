@@ -31,8 +31,8 @@ import java.util.function.Consumer;
 
 /**
  * The friends list, in one of three layouts: a list grouped by rank with the picked friend's details beside it, a
- * grid of cards, or a slim panel that slides in from the side over the game. Themed with animated backgrounds.
- * In preview, made-up friends fill it when your real list isn't loaded.
+ * grid of cards, or a slim panel that slides in from the side over the game. All layouts share the same palette.
+ * In preview, made-up friends fill it and actions are disabled.
  */
 public final class FriendsScreen extends Screen {
 	private record Hit(int x, int y, int w, int h, boolean scrolls, Consumer<Integer> action) {
@@ -41,7 +41,7 @@ public final class FriendsScreen extends Screen {
 	private static final Identifier ICON = Identifier.fromNamespaceAndPath(Zenith.ID, "textures/font/badge.png");
 
 	private final Screen parent;
-	private final FriendsStyle style;
+	private FriendsStyle style;
 	private final boolean preview;
 	private final Anim anim = new Anim();
 	private final List<Hit> hits = new ArrayList<>();
@@ -69,7 +69,7 @@ public final class FriendsScreen extends Screen {
 	@Override
 	public void added() {
 		super.added();
-		Friends.refresh();
+		if (!preview) Friends.refresh();
 	}
 
 	@Override
@@ -80,7 +80,7 @@ public final class FriendsScreen extends Screen {
 	/** The side panel sits over the game as it is, without blurring it. */
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		if (style != FriendsStyle.PANEL && !frosted()) super.extractBackground(g, mouseX, mouseY, partialTick);
+		// Only the glass treatment requests a blur. The rest of the screen stays sharp.
 	}
 
 	@Override
@@ -91,29 +91,67 @@ public final class FriendsScreen extends Screen {
 
 	// ------------------------------------------------------------------ theme
 
-	/** The menu theme whose scenery a friends-list theme uses. */
-	static Config.MenuTheme sceneFor(FriendsTheme t) {
+	static int tone(FriendsTheme t, boolean end) {
 		return switch (t) {
-			case MENU -> Theme.current();
-			case SAKURA -> Config.MenuTheme.SAKURA;
-			case RAINBOW -> Config.MenuTheme.RAINBOW;
-			case GALAXY -> Config.MenuTheme.GALAXY;
-			case OCEAN -> Config.MenuTheme.OCEAN;
-			case AURORA -> Config.MenuTheme.AURORA;
-			case EMBER -> Config.MenuTheme.EMBER;
-			case SNOWFALL -> Config.MenuTheme.CHRISTMAS;
-			case MIDNIGHT -> Config.MenuTheme.MIDNIGHT;
-			case CUSTOM -> Config.MenuTheme.CUSTOM;
+			case MENU -> Theme.accent(end ? 270 : 0, 0) | 0xFF000000;
+			case SAKURA -> end ? 0xFFAE8AFF : 0xFFFF93B8;
+			case RAINBOW -> end ? 0xFF67E9F3 : 0xFFFF78C5;
+			case GALAXY -> end ? 0xFF5DA7FF : 0xFFAF77FF;
+			case OCEAN -> end ? 0xFF446BFF : 0xFF40E5E0;
+			case AURORA -> end ? 0xFF5EA6FA : 0xFF44EBA8;
+			case EMBER -> end ? 0xFFFF5578 : 0xFFFFBC5E;
+			case SNOWFALL -> end ? 0xFFF2EEFF : 0xFF87CAFF;
+			case MIDNIGHT -> end ? 0xFF74809E : 0xFFDDDFEE;
+			case CUSTOM -> (end ? Config.get().friendsColorEnd : Config.get().friendsColor) | 0xFF000000;
 		};
 	}
 
-	private static FriendsTheme theme() {
-		return Config.get().friendsTheme;
+	public static int accent(int x, int y) {
+		var t = Config.get().friendsTheme;
+		int color = Anim.lerpColor(tone(t, false), tone(t, true), Math.clamp((y - top) / (float) span, 0f, 1f));
+		int light = ((color >> 16 & 255) * 3 + (color >> 8 & 255) * 6 + (color & 255)) / 10;
+		return Anim.lerpColor(color, 0xFFFFFFFF, Math.max(0, 165 - light) / (float) (256 - light));
 	}
 
-	/** The custom color, darkened to {@code part} of itself over black. */
-	private static int shade(float part) {
-		return Anim.lerpColor(0xFF000000, Config.get().friendsColor | 0xFF000000, part) & 0xFFFFFF;
+	private static int top, span = 1;
+
+	static int panelColor() {
+		return base(false);
+	}
+
+	static int base(boolean end) {
+		Config c = Config.get();
+		if (c.friendsTheme == FriendsTheme.CUSTOM && c.friendsBlack) return 0xFF000000;
+		return Anim.lerpColor(0xFF080B14, tone(c.friendsTheme, end), end ? 0.16f : 0.23f);
+	}
+
+	static int cardColor() {
+		return Anim.lerpColor(base(true), 0xFF070A13, 0.45f);
+	}
+
+	static void gradient(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int a, int b) {
+		r = Math.min(r, Math.min(w, h) / 2);
+		for (int i = 0; i < r; i++) {
+			int d = Draw.corner(r, i);
+			Draw.rect(g, x + d, y + i, w - 2 * d, 1, Anim.lerpColor(a, b, i / (float) h));
+			Draw.rect(g, x + d, y + h - i - 1, w - 2 * d, 1, Anim.lerpColor(b, a, i / (float) h));
+		}
+		if (h > 2 * r) g.fillGradient(x, y + r, x + w, y + h - r, Anim.lerpColor(a, b, r / (float) h), Anim.lerpColor(b, a, r / (float) h));
+	}
+
+	static void scrollbar(GuiGraphicsExtractor g, int x, int y, int h, int total, float offset) {
+		if (total <= h) return;
+		int thumb = Math.max(10, h * h / total);
+		int dy = Math.round((h - thumb) * Math.clamp(offset / (total - h), 0f, 1f));
+		Draw.round(g, x, y, 2, h, 1, 0x16FFFFFF);
+		Draw.round(g, x, y + dy, 2, thumb, 1, 0x8CFFFFFF);
+	}
+
+	static void avatar(GuiGraphicsExtractor g, String name, boolean online, int x, int y, int size) {
+		Draw.round(g, x - 2, y - 2, size + 4, size + 4, 4, 0x32FFFFFF);
+		Heads.draw(g, name, x, y, size, cardColor());
+		Draw.circle(g, x + size, y + size, 4, cardColor());
+		Draw.circle(g, x + size, y + size, 3, online ? 0xFF5BE5AD : 0xFF8991A8);
 	}
 
 	/** Frosted glass needs a world behind it. */
@@ -126,23 +164,38 @@ public final class FriendsScreen extends Screen {
 
 	/** A friends panel's background: solid, or glass with everything drawn before it blurred behind. */
 	static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-		if (!frosted()) {
-			Draw.round(g, x, y, w, h, 8, panelColor());
-			return;
-		}
 		Config c = Config.get();
-		var blur = net.minecraft.client.Minecraft.getInstance().options.menuBackgroundBlurriness();
-		if (blurWas < 0) blurWas = blur.get();
-		blur.set(c.friendsFrost);
-		MenuBlur.request(x, y, w, h, 8, c.friendsFrost, c.menuBlur);
-		g.nextStratum();
-		g.blurBeforeThisStratum();
-		int glass = Math.round(Math.clamp(c.friendsGlass, 10, 90) * 2.55f);
-		Draw.round(g, x, y, w, h, 8, glass << 24 | panelColor() & 0xFFFFFF);
+		panel(g, x, y, w, h, base(false), base(true), frosted(), frosted() ? c.friendsGlass / 100f : 1f);
+		Draw.rect(g, x + 10, y + 30, w - 20, 1, 0x21FFFFFF);
+	}
+
+	public static void sidePanel(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean glass) {
+		panel(g,x,y,w,h,base(false),base(true),glass,glass ? Math.max(.64f,Config.get().friendsGlass / 100f) : 1f,0);
+	}
+
+	static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int start, int end, boolean glass, float alpha) {
+		panel(g,x,y,w,h,start,end,glass,alpha,Config.get().menuBlur);
+	}
+
+	private static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int start, int end, boolean glass, float alpha, int backdrop) {
+		top = y;
+		span = Math.max(1, h);
+		Config c = Config.get();
+		if (glass && net.minecraft.client.Minecraft.getInstance().level != null) {
+			var blur = net.minecraft.client.Minecraft.getInstance().options.menuBackgroundBlurriness();
+			if (blurWas < 0) blurWas = blur.get();
+			blur.set(c.friendsFrost);
+			MenuBlur.request(x, y, w, h, 10, c.friendsFrost, backdrop);
+			g.nextStratum();
+			g.blurBeforeThisStratum();
+		} else unfrost();
+		Draw.round(g, x - 3, y, w + 6, h + 5, 12, 0x24000000);
+		gradient(g, x, y, w, h, 10, Anim.withAlpha(start, alpha), Anim.withAlpha(end, alpha));
+		Draw.roundOutline(g, x, y, w, h, 10, 0x38FFFFFF);
 	}
 
 	/** Puts the blur strength back when a friends screen goes. */
-	static void unfrost() {
+	public static void unfrost() {
 		if (blurWas < 0) return;
 		net.minecraft.client.Minecraft.getInstance().options.menuBackgroundBlurriness().set(blurWas);
 		blurWas = -1;
@@ -154,137 +207,10 @@ public final class FriendsScreen extends Screen {
 		super.removed();
 	}
 
-	static int panelColor() {
-		return switch (theme()) {
-			case MENU -> Theme.PANEL | 0xF0000000;
-			case SAKURA -> 0xF01E1419;
-			case RAINBOW -> 0xF0131320;
-			case GALAXY -> 0xF00E0B1E;
-			case OCEAN -> 0xF00A1822;
-			case AURORA -> 0xF00B1517;
-			case EMBER -> 0xF01A0F0C;
-			case SNOWFALL -> 0xF0121722;
-			case MIDNIGHT -> 0xF4050506;
-			case CUSTOM -> Config.get().friendsBlack ? 0xF5000000 : 0xF0000000 | shade(0.14f);
-		};
-	}
-
-	static int cardColor() {
-		return switch (theme()) {
-			case MENU -> Theme.CARD;
-			case SAKURA -> 0xFF2C1D25;
-			case RAINBOW -> 0xFF1E1E2E;
-			case GALAXY -> 0xFF1C1733;
-			case OCEAN -> 0xFF122633;
-			case AURORA -> 0xFF14232A;
-			case EMBER -> 0xFF2A1812;
-			case SNOWFALL -> 0xFF1C2433;
-			case MIDNIGHT -> 0xFF111113;
-			case CUSTOM -> Config.get().friendsBlack ? 0xFF0F0F10 : 0xFF000000 | shade(0.25f);
-		};
-	}
-
-	private int hoverColor() {
-		return Anim.lerpColor(cardColor(), 0xFFFFFFFF, 0.06f);
-	}
-
-	/** The theme's colour at a spot, moving with time. */
-	static int accent(int x, int y) {
-		float t = Util.getMillis() / 1000f;
-		float place = (x + y * 0.5f) / 300f;
-		return switch (theme()) {
-			case MENU -> Theme.accent(x, y);
-			case SAKURA -> Anim.lerpColor(0xFFFF8FB8, 0xFFFFC9DD, 0.5f + 0.5f * (float) Math.sin(t * 1.5 + place * 4));
-			case RAINBOW -> Theme.hsv(place - t * 0.15f, 0.6f, 1f);
-			case GALAXY -> ArrayListHud.color(Config.ArrayTheme.GALAXY, place, x, y);
-			case OCEAN -> ArrayListHud.color(Config.ArrayTheme.OCEAN, place, x, y);
-			case AURORA -> ArrayListHud.color(Config.ArrayTheme.AURORA, place, x, y);
-			case EMBER -> ArrayListHud.color(Config.ArrayTheme.EMBER, place, x, y);
-			case SNOWFALL -> Anim.lerpColor(0xFFA8D8FF, 0xFFFFFFFF, 0.3f + 0.3f * (float) Math.sin(t + place * 3));
-			case MIDNIGHT -> 0xFFD8D8E0;
-			case CUSTOM -> Config.get().friendsColor | 0xFF000000;
-		};
-	}
-
-	/** The theme's moving background touches, inside the panel. */
-	private void decorate(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-		Config.MenuTheme scene = sceneFor(theme());
-		if (Config.get().themeDecorations) {
-			ThemeFx.videoActive = false;
-			ThemeFx.backdrop(g, x, y, w, h, scene);
-			ThemeFx.foreground(g, x, y, w, h, scene);
-			return;
-		}
-		float t = (Util.getMillis() - openedAt) / 1000f + 30;
-		g.enableScissor(x, y, x + w, y + h);
-		switch (theme()) {
-			case SAKURA -> {
-				for (int i = 0; i < 26; i++) {
-					float sx = frac(i * 0.6180339f), speed = 14 + (i % 5) * 5;
-					float fy = (sx * 400 + t * speed) % (h + 20) - 10;
-					float fx = (sx * w + (float) Math.sin(t * 0.9 + i) * 18 + t * 6) % w;
-					int c = Anim.withAlpha(i % 3 == 0 ? 0xFFFFC9DD : 0xFFFF8FB8, 0.55f);
-					boolean flip = Math.sin(t * 2 + i) > 0;
-					Draw.rect(g, x + Math.round(fx), y + Math.round(fy), flip ? 3 : 2, flip ? 2 : 3, c);
-				}
-			}
-			case GALAXY -> {
-				for (int i = 0; i < 50; i++) {
-					float sx = frac(i * 0.7548777f), sy = frac(i * 0.5698403f);
-					float a = 0.25f + 0.75f * (0.5f + 0.5f * (float) Math.sin(t * (1 + i % 4) + i));
-					Draw.rect(g, x + Math.round(sx * w), y + Math.round(sy * h), 1, 1, Anim.withAlpha(i % 7 == 0 ? 0xFFB15CFF : 0xFFFFFFFF, a * 0.8f));
-				}
-			}
-			case OCEAN -> {
-				for (int i = 0; i < 18; i++) {
-					float sx = frac(i * 0.6180339f), speed = 10 + (i % 4) * 6;
-					float fy = h - ((sx * 500 + t * speed) % (h + 20));
-					int r = 1 + i % 3;
-					Draw.circle(g, x + Math.round(sx * w + (float) Math.sin(t + i) * 4), y + Math.round(fy), r, Anim.withAlpha(0xFF7FE3FF, 0.35f));
-				}
-			}
-			case EMBER -> {
-				for (int i = 0; i < 24; i++) {
-					float sx = frac(i * 0.6180339f), speed = 12 + (i % 5) * 7;
-					float life = ((sx * 300 + t * speed) % (h + 10)) / (h + 10);
-					float fy = h - life * (h + 10);
-					int c = Anim.lerpColor(0xFFFFD45E, 0xFFFF3D3D, life);
-					Draw.rect(g, x + Math.round(sx * w + (float) Math.sin(t * 2 + i) * 6), y + Math.round(fy), 1, 2, Anim.withAlpha(c, 0.7f * (1 - life)));
-				}
-			}
-			case SNOWFALL -> {
-				for (int i = 0; i < 40; i++) {
-					float sx = frac(i * 0.6180339f), speed = 8 + (i % 4) * 4;
-					float fy = (sx * 600 + t * speed) % (h + 10) - 5;
-					Draw.rect(g, x + Math.round((sx * w + (float) Math.sin(t * 0.7 + i) * 8 + w) % w), y + Math.round(fy), 1 + i % 2, 1 + i % 2, Anim.withAlpha(0xFFFFFFFF, 0.5f));
-				}
-			}
-			case AURORA -> {
-				for (int band = 0; band < 3; band++) {
-					for (int i = 0; i < w; i += 2) {
-						float wave = (float) Math.sin(i / 40f + t * (0.6 + band * 0.2) + band * 2) * 10 + band * 14 + 8;
-						int c = ArrayListHud.color(Config.ArrayTheme.AURORA, i / 300f + band * 0.3f, x + i, y);
-						Draw.rect(g, x + i, y + Math.round(wave), 2, 10, Anim.withAlpha(c, 0.10f));
-					}
-				}
-			}
-			case RAINBOW -> {
-				for (int i = 0; i < w; i += 3) Draw.rect(g, x + i, y + h - 2, 3, 2, Anim.withAlpha(accent(x + i, y + h), 0.8f));
-			}
-			case MENU, MIDNIGHT -> {
-			}
-		}
-		g.disableScissor();
-	}
-
-	private static float frac(float v) {
-		return v - (float) Math.floor(v);
-	}
-
 	// ------------------------------------------------------------------ data
 
 	private List<Friend> source() {
-		if (preview && !Friends.loaded()) return Friends.sample();
+		if (preview) return Friends.sample();
 		return Friends.all();
 	}
 
@@ -324,13 +250,20 @@ public final class FriendsScreen extends Screen {
 	/** "[RANK] Name", in their colours (a custom name in its rainbow); returns where it ends. */
 	private int name(GuiGraphicsExtractor g, Friend f, int x, int y, boolean dim, int maxW) {
 		Config c = Config.get();
-		float fade = dim ? 0.55f : 1f;
-		int cx = x;
+		float fade = dim ? 0.73f : 1f;
 		CustomNames.Custom custom = c.friendsCustomNames ? CustomNames.lookup(f.name()) : null;
 		boolean rainbowRank = custom != null && custom.rainbow() && Config.get().rainbowRank;
 		int letter = 0;
-		if (c.friendsShowRank && !f.rank().isEmpty()) {
-			String tag = "[" + f.rank() + "] ";
+		boolean iron = c.friendsShowIronman && f.ironman();
+		boolean zen = c.friendsShowZenith && Friends.usesZenith(f.name());
+		maxW -= (iron ? 3 + font.width("♲") : 0) + (zen ? 11 : 0);
+		String tag = c.friendsShowRank && !f.rank().isEmpty() ? "[" + f.rank() + "] " : "";
+		if (font.width(tag) + 36 > maxW) tag = "";
+		String shownName = custom != null && custom.name() != null ? custom.name() : f.name();
+		shownName = Draw.fit(font, shownName, maxW - font.width(tag));
+		if (style == FriendsStyle.GRID) x += Math.max(0, (maxW - font.width(tag) - font.width(shownName)) / 2);
+		int cx = x;
+		if (!tag.isEmpty()) {
 			if (rainbowRank) {
 				for (int k = 0; k < tag.length(); k++) {
 					String ch = tag.substring(k, k + 1);
@@ -338,13 +271,10 @@ public final class FriendsScreen extends Screen {
 					cx += font.width(ch);
 				}
 			} else {
-				Draw.text(g, font, tag, cx, y, Anim.withAlpha(f.rankColor(), fade));
+				Draw.text(g, font, tag, cx, y, Anim.withAlpha(Anim.lerpColor(f.rankColor(), 0xFFFFFFFF, .2f), fade));
 				cx += font.width(tag);
 			}
 		}
-		// Someone with the gold name and no custom one has no other text.
-		String shownName = custom != null && custom.name() != null ? custom.name() : f.name();
-		shownName = Draw.fit(font, shownName, Math.max(20, maxW - (cx - x)));
 		if (custom != null && custom.rainbow()) {
 			for (int k = 0; k < shownName.length(); k++) {
 				String ch = shownName.substring(k, k + 1);
@@ -356,11 +286,11 @@ public final class FriendsScreen extends Screen {
 			Draw.text(g, font, shownName, cx, y, Anim.withAlpha(col, fade));
 			cx += font.width(shownName);
 		}
-		if (c.friendsShowIronman && f.ironman()) {
+		if (iron) {
 			Draw.text(g, font, "♲", cx + 3, y, Anim.withAlpha(0xFFB8C2CC, fade));
 			cx += 3 + font.width("♲");
 		}
-		if (c.friendsShowZenith && Friends.usesZenith(f.name())) {
+		if (zen) {
 			g.blit(RenderPipelines.GUI_TEXTURED, ICON, cx + 3, y, 0, 0, 8, 8, 8, 8);
 			if (Draw.inside(mouseX, mouseY, cx + 3, y, 8, 8)) tooltip = "Uses Zenith";
 			cx += 11;
@@ -376,53 +306,24 @@ public final class FriendsScreen extends Screen {
 		return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
 	}
 
-	private void chip(GuiGraphicsExtractor g, int x, int y, String label, boolean on, Runnable press) {
-		int w = font.width(label) + 14, h = 14;
-		boolean over = Draw.inside(mouseX, mouseY, x, y, w, h);
-		Draw.round(g, x, y, w, h, 7, on ? accent(x, y) : over ? hoverColor() : cardColor());
-		Draw.text(g, font, label, x + 7, y + 3, on ? 0xFF111111 : Theme.TEXT);
-		hits.add(new Hit(x, y, w, h, false, b -> {
-			press.run();
-			Config.save();
-		}));
-	}
-
-	private int chipWidth(String label) {
-		return font.width(label) + 14;
-	}
-
-	private void searchBox(GuiGraphicsExtractor g, int x, int y, int w) {
-		int h = 14;
-		Draw.round(g, x, y, w, h, 7, searchFocused ? hoverColor() : cardColor());
-		if (searchFocused) Draw.roundOutline(g, x, y, w, h, 7, accent(x, y));
-		if (searchF.isEmpty() && !searchFocused) Draw.text(g, font, "⌕ Search", x + 6, y + 3, Theme.FAINT);
-		else searchF.draw(g, font, x, y - 1, w, Theme.TEXT, searchFocused);
-		hits.add(new Hit(x, y, w, h, false, b -> {
-			searchFocused = true;
-			searchF.click(font, x, w, mouseX, TextField.shiftHeld());
-		}));
-	}
-
-	/** The friend's actions, as a row of buttons; returns its height. */
-	private int actions(GuiGraphicsExtractor g, Friend f, int x, int y, int w, boolean stacked) {
-		String[][] buttons = {{"Message", "msg"}, {"Party invite", "party"}, {"Boop", "boop"}, {confirmRemove != null && confirmRemove.equals(f.name()) ? "Sure? Remove" : "Remove", "remove"}};
-		int h = 16, gap = 4;
-		int bw = stacked ? w : (w - gap * (buttons.length - 1)) / buttons.length;
-		for (int i = 0; i < buttons.length; i++) {
-			int bx = stacked ? x : x + i * (bw + gap), by = stacked ? y + i * (h + gap) : y;
-			String id = buttons[i][1];
-			boolean over = Draw.inside(mouseX, mouseY, bx, by, bw, h);
-			boolean main = i == 0, danger = id.equals("remove");
-			int bg = main ? accent(bx, by) : over ? hoverColor() : Anim.lerpColor(cardColor(), 0xFFFFFFFF, 0.03f);
-			Draw.round(g, bx, by, bw, h, 5, main && over ? Anim.lerpColor(bg, 0xFFFFFFFF, 0.2f) : bg);
-			Draw.textCentered(g, font, Draw.fit(font, buttons[i][0], bw - 4), bx + bw / 2, by + 4, main ? 0xFF111111 : danger ? Theme.BAD : Theme.TEXT);
-			hits.add(new Hit(bx, by, bw, h, false, b -> act(f, id)));
+	private void actions(GuiGraphicsExtractor g, Friend f, int x, int y, int w, int columns) {
+		String[] ids = {"msg", "party", "boop", "remove"};
+		String[] labels = {"Message", columns == 1 ? "Party invite" : "Party", "Boop", f.name().equals(confirmRemove) ? "Confirm" : "Remove"};
+		int bw = (w + 4) / columns - 4;
+		for (int i = 0; i < ids.length; i++) {
+			int bx = x + i % columns * (bw + 4), by = y + i / columns * 22;
+			boolean over = Draw.inside(mouseX, mouseY, bx, by, bw, 18);
+			int bg = i == 0 ? accent(bx, by) : i == 3 ? 0x24FF5577 : 0x19FFFFFF;
+			Draw.round(g, bx, by, bw, 18, 5, over ? Anim.lerpColor(bg, 0xFFFFFFFF, .16f) : bg);
+			Draw.textCentered(g, font, labels[i], bx + bw / 2, by + 5, i == 0 ? 0xFF0A0D16 : i == 3 ? 0xFFFF9AA9 : Theme.TEXT);
+			String id = ids[i];
+			hits.add(new Hit(bx, by, bw, 18, false, b -> act(f, id)));
+			if (over && preview) tooltip = "Preview only";
 		}
-		return stacked ? buttons.length * (h + gap) - gap : h;
 	}
 
 	private void act(Friend f, String what) {
-		if (preview && !Friends.loaded()) return;
+		if (preview) return;
 		var mc = minecraft;
 		switch (what) {
 			case "msg" -> mc.setScreen(new ChatScreen("/msg " + f.name() + " ", false));
@@ -443,269 +344,217 @@ public final class FriendsScreen extends Screen {
 		}
 	}
 
-	private void header(GuiGraphicsExtractor g, int x, int y, int w, List<Friend> all) {
-		long online = all.stream().filter(Friend::online).count();
-		Draw.textScaled(g, font, "Friends", x, y, 1.4f, Theme.TEXT);
-		int tx = x + Math.round(font.width("Friends") * 1.4f) + 8;
-		Draw.text(g, font, online + " online · " + all.size(), tx, y + 3, accent(tx, y));
-		if (preview) Draw.text(g, font, Friends.loaded() ? "Preview" : "Preview · sample friends", tx, y + 13, Theme.FAINT);
-		else if (Friends.loading()) Draw.text(g, font, "Loading…", tx, y + 13, Theme.FAINT);
-		// Search and refresh, at the right.
-		searchBox(g, x + w - 140, y + 1, 120);
-		int rx = x + w - 14;
-		boolean over = Draw.inside(mouseX, mouseY, rx - 2, y, 16, 14);
-		Draw.text(g, font, "⟳", rx, y + 3, over ? accent(rx, y) : Theme.MUTED);
-		if (over) tooltip = "Refresh (runs /f list quietly)";
-		hits.add(new Hit(rx - 2, y, 16, 14, false, b -> Friends.refresh()));
-	}
-
-	private int toolbar(GuiGraphicsExtractor g, int x, int y, int w) {
+	private void controls(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		int cx = x;
-		String sort = switch (c.friendsSort) {
-			case RANK -> "By rank";
-			case NAME -> "By name";
-			case LOCATION -> "By place";
-		};
-		chip(g, cx, y, sort, false, () -> c.friendsSort = Config.FriendsSort.values()[(c.friendsSort.ordinal() + 1) % 3]);
-		cx += chipWidth(sort) + 4;
-		chip(g, cx, y, "Hide offline", c.friendsHideOffline, () -> c.friendsHideOffline = !c.friendsHideOffline);
-		cx += chipWidth("Hide offline") + 4;
-		if (style != FriendsStyle.GRID) {
-			chip(g, cx, y, "Groups", c.friendsGroupByRank, () -> c.friendsGroupByRank = !c.friendsGroupByRank);
-			cx += chipWidth("Groups") + 4;
+		boolean compact = w < 355;
+		if (!compact) {
+			Draw.textScaled(g, font, "Friends", x + 1, y + 3, 1.35f, Theme.TEXT);
+			Draw.circle(g, x + 66, y + 9, 3, 0xFF5BE5AD);
+			String count = source().stream().filter(Friend::online).count() + " online";
+			Draw.text(g, font, !preview && Friends.loading() ? "Syncing..." : count, x + 74, y + 5, Theme.MUTED);
 		}
-		return y + 18;
+		int right = x + w, sx = compact ? x : Math.max(x + 136, right - 306);
+		int sw = right - sx - (compact ? 92 : 116);
+		Draw.round(g, sx, y, sw, 18, 5, 0x55040813);
+		Draw.roundOutline(g, sx, y, sw, 18, 5, searchFocused ? accent(sx, y) : 0x1FFFFFFF);
+		if (searchF.isEmpty() && !searchFocused) {
+			Draw.roundOutline(g, sx + 6, y + 5, 7, 7, 3, Theme.MUTED);
+			Draw.rect(g, sx + 12, y + 11, 2, 2, Theme.MUTED);
+			Draw.text(g, font, "Search", sx + 19, y + 5, Theme.MUTED);
+		} else searchF.draw(g, font, sx, y + 1, sw, Theme.TEXT, searchFocused);
+		hits.add(new Hit(sx, y, sw, 18, false, b -> {
+			searchFocused = true;
+			searchF.click(font, sx, sw, mouseX, TextField.shiftHeld());
+		}));
+		int rx = sx + sw + 4;
+		tool(g, rx, y, false, "Refresh", () -> { if (!preview) Friends.refresh(); });
+		Draw.textCentered(g, font, "⟳", rx + 10, y + 5, Theme.TEXT);
+		if (!compact) {
+			tool(g, rx + 22, y, c.friendsHideOffline, "Online only", () -> {
+				c.friendsHideOffline = !c.friendsHideOffline;
+				Config.save();
+			});
+			Draw.circle(g, rx + 32, y + 9, 4, c.friendsHideOffline ? 0xFF0E1420 : 0xFF5BE5AD);
+		}
+		for (FriendsStyle type : FriendsStyle.values()) {
+			int bx = right - 64 + 22 * type.ordinal();
+			boolean on = style == type;
+			tool(g, bx, y, on, switch (type) { case LIST -> "List"; case GRID -> "Grid"; case PANEL -> "Side panel"; }, () -> {
+				style = type;
+				scroll = 0;
+				selected = confirmRemove = null;
+				if (!preview) {
+					c.friendsStyle = type;
+					Config.save();
+				}
+			});
+			int ink = on ? 0xFF11131E : Theme.TEXT;
+			switch (type) {
+				case LIST -> {
+					for (int k = 0; k < 3; k++) {
+						Draw.rect(g, bx + 5, y + 5 + k * 3, 2, 2, ink);
+						Draw.rect(g, bx + 9, y + 5 + k * 3, 6, 2, ink);
+					}
+				}
+				case GRID -> {
+					for (int k = 0; k < 4; k++) Draw.round(g, bx + 5 + (k % 2) * 6, y + 4 + k / 2 * 6, 4, 4, 1, ink);
+				}
+				case PANEL -> {
+					Draw.roundOutline(g, bx + 4, y + 4, 12, 10, 2, ink);
+					Draw.rect(g, bx + (c.friendsPanelRight ? 11 : 6), y + 6, 3, 6, ink);
+				}
+			}
+		}
 	}
 
-	// ------------------------------------------------------------------ frame
+	private void tool(GuiGraphicsExtractor g, int x, int y, boolean on, String hint, Runnable run) {
+		boolean over = Draw.inside(mouseX, mouseY, x, y, 20, 18);
+		Draw.round(g, x, y, 20, 18, 5, on ? accent(x, y) : over ? 0x33FFFFFF : 0x12FFFFFF);
+		if (over) tooltip = hint;
+		hits.add(new Hit(x, y, 20, 18, false, k -> run.run()));
+	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+		super.extractRenderState(g, mx, my, partialTick);
 		anim.frame();
 		hits.clear();
 		tooltip = null;
-		this.mouseX = mouseX;
-		this.mouseY = mouseY;
+		mouseX = mx;
+		mouseY = my;
 		Theme.refresh();
+		boolean side = style == FriendsStyle.PANEL, grid = style == FriendsStyle.GRID;
+		pw = Math.min(side ? 224 : 574, width - 16);
+		ph = Math.min(side ? 460 : 356, height - 16);
+		py = (height - ph) / 2;
+		if (side) {
+			int shift = Math.round((1 - Anim.out(Math.clamp((Util.getMillis() - openedAt) / 220f, 0f, 1f))) * (pw + 8));
+			px = Config.get().friendsPanelRight ? width - pw - 8 + shift : 8 - shift;
+		} else {
+			px = (width - pw) / 2;
+			Draw.rect(g, 0, 0, width, height, 0x58030712);
+		}
+		panel(g, px, py, pw, ph);
+		int x = px + 10, w = pw - 20;
+		if (preview) Draw.textCentered(g, font, "Layout preview   ·   Esc to return", px + pw / 2, py + 12, accent(px, py));
+		else FriendsSettingsScreen.tabs(g, font, x, py + 6, w, mx, my, 0, parent,
+				(a, b, d, h, run) -> hits.add(new Hit(a, b, d, h, false, k -> run.run())));
+		controls(g, x, py + 38, w);
+		List<Friend> list = shown();
+		Friend picked = list.stream().filter(f -> f.name().equals(selected)).findFirst().orElse(null);
+		if (picked == null) {
+			confirmRemove = null;
+			if (style == FriendsStyle.LIST) picked = list.stream().filter(Friend::online).findFirst().orElse(null);
+			selected = picked == null ? null : picked.name();
+		}
+		viewTop = py + 63;
+		viewBottom = py + ph - 10;
+		int body = w;
+		if (style == FriendsStyle.LIST) {
+			int dw = Math.min(190, w * 42 / 100);
+			body -= dw + 10;
+			profile(g, picked, x + w - dw, viewTop, dw, viewBottom - viewTop);
+		} else if (picked != null) {
+			viewBottom -= side ? 61 : 39;
+			Draw.rect(g, x, viewBottom + 3, w, 1, 0x22FFFFFF);
+			name(g, picked, x + 2, viewBottom + 8, false, w - 4);
+			actions(g, picked, x, viewBottom + 21, w, side ? 2 : 4);
+		}
 		scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - (viewBottom - viewTop)));
 		scrollShown = anim.to("scroll", scroll, 22f);
-		List<Friend> list = shown();
-		if (selected != null && list.stream().noneMatch(f -> f.name().equals(selected))) selected = null;
-		switch (style) {
-			case LIST -> listStyle(g, list);
-			case GRID -> gridStyle(g, list);
-			case PANEL -> panelStyle(g, list);
+		int start = viewTop - Math.round(scrollShown);
+		g.enableScissor(x, viewTop, x + body, viewBottom);
+		contentHeight = (grid ? cards(g, list, x, start, body) : rows(g, list, x, start, body)) - start;
+		if (list.isEmpty()) {
+			String note = !preview && Friends.loading() ? "Loading friends..." : !searchF.isEmpty() ? "No matches" : "No friends to show";
+			Draw.textCentered(g, font, note, x + body / 2, viewTop + 20, Theme.MUTED);
 		}
-		if (tooltip != null) Draw.tooltip(g, font, tooltip, mouseX, mouseY, width, height);
+		g.disableScissor();
+		scrollbar(g, x + body + 3, viewTop, viewBottom - viewTop, contentHeight, scrollShown);
+		if (tooltip != null) MenuTooltip.panel(g, font, tooltip, mx, my, width, height);
 	}
 
-	private void frame(GuiGraphicsExtractor g) {
-		Draw.rect(g, 0, 0, width, height, 0x66000000);
-		panel(g, px, py, pw, ph);
-		if (!preview && py >= 18) zenithTab(g);
-		decorate(g, px, py, pw, ph);
-		Draw.roundOutline(g, px, py, pw, ph, 8, Anim.withAlpha(accent(px, py), 0.45f));
+	private void profile(GuiGraphicsExtractor g, Friend f, int x, int y, int w, int h) {
+		int cx = x + w / 2;
+		gradient(g, x, y, w, h, 8, Anim.withAlpha(accent(x, y), .19f), 0x72040710);
+		Draw.roundOutline(g, x, y, w, h, 8, 0x22FFFFFF);
+		if (f == null) {
+			Draw.textCentered(g, font, "Select a friend", cx, y + h / 2 - 4, Theme.MUTED);
+			return;
+		}
+		boolean tall = h >= 203;
+		int size = tall ? 44 : 26;
+		int ay = y + h - (tall ? 96 : 49);
+		int top = y + (ay - y - size - 32) / 2;
+		if (tall && h >= 256 && Config.get().friendsShowRank && !f.rank().isEmpty()) {
+			String rank = Draw.fit(font, f.rank(), w - 32);
+			int bw = font.width(rank) + 16;
+			Draw.round(g, cx - bw / 2, y + 11, bw, 16, 7, 0x5C080913);
+			Draw.textCentered(g, font, rank, cx, y + 15, Anim.lerpColor(f.rankColor(), 0xFFFFFFFF, .25f));
+			top += 10;
+		}
+		Draw.circle(g, cx, top + size / 2, size * 3 / 4, 0x0FFFFFFF);
+		avatar(g, f.name(), f.online(), cx - size / 2, top, size);
+		int ty = top + size + 11;
+		String label = Draw.fit(font, f.name(), w - 12);
+		Draw.textCentered(g, font, label, cx, ty, Theme.TEXT);
+		String status = Config.get().friendsShowLocation ? where(f) : f.online() ? "Online" : "Offline";
+		Draw.textCentered(g, font, Draw.fit(font, status, w - 10), cx, ty + 13, accent(x, ty));
+		actions(g, f, x + 8, ay, w - 16, tall ? 1 : 2);
 	}
 
-	/** The tabs above the panel: this server friend list, Zenith friends (private chat) and the list's settings. */
-	private void zenithTab(GuiGraphicsExtractor g) {
-		FriendsSettingsScreen.tabs(g, font, px, py - 17, mouseX, mouseY, 0, (x, y, w, h, a) -> hits.add(new Hit(x, y, w, h, false, k -> a.run())));
-	}
-
-	private void emptyNote(GuiGraphicsExtractor g, int cx, int y, List<Friend> list) {
-		String note = Friends.loading() ? "Loading your friends…" : !Friends.loaded() && !preview ? "Couldn't load your friends yet: try ⟳"
-				: !searchF.text().isBlank() ? "Nobody matches \"" + searchF.text().trim() + "\"" : "Nobody to show";
-		if (list.isEmpty()) Draw.textCentered(g, font, note, cx, y + 20, Theme.MUTED);
-	}
-
-	/** A: groups down the left, the picked friend's card on the right. */
-	private void listStyle(GuiGraphicsExtractor g, List<Friend> list) {
-		pw = Math.min(560, width - 20);
-		ph = Math.min(360, height - 20);
-		px = (width - pw) / 2;
-		py = (height - ph) / 2;
-		frame(g);
-		int x = px + 14, w = pw - 28;
-		header(g, x, py + 12, w, source());
-		int listW = Math.round(w * 0.6f);
-		int y = toolbar(g, x, py + 36, listW);
-		viewTop = y + 2;
-		viewBottom = py + ph - 10;
-		g.enableScissor(x - 2, viewTop, x + listW + 2, viewBottom);
-		int ry = viewTop - Math.round(scrollShown), start = ry;
+	private int rows(GuiGraphicsExtractor g, List<Friend> list, int x, int y, int w) {
 		Config c = Config.get();
 		for (var e : groups(list).entrySet()) {
 			boolean offline = e.getKey().equals("OFFLINE");
-			boolean folded = offline && c.friendsOfflineFolded && searchF.text().isBlank();
-			boolean overHead = inView(mouseY) && Draw.inside(mouseX, mouseY, x, ry, listW, 14);
-			Draw.text(g, font, (offline ? (folded ? "▸ " : "▾ ") : "") + e.getKey() + " · " + e.getValue().size(), x + 2, ry + 3, overHead && offline ? Theme.TEXT : Theme.FAINT);
-			if (offline && inView(ry + 7)) hits.add(new Hit(x, ry, listW, 14, true, b -> {
+			boolean folded = offline && c.friendsOfflineFolded && searchF.isEmpty();
+			String heading = (offline ? (folded ? "+ " : "− ") : "") + e.getKey() + "  ·  " + e.getValue().size();
+			int line = font.width(heading) + 9;
+			Draw.text(g, font, heading, x + 2, y + 4, accent(x, y));
+			Draw.rect(g, x + line, y + 8, w - line, 1, 0x1AFFFFFF);
+			if (offline) hits.add(new Hit(x, y, w, 17, true, b -> {
 				c.friendsOfflineFolded = !c.friendsOfflineFolded;
 				Config.save();
 			}));
-			ry += 15;
+			y += 17;
 			if (folded) continue;
 			for (Friend f : e.getValue()) {
-				int h = 20;
-				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, x, ry, listW, h);
-				boolean sel = f.name().equals(selected);
-				if (sel || over) Draw.round(g, x, ry, listW, h, 5, sel ? Anim.withAlpha(accent(x, ry), 0.22f) : hoverColor());
-				Heads.draw(g, f.name(), x + 4, ry + 3, 14, cardColor());
-				int nameEnd = name(g, f, x + 24, ry + 6, !f.online(), listW - 100);
-				if (c.friendsShowLocation) {
-					String at = where(f);
-					Draw.textRight(g, font, Draw.fit(font, at, Math.max(30, x + listW - 14 - nameEnd - 8)), x + listW - 14, ry + 6, f.online() ? Theme.MUTED : Theme.FAINT);
+				int h = c.friendsShowLocation ? 30 : 24;
+				if (y + h >= viewTop && y < viewBottom) {
+					tile(g, x, y, w, h, f);
+					avatar(g, f.name(), f.online(), x + 7, y + h / 2 - 8, 16);
+					name(g, f, x + 32, y + (c.friendsShowLocation ? 5 : 8), !f.online(), w - 40);
+					if (c.friendsShowLocation) Draw.text(g, font, Draw.fit(font, where(f), w - 40), x + 32, y + 17, Theme.MUTED);
 				}
-				Draw.circle(g, x + listW - 6, ry + 10, 2, f.online() ? Theme.GOOD : 0xFF555A66);
-				String n = f.name();
-				hits.add(new Hit(x, ry, listW, h, true, b -> select(n)));
-				ry += h + 1;
+				y += h + 3;
 			}
-			ry += 4;
 		}
-		emptyNote(g, x + listW / 2, ry, list);
-		contentHeight = ry - start;
-		g.disableScissor();
-
-		// The picked friend.
-		int dx = x + listW + 10, dw = w - listW - 10, dy = py + 36;
-		Draw.round(g, dx, dy, dw, viewBottom - dy, 8, cardColor());
-		Friend f = list.stream().filter(k -> k.name().equals(selected)).findFirst().orElse(list.stream().filter(Friend::online).findFirst().orElse(null));
-		if (f == null) {
-			Draw.textCentered(g, font, "Pick a friend", dx + dw / 2, dy + 40, Theme.FAINT);
-			return;
-		}
-		int size = 40;
-		Heads.draw(g, f.name(), dx + (dw - size) / 2, dy + 12, size, hoverColor());
-		int nameW = name(g, f, 0, -1000, false, 999) - 0;
-		name(g, f, dx + (dw - nameW) / 2, dy + 60, false, dw - 10);
-		String status = where(f);
-		Draw.textCentered(g, font, status, dx + dw / 2, dy + 73, f.online() ? Theme.GOOD : Theme.FAINT);
-		if (Friends.usesZenith(f.name())) Draw.textCentered(g, font, "Uses Zenith", dx + dw / 2, dy + 85, accent(dx, dy));
-		actions(g, f, dx + 10, dy + 100, dw - 20, true);
+		return y;
 	}
 
-	/** B: a grid of cards; the picked friend's actions along the bottom. */
-	private void gridStyle(GuiGraphicsExtractor g, List<Friend> list) {
-		pw = Math.min(560, width - 20);
-		ph = Math.min(360, height - 20);
-		px = (width - pw) / 2;
-		py = (height - ph) / 2;
-		frame(g);
-		int x = px + 14, w = pw - 28;
-		header(g, x, py + 12, w, source());
-		int y = toolbar(g, x, py + 36, w);
-		Friend picked = list.stream().filter(k -> k.name().equals(selected)).findFirst().orElse(null);
-		viewTop = y + 4;
-		viewBottom = py + ph - (picked != null ? 34 : 10);
-		int cols = Math.max(3, w / 96), gap = 6, cw = (w - gap * (cols - 1)) / cols, ch = 62;
-		g.enableScissor(x - 2, viewTop, x + w + 2, viewBottom);
-		int top = viewTop - Math.round(scrollShown);
-		Config c = Config.get();
+	private int cards(GuiGraphicsExtractor g, List<Friend> list, int x, int y, int w) {
+		int cols = Math.max(2, (w + 6) / 132);
+		int cw = (w + 6) / cols - 6;
+		int h = Config.get().friendsShowLocation ? 69 : 56;
 		for (int i = 0; i < list.size(); i++) {
+			int bx = x + i % cols * (cw + 6), by = y + i / cols * (h + 6);
+			if (by + h < viewTop || by >= viewBottom) continue;
 			Friend f = list.get(i);
-			int cx = x + (i % cols) * (cw + gap), cy = top + (i / cols) * (ch + gap);
-			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, cy, cw, ch);
-			boolean sel = f.name().equals(selected);
-			Draw.round(g, cx, cy, cw, ch, 8, over ? hoverColor() : cardColor());
-			if (sel) Draw.roundOutline(g, cx, cy, cw, ch, 8, accent(cx, cy));
-			Heads.draw(g, f.name(), cx + (cw - 26) / 2, cy + 7, 26, hoverColor());
-			if (!f.online()) Draw.round(g, cx + (cw - 26) / 2, cy + 7, 26, 26, 3, 0x88000000);
-			Draw.circle(g, cx + (cw + 26) / 2, cy + 32, 3, f.online() ? Theme.GOOD : 0xFF555A66);
-			Friend shownName = new Friend(f.name(), c.friendsShowRank && cw < 110 ? "" : f.rank(), f.rankColor(), f.nameColor(), f.online(), f.location(), f.ironman());
-			int nw = name(g, shownName, 0, -1000, false, cw - 8);
-			name(g, shownName, cx + Math.max(4, (cw - nw) / 2), cy + 38, !f.online(), cw - 8);
-			if (c.friendsShowLocation) Draw.textCentered(g, font, Draw.fit(font, where(f), cw - 8), cx + cw / 2, cy + 49, f.online() ? Theme.MUTED : Theme.FAINT);
-			String n = f.name();
-			hits.add(new Hit(cx, cy, cw, ch, true, b -> select(n)));
+			tile(g, bx, by, cw, h, f);
+			avatar(g, f.name(), f.online(), bx + cw / 2 - 12, by + 9, 24);
+			name(g, f, bx + 8, by + 41, !f.online(), cw - 16);
+			if (Config.get().friendsShowLocation) Draw.textCentered(g, font, Draw.fit(font, where(f), cw - 16), bx + cw / 2, by + 53, Theme.MUTED);
 		}
-		int rows = (list.size() + cols - 1) / cols;
-		contentHeight = rows * (ch + gap);
-		emptyNote(g, x + w / 2, viewTop, list);
-		g.disableScissor();
-		if (picked != null) {
-			int by = py + ph - 26;
-			int nameEnd = name(g, picked, x, by + 4, false, w / 3);
-			actions(g, picked, nameEnd + 10, by, x + w - nameEnd - 10, false);
-		}
+		return y + (list.size() + cols - 1) / cols * (h + 6);
 	}
 
-	/** C: a slim panel sliding in from the side, over the game. */
-	private void panelStyle(GuiGraphicsExtractor g, List<Friend> list) {
-		Config c = Config.get();
-		float in = Anim.out(Anim.clamp01((Util.getMillis() - openedAt) / 220f));
-		pw = Math.min(190, width / 2);
-		ph = height - 16;
-		int slide = Math.round((1 - in) * (pw + 12));
-		px = c.friendsPanelRight ? width - pw - 8 + slide : 8 - slide;
-		py = 8;
-		panel(g, px, py, pw, ph);
-		decorate(g, px, py, pw, ph);
-		Draw.roundOutline(g, px, py, pw, ph, 8, Anim.withAlpha(accent(px, py), 0.45f));
-		int x = px + 8, w = pw - 16;
-		long online = source().stream().filter(Friend::online).count();
-		Draw.text(g, font, "Friends", x, py + 9, Theme.TEXT);
-		Draw.textRight(g, font, online + " online", x + w - 14, py + 9, Theme.GOOD);
-		int rx = x + w - 9;
-		boolean overR = Draw.inside(mouseX, mouseY, rx - 2, py + 6, 12, 14);
-		Draw.text(g, font, "⟳", rx, py + 9, overR ? accent(rx, py) : Theme.MUTED);
-		hits.add(new Hit(rx - 2, py + 6, 12, 14, false, b -> Friends.refresh()));
-		searchBox(g, x, py + 22, w);
-		viewTop = py + 40;
-		Friend picked = list.stream().filter(k -> k.name().equals(selected)).findFirst().orElse(null);
-		viewBottom = py + ph - (picked != null ? 94 : 6);
-		g.enableScissor(px, viewTop, px + pw, viewBottom);
-		int ry = viewTop - Math.round(scrollShown), start = ry;
-		for (var e : groups(list).entrySet()) {
-			boolean offline = e.getKey().equals("OFFLINE");
-			boolean folded = offline && c.friendsOfflineFolded && searchF.text().isBlank();
-			if (offline || c.friendsGroupByRank) {
-				Draw.text(g, font, (offline ? (folded ? "▸ " : "▾ ") : "") + e.getKey() + " (" + e.getValue().size() + ")", x + 2, ry + 2, Theme.FAINT);
-				if (offline && inView(ry + 6)) hits.add(new Hit(x, ry, w, 12, true, b -> {
-					c.friendsOfflineFolded = !c.friendsOfflineFolded;
-					Config.save();
-				}));
-				ry += 13;
-			}
-			if (folded) continue;
-			for (Friend f : e.getValue()) {
-				int h = 18;
-				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, x, ry, w, h);
-				boolean sel = f.name().equals(selected);
-				if (sel || over) Draw.round(g, x, ry, w, h, 5, sel ? Anim.withAlpha(accent(x, ry), 0.22f) : hoverColor());
-				Heads.draw(g, f.name(), x + 3, ry + 3, 12, cardColor());
-				name(g, f, x + 19, ry + 5, !f.online(), w - 34);
-				Draw.circle(g, x + w - 6, ry + 9, 2, f.online() ? Theme.GOOD : 0xFF555A66);
-				if (over && c.friendsShowLocation) tooltip = where(f);
-				String n = f.name();
-				hits.add(new Hit(x, ry, w, h, true, b -> select(n)));
-				ry += h + 1;
-			}
-		}
-		emptyNote(g, x + w / 2, ry, list);
-		contentHeight = ry - start;
-		g.disableScissor();
-		if (picked != null) {
-			int by = py + ph - 88;
-			Draw.rect(g, x, by - 4, w, 1, Anim.withAlpha(0xFFFFFFFF, 0.08f));
-			name(g, picked, x, by, false, w);
-			Draw.text(g, font, Draw.fit(font, where(picked), w), x, by + 10, picked.online() ? Theme.MUTED : Theme.FAINT);
-			int half = (w - 4) / 2;
-			int ay = by + 24;
-			// Two by two: Message and Party, then Boop and Remove.
-			String[][] b = {{"Message", "msg"}, {"Party", "party"}, {"Boop", "boop"}, {picked.name().equals(confirmRemove) ? "Sure?" : "Remove", "remove"}};
-			for (int i = 0; i < 4; i++) {
-				int bx = x + (i % 2) * (half + 4), byy = ay + (i / 2) * 20;
-				boolean over = Draw.inside(mouseX, mouseY, bx, byy, half, 16);
-				int bg = i == 0 ? accent(bx, byy) : over ? hoverColor() : cardColor();
-				Draw.round(g, bx, byy, half, 16, 5, bg);
-				Draw.textCentered(g, font, b[i][0], bx + half / 2, byy + 4, i == 0 ? 0xFF111111 : i == 3 ? Theme.BAD : Theme.TEXT);
-				String what = b[i][1];
-				hits.add(new Hit(bx, byy, half, 16, false, k -> act(picked, what)));
-			}
-		}
+	private void tile(GuiGraphicsExtractor g, int x, int y, int w, int h, Friend f) {
+		boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, x, y, w, h);
+		boolean on = f.name().equals(selected);
+		Draw.round(g, x, y, w, h, 6, on ? Anim.withAlpha(accent(x, y), .18f) : over ? 0x23FFFFFF : 0x46070A14);
+		if (on || over) Draw.roundOutline(g, x, y, w, h, 6, on ? accent(x, y) : 0x48FFFFFF);
+		if (over && font.width(f.name()) + font.width(f.rank()) + 54 > w) tooltip = f.name();
+		hits.add(new Hit(x, y, w, h, true, b -> select(f.name())));
 	}
 
 	private void select(String name) {

@@ -3,7 +3,6 @@ package dev.zenith.ui;
 import dev.zenith.feature.Heads;
 import dev.zenith.feature.fun.TokenBoard;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
@@ -11,7 +10,7 @@ import net.minecraft.util.Util;
 import java.util.List;
 
 /** {@code /z leaderboard}: who has found a pirate token, and how many times, most first. */
-public final class LeaderboardScreen extends Screen {
+public final class LeaderboardScreen extends FrostedScreen {
 	private static final int GOLD = 0xFFFFC94A, SILVER = 0xFFD6DCE4, BRONZE = 0xFFE0955A;
 	private final long openedAt = Util.getMillis();
 	private List<TokenBoard.Entry> entries;
@@ -48,8 +47,7 @@ public final class LeaderboardScreen extends Screen {
 		ph = Math.min(300, height - 20);
 		px = (width - pw) / 2;
 		py = (height - ph) / 2 + Math.round((1 - in) * 8);
-		Draw.round(g, px, py, pw, ph, 6, Theme.PANEL | 0xF0000000);
-		Draw.roundOutline(g, px, py, pw, ph, 6, Anim.withAlpha(GOLD, 0.55f));
+		glassPanel(g, px, py, pw, ph);
 		// A coin and the title.
 		Draw.circle(g, px + 20, py + 18, 8, GOLD);
 		Draw.circle(g, px + 20, py + 18, 6, 0xFFE8A93A);

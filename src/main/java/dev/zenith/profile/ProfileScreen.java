@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.authlib.GameProfile;
 import dev.zenith.feature.price.CosmeticPrices;
+import dev.zenith.ui.MenuTooltip;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,6 +29,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
@@ -56,7 +59,7 @@ public class ProfileScreen extends Screen {
    protected final String uuid;
    private final String rank;
    private final String profileLine;
-   private final ItemStack head;
+   private final java.util.function.Supplier<net.minecraft.client.renderer.PlayerSkinRenderCache.RenderInfo> appearance;
    private final List<String[]> stats = new ArrayList<>();
    private final List<Component> worthTip = new ArrayList<>();
    private static final int TOP_FETCHES = 40;
@@ -76,6 +79,7 @@ public class ProfileScreen extends Screen {
    private final Anim.Smooth lookY = new Anim.Smooth(6.0F, 0.0F);
    protected final List<ProfileScreen.Hit> hits = new ArrayList<>();
    private String pagerTip;
+   private MenuTooltip menuTip;
    private String tab = "overview";
    private int page;
    private final dev.zenith.ui.TextField queryF = new dev.zenith.ui.TextField(32).lowerCase();
@@ -89,6 +93,7 @@ public class ProfileScreen extends Screen {
    private int bodyY;
    private int bodyW;
    private int bodyH;
+   private final dev.zenith.ui.ProfileStyle style = new dev.zenith.ui.ProfileStyle();
    private final long openedAt = Util.getMillis();
    protected final Anim.Group<Object> hover = new Anim.Group<>(14.0F);
    private final Anim.Group<Integer> cells = new Anim.Group<>(20.0F);
@@ -110,7 +115,11 @@ public class ProfileScreen extends Screen {
       String name = profile.has("profile_name") ? Text.plain(ProfileItems.str(profile, "profile_name")) : "";
       String mode = profile.has("profile_mode") ? ProfileItems.pretty(ProfileItems.str(profile, "profile_mode")) : "";
       this.profileLine = name + (!mode.isEmpty() && !mode.equalsIgnoreCase("normal") ? (name.isEmpty() ? "" : " · ") + mode : "");
-      this.head = head(this.player);
+      Minecraft mc = Minecraft.getInstance();
+      PlayerInfo online = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(this.player);
+      ResolvableProfile skin = online != null ? ResolvableProfile.createResolved(online.getProfile())
+         : this.uuid.isBlank() ? ResolvableProfile.createUnresolved(this.player) : ResolvableProfile.createUnresolved(this.uuid());
+      this.appearance = mc.playerSkinRenderCache().createLookup(skin);
       this.readStats(profile);
       ProfileItems.KEYS.clear();
       this.readContainers(profile);
@@ -255,17 +264,6 @@ public class ProfileScreen extends Screen {
       }
    }
 
-   private static ItemStack head(String name) {
-      ItemStack s = new ItemStack(Items.PLAYER_HEAD);
-      Minecraft mc = Minecraft.getInstance();
-      PlayerInfo info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(name);
-      if (info != null) {
-         s.set(DataComponents.PROFILE, ResolvableProfile.createResolved(info.getProfile()));
-      }
-
-      return s;
-   }
-
    private void readStats(JsonObject profile) {
       for (String k : new String[]{"coins", "bits", "motes", "dragon_essence", "haunted_candy_earned"}) {
          if (isNumber(profile.get(k))) {
@@ -367,7 +365,7 @@ public class ProfileScreen extends Screen {
          } else if (slot >= 41 && slot <= 44) {
             this.armour.put(slot - 41, s);
          } else {
-            this.equipment.put(slot, ItemLooks.item(s));
+            this.equipment.put(slot, s.has(DataComponents.PROFILE) || s.has(DataComponents.DYED_COLOR) ? s : ItemLooks.item(s));
          }
       });
       this.addTab("inventory", "Inventory", Items.CHEST, new ProfileItems.Container(main, List.of()), !inv.isEmpty());
@@ -382,6 +380,7 @@ public class ProfileScreen extends Screen {
          false
       );
       this.addTab("pets", "Pets", Items.BONE, new ProfileItems.Container(ProfileItems.pets(profile.get("pets")), List.of()), false);
+      this.tabs.add(new Tab("settings", "Settings", new ItemStack(Items.COMPARATOR)));
    }
 
    private void addTab(String id, String title, Item icon, ProfileItems.Container c, boolean force) {
@@ -389,6 +388,14 @@ public class ProfileScreen extends Screen {
       if (force || !c.items().isEmpty()) {
          this.containers.put(id, c);
       }
+   }
+
+   @Override public void extractBackground(GuiGraphicsExtractor g, int x, int y, float tick) {}
+
+   @Override public void removed() {
+      style.close();
+      dev.zenith.ui.FriendsScreen.unfrost();
+      super.removed();
    }
 
    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
@@ -469,16 +476,20 @@ public class ProfileScreen extends Screen {
       int ph = this.panelH();
       int px = this.panelX();
       int py = (this.height - ph) / 2 + rise;
+      Draw.rect(g, 0, 0, this.width, this.height, 0x62030712);
+      int extra = this.side() ? 126 : 0;
+      menuTip = null;
+      style.panel(g, px - extra, py, pw + extra, ph);
+      Draw.rect(g, px + 10, py + 30, pw - 20, 1, Theme.LINE);
       if (this.side()) {
-         int sx = px - 6 - 120;
-         Draw.panel(g, sx, py, 120, ph, Theme.PANEL);
+         int sx = px - extra;
+         Draw.rect(g, px - 3, py + 9, 1, ph - 18, Theme.LINE);
          this.figure(g, sx + 6, py + 6, 116, ph - 12, this.modal() ? -1 : mx, this.modal() ? -1 : my);
       }
 
       boolean modal = this.modal();
       int fmx = modal ? -1 : mx;
       int fmy = modal ? -1 : my;
-      Draw.panel(g, px, py, pw, ph, Theme.PANEL);
       this.header(g, px, py, pw, fmx, fmy, open);
       int ty = py + 32;
       int tabsEnd = this.tabStrip(g, px + 8, ty, pw - 16, fmx, fmy);
@@ -494,7 +505,9 @@ public class ProfileScreen extends Screen {
       this.bodyY = ty + 22 + 6;
       this.bodyW = pw - 20 - Math.round(drawerW * d);
       this.bodyH = py + ph - 6 - this.bodyY;
-      if (this.tab.equals("overview")) {
+      if (this.tab.equals("settings")) {
+         style.settings(g, font, bodyX, bodyY, bodyW, bodyH, fmx, fmy, hits);
+      } else if (this.tab.equals("overview")) {
          this.overview(g, fmx, fmy);
       } else if (this.containers.containsKey(this.tab)) {
          this.container(g, fmx, fmy, open);
@@ -507,10 +520,11 @@ public class ProfileScreen extends Screen {
       }
 
       this.drawOverlay(g, px, py, pw, ph, mx, my);
+      if (!modal && menuTip != null) style.tooltip(g, font, menuTip, mx, my, width, height);
    }
 
    private boolean side() {
-      return this.width - this.panelW() >= 262;
+      return dev.zenith.Config.get().profileModel && this.width - this.panelW() >= 138;
    }
 
    protected int panelX() {
@@ -523,17 +537,13 @@ public class ProfileScreen extends Screen {
    }
 
    protected int panelH() {
-      return Math.min(250, this.height - 10);
+      return Math.min(310, this.height - 10);
    }
 
    private void header(GuiGraphicsExtractor g, int px, int py, int pw, int mx, int my, float open) {
       if (open > 0.5F) {
-         Matrix3x2fStack pose = g.pose();
-         pose.pushMatrix();
-         pose.translate(px + 8, py + 6);
-         pose.scale(1.25F, 1.25F);
-         g.item(this.head, 0, 0);
-         pose.popMatrix();
+         Draw.round(g, px + 8, py + 5, 21, 21, 4, 0x30FFFFFF);
+         PlayerFaceExtractor.extractRenderState(g, this.appearance.get().playerSkin(), px + 10, py + 7, 17);
       }
 
       int nx = px + 32;
@@ -565,7 +575,8 @@ public class ProfileScreen extends Screen {
          Draw.textRight(g, this.font, s[0], right, py + 7, Theme.FAINT);
          Draw.textRight(g, this.font, "§6" + s[1], right, py + 18, Theme.TEXT);
          if (s[0].equals("Networth") && this.worthTip.size() > 1 && Draw.inside(mx, my, right - w, py + 6, w, 22)) {
-            g.setTooltipForNextFrame(this.font, this.worthTip, Optional.empty(), mx, my);
+            menuTip = new MenuTooltip(worthTip.getFirst().getString(),
+                  worthTip.stream().skip(1).map(Component::getString).collect(java.util.stream.Collectors.joining("\n")).replace("§8", "§7"), "");
          }
 
          right -= w + 10;
@@ -637,8 +648,9 @@ public class ProfileScreen extends Screen {
 
       for (ProfileScreen.Tab t : this.tabs) {
          boolean sel = t.id.equals(this.tab);
-         boolean has = t.id.equals("overview") || this.containers.containsKey(t.id);
-         int tw = sel ? 22 + this.font.width(t.title) + 6 : 22;
+         boolean has = t.id.equals("settings") || t.id.equals("overview") || this.containers.containsKey(t.id);
+         boolean label = sel || t.id.equals("settings") && w >= 394;
+         int tw = label ? 22 + this.font.width(t.title) + 6 : 22;
          boolean over = Draw.inside(mx, my, tx, y + 2, tw, 18);
          float h = this.hover.to("tab:" + t.id, sel || over);
          if (sel) {
@@ -651,7 +663,7 @@ public class ProfileScreen extends Screen {
          }
 
          if (sel) {
-            Draw.round(g, tx, y + 2, tw, 18, 6, Theme.ACCENT_SOFT);
+            Draw.round(g, tx, y + 2, tw, 18, 6, Theme.accent(tx, y));
             Draw.roundOutline(g, tx, y + 2, tw, 18, 6, Theme.accent(tx, y));
          } else {
             Draw.round(g, tx, y + 2, tw, 18, 6, has ? Anim.lerpColor(Theme.FIELD, Theme.FIELD_HOVER, h) : Theme.FIELD);
@@ -662,8 +674,8 @@ public class ProfileScreen extends Screen {
             Draw.rect(g, tx + 3, y + 3, 16, 16, Draw.alpha(Theme.FIELD & 16777215, 0.7F));
          }
 
-         if (sel) {
-            Draw.text(g, this.font, t.title, tx + 22, y + 7, Theme.TEXT);
+         if (label) {
+            g.text(this.font, t.title, tx + 22, y + 7, sel ? 0xFF09111F : Theme.MUTED, false);
          }
 
          if (over && !sel) {
@@ -682,8 +694,8 @@ public class ProfileScreen extends Screen {
       }
 
       if (hovered != null) {
-         boolean hasx = hovered.id.equals("overview") || this.containers.containsKey(hovered.id);
-         g.setTooltipForNextFrame(this.font, Component.literal(hasx ? hovered.title : hovered.title + " §8· not in this profile's data"), mx, my);
+         boolean hasx = hovered.id.equals("settings") || hovered.id.equals("overview") || this.containers.containsKey(hovered.id);
+         menuTip = hasx ? MenuTooltip.plain(hovered.title) : new MenuTooltip(hovered.title, "Unavailable for this profile", "");
       }
 
       return tx;
@@ -735,7 +747,7 @@ public class ProfileScreen extends Screen {
       this.viewH = this.bodyH;
       this.scroll = Math.clamp(this.scroll, 0.0, (double)Math.max(0, this.contentH - this.viewH));
       int off = Math.round(this.shownScroll.to((float)this.scroll));
-      int modelW = !this.side() && this.bodyW >= 300 ? 76 : 0;
+      int modelW = dev.zenith.Config.get().profileModel && !this.side() && this.bodyW >= 300 ? 76 : 0;
       if (modelW > 0) {
          this.figure(g, this.bodyX, this.bodyY, modelW, this.bodyH, mx, my);
       }
@@ -788,12 +800,17 @@ public class ProfileScreen extends Screen {
       }
 
       if (!this.stats.isEmpty()) {
-         ry = this.section(g, "Purse", rx, ry + 4);
-         ry = this.facts(g, this.stats, rx, ry, colW);
+         if (ly <= ry) {
+            ly = this.section(g, "Purse", lx, ly + 5);
+            ly = this.facts(g, this.stats, lx, ly, colW);
+         } else {
+            ry = this.section(g, "Purse", rx, ry + 5);
+            ry = this.facts(g, this.stats, rx, ry, colW);
+         }
       }
 
       g.disableScissor();
-      this.leftH = ly - ly + 4;
+      this.leftH = ly - ry0 + 4;
       this.rightH = ry == ry0 ? 0 : ry - ry0 + 4;
       this.contentH = Math.max(ly, ry) + off - this.bodyY + 4;
       if (this.contentH > this.viewH) {
@@ -806,7 +823,7 @@ public class ProfileScreen extends Screen {
    private void figure(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
       int fw = w - 8;
       int fh = this.side() ? h : Math.min(h, 118);
-      Draw.round(g, x, y, fw, fh, 419430399);
+      Draw.round(g, x, y, fw, fh, 8, 0x14FFFFFF);
       Draw.round(g, x + fw / 2 - 18, y + fh - 12, 36, 4, 805306368);
       RemotePlayer p = this.model();
       if (p != null && !this.modal()) {
@@ -831,7 +848,11 @@ public class ProfileScreen extends Screen {
          } else {
             PlayerInfo info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(this.player);
             GameProfile profile = info != null ? info.getProfile() : new GameProfile(this.uuid(), this.player);
-            this.model = new RemotePlayer(mc.level, profile);
+            this.model = new RemotePlayer(mc.level, profile) {
+               @Override public PlayerSkin getSkin() {
+                  return appearance.get().playerSkin();
+               }
+            };
             EquipmentSlot[] slots = new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
             this.armour.forEach((ix, s) -> {
                if (ix >= 0 && ix < 4) {
@@ -894,12 +915,12 @@ public class ProfileScreen extends Screen {
 
    private int barRow(GuiGraphicsExtractor g, ProfileScreen.Bar b, int x, int y, int w, int mx, int my, boolean xpCurve) {
       boolean maxed = b.max > 0 && b.level >= b.max;
-      Draw.text(g, this.font, b.name, x, y, Theme.TEXT);
       String lv = b.max == 0 ? Text.compact(b.xp) + " xp" : String.valueOf(b.level);
+      Draw.text(g, this.font, dev.zenith.ui.Draw.fit(font, b.name, Math.max(10, w - font.width(lv) - 5)), x, y, Theme.TEXT);
       Draw.textRight(g, this.font, lv, x + w, y, maxed ? Theme.bar(x + w, y, true) : Theme.TEXT);
       float fill = this.bars.to(b, b.progress);
       Draw.round(g, x, y + 10, w, 4, 2, Theme.OFF);
-      int fw = Math.max(4, Math.round(w * fill));
+      int fw = fill <= 0 ? 0 : Math.max(4, Math.round(w * fill));
 
       for (int i = 0; i < fw; i += 2) {
          int cw = Math.min(2, fw - i);
@@ -912,7 +933,7 @@ public class ProfileScreen extends Screen {
          String tip = xpCurve && b.next > 0.0
             ? b.name + " " + b.level + " §8· §f" + Text.compact(b.xp) + "§8 / " + Text.compact(b.next) + " xp to " + (b.level + 1)
             : b.name + " §8· §f" + Text.compact(b.xp) + " xp" + (maxed ? " §6max" : "");
-         g.setTooltipForNextFrame(this.font, Component.literal(tip), mx, my);
+         menuTip = MenuTooltip.plain(tip.replace("§8", "§7"));
       }
 
       return y + 18;
@@ -920,7 +941,7 @@ public class ProfileScreen extends Screen {
 
    private int facts(GuiGraphicsExtractor g, List<String[]> rows, int x, int y, int w) {
       for (String[] r : rows) {
-         Draw.text(g, this.font, r[0], x, y, Theme.MUTED);
+         Draw.text(g, this.font, dev.zenith.ui.Draw.fit(font, r[0], Math.max(10, w - font.width(r[1]) - 5)), x, y, Theme.MUTED);
          Draw.textRight(g, this.font, r[1], x + w, y, Theme.TEXT);
          y += 11;
       }
@@ -1009,14 +1030,14 @@ public class ProfileScreen extends Screen {
       if (hovered[0] != null) {
          this.itemTooltip(g, hovered[0], mx, my);
       } else if (this.pagerTip != null) {
-         g.setTooltipForNextFrame(this.font, Component.literal(this.pagerTip), mx, my);
+         menuTip = MenuTooltip.plain(pagerTip);
       }
    }
 
    private void cell(GuiGraphicsExtractor g, int x, int y, int key, ItemStack s, int mx, int my, float open, ItemStack[] hovered) {
       boolean over = Draw.inside(mx, my, x, y, 17, 17);
       float h = this.cells.to(key, over);
-      Draw.round(g, x, y, 17, 17, Anim.lerpColor(637534208, 822083583, h));
+      Draw.round(g, x, y, 17, 17, Anim.lerpColor(s == null ? 0x14FFFFFF : 0x28FFFFFF, 0x60FFFFFF, h));
       if (s != null && !(open < 0.5F) && !this.modal()) {
          g.item(s, x, y);
          g.itemDecorations(this.font, s, x, y);
@@ -1068,6 +1089,7 @@ public class ProfileScreen extends Screen {
    }
 
    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+      if (tab.equals("settings") && !modal() && style.click(font, event.x(), event.y())) return true;
       if (this.overlayMousePressed(event)) {
          return true;
       } else {
@@ -1089,7 +1111,12 @@ public class ProfileScreen extends Screen {
       }
    }
 
+   @Override public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+      return style.drag(e.x(), e.y()) || super.mouseDragged(e, dx, dy);
+   }
+
    public boolean mouseReleased(MouseButtonEvent event) {
+      style.release();
       this.overlayMouseReleased();
       return super.mouseReleased(event);
    }
@@ -1098,6 +1125,7 @@ public class ProfileScreen extends Screen {
       if (this.overlayScroll(mx, my, dy)) {
          return true;
       } else {
+         if (this.tab.equals("settings")) return true;
          if (this.tab.equals("overview")) {
             this.scroll -= dy * 20.0;
          } else {
@@ -1109,6 +1137,7 @@ public class ProfileScreen extends Screen {
    }
 
    public boolean keyPressed(KeyEvent event) {
+      if (style.key(event)) return true;
       if (this.typing && !this.overlayOpen()) {
          if (this.queryF.key(event)) {
             this.searched();
@@ -1123,6 +1152,7 @@ public class ProfileScreen extends Screen {
    }
 
    public boolean charTyped(CharacterEvent event) {
+      if (style.input(event.codepointAsString())) return true;
       if (this.typing && !this.overlayOpen()) {
          this.queryF.type(event.codepointAsString());
 

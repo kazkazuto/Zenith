@@ -168,7 +168,7 @@ public final class LootLines {
 	}
 
 	private static String itemName(String text) {
-		return text.strip().replaceFirst("(?i)^\\[Lvl\\s+\\d+]\\s*", "");
+		return ChatPicks.dropName(text.strip());
 	}
 
 	private static boolean bareMiss(String text) {

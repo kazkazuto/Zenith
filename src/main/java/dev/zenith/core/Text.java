@@ -14,11 +14,22 @@ public final class Text {
 
 	/** Plain text with colour codes removed and whitespace trimmed. */
 	public static String plain(String s) {
-		return s == null ? "" : CODES.matcher(s).replaceAll("").trim();
+		return s == null ? "" : (s.indexOf('§') < 0 ? s : CODES.matcher(s).replaceAll("")).trim();
 	}
 
 	public static String plain(Component c) {
 		return c == null ? "" : plain(c.getString());
+	}
+
+	private static final Pattern STARS = Pattern.compile("[✪➊➋➌➍➎]+");
+
+	/** Catalog and NPC price keys ignore upgrade stars. Most names have none. */
+	public static String itemKey(String name) {
+		String key = lower(name);
+		for (int i = 0; i < key.length(); i++) {
+			if (key.charAt(i) >= '✪') return STARS.matcher(key).replaceAll("").trim();
+		}
+		return key;
 	}
 
 	public static String lower(String s) {

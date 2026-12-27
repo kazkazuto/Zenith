@@ -23,7 +23,11 @@ public final class Recipes {
 	/** One way to make something: nine grid cells, or for the forge a list of ingredients, what it takes and how long. */
 	public record Recipe(Part result, List<Part> parts, String process, String time, String requirement) {
 		public boolean forge() {
-			return process != null;
+			return process != null && !ingredientsOnly();
+		}
+
+		public boolean ingredientsOnly() {
+			return "Ingredients".equals(process);
 		}
 	}
 
@@ -47,6 +51,14 @@ public final class Recipes {
 		for (String[] p : lines("/assets/zenith/recipes.txt")) {
 			if (p.length < 3) continue;
 			List<Part> cells = new ArrayList<>();
+			if ("Ingredients".equals(p[2])) {
+				for (int i = 3; i < p.length; i++) {
+					Part item = part(p[i]);
+					if (item != null) cells.add(item);
+				}
+				add(new Recipe(new Part(p[0], Integer.parseInt(p[1])), cells, p[2], "", "Crafting layout not recorded"));
+				continue;
+			}
 			for (int i = 2; i < 11; i++) cells.add(i < p.length ? part(p[i]) : null);
 			add(new Recipe(new Part(p[0], Integer.parseInt(p[1])), cells, null, null, ""));
 		}

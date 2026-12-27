@@ -14,7 +14,7 @@ public final class Text {
 
 	/** Plain text with colour codes removed and whitespace trimmed. */
 	public static String plain(String s) {
-		return s == null ? "" : CODES.matcher(s).replaceAll("").trim();
+		return s == null ? "" : (s.indexOf('§') < 0 ? s : CODES.matcher(s).replaceAll("")).trim();
 	}
 
 	public static String plain(Component c) {

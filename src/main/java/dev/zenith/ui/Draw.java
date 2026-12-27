@@ -18,6 +18,11 @@ public final class Draw {
 		if (w > 0 && h > 0) g.fill(x, y, x + w, y + h, fade(color));
 	}
 
+	/** Same coordinates and opacity as rect, for a group of shapes on the same layer. */
+	public static void rect(Quads batch, int x, int y, int w, int h, int color) {
+		if (w > 0 && h > 0) batch.add(x, y, x + w, y + h, fade(color));
+	}
+
 	/** A rectangle with corners rounded to {@code r} pixels, drawn as rows inset along a circle. */
 	public static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
 		if (w <= 0 || h <= 0) return;
@@ -27,7 +32,7 @@ public final class Draw {
 			g.fill(x, y, x + w, y + h, c);
 			return;
 		}
-		Quads q = new Quads().add(x, y + r, x + w, y + h - r, c);
+		Quads q = new Quads(1 + 2 * r).add(x, y + r, x + w, y + h - r, c);
 		for (int i = 0; i < r; i++) {
 			double dy = r - i - 0.5;
 			int inset = (int) Math.round(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
@@ -46,7 +51,7 @@ public final class Draw {
 	public static void outline(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, java.util.function.IntBinaryOperator color) {
 		if (w <= 0 || h <= 0) return;
 		r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
-		Quads q = new Quads();
+		Quads q = new Quads(2 * ((w - 2 * r + 2) / 3 + (h - 2 * r + 2) / 3) + 4 * r);
 		for (int i = r; i < w - r; i += 3) {
 			int end = Math.min(w - r, i + 3);
 			q.add(x + i, y, x + end, y + 1, fade(color.applyAsInt(x + i, y)));
@@ -117,6 +122,11 @@ public final class Draw {
 	static boolean shadow;
 
 	public static void text(GuiGraphicsExtractor g, Font font, String s, int x, int y, int color) {
+		int c = fade(color);
+		if ((c >>> 24) > 6) g.text(font, s, x, y, c, shadow);
+	}
+
+	public static void text(GuiGraphicsExtractor g, Font font, net.minecraft.util.FormattedCharSequence s, int x, int y, int color) {
 		int c = fade(color);
 		if ((c >>> 24) > 6) g.text(font, s, x, y, c, shadow);
 	}
@@ -198,15 +208,7 @@ public final class Draw {
 
 	/** A tooltip box of wrapped text by the mouse, kept on screen. */
 	public static void tooltip(GuiGraphicsExtractor g, Font font, String text, int mx, int my, int screenW, int screenH) {
-		java.util.List<String> lines = wrap(font, text, 200);
-		int w = 0;
-		for (String l : lines) w = Math.max(w, font.width(l));
-		w += 12;
-		int h = lines.size() * 10 + 8;
-		int x = Math.min(mx + 10, screenW - w - 4), y = Math.min(my + 10, screenH - h - 4);
-		round(g, x, y, w, h, 4, Theme.TOOLTIP);
-		roundOutline(g, x, y, w, h, 4, Anim.withAlpha(Theme.accent(x, y), 0.6f));
-		for (int i = 0; i < lines.size(); i++) text(g, font, lines.get(i), x + 6, y + 5 + i * 10, Theme.TEXT);
+		MenuTooltip.plain(text).draw(g, font, mx, my, screenW, screenH, Theme.CARD, Theme.PANEL, Theme.accent(mx, my), -1, my, my);
 	}
 
 	public static boolean inside(double mx, double my, int x, int y, int w, int h) {

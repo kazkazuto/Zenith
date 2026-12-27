@@ -191,7 +191,7 @@ public final class DropAlerts extends Feature {
             this.landing.cancel();
             this.poppedAt = -1L;
          });
-      LootFeed.listen(loot -> {
+      LootFeed.present(loot -> {
          if (!Gamble.waiting()) {
             this.loot(loot, !Gamble.showed(loot.drop().item()));
          }
@@ -491,8 +491,8 @@ public final class DropAlerts extends Feature {
    }
 
    private ItemStack shownStack(String item) {
-      if (item.equalsIgnoreCase("Goop")) {
-         ItemStack goop = LootFeed.pet() ? ProfileItems.icon(item) : Tracker.itemFor(item);
+      if (item.equalsIgnoreCase("Goop Pet") || item.equalsIgnoreCase("Goop")) {
+         ItemStack goop = item.equalsIgnoreCase("Goop Pet") ? ProfileItems.icon("Goop") : Tracker.itemFor(item);
          return goop == null ? ItemStack.EMPTY : goop;
       } else {
          ItemStack held = this.landed();

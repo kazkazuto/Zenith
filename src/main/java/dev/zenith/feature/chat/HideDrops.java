@@ -1,6 +1,7 @@
 package dev.zenith.feature.chat;
 
 import dev.zenith.Config;
+import dev.zenith.channel.ZenithLine;
 import dev.zenith.core.Category;
 import dev.zenith.core.Chat;
 import dev.zenith.core.Drops;
@@ -8,8 +9,11 @@ import dev.zenith.core.Feature;
 import dev.zenith.core.LootPreferences;
 import dev.zenith.core.Features;
 import dev.zenith.feature.DropAlerts;
+import dev.zenith.feature.scene.Gamble;
 import dev.zenith.setting.BoolSetting;
-import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -49,10 +53,8 @@ public final class HideDrops extends Feature {
 
 	private final BoolSetting cacheRolls = add(new BoolSetting("cacheRolls", "Hide cache rolls", "A cache's \"rolled like Unstable Dragon! Loot number\" lines and the debug roll lines while it opens stay hidden. The drop under each \"Porier's Present\" line is hidden with it when you've switched that drop off.", true));
 	private long cacheUntil;
-	private net.minecraft.network.chat.Component wantedRoll;
-	private boolean mostWanted;
-	private long wantedAt;
-	private boolean resending;
+	private record Pending(Component header, long at, boolean wanted, boolean filter) {}
+	private Pending pending;
 
 	/** A mayor perk's roll that gave nothing: "ONE MORE GIFT · Roll 62.1/100 · No drop", "EYE RUSH · Roll 40/100 · No extra Golden Eye". */
 	private static final Pattern PERK_MISS = Pattern.compile("^[A-Z][A-Z' ]{2,}\\s*·\\s*Roll\\s+[\\d.]+\\s*/\\s*\\d+\\s*·\\s*No\\b.*$");
@@ -75,8 +77,18 @@ public final class HideDrops extends Feature {
 
 	@Override
 	public void init() {
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (pending != null && System.currentTimeMillis() - pending.at() > PAIR_MS) flushHeader();
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> pending = null);
 		Chat.hide(line -> {
-			if (resending) return false;
+			if (pending != null && reward(line)) return true;
+			if (line.text().startsWith("MOST WANTED") && MOST_WANTED.matcher(line.text()).matches()) {
+				boolean filter = enabled() && wantedRolls.on();
+				if (!filter && !Gamble.watchesMostWanted()) return false;
+				pending = new Pending(line.component(), System.currentTimeMillis(), true, filter);
+				return true;
+			}
 			if (!enabled() && !LootPreferences.hasRules()) {
 				summary.reset();
 				return false;
@@ -112,38 +124,10 @@ public final class HideDrops extends Feature {
 				else if (System.currentTimeMillis() < cacheUntil && (said.startsWith("[Debug]") || ROLL.matcher(said).matches())) {
 					return true;
 				}
-			}
-			if (wantedRolls.on() || cacheRolls.on()) {
-				if (wantedRolls.on() && MOST_WANTED.matcher(said).matches() || cacheRolls.on() && CACHE_HEADER.matcher(said).matches()) {
-					wantedRoll = line.component();
-					mostWanted = MOST_WANTED.matcher(said).matches();
-					wantedAt = System.currentTimeMillis();
+				if (CACHE_HEADER.matcher(said).matches()) {
+					pending = new Pending(line.component(), System.currentTimeMillis(), false, true);
 					return true;
 				}
-				// The drop's name, on its own indented line right under the roll.
-				if (wantedRoll != null && System.currentTimeMillis() - wantedAt <= PAIR_MS && line.component().getString().replaceAll("§.", "").startsWith("  ") && ITEM_NAME.matcher(said).matches()) {
-					var held = wantedRoll;
-					wantedRoll = null;
-					String item = said.replaceFirst("^\\d+x\\s+", "").replaceFirst("\\s+x\\d+$", "");
-					remember(item);
-					if (!shown(item)) return true;
-					// The server's line for a Most Wanted drop has no tier, so Drop Alerts never hears of it: tell it here.
-					if (mostWanted) {
-						mostWanted = false;
-						DropAlerts.mostWanted(item);
-					}
-					var player = Minecraft.getInstance().player;
-					if (player != null) {
-						resending = true;
-						try {
-							player.sendSystemMessage(held);
-						} finally {
-							resending = false;
-						}
-					}
-					return false;
-				}
-				wantedRoll = null;
 			}
 			Matcher roll = ROLL.matcher(said);
 			if (roll.matches()) {
@@ -167,6 +151,38 @@ public final class HideDrops extends Feature {
 			if (shown(drop.item())) return false;
 			return true;
 		});
+	}
+
+	/** The indented reward tells us which chat and gamble rules apply to both lines. */
+	private boolean reward(Chat.Line line) {
+		Pending pair = pending;
+		String said = line.text().strip();
+		// A kill packet or another player's chat can arrive between the two server messages.
+		if (pair.wanted() && (ZenithLine.marked(said) || Chat.speaker(said) != null)) return false;
+		if (System.currentTimeMillis() - pair.at() > PAIR_MS || !line.component().getString().replaceAll("§.", "").startsWith("  ")
+				|| !ITEM_NAME.matcher(said).matches()) {
+			flushHeader();
+			return false;
+		}
+		pending = null;
+		String item = said.replaceFirst("^\\d+x\\s+", "").replaceFirst("\\s+x\\d+$", "");
+		if (pair.filter()) {
+			remember(item);
+			if (!shown(item)) return true;
+		} else if (LootPreferences.get(item).chatChoice() == LootPreferences.Choice.HIDE) return true;
+		if (pair.wanted()) {
+			if (Gamble.holdMostWanted(item, pair.header(), line.component(), pair.filter())) return true;
+			if (pair.filter()) DropAlerts.mostWanted(item);
+		}
+		Chat.show(pair.header());
+		return false;
+	}
+
+	private void flushHeader() {
+		Pending pair = pending;
+		pending = null;
+		// Only the optional chat filter discards a roll with no reward.
+		if (!pair.filter()) Chat.show(pair.header());
 	}
 
 	private static void remember(String item) {

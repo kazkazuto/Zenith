@@ -142,11 +142,12 @@ public abstract class BossProfit extends Tracker {
    @Override
    List<Tracker.Row> rows() {
       Tracker.Stats s = this.shown();
-      double profit = this.worth(s.drops);
+      var valuation = valueDrops(s.drops);
+      double profit = valuation.total();
       List<Tracker.Row> out = new ArrayList<>();
       out.add(new Tracker.Row("Kills", Integer.toString(s.count("kills")), -1));
       this.addActivityRate(out, "Kills per hour", s.count("kills"), s.activeMs);
-      out.addAll(this.dropRows(s.drops));
+      out.addAll(valuation.rows());
       out.add(Tracker.Row.divider());
       out.add(new Tracker.Row("Profit", signed(profit), -10688932));
       out.add(new Tracker.Row("Per kill", s.count("kills") == 0 ? "..." : signed(profit / s.count("kills")), -10688932));

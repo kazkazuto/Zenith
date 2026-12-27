@@ -182,7 +182,8 @@ public final class OrionProfit extends Tracker {
    @Override
    List<Tracker.Row> rows() {
       Tracker.Stats s = this.shown();
-      double profit = this.worth(s.drops);
+      var valuation = valueDrops(s.drops);
+      double profit = valuation.total();
       List<Tracker.Row> out = new ArrayList<>();
       out.add(new Tracker.Row("Stars", Integer.toString(s.count("stars")), -1));
       this.addActivityRate(out, "Stars per hour", s.count("stars"), s.activeMs);
@@ -190,7 +191,7 @@ public final class OrionProfit extends Tracker {
          out.add(new Tracker.Row("Monsters slain", Integer.toString(s.count("kills")), -1));
       }
 
-      out.addAll(this.dropRows(s.drops));
+      out.addAll(valuation.rows());
       out.add(Tracker.Row.divider());
       out.add(new Tracker.Row("Profit", signed(profit), -10688932));
       out.add(new Tracker.Row("Per star", s.count("stars") == 0 ? "..." : signed(profit / s.count("stars")), -10688932));

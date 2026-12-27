@@ -15,12 +15,16 @@ import dev.zenith.core.Category;
 import dev.zenith.core.Feature;
 import dev.zenith.core.Features;
 import dev.zenith.core.LootPreferences;
+import dev.zenith.core.LootShare;
 import dev.zenith.core.Staff;
 import dev.zenith.feature.CustomNames;
+import dev.zenith.share.RainbowNames;
 import dev.zenith.feature.Emojis;
 import dev.zenith.feature.QuickJoin;
 import dev.zenith.feature.ChatCommands;
 import dev.zenith.feature.DropAlerts;
+import dev.zenith.feature.Dopamine;
+import dev.zenith.feature.DopamineBass;
 import dev.zenith.setting.ActionSetting;
 import dev.zenith.setting.BoolSetting;
 import dev.zenith.setting.ChoiceSetting;
@@ -40,6 +44,8 @@ import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Player;
 import org.lwjgl.glfw.GLFW;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -98,7 +104,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		LUNARCAPES("lunarcapes", "Lunar Cloaks", "Over 2,000 cloaks, many of them animated. Each downloads when it's first seen. Other Zenith users see yours.", Group.CAPES),
 		PARTICLES("particles", "Particles", "Free particle cosmetics for your head, your back and around you, in any colors. Other Zenith users see yours.", Group.CAPES),
 		STATUS("status", "Status", "A line over your head that other Zenith users see: your own words, or live values like your purse and held item.", Group.CAPES),
-		COLLECTIBLES("collectibles", "Collectibles", "Cosmetics you earn and keep forever: a gold name, a golden aura and trail and the pirate capes from finding a pirate token. Switch each on or off.", Group.CAPES),
+		COLLECTIBLES("collectibles", "Collectibles", "Rainbow Name, Gold Name, golden effects and pirate capes.", Group.CAPES),
 		EXT0("", "", "", Group.ADDON),
 		EXT1("", "", "", Group.ADDON),
 		EXT2("", "", "", Group.ADDON),
@@ -288,7 +294,13 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		if (p.group != Group.NONE) open = p.group;
 		pageFresh = Changelog.isNew(p.id);
 		Changelog.seen(p.id);
-		if (!samePage) scroll = 0;
+		if (!samePage) {
+			scroll = 0;
+			if (pendingLoot != null) {
+				pendingLoot = null;
+				lootStatus = null;
+			}
+		}
 		scrollShown = scroll;
 		anim.set("scroll", scroll);
 		editing = null;
@@ -890,7 +902,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 					Config.get().statusOn = v;
 					dev.zenith.feature.Status.refresh();
 				});
-				yield buttonRow(g, x, yy, w, "statusopen", "Edit status", "Pick a preset or write your own, and color it.", "Open",
+				yield buttonRow(g, x, yy, w, "statusopen", "Edit status", "Preview your nameplate, add live values and customize colors, symbols and frames.", "Open",
 						() -> minecraft.setScreen(new StatusScreen(this)));
 			}
 			case COLLECTIBLES -> collectiblesPage(g, x, y, w);
@@ -1316,6 +1328,9 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				y = foldedRows(g, x, y, w, f, s);
 			}
 			if (f instanceof dev.zenith.feature.pack.AnimatedInventory) y = inventoryLooks(g, x, y, w);
+			if (f instanceof dev.zenith.feature.price.ItemPrices && !folded()) {
+				y = keyRow(g, x, y, w, "upgradeskey", "Show upgrades", "Hold over an item to see individual costs. Either Ctrl key works by default. Clear the key to always show details.", Zenith.UPGRADES_KEY, !f.enabled());
+			}
 			if (f instanceof dev.zenith.feature.recipe.RecipeViewer && !folded()) {
 				y = keyRow(g, x, y, w, "recipekey", "Recipe key", "Press it over an item to see how it's made.", Zenith.RECIPE_KEY, !f.enabled());
 				y = keyRow(g, x, y, w, "useskey", "Uses key", "Press it over an item to see what it goes into.", Zenith.USES_KEY, !f.enabled());
@@ -1456,6 +1471,98 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				hand.showHoldingArm(), hand::showHoldingArm);
 	}
 
+	private LootShare pendingLoot, previousLoot;
+	private Path lootFile;
+	private String lootStatus;
+
+	private int lootSharing(GuiGraphicsExtractor g, int x, int y, int w) {
+		String label = "Share loot settings";
+		String description = "Export a code and text file. Import a copied code or drop the file here.";
+		if (favMode || hidden(label, description)) return y;
+		y = heading(g, x, y);
+		boolean confirm = pendingLoot != null;
+		if (confirm) {
+			label = "Replace loot settings?";
+			description = lootStatus;
+		} else if (lootStatus != null) description = lootStatus;
+		int buttons = 113 + (!confirm && lootFile != null ? 58 : 0) + (!confirm && previousLoot != null ? 46 : 0);
+		boolean stacked = w - buttons < 175;
+		var row = card(g, "lootSharing", x, y, w, label, description, stacked ? 0 : buttons, false, stacked ? 21 : 0);
+		int by = stacked ? y+row.h-23 : y+(row.h-16)/2;
+		int right = x+w-10;
+		if (confirm) {
+			right = lootButton(g,"Cancel",right,by,false,() -> { pendingLoot = null; lootStatus = null; });
+			lootButton(g,"Apply",right-5,by,true,() -> {
+				previousLoot = LootShare.capture();
+				applyLoot(pendingLoot,"Imported. Undo restores your previous loot settings.");
+			});
+		} else {
+			right = lootButton(g,"Import",right,by,true,() -> previewLoot(null));
+			right = lootButton(g,"Export",right-5,by,false,this::exportLoot);
+			if (lootFile != null) right = lootButton(g,"Folder",right-5,by,false,() -> Util.getPlatform().openFile(lootFile.getParent().toFile()));
+			if (previousLoot != null) lootButton(g,"Undo",right-5,by,false,() -> {
+				applyLoot(previousLoot,"Previous loot settings restored.");
+				previousLoot = null;
+			});
+		}
+		return y+row.h+GAP;
+	}
+
+	private int lootButton(GuiGraphicsExtractor g, String label, int right, int by, boolean main, Runnable press) {
+		int bw = font.width(label) + 20, bx = right - bw;
+		boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, by, bw, 16);
+		Draw.round(g, bx, by, bw, 16, 5, main ? Theme.accent(bx, by) : over ? Theme.FIELD_HOVER : Theme.FIELD);
+		Draw.textCentered(g, font, label, bx + bw / 2, by + 4, main ? 0xFFFFFFFF : Theme.TEXT);
+		hits.add(new Hit(bx, by, bw, 16, true, b -> press.run()));
+		return bx;
+	}
+
+
+	private void exportLoot() {
+		lootFile = null;
+		try {
+			String code = LootShare.capture().code();
+			minecraft.keyboardHandler.setClipboard(code);
+			try {
+				lootFile = LootShare.writeFile(code);
+				lootStatus = "Code copied. Click Folder to share the newest .txt file.";
+			} catch (IOException e) {
+				lootStatus = "Code copied. Could not save the text file.";
+			}
+		} catch (IOException e) {
+			lootStatus = "Could not export this loot setup.";
+		}
+	}
+
+	@Override public void onFilesDrop(List<Path> files) {
+		if (page != Page.DROPS || searching() || favMode) return;
+		scroll = 0;
+		if (files.size() == 1) previewLoot(files.getFirst());
+		else {
+			pendingLoot = null;
+			lootStatus = "Drop one Zenith loot text file at a time.";
+		}
+	}
+
+	private void previewLoot(Path file) {
+		try {
+			pendingLoot = file == null ? LootShare.read(minecraft.keyboardHandler.getClipboard()) : LootShare.readFile(file);
+			int count = pendingLoot.itemCount();
+			lootStatus = "Incoming setup covers "+count+(count == 1 ? " item" : " items")+", chat filters, debug, alerts, Gamble and scenes."
+					+(pendingLoot.pausesMedia() ? " Scenes will pause media." : "");
+		} catch (IOException e) {
+			pendingLoot = null;
+			lootStatus = "Invalid or incompatible loot code. Copy the full code or drop a Zenith loot .txt file here.";
+		}
+	}
+
+	private void applyLoot(LootShare setup, String message) {
+		setup.apply();
+		cachedGroups = null;
+		pendingLoot = null;
+		lootStatus = message;
+	}
+
 	private String lootQuery = "";
 	private String lootItem;
 	private boolean lootOverrides;
@@ -1470,6 +1577,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	}
 
 	private int lootPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		y = lootSharing(g, x, y, w);
 		y = section(g, x, y, "Loot settings");
 		for (Feature feature : Features.all()) {
 			if (feature.id.equals("closeMisses")) {
@@ -1495,8 +1603,12 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		String query = dev.zenith.core.ChatPicks.key(lootQuery.strip());
 		var groups = dropGroups();
 		if (!query.isEmpty()) {
-			var matching = groups.values().stream().flatMap(List::stream)
-					.filter(item -> dev.zenith.core.ChatPicks.key(item).contains(query)).distinct().sorted().limit(40).toList();
+			var matching = groups.entrySet().stream().flatMap(group -> {
+				String source = group.getKey().substring(group.getKey().lastIndexOf('|')+1);
+				boolean byBoss = source.equalsIgnoreCase(query) || dev.zenith.feature.price.DropTable.nihil(source)
+						&& (query.startsWith("nihil") || query.startsWith("voidbound"));
+				return group.getValue().stream().filter(item -> byBoss || dev.zenith.core.ChatPicks.key(item).contains(query));
+			}).distinct().sorted().limit(40).toList();
 			if (matching.isEmpty()) return buttonRow(g, x, y, w, "lootCustomItem", "Use exact item name",
 					lootQuery.strip(), "Select", () -> selectLootItem(lootQuery.strip()));
 			groups = java.util.Map.of("", matching);
@@ -1928,7 +2040,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			else if (over) tip = b.name() + (on ? " (wearing)" : " · click to wear");
 			if (ok) hits.add(new Hit(tx, ty, tile, tile, true, k -> dev.zenith.feature.Badges.pick(b.id())));
 		}
-		if (tip != null) g.setTooltipForNextFrame(font, Component.literal(tip), mouseX, mouseY);
+		if (tip != null) tooltip = tip;
 		int rows = (all.size() + perRow - 1) / perRow;
 		return y + rows * (tile + gap) + 4;
 	}
@@ -2138,7 +2250,14 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	}
 
 	private int collectiblesPage(GuiGraphicsExtractor g, int x, int y, int w) {
-		Config c = Config.get();
+		if (CustomNames.hasRainbow(minecraft.getUser().getName())) {
+			y = section(g, x, y, "Name color");
+			String description = "Show your rainbow in chat, the tab list and name tags for you and other Zenith users.";
+			if (RainbowNames.pending()) description = "Changed on this device. Waiting to sync with other Zenith users.";
+			else if (dev.zenith.feature.Cosmetics.on("goldname")) description += " Gold Name takes priority.";
+			else if (!Config.get().customNamesEnabled) description += " Custom names are hidden on your device.";
+			y = toggleRow(g,x,y,w,"myRainbow","Rainbow Name",description,RainbowNames.enabled(),RainbowNames::set);
+		}
 		boolean got = dev.zenith.feature.Cosmetics.unlocked("pirate");
 		y = section(g, x, y, "Pirate token");
 		y = infoRow(g, x, y, w, "colpirate", got ? "Unlocked: yours to keep" : "🔒 Locked",
@@ -2404,14 +2523,6 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		hits.add(new Hit(x, y, w, 16, false, b -> press.run()));
 	}
 
-	private int capeButton(GuiGraphicsExtractor g, String label, int right, int by, boolean main, Runnable press) {
-		int bw = font.width(label) + 20, bx = right - bw;
-		boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, bx, by, bw, 16);
-		Draw.round(g, bx, by, bw, 16, 5, main ? Theme.accent(bx, by) : over ? Theme.FIELD_HOVER : Theme.FIELD);
-		Draw.textCentered(g, font, label, bx + bw / 2, by + 4, main ? 0xFFFFFFFF : Theme.TEXT);
-		hits.add(new Hit(bx, by, bw, 16, true, b -> press.run()));
-		return bx;
-	}
 
 	private int favoriteCapesPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
@@ -2926,6 +3037,77 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		return out;
 	}
 
+	private int dopamineTab;
+
+	private int dopamineSettings(GuiGraphicsExtractor g, int x, int y, int w, Config c) {
+		y = toggleRow(g, x, y, w, "dopmax", "Max Dopamine", "Switch between two saved mixes. Max starts with 128 rainbow boxes, shuffled sounds and deep bass.", c.dopamineMax, v -> c.dopamineMax = v);
+		var m = c.dopamineMix();
+		y = segmentRow(g, x, y, w, "doptab", c.dopamineMax ? "Editing Max" : "Editing regular", "Changes save to this mix only.", new String[]{"Boxes", "Effects", "Bass", "Audio"}, dopamineTab, v -> dopamineTab = v);
+		boolean all = searching() || favMode;
+		if (all || dopamineTab == 0) {
+			y = toggleRow(g, x, y, w, "dopdvd", "Bouncing boxes", "Turn off to keep only the edge waves and sounds.", m.dvd, v -> m.dvd = v);
+			if (m.dvd) {
+				y = sliderRow(g, x, y, w, "dopdvdcount", "Box count", "Above 32, boxes switch to compact icons.", m.dvdCount, 1, Config.MAX_DVD_BOXES, "", v -> m.dvdCount = v);
+				y = sliderRow(g, x, y, w, "dopdvdspeed", "Box speed", "100% is the original speed.", m.dvdSpeed, 25, Config.MAX_DVD_SPEED, "%", v -> m.dvdSpeed = Math.round(v / 25f) * 25);
+				y = sliderRow(g, x, y, w, "dopsize", "Box size", "Size before the beat hits.", m.boxSize, 20, 200, "%", v -> m.boxSize = v);
+				y = sliderRow(g, x, y, w, "dopopacity", "Box opacity", "Fade boxes and trails together.", m.opacity, 5, 100, "%", v -> m.opacity = v);
+				y = toggleRow(g, x, y, w, "doprainbow", "Rainbow boxes", "Cycle colors continuously. When off, colors change on impact.", m.rainbow, v -> m.rainbow = v);
+			}
+			if (m.rainbow && m.dvd || m.waves) y = sliderRow(g, x, y, w, "dopcycle", "Rainbow speed", "Color cycle for boxes and edge waves.", m.rainbowSpeed, 10, 400, "%", v -> m.rainbowSpeed = v);
+		}
+		if (all || dopamineTab == 1) {
+			if (m.dvd) {
+				y = toggleRow(g, x, y, w, "doptrails", "Neon trails", "Leave a fading trail behind each box.", m.trails, v -> m.trails = v);
+				if (m.trails) y = sliderRow(g, x, y, w, "doptrailcount", "Trail length", "Number of afterimages per box.", m.trailLength, 1, 12, "", v -> m.trailLength = v);
+				y = toggleRow(g, x, y, w, "dopsparks", "Impact sparks", "Scatter sparks along the edges on impact.", m.sparks, v -> m.sparks = v);
+				if (m.sparks) y = sliderRow(g, x, y, w, "dopsparkcount", "Sparks per burst", "Number of sparks in each fan.", m.sparkCount, 1, 15, "", v -> m.sparkCount = v);
+			}
+			y = toggleRow(g, x, y, w, "dopwaves", "Edge waves", "Show pulses along both edges, even with boxes off.", m.waves, v -> m.waves = v);
+			if (m.waves) y = sliderRow(g, x, y, w, "dopwavewidth", "Wave width", "How far the waves reach into the screen.", m.waveWidth, 10, 250, "%", v -> m.waveWidth = v);
+			y = toggleRow(g, x, y, w, "dopclickpulse", "Click pulses", "Trigger visual pulses on enabled clicks and swings.", m.clickPulse, v -> m.clickPulse = v);
+			if (m.dvd) {
+				y = toggleRow(g, x, y, w, "doppulsesize", "Pulse size", "Grow the boxes on each pulse.", m.pulseSize, v -> m.pulseSize = v);
+				y = toggleRow(g, x, y, w, "doppulsebright", "Pulse brightness", "Brighten the boxes on each pulse.", m.pulseBrightness, v -> m.pulseBrightness = v);
+				y = toggleRow(g, x, y, w, "doppulsespeed", "Pulse speed", "Speed up the boxes on each pulse.", m.pulseSpeed, v -> m.pulseSpeed = v);
+			}
+		}
+		if (all || dopamineTab == 2) {
+			if (DopamineBass.SUPPORTED) {
+				y = toggleRow(g, x, y, w, "dopbass", "Bass sync", "React to music and game audio on your default Windows output.", m.bass, v -> m.bass = v);
+				if (m.bass) {
+					String status = !(m.dvd || m.waves) ? "Enable boxes or edge waves." : !DopamineBass.connected() ? "Waiting for playback output." : "Live bass   " + Math.round(DopamineBass.level(m) * 100) + "%";
+					y = noteRow(g, x, y, w, status);
+					y = segmentRow(g, x, y, w, "dopresponse", "Bass response", "Blend follows both. Kicks isolates attacks. Sustain follows long low notes.", new String[]{"Blend", "Kicks", "Sustain"}, m.response, v -> m.response = v);
+					y = sliderRow(g, x, y, w, "dopsens", "Sensitivity", "Raise for quieter bass. Lower if the meter stays near 100%.", m.sensitivity, 25, 300, "%", v -> m.sensitivity = v);
+					y = sliderRow(g, x, y, w, "doppulse", "Pulse strength", "How far the visuals move with detected bass.", m.pulse, 1, Config.MAX_DVD_PULSE, "%", v -> m.pulse = v);
+				}
+			}
+			y = sliderRow(g, x, y, w, "dopmix", "Sub-bass", "Layer a deep impact under the selected sound.", m.bassMix, 0, 100, "%", v -> m.bassMix = v);
+			y = sliderRow(g, x, y, w, "dopkick", "Kick drum", "Add a short punch to each hit.", m.kickMix, 0, 100, "%", v -> m.kickMix = v);
+			y = buttonRow(g, x, y, w, "doppreview", "Preview mix", "Hear one hit at the current volume.", "Play", Dopamine::ding);
+		}
+		if (all || dopamineTab == 3) {
+			y = choiceRow(g, x, y, w, "dopsound", "Sound", "Choose a sound or go back from Orb ding for Shuffle.", Dopamine.name(m.sound), step -> {
+				m.sound = Math.floorMod(m.sound + step, Dopamine.SOUNDS);
+				Dopamine.ding();
+			});
+			y = toggleRow(g, x, y, w, "dopmeow", "Meow dopamine", "Switch the selected sound to Meow.", m.sound == 5, v -> m.sound = v ? 5 : 0);
+			y = toggleRow(g, x, y, w, "dopall", "Every sound", "Replace footsteps, hits and menus. Keep music, records and ambient loops.", m.allSounds, v -> m.allSounds = v);
+			y = sliderRow(g, x, y, w, "dopvol", "Volume", "Controls all Dopamine sounds. Set to 0% for visuals only.", m.volume, 0, m.sound == 5 ? 300 : 100, "%", v -> m.volume = v);
+			y = sliderRow(g, x, y, w, "doppitch", "Pitch", "Pitch of the selected sound.", m.pitch, 50, 200, "%", v -> m.pitch = v);
+			if (m.dvd) {
+				y = toggleRow(g, x, y, w, "dopbounce", "Bounce sounds", "Play one shared hit for simultaneous rebounds.", m.bounceSound, v -> m.bounceSound = v);
+				if (m.bounceSound) {
+					y = sliderRow(g, x, y, w, "dopbouncevol", "Bounce volume", "Relative to Dopamine volume.", m.bounceVolume, 0, 100, "%", v -> m.bounceVolume = v);
+					y = sliderRow(g, x, y, w, "dopinterval", "Bounce spacing", "Minimum time between rebound sounds.", m.bounceInterval, 100, 1500, " ms", v -> m.bounceInterval = Math.round(v / 50f) * 50);
+				}
+			}
+			y = toggleRow(g, x, y, w, "dopleft", "On left click", "Trigger on attacks and swings.", m.left, v -> m.left = v);
+			y = toggleRow(g, x, y, w, "dopright", "On right click", "Trigger on use and placement.", m.right, v -> m.right = v);
+		}
+		return y;
+	}
+
 	private int soundsPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Wither spawn sound");
@@ -2947,21 +3129,8 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		y = section(g, x, y, "Meow mode");
 		y = toggleRow(g, x, y, w, "meowsounds", "Meow mode", "Celebrations, high fives, hugs and Zenith's other built-in sounds meow (Minecraft's cat sound) instead, and fireworks burst into cat faces. Sound pickers also have a Meow choice of their own.", c.meowMode, v -> c.meowMode = v);
 		y = section(g, x, y, "Dopamine mode");
-		y = toggleRow(g, x, y, w, "dopamine", "Dopamine mode", "A satisfying ding every time you click or swing, like the joke feature from the old 1.8.9 clients. Only you hear it.", c.dopamine, v -> c.dopamine = v);
-		if (c.dopamine) {
-			y = toggleRow(g, x, y, w, "dopall", "Every sound", "Like the original: every sound the game plays (hits, footsteps, menus, mobs...) becomes the ding instead, each at its own pitch, higher or lower depending on the sound. Music and rain stay as they are.", c.dopamineAllSounds, v -> c.dopamineAllSounds = v);
-			y = toggleRow(g, x, y, w, "dopdvd", "Bouncing box", "A square saying Dopamine bounces around your screen like the old DVD logo, changing color every time it hits an edge.", c.dopamineDvd, v -> c.dopamineDvd = v);
-			if (c.dopamineDvd) y = sliderRow(g, x, y, w, "dopdvdspeed", "Box speed", "How fast it drifts.", c.dopamineDvdSpeed, 25, 300, "%", v -> c.dopamineDvdSpeed = v);
-			y = toggleRow(g, x, y, w, "dopmeow", "Meow dopamine", "A meow on every click instead of the ding.", c.dopamineSound == 5, v -> c.dopamineSound = v ? 5 : 0);
-			y = choiceRow(g, x, y, w, "dopsound", "Sound", "Which sound plays.", dev.zenith.feature.Dopamine.name(c.dopamineSound), step -> {
-				c.dopamineSound = Math.floorMod(c.dopamineSound + step, dev.zenith.feature.Dopamine.SOUNDS);
-				dev.zenith.feature.Dopamine.ding();
-			});
-			y = sliderRow(g, x, y, w, "dopvol", "Volume", c.dopamineSound == 5 ? "How loud the meow is. Over 100% is louder than the game normally allows." : "How loud the ding is.", Math.min(c.dopamineVolume, c.dopamineSound == 5 ? 300 : 100), 10, c.dopamineSound == 5 ? 300 : 100, "%", v -> c.dopamineVolume = v);
-			y = sliderRow(g, x, y, w, "doppitch", "Pitch", "Higher is more shrill.", c.dopaminePitch, 50, 200, "%", v -> c.dopaminePitch = v);
-			y = toggleRow(g, x, y, w, "dopleft", "On left click", "Ding when you attack or break.", c.dopamineLeft, v -> c.dopamineLeft = v);
-			y = toggleRow(g, x, y, w, "dopright", "On right click", "Ding when you use or place.", c.dopamineRight, v -> c.dopamineRight = v);
-		}
+		y = toggleRow(g, x, y, w, "dopamine", "Dopamine mode", "Add sounds and bouncing boxes to your clicks and swings. Only you see and hear them.", c.dopamine, v -> c.dopamine = v);
+		if (c.dopamine) y = dopamineSettings(g, x, y, w, c);
 		y = section(g, x, y, "Meowmere mode");
 		y = toggleRow(g, x, y, w, "meowmere", "Meowmere mode", "Dopamine mode, but meows: the game's sounds turn into meows, each at its own pitch, and clicks meow. Only you hear it.", c.meowmere, v -> c.meowmere = v);
 		if (c.meowmere) {
@@ -3550,10 +3719,10 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		y = noteRow(g, x, y, w, "Type /hug <name>, /poke <name> or /slap <name>. Zenith users who get one see a pop-up and hear a sound.");
 		y = section(g, x, y, "Profile viewer");
 		nextNew = pageFresh;
-		y = noteRow(g, x, y, w, "/zp <player> opens a player's DragSim profile: skills, slayers, dungeons, every bag, and their networth and item values from dragsim.co. These settings change how it looks.");
+		y = noteRow(g, x, y, w, "/zv <player> or /zp <player> opens a player's DragSim profile: skills, slayers, dungeons, every bag, and their networth and item values from dragsim.co. These settings change how it looks.");
 		y = toggleRow(g, x, y, w, "pvcmd", "/zp command", "Type /zp and a name to open their profile. Off removes the command, and /z and a name opens the profile instead.", c.zpCommand, v -> c.zpCommand = v);
-		y = segmentRow(g, x, y, w, "pvbg", "Background", "The viewer's background: the same as this menu, full black, or a color you pick.",
-				new String[]{"Menu", "Black", "Custom"}, c.profileBg, v -> c.profileBg = v);
+		y = segmentRow(g, x, y, w, "pvbg", "Background", "The viewer's background: match Friends, use black, or pick a color. Set a second color in the profile Settings tab.",
+				new String[]{"Friends", "Black", "Custom"}, c.profileBg, v -> c.profileBg = v);
 		if (c.profileBg == 2) y = colorRow(g, x, y, w, "pvbgcol", "Background color", "The color behind everything in the viewer.", null, c.profileBgColor, v -> c.profileBgColor = v & 0xFFFFFF);
 		y = sliderRow(g, x, y, w, "pvalpha", "Background opacity", "How see-through the background is. 100% hides the game behind it completely.", c.profileBgOpacity, 20, 100, "%", v -> c.profileBgOpacity = v);
 		y = segmentRow(g, x, y, w, "pvbar", "Bar color", "The color of skill, slayer and dungeon bars: your menu accent, a flowing rainbow, or a color you pick.",
@@ -3569,15 +3738,17 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		Config c = Config.get();
 		y = section(g, x, y, "Friends list");
 		nextNew = pageFresh;
-		y = buttonRow(g, x, y, w, "fropen", "Friends list", "Your /f list as a menu, grouped by rank, with buttons to message, invite, boop or remove. Its theme, keys and sorting are in its Settings tab.",
+		y = buttonRow(g, x, y, w, "fropen", "Friends list", "Browse server friends, send invites and open Zenith chats.",
 				"Open", () -> minecraft.setScreen(new FriendsScreen(this, c.friendsStyle, false)));
+		y = buttonRow(g, x, y, w, "frsettings", "Friends settings", "Edit your gradient, glass, layout, shortcuts and notifications.",
+				"Customize", () -> minecraft.setScreen(new FriendsSettingsScreen(this)));
 		y = toggleRow(g, x, y, w, "zfon", "Zenith friends", "Private chat with other Zenith users, sent through Zenith and never the Minecraft server.", c.zenithFriends, v -> c.zenithFriends = v);
 		y = toggleRow(g, x, y, w, "frcmd", "/f list opens the menu", "Typing /f list opens the friends menu instead of printing the list in chat.",
 				c.friendListOpensMenu, v -> c.friendListOpensMenu = v);
 		if (!searching() && !folded()) {
 			Config.FriendsStyle[] styles = Config.FriendsStyle.values();
 			String[] names = {"List", "Grid", "Side panel"};
-			int gap = 6, cw = (w - gap * 2) / 3, ch = 62;
+			int gap = 6, cw = (w - gap * 2) / 3, ch = 76;
 			for (int i = 0; i < 3; i++) {
 				Config.FriendsStyle s = styles[i];
 				int cx = x + i * (cw + gap);
@@ -3585,18 +3756,18 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, y, cw, ch);
 				Draw.round(g, cx, y, cw, ch, 6, over ? Theme.CARD_HOVER : Theme.CARD);
 				if (picked) Draw.roundOutline(g, cx, y, cw, ch, 6, Theme.accent(cx, y));
-				sketch(g, s, cx + 8, y + 7, cw - 16, 30);
-				Draw.text(g, font, names[i], cx + 8, y + 42, picked ? Theme.TEXT : Theme.MUTED);
-				// Preview, at the card's bottom right.
-				String pv = "Preview";
-				int pvx = cx + cw - 8 - font.width(pv);
-				boolean overPv = inView(mouseY) && Draw.inside(mouseX, mouseY, pvx - 2, y + 40, font.width(pv) + 4, 12);
-				Draw.text(g, font, pv, pvx, y + 42, overPv ? Theme.accent(pvx, y) : Theme.FAINT);
+				sketch(g, s, cx + 6, y + 6, cw - 12, 43);
+				Draw.text(g, font, names[i], cx + 7, y + 57, picked ? Theme.TEXT : Theme.MUTED);
+				String pv = cw < 116 ? "›" : "Preview";
+				int pvx = cx + cw - 12 - font.width(pv);
+				boolean overPv = inView(mouseY) && Draw.inside(mouseX, mouseY, pvx - 5, y + 53, font.width(pv) + 10, 16);
+				Draw.round(g, pvx - 5, y + 53, font.width(pv) + 10, 16, 5, overPv ? 0x36FFFFFF : 0x17FFFFFF);
+				Draw.text(g, font, pv, pvx, y + 57, overPv ? Theme.TEXT : Theme.MUTED);
 				hits.add(new Hit(cx, y, cw, ch, true, b -> {
 					c.friendsStyle = s;
 					Config.save();
 				}));
-				hits.add(new Hit(pvx - 2, y + 40, font.width(pv) + 4, 12, true, b -> minecraft.setScreen(new FriendsScreen(this, s, true))));
+				hits.add(new Hit(pvx - 5, y + 53, font.width(pv) + 10, 16, true, b -> minecraft.setScreen(new FriendsScreen(this, s, true))));
 			}
 			y += ch + GAP;
 		}
@@ -3605,46 +3776,38 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 
 	/** A tiny drawing of a friends list layout, for picking one. */
 	private void sketch(GuiGraphicsExtractor g, Config.FriendsStyle s, int x, int y, int w, int h) {
-		int line = 0x40FFFFFF, acc = Theme.accent(x, y);
-		Draw.round(g, x, y, w, h, 3, 0x30000000);
-		switch (s) {
-			case LIST -> {
-				int lw = w * 6 / 10;
-				for (int i = 0; i < 4; i++) {
-					Draw.rect(g, x + 3, y + 4 + i * 6, 4, 4, i == 0 ? acc : line);
-					Draw.rect(g, x + 9, y + 5 + i * 6, lw - 12, 2, line);
-				}
-				Draw.round(g, x + lw + 2, y + 3, w - lw - 5, h - 6, 2, 0x30FFFFFF);
-				Draw.rect(g, x + lw + (w - lw) / 2 - 3, y + 6, 6, 6, acc);
+		var theme = Config.get().friendsTheme;
+		int acc = FriendsScreen.tone(theme, false), end = FriendsScreen.tone(theme, true);
+		int tint = Anim.lerpColor(0xFF070915, acc, .3f);
+		FriendsScreen.gradient(g, x, y, w, h, 5, tint, Anim.lerpColor(0xFF070915, end, .18f));
+		if (s == Config.FriendsStyle.GRID) {
+			int cw = (w - 14) / 3;
+			for (int i = 0; i < 6; i++) {
+				int bx = x + 4 + i % 3 * (cw + 3), by = y + 4 + i / 3 * 19;
+				Draw.round(g, bx, by, cw, 16, 3, 0x65050710);
+				Draw.round(g, bx + cw / 2 - 3, by + 3, 6, 6, 1, i == 0 ? acc : 0x80FFFFFF);
+				Draw.rect(g, bx + cw / 4, by + 11, cw / 2, 1, 0x99FFFFFF);
 			}
-			case GRID -> {
-				for (int i = 0; i < 8; i++) {
-					int cw = (w - 10) / 4, cx = x + 2 + (i % 4) * (cw + 2), cy = y + 2 + (i / 4) * 13;
-					Draw.round(g, cx, cy, cw, 11, 2, 0x30FFFFFF);
-					Draw.rect(g, cx + cw / 2 - 2, cy + 2, 4, 4, i == 0 ? acc : line);
-				}
-			}
-			case PANEL -> {
-				int pw = w / 3;
-				Draw.round(g, x + w - pw - 2, y + 2, pw, h - 4, 2, 0x40FFFFFF);
-				for (int i = 0; i < 4; i++) Draw.rect(g, x + w - pw + 1, y + 5 + i * 6, pw - 6, 2, i == 0 ? acc : line);
-			}
+			return;
 		}
-	}
-
-	private static String friendsThemeName(Config.FriendsTheme t) {
-		return switch (t) {
-			case MENU -> "Match the menu";
-			case SAKURA -> "Sakura";
-			case RAINBOW -> "Rainbow";
-			case GALAXY -> "Galaxy";
-			case OCEAN -> "Ocean";
-			case AURORA -> "Aurora";
-			case EMBER -> "Ember";
-			case SNOWFALL -> "Snowfall";
-			case MIDNIGHT -> "Midnight";
-			case CUSTOM -> "Custom";
-		};
+		int lw = w / 2, lx = x + 4;
+		if (s == Config.FriendsStyle.PANEL) {
+			if (Config.get().friendsPanelRight) lx = x + w - lw - 4;
+			Draw.round(g, lx - 2, y + 2, lw + 4, h - 4, 3, 0xA0080A14);
+		} else {
+			int cx = x + (w + lw) / 2;
+			Draw.round(g, x + lw + 5, y + 4, w - lw - 9, h - 8, 4, 0x60050914);
+			Draw.round(g, cx - 4, y + 9, 10, 10, 2, acc);
+			Draw.rect(g, cx - 7, y + 22, 16, 2, 0x99FFFFFF);
+			Draw.round(g, x + lw + 9, y + 29, w - lw - 17, 5, 2, end);
+		}
+		for (int i = 0; i < 4; i++) {
+			int by = y + 5 + i * 9;
+			Draw.round(g, lx, by, lw, 7, 2, i == 0 ? 0x28FFFFFF : 0x40000000);
+			Draw.rect(g, lx + 2, by + 1, 5, 5, i == 0 ? acc : 0x70FFFFFF);
+			Draw.rect(g, lx + 10, by + 3, lw - 18 - i % 2 * 6, 1, 0xAAFFFFFF);
+			Draw.rect(g, lx + lw - 5, by + 2, 2, 2, 0xFF5BE5AD);
+		}
 	}
 
 	private int commandsPage(GuiGraphicsExtractor g, int x, int y, int w) {

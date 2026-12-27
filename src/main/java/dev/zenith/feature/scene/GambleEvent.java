@@ -23,7 +23,7 @@ enum GambleEvent {
       "Revenants, Seraphs and the Rift's slayers.",
       14689852,
       GambleEvent::slayer,
-      name -> name.contains("Horror") || name.contains("Seraph") || name.contains("Nihil")
+      name -> name.contains("Horror") || name.contains("Seraph") || DropTable.nihil(name) || slayer(label(name).replace(' ', '_'))
    ),
    ZEALOT(
       "Special Zealots", "The eye, or whatever else a Special Zealot drops.", 14699728, mob -> mob.contains("special_zealot"), name -> name.contains("Zealot")
@@ -116,6 +116,7 @@ enum GambleEvent {
          return "";
       }
 
+      if (DropTable.nihil(text)) return "nihil";
       String s = text.replaceFirst("^\\[Lvl \\d+]\\s*", "").trim().toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
       s = s.replaceFirst("\\s+mob$", "");
       return s.replaceFirst("(\\s+(i|ii|iii|iv|v|vi|\\d+))+$", "").trim();
@@ -141,6 +142,7 @@ enum GambleEvent {
    }
 
    static GambleEvent of(String mob, String name) {
+      if (DropTable.nihil(mob) || DropTable.nihil(name)) return SLAYER;
       for (GambleEvent event : values()) {
          if (event.mobs.test(mob) || event.mobs.test(name)) {
             return event;

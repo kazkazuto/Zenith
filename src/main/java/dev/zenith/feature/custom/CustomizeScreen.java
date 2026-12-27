@@ -1,5 +1,6 @@
 package dev.zenith.feature.custom;
 
+import dev.zenith.ui.FrostedScreen;
 import dev.zenith.profile.ProfileItems;
 import dev.zenith.ui.Draw;
 import dev.zenith.ui.Theme;
@@ -19,7 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** Picks a skin, dye and glint for one item, with the item shown as it will look. */
-final class CustomizeScreen extends Screen {
+final class CustomizeScreen extends FrostedScreen {
 	private record Choice(String id, String name, ItemStack icon, int color) {
 	}
 
@@ -61,14 +62,14 @@ final class CustomizeScreen extends Screen {
 	@Override
 	protected void init() {
 		String old = search == null ? "" : search.getValue();
-		search = new EditBox(font, left() + 100, top() + 30, W - 110, 16, Component.literal("Search"));
+		search = glassField(left() + 100, top() + 30, W - 110, 16, Component.literal("Search"));
 		search.setMaxLength(40);
 		search.setValue(old);
 		search.setHint(Component.literal(dyes ? "Search, or type #RRGGBB" : "Search skins"));
 		search.setResponder(s -> scroll = 0);
 		addRenderableWidget(search);
 		ItemCustomizer.Style style = ItemCustomizer.style(key);
-		nameBox = new EditBox(font, left() + 100, top() + 30, W - 110, 16, Component.literal("Name"));
+		nameBox = glassField(left() + 100, top() + 30, W - 110, 16, Component.literal("Name"));
 		nameBox.setMaxLength(120);
 		nameBox.setValue(style == null ? "" : style.name);
 		nameBox.setHint(Component.literal("A new name, with & color codes"));
@@ -192,9 +193,7 @@ final class CustomizeScreen extends Screen {
 		Theme.refresh();
 		buttons.clear();
 		int x = left(), y = top();
-		Draw.rect(g, 0, 0, width, height, 0x80000000);
-		Draw.round(g, x, y, W, H, 8, Theme.PANEL);
-		Draw.roundOutline(g, x, y, W, H, 8, Theme.accentSoft(x, y, 0.5f));
+		glassPanel(g, x, y, W, H);
 		Draw.text(g, font, Draw.fit(font, item.getHoverName().getString(), W - 20), x + 10, y + 10, Theme.TEXT);
 
 		ItemCustomizer.Style style = ItemCustomizer.style(key);

@@ -104,11 +104,13 @@ final class VerboseLoot {
 		}
 		if (parts.stream().filter(field -> NUMBER_FIELD.matcher(field).matches()).count() > 1) return false;
 		if (!parts.isEmpty() && knownSource(parts.getFirst())) parts.removeFirst();
-		return Chat.hidden(new Chat.Line(line.component(), PREFIX + String.join(" · ", parts), true));
+		var group = new Chat.Line(line.component(), PREFIX + String.join(" · ", parts), true);
+		LootFeed.verbose(group.text());
+		return Chat.hidden(group);
 	}
 
 	private static boolean knownSource(String value) {
-		return WATCHER.equalsIgnoreCase(value) || SOURCES.contains(value.toLowerCase(Locale.ROOT));
+		return DropTable.nihil(value) || WATCHER.equalsIgnoreCase(value) || SOURCES.contains(value.toLowerCase(Locale.ROOT));
 	}
 
 	void tick() {
@@ -126,6 +128,7 @@ final class VerboseLoot {
 		var group = new Chat.Line(component, PREFIX + String.join(" · ", fields), true);
 		var saved = List.copyOf(originals);
 		clear();
+		LootFeed.verbose(group.text());
 		if (Chat.hidden(group)) return;
 		var mc = Minecraft.getInstance();
 		if (mc.level != null) for (Chat.Line original : saved) mc.gui.getChat().addClientSystemMessage(original.component());

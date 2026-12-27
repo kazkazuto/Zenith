@@ -84,7 +84,7 @@ public final class ParticleCosmetics {
 		if (mc.level.getGameTime() % 10 != 0) return;
 		List<Player> found = new ArrayList<>();
 		if (Config.get().fxOthers) for (Player p : mc.level.players()) {
-			if (p == mc.player || p.distanceToSqr(mc.player) > RANGE * RANGE) continue;
+			if (p == mc.player || dev.zenith.feature.HideSpawnPlayers.hidden(p) || p.distanceToSqr(mc.player) > RANGE * RANGE) continue;
 			for (Effects.Slot slot : Effects.Slot.values()) {
 				Config.Fx fx = Looks.fx(p.getUUID(), slot);
 				if (fx == null || fx.style.isEmpty()) continue;

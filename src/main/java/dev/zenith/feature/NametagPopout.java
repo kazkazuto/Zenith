@@ -31,9 +31,11 @@ public final class NametagPopout extends Feature {
 		Minecraft mc = Minecraft.getInstance();
 		if (instance == null || !instance.enabled() || mc.level == null) return false;
 		Vec3 at = tag.getPosition(partialTick).add(0, 0.2 - AntiRift.riderDrop(tag), 0);
+		Vec3 eye = mc.gameRenderer.getMainCamera().position();
+		if (eye.distanceToSqr(at) > 48 * 48) return false;
 		boolean byMob = tag.getVehicle() != null ? isMob(tag.getVehicle())
 				: !mc.level.getEntities(tag, tag.getBoundingBox().inflate(0.75, 3, 0.75), NametagPopout::isMob).isEmpty();
-		return byMob && pops(mc.gameRenderer.getMainCamera().position(), at);
+		return byMob && pops(eye, at);
 	}
 
 	private static boolean isMob(Entity e) {

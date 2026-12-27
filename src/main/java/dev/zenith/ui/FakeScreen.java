@@ -20,7 +20,7 @@ import java.util.List;
  * Lines can be saved as templates, each sendable with /fake template &lt;name&gt; or a key of its own.
  * Only you ever see these.
  */
-public final class FakeScreen extends Screen {
+public final class FakeScreen extends FrostedScreen {
 	private record Hit(int x, int y, int w, int h, Runnable action) {
 	}
 
@@ -74,9 +74,7 @@ public final class FakeScreen extends Screen {
 
 		int pw = Math.min(440, width - 20), ph = Math.min(330, height - 20);
 		int px = (width - pw) / 2, py = (height - ph) / 2;
-		Draw.rect(g, 0, 0, width, height, Theme.SCRIM);
-		Draw.round(g, px, py, pw, ph, 8, Theme.PANEL);
-		Draw.roundOutline(g, px, py, pw, ph, 8, 0x30FFFFFF);
+		glassPanel(g, px, py, pw, ph);
 		int x = px + 14, w = pw - 28, y = py + 12;
 		Draw.textScaled(g, font, "Fake messages", x, y, 1.4f, Theme.TEXT);
 		Draw.textRight(g, font, "Only you see these", x + w, y + 3, Theme.FAINT);
@@ -135,7 +133,7 @@ public final class FakeScreen extends Screen {
 		List<Config.FakeTemplate> list = Config.get().fakeTemplates;
 		if (list.isEmpty()) {
 			Draw.text(g, font, "None yet: write a message above, name it and press Save.", x + 2, y + 4, Theme.MUTED);
-			if (tooltip != null) Draw.tooltip(g, font, tooltip, mx, my, width, height);
+			if (tooltip != null) MenuTooltip.panel(g, font, tooltip, mx, my, width, height);
 			return;
 		}
 		int rowH = 24, total = list.size() * (rowH + 4);
@@ -147,7 +145,7 @@ public final class FakeScreen extends Screen {
 			ry += rowH + 4;
 		}
 		g.disableScissor();
-		if (tooltip != null) Draw.tooltip(g, font, tooltip, mx, my, width, height);
+		if (tooltip != null) MenuTooltip.panel(g, font, tooltip, mx, my, width, height);
 	}
 
 	private void templateRow(GuiGraphicsExtractor g, int x, int y, int w, int h, Config.FakeTemplate t, int top, int bottom) {

@@ -7,9 +7,8 @@ import dev.zenith.core.Text;
 import dev.zenith.mixin.ChatComponentAccess;
 import dev.zenith.setting.BoolSetting;
 import dev.zenith.setting.IntSetting;
-import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.Join;
@@ -29,10 +28,14 @@ public final class ChatStack extends Feature {
    private final BoolSetting hideAbility = this.add(
       new BoolSetting("hideAbility", "Hide ability messages", "Hide cooldown and \"found nothing\" messages instead of stacking them.", false)
    );
+   private static final int MAX_SECONDS = 60;
    private final IntSetting window = this.add(
-      new IntSetting("window", "Stacking window", "Maximum time between matching messages, even if other chat appears between them.", 10, 1, 60, " s")
+      new IntSetting("window", "Stacking window", "Maximum time between matching messages, even if other chat appears between them.", 10, 1, MAX_SECONDS, " s")
    );
-   private final Map<GuiMessage, ChatStack.Stack> stacks = new IdentityHashMap<>();
+   // One candidate per normalized message, ordered by arrival. Never retain more
+   // candidates than the chat history, even when there are no repeats at all.
+   private final LinkedHashMap<String, Stack> stacks = new LinkedHashMap<>();
+   private GuiMessage indexedHead;
    private int joinedAt;
 
    public ChatStack() {
@@ -43,62 +46,82 @@ public final class ChatStack extends Feature {
    public void init() {
       ClientPlayConnectionEvents.JOIN.register((Join)(handler, sender, client) -> {
          this.joinedAt = client.gui.getGuiTicks();
-         this.stacks.clear();
+         reset();
       });
+      ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
       Chat.after(this::stack);
+   }
+
+   private void reset() {
+      indexedHead = null;
+      stacks.clear();
+   }
+
+   // Index server lines that actually reached Minecraft, including lines added outside
+   // Chat.after. A replacement is recorded immediately with its original key and count.
+   private void index(List<GuiMessage> messages, int oldest) {
+      if (messages.isEmpty()) {
+         reset();
+         return;
+      }
+      int added = 0;
+      while (added < messages.size()) {
+         GuiMessage m = messages.get(added);
+         if (m == indexedHead || m.addedTime() < oldest) break;
+         added++;
+      }
+      if (added == messages.size()) stacks.clear();
+      while (added > 0) {
+         GuiMessage m = messages.get(--added);
+         if (m.source() == GuiMessageSource.SYSTEM_SERVER) {
+            stacks.putLast(key(Text.plain(m.content())), new Stack(m, 1));
+         }
+      }
+      indexedHead = messages.getFirst();
+      while (!stacks.isEmpty() && (stacks.size() > messages.size() || stacks.firstEntry().getValue().message.addedTime() < oldest)) {
+         stacks.pollFirstEntry();
+      }
    }
 
    private boolean stack(Chat.Line line) {
       String text = line.text();
-      if (this.enabled() && text.length() >= 3) {
-         boolean ability = isAbility(text);
-         if (ability && this.hideAbility.on()) {
-            return true;
-         } else if (ability || this.every.on() && !text.chars().noneMatch(Character::isLetterOrDigit)) {
-            String key = key(text);
-            Gui gui = Minecraft.getInstance().gui;
-            ChatComponent chat = gui.getChat();
-            ChatComponentAccess access = (ChatComponentAccess)chat;
-            List<GuiMessage> messages = access.zenith$messages();
-            int oldest = Math.max(this.joinedAt, gui.getGuiTicks() - this.window.get() * 20);
+      if (!enabled() || text.length() < 3) return false;
+      boolean ability = isAbility(text);
+      if (ability && hideAbility.on()) return true;
+      if (!ability && (!every.on() || !hasLetterOrDigit(text))) return false;
 
-            for (int i = 0; i < messages.size(); i++) {
-               GuiMessage previous = messages.get(i);
-               if (previous.addedTime() < oldest) {
-                  break;
-               }
+      Gui gui = Minecraft.getInstance().gui;
+      ChatComponent chat = gui.getChat();
+      ChatComponentAccess access = (ChatComponentAccess)chat;
+      List<GuiMessage> messages = access.zenith$messages();
+      int now = gui.getGuiTicks();
+      index(messages, Math.max(joinedAt, now - MAX_SECONDS * 20));
+      String key = key(text);
+      Stack existing = stacks.remove(key);
+      if (existing == null || existing.message.addedTime() < now - window.get() * 20) return false;
 
-               if (previous.source() == GuiMessageSource.SYSTEM_SERVER) {
-                  ChatStack.Stack existing = this.stacks.computeIfAbsent(previous, m -> new ChatStack.Stack(key(Text.plain(m.content())), 1));
-                  if (key.equals(existing.key())) {
-                     int count = existing.count() + 1;
-                     String suffix = " (x" + count + ")";
-                     MutableComponent replacement = Component.empty().append(line.component()).append(Component.literal(suffix).withStyle(ChatFormatting.GRAY));
-                     messages.remove(i);
-                     forget(access, chat, previous);
-                     GuiMessage head = messages.isEmpty() ? null : messages.getFirst();
-                     chat.addServerSystemMessage(replacement);
-                     this.stacks.remove(previous);
-                     this.stacks.keySet().removeIf(m -> m.addedTime() < oldest);
-                     if (!messages.isEmpty()) {
-                        GuiMessage added = messages.getFirst();
-                        if (added != head && added.source() == GuiMessageSource.SYSTEM_SERVER && Text.plain(added.content()).endsWith(suffix)) {
-                           this.stacks.put(added, new ChatStack.Stack(key, count));
-                        }
-                     }
-
-                     return true;
-                  }
-               }
-            }
-
-            return false;
-         } else {
-            return false;
-         }
-      } else {
-         return false;
+      // Only hits need a position. Check identity in case chat was cleared or trimmed.
+      int i = 0;
+      while (i < messages.size() && messages.get(i) != existing.message) i++;
+      if (i == messages.size()) return false;
+      int count = existing.count + 1;
+      String suffix = " (x" + count + ")";
+      MutableComponent replacement = Component.empty().append(line.component()).append(Component.literal(suffix).withStyle(ChatFormatting.GRAY));
+      messages.remove(i);
+      forget(access, chat, existing.message);
+      GuiMessage head = messages.isEmpty() ? null : messages.getFirst();
+      chat.addServerSystemMessage(replacement);
+      indexedHead = messages.isEmpty() ? null : messages.getFirst();
+      if (indexedHead != null && indexedHead != head && indexedHead.source() == GuiMessageSource.SYSTEM_SERVER
+            && Text.plain(indexedHead.content()).endsWith(suffix)) {
+         stacks.putLast(key, new Stack(indexedHead, count));
       }
+      return true;
+   }
+
+   private static boolean hasLetterOrDigit(String text) {
+      for (int i = 0; i < text.length(); i++) if (Character.isLetterOrDigit(text.charAt(i))) return true;
+      return false;
    }
 
    private static void forget(ChatComponentAccess access, ChatComponent chat, GuiMessage message) {
@@ -130,6 +153,6 @@ public final class ChatStack extends Feature {
       return isAbility(text) ? COOLDOWN_SECONDS.matcher(text).replaceAll("") : text;
    }
 
-   private record Stack(String key, int count) {
+   private record Stack(GuiMessage message, int count) {
    }
 }

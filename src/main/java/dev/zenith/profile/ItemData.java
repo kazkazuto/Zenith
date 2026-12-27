@@ -115,6 +115,12 @@ public final class ItemData {
 		return json instanceof JsonObject o ? o : new JsonObject();
 	}
 
+	/** Server NBT stores flags as bytes, while profile data can use JSON booleans. */
+	public static boolean recombobulated(JsonObject modifiers) {
+		if (modifiers == null || !(modifiers.get("recombobulated") instanceof com.google.gson.JsonPrimitive flag)) return false;
+		return flag.isNumber() ? flag.getAsDouble() > 0 : flag.getAsBoolean() || "1".equals(flag.getAsString());
+	}
+
 	private static CompoundTag itemData(ItemStack stack) {
 		if (stack == null || stack.isEmpty()) return new CompoundTag();
 		CustomData data = stack.get(DataComponents.CUSTOM_DATA);

@@ -204,7 +204,7 @@ public final class Catalog {
 	 * if the whole name is unknown, leading words are dropped one at a time.
 	 */
 	public static String id(String displayName) {
-		String n = Text.lower(displayName).replaceAll("[✪➊➋➌➍➎]+", "").trim();
+		String n = dev.zenith.core.Text.itemKey(displayName);
 		Map<String, String> byName = data.idByName;
 		while (!n.isEmpty()) {
 			String id = byName.get(n);
@@ -527,6 +527,13 @@ public final class Catalog {
 
 	private static boolean bool(JsonObject o, String key) {
 		return o.has(key) && o.get(key).isJsonPrimitive() && o.get(key).getAsBoolean();
+	}
+
+	/** Unmodified item stat, or NaN when this item is missing from the server catalog. */
+	public static double baseMagicFind(String id) {
+		if (!(base instanceof JsonObject root) || !(root.get("items") instanceof JsonObject items)
+				|| !(items.get(id) instanceof JsonObject item)) return Double.NaN;
+		return item.get("stats") instanceof JsonObject stats ? number(stats, "MAGIC_FIND") : 0;
 	}
 
 	private static double number(JsonObject o, String key) {

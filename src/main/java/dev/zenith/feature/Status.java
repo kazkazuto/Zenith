@@ -25,7 +25,26 @@ public final class Status {
 	public static final class Preset {
 		public String name = "Custom", text = "";
 		public int color = 0x67E8F9, color2 = 0x67E8F9;
-		public boolean rainbow, bold;
+		public boolean rainbow, bold, solid;
+		public int frame;
+
+		public Preset copy() {
+			Preset p = new Preset(name, text, color, color2);
+			p.rainbow = rainbow;
+			p.bold = bold;
+			p.solid = solid;
+			p.frame = frame;
+			return p;
+		}
+
+		/** Resolve the decoration here so every client sees the same text, including older versions. */
+		public Shown render(String value) {
+			if (value.isBlank()) return null;
+			String[] ends = FRAMES[Math.clamp(frame, 0, FRAMES.length - 1)];
+			int room = 64 - ends[0].length() - ends[1].length();
+			String line = ends[0] + limit(value.strip(), room) + ends[1];
+			return new Shown(line, color, solid ? color : color2, rainbow, bold).clean();
+		}
 
 		public Preset() {
 		}
@@ -38,12 +57,22 @@ public final class Status {
 		}
 	}
 
+	public static final String[][] FRAMES = {
+			{"", ""}, {"✦ ", " ✦"}, {"♥ ", " ♥"}, {"[ ", " ]"}, {"» ", " «"}, {"• ", " •"}
+	};
+
+	public static String limit(String text, int end) {
+		if (text.length() <= end) return text;
+		if (Character.isHighSurrogate(text.charAt(end - 1))) end--;
+		return text.substring(0, end);
+	}
+
 	/** What is actually over a head: the values already filled in. */
 	public record Shown(String text, int color, int color2, boolean rainbow, boolean bold) {
 		public Shown clean() {
 			if (text == null) return null;
 			String t = text.replaceAll("[§\\p{Cntrl}]", "");
-			return t.isBlank() ? null : new Shown(t.length() > 64 ? t.substring(0, 64) : t, color & 0xFFFFFF, color2 & 0xFFFFFF, rainbow, bold);
+			return t.isBlank() ? null : new Shown(limit(t, 64), color & 0xFFFFFF, color2 & 0xFFFFFF, rainbow, bold);
 		}
 
 		/** Colored: a blend from the first color to the second, or a moving rainbow. */
@@ -97,9 +126,8 @@ public final class Status {
 			if (mc.player == null || ++ticks % 20 != 0) return;
 			current = null;
 			if (!Config.get().statusOn) return;
-			read(mc);
 			Preset p = picked();
-			if (p != null) current = new Shown(fill(mc, p.text), p.color, p.color2, p.rainbow, p.bold).clean();
+			if (p != null) current = p.render(fill(mc, p.text));
 		});
 	}
 
@@ -141,7 +169,7 @@ public final class Status {
 		var held = mc.player.getMainHandItem();
 		return text.replace("{purse}", purse).replace("{gems}", gems)
 				.replace("{held}", held.isEmpty() ? "nothing" : Text.plain(held.getHoverName()))
-				.replace("{area}", area == null ? "DragSim" : area.substring(0, 1).toUpperCase(Locale.ROOT) + area.substring(1))
+				.replace("{area}", area == null || area.isEmpty() ? "DragSim" : area.substring(0, 1).toUpperCase(Locale.ROOT) + area.substring(1))
 				.replace("{rift}", clock == null ? "--:--" : String.format("%d:%02d", clock.seconds() / 60, clock.seconds() % 60))
 				.replace("{time}", minutes < 60 ? minutes + "m" : minutes / 60 + "h " + minutes % 60 + "m")
 				.replace("{ping}", info == null ? "?" : info.getLatency() + "ms")

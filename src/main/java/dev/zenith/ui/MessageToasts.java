@@ -13,6 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Util;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,22 +31,47 @@ public final class MessageToasts {
 
 	private static final List<Toast> TOASTS = new ArrayList<>();
 
+	private record Pending(String uuid, String name, String text) {}
+	private static final ArrayDeque<Pending> pending = new ArrayDeque<>();
+	private static long nextAt;
+
 	private MessageToasts() {
 	}
 
 	public static void init() {
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> advance(Util.getMillis()));
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> draw(g, mx, my, true));
 			ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !click(s.width, s.height, event.x(), event.y()));
 		});
 	}
 
+	/** The worker returns a batch in ID order. Schedule the sound with each card, even for the same sender. */
 	public static void push(String uuid, String name, String text) {
-		synchronized (TOASTS) {
-			TOASTS.removeIf(t -> t.uuid.equals(uuid));
-			TOASTS.add(new Toast(uuid, name, text, Util.getMillis()));
-			while (TOASTS.size() > MAX) TOASTS.remove(0);
+		Minecraft.getInstance().execute(() -> {
+			Config c = Config.get();
+			if (c.friendMessageToasts || c.friendMessageSound) pending.addLast(new Pending(uuid, name, text));
+		});
+	}
+
+	private static void advance(long now) {
+		Config c = Config.get();
+		TOASTS.removeIf(t -> now - t.at >= SHOW_MS + OUT_MS);
+		if (!c.zenithFriends) {
+			pending.clear();
+			TOASTS.removeIf(t -> !t.uuid.equals("preview"));
+			return;
 		}
+		if (pending.isEmpty() || now < nextAt || (c.friendMessageToasts && TOASTS.size() >= MAX)) return;
+		Pending msg = pending.removeFirst();
+		if (c.friendMessageToasts) TOASTS.add(new Toast(msg.uuid, msg.name, msg.text, now));
+		sound();
+		nextAt = now + 950;
+	}
+
+	static void preview() {
+		TOASTS.removeIf(t -> t.uuid.equals("preview"));
+		TOASTS.add(new Toast("preview", myName(), "Pop-ups show here", Util.getMillis()));
 	}
 
 	/** For the preview card: your own name, and so your own head. */
@@ -88,35 +114,29 @@ public final class MessageToasts {
 
 	private static void draw(GuiGraphicsExtractor g, int mx, int my, boolean mouse) {
 		Font font = Minecraft.getInstance().font;
-		long now = Util.getMillis();
-		synchronized (TOASTS) {
-			TOASTS.removeIf(t -> now - t.at > SHOW_MS + OUT_MS);
-			if (!TOASTS.isEmpty()) g.nextStratum();
-			for (int n = 0; n < TOASTS.size(); n++) {
-				Toast t = TOASTS.get(TOASTS.size() - 1 - n);
-				int[] at = spot(g.guiWidth(), g.guiHeight(), n, shown(t));
-				int x = at[0], y = at[1];
-				boolean hover = mouse && Draw.inside(mx, my, x, y, W, H);
-				Draw.round(g, x + 1, y + 2, W, H, 7, 0x50000000);
-				Draw.round(g, x, y, W, H, 7, hover ? 0xFF25232F : 0xF5181720);
-				Heads.draw(g, t.name, x + 7, y + 7, H - 14, 0xFFB44FD6);
-				int tx = x + H + 1, room = W - H - 8;
-				Draw.text(g, font, Draw.fit(font, t.name, room), tx, y + 8, Theme.TEXT);
-				Draw.text(g, font, Draw.fit(font, t.text.replace('\n', ' '), room), tx, y + 19, 0xFFA9A8BC);
-			}
+		if (!TOASTS.isEmpty()) g.nextStratum();
+		for (int n = 0; n < TOASTS.size(); n++) {
+			Toast t = TOASTS.get(TOASTS.size() - 1 - n);
+			int[] at = spot(g.guiWidth(), g.guiHeight(), n, shown(t));
+			int x = at[0], y = at[1];
+			boolean hover = mouse && Draw.inside(mx, my, x, y, W, H);
+			Draw.round(g, x + 1, y + 2, W, H, 7, 0x50000000);
+			Draw.round(g, x, y, W, H, 7, hover ? 0xFF25232F : 0xF5181720);
+			Heads.draw(g, t.name, x + 7, y + 7, H - 14, 0xFFB44FD6);
+			int tx = x + H + 1, room = W - H - 8;
+			Draw.text(g, font, Draw.fit(font, t.name, room), tx, y + 8, Theme.TEXT);
+			SocialEmoji.draw(g, font, SocialEmoji.fit(font, t.text.replace('\n', ' '), room), tx, y + 19, 0xFFA9A8BC);
 		}
 	}
 
 	private static boolean click(int w, int h, double mx, double my) {
-		synchronized (TOASTS) {
-			for (int n = 0; n < TOASTS.size(); n++) {
-				Toast t = TOASTS.get(TOASTS.size() - 1 - n);
-				int[] at = spot(w, h, n, 1f);
-				if (shown(t) > 0.5f && Draw.inside((int) mx, (int) my, at[0], at[1], W, H)) {
-					TOASTS.remove(t);
-					ZenithFriendsScreen.openChat(t.uuid);
-					return true;
-				}
+		for (int n = 0; n < TOASTS.size(); n++) {
+			Toast t = TOASTS.get(TOASTS.size() - 1 - n);
+			int[] at = spot(w, h, n, 1f);
+			if (shown(t) > 0.5f && Draw.inside((int) mx, (int) my, at[0], at[1], W, H)) {
+				TOASTS.remove(t);
+				if (!t.uuid.equals("preview")) ZenithFriendsScreen.openChat(t.uuid);
+				return true;
 			}
 		}
 		return false;

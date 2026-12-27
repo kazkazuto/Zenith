@@ -48,7 +48,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public abstract class Tracker extends Feature implements Hud.Element {
+public abstract class Tracker extends Feature implements Hud.PreparedElement {
    static final int WHITE = -1;
    static final int GREEN = -10688932;
    static final int RED = -38037;
@@ -261,8 +261,13 @@ public abstract class Tracker extends Feature implements Hud.Element {
       return false;
    }
 
+   private static final java.util.regex.Pattern PRESENT = java.util.regex.Pattern.compile("(?i)porier['’]?s? present");
+   private static final java.util.regex.Pattern LEVEL = java.util.regex.Pattern.compile("(?i)^\\[Lvl\\s+\\d+]\\s*");
+
    static String canonical(String item) {
-      return item.matches("(?i)porier['’]?s? present") ? "Crypt Cache" : item.replaceFirst("(?i)^\\[Lvl\\s+\\d+]\\s*", "").replace("™", "");
+      if (item.regionMatches(true, 0, "porier", 0, 6) && PRESENT.matcher(item).matches()) return "Crypt Cache";
+      if (item.startsWith("[")) item = LEVEL.matcher(item).replaceFirst("");
+      return item.replace("™", "");
    }
 
    public boolean counted(String group, String item) {
@@ -336,24 +341,18 @@ public abstract class Tracker extends Feature implements Hud.Element {
       return ItemValue.of(item, this.offer.on());
    }
 
-   final double worth(Map<String, Integer> drops) {
-      double sum = 0.0;
+   record Valuation(double total, List<Row> rows) {}
 
-      for (Entry<String, Integer> d : drops.entrySet()) {
-         if (this.counted(d.getKey())) {
-            sum += this.price(d.getKey()) * d.getValue().intValue();
-         }
-      }
-
-      return sum;
-   }
-
-   final List<Tracker.Row> dropRows(Map<String, Integer> drops) {
+   /** Value each included stack once, so the total and ranking use the same prices. */
+   final Valuation valueDrops(Map<String, Integer> drops) {
+      double sum = 0;
       List<Entry<String, Double>> order = new ArrayList<>();
 
       for (Entry<String, Integer> d : drops.entrySet()) {
          if (this.counted(d.getKey())) {
-            order.add(Map.entry(d.getKey(), this.price(d.getKey()) * d.getValue().intValue()));
+            double value = this.price(d.getKey()) * d.getValue();
+            sum += value;
+            order.add(Map.entry(d.getKey(), value));
          }
       }
 
@@ -366,7 +365,7 @@ public abstract class Tracker extends Feature implements Hud.Element {
          out.add(new Tracker.Row(item, value > 0.0 ? PriceMath.coins(value) : "?", -10163, item, drops.get(item)));
       }
 
-      return out;
+      return new Valuation(sum, out);
    }
 
    static String hourly(double amount, long activeMs) {
@@ -499,8 +498,11 @@ public abstract class Tracker extends Feature implements Hud.Element {
    }
 
    @Override
-   public int[] size(boolean sample) {
-      return !this.showing(sample) || !sample && Gamble.holding() ? null : this.measure(this.rows(sample));
+   public Hud.Layout prepare(boolean sample) {
+      if (!this.showing(sample) || !sample && Gamble.holding()) return null;
+      var rows = this.rows(sample);
+      int[] size = this.measure(rows);
+      return new Hud.Layout(size, (g, x, y) -> drawRows(g, x, y, rows, size));
    }
 
    private void write(GuiGraphicsExtractor g, Font font, String s, int x, int y, int color) {
@@ -514,50 +516,45 @@ public abstract class Tracker extends Feature implements Hud.Element {
       }
    }
 
-   @Override
-   public void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
-      if (this.showing(sample)) {
-         List<Tracker.Row> rows = this.rows(sample);
-         int[] size = this.measure(rows);
-         Font font = Minecraft.getInstance().font;
-         HudStyle.panel(g, x, y, size[0], size[1]);
-         if (this.outline.on()) {
-            HudStyle.ring(
-               g, x, y, size[0], size[1], (px, py) -> this.outlineRgb.on() ? RgbEverything.color(px, py) | 0xFF000000 : this.outlineColor.argb() | 0xFF000000
-            );
-         }
+   private void drawRows(GuiGraphicsExtractor g, int x, int y, List<Row> rows, int[] size) {
+      Font font = Minecraft.getInstance().font;
+      HudStyle.panel(g, x, y, size[0], size[1]);
+      if (this.outline.on()) {
+         HudStyle.ring(
+            g, x, y, size[0], size[1], (px, py) -> this.outlineRgb.on() ? RgbEverything.color(px, py) | 0xFF000000 : this.outlineColor.argb() | 0xFF000000
+         );
+      }
 
-         this.write(g, font, this.title(), x + 8, y + 5, this.titleColor.argb());
-         if (Hud.boxed()) {
-            Draw.rect(g, x + 8, y + 16, size[0] - 16, 1, 1090519039);
-         }
+      this.write(g, font, this.title(), x + 8, y + 5, this.titleColor.argb());
+      if (Hud.boxed()) {
+         Draw.rect(g, x + 8, y + 16, size[0] - 16, 1, 1090519039);
+      }
 
-         int ry = y + 20;
+      int ry = y + 20;
 
-         for (Tracker.Row r : rows) {
-            if (r.label == null) {
-               if (Hud.boxed()) {
-                  Draw.rect(g, x + 8, ry + 1, size[0] - 16, 1, 1090519039);
-               }
-
-               ry += 5;
-            } else {
-               ItemStack stack = this.icon(r);
-               if (stack != null) {
-                  g.pose().pushMatrix();
-                  g.pose().translate(x + 8, ry - 1);
-                  g.pose().scale(0.625F, 0.625F);
-                  g.item(stack, 0, 0);
-                  g.pose().popMatrix();
-                  this.write(g, font, "x" + r.count, x + 20, ry, this.textColor.argb());
-               } else {
-                  this.write(g, font, r.item != null ? dropLabel(r) : r.label, x + 8, ry, this.textColor.argb());
-               }
-
-               int width = font.width(this.rgb.on() ? r.value.replaceAll("§.", "") : r.value);
-               this.write(g, font, r.value, x + size[0] - 8 - width, ry, r.color);
-               ry += 11;
+      for (Tracker.Row r : rows) {
+         if (r.label == null) {
+            if (Hud.boxed()) {
+               Draw.rect(g, x + 8, ry + 1, size[0] - 16, 1, 1090519039);
             }
+
+            ry += 5;
+         } else {
+            ItemStack stack = this.icon(r);
+            if (stack != null) {
+               g.pose().pushMatrix();
+               g.pose().translate(x + 8, ry - 1);
+               g.pose().scale(0.625F, 0.625F);
+               g.item(stack, 0, 0);
+               g.pose().popMatrix();
+               this.write(g, font, "x" + r.count, x + 20, ry, this.textColor.argb());
+            } else {
+               this.write(g, font, r.item != null ? dropLabel(r) : r.label, x + 8, ry, this.textColor.argb());
+            }
+
+            int width = font.width(this.rgb.on() ? r.value.replaceAll("§.", "") : r.value);
+            this.write(g, font, r.value, x + size[0] - 8 - width, ry, r.color);
+            ry += 11;
          }
       }
    }

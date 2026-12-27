@@ -4,8 +4,40 @@ import java.util.List;
 import java.util.Set;
 
 public final class Changelog {
-   public static final String VERSION = "6.6.0";
+   public static final String VERSION = "6.6.1";
    public static final List<Changelog.Release> RELEASES = List.of(
+      new Changelog.Release(
+         "6.6.1",
+         "Fresh menus, accessories and Dopamine",
+         List.of(
+            "Friends list has refreshed List, Grid and Side Panel layouts, frosted glass and custom gradient colors.@@social",
+            "Zenith Friends chat adds smoother animations, an emoji picker, emoji shortcuts, reactions and message copying.@@social",
+            "Every incoming Zenith Friends message gets its own notification and sound, and long text wraps cleanly.@@social",
+            "Status and Profile Viewer have new layouts and appearance settings. Open a profile with /zv <player>.@@social",
+            "Screenshot Gallery has a simpler viewer and settings for images per row, spacing, thumbnails and captions.@@general",
+            "The /gradient editor has hex colors, static and animated previews, five saved gradients and your current server colors.@@general",
+            "You can turn off your shared rainbow name from Cosmetics.@@cosmetics",
+            "Missing Accessories has clearer filters, resizable layouts, prices, sources, recipes and Auction House search.@@inventory",
+            "Accessory Bag highlights and counts recombobulated and Magic Find enriched accessories, including Divine enrichments.@@inventory",
+            "Inventory Buttons has a live inventory preview, usable empty slots, drag-to-move controls and more presets.@@inventory",
+            "Loot & Drops settings can be exported and imported as one shareable setup.@@drops",
+            "Nihil drops now appear in drop alerts, Drop Gamble and profit tracking.@@drops",
+            "Profile Viewer shows improved item icons, skulls and dyed armor.@@social",
+            "Health and Mana Bars have a new style and color-matched animated gain and loss numbers.@@appearance",
+            "Animated Inventory adds dim and frosted glass controls. Menu tooltips match the menu theme.@@inventory",
+            "Hide Players at Spawn can hide the Hub crowd and name tags to help FPS.@@vgeneral",
+            "Animated RGB Filter adds adjustable color, speed and bass response across the screen.@@vgeneral",
+            "Dopamine adds separate saved Regular and Max mixes for boxes, effects, bass and audio.@@general",
+            "Max Dopamine starts with 128 rainbow boxes, trails, sparks, edge waves, shuffled sounds and layered bass.@@general",
+            "Dopamine adds 25 sound choices and an original sub-bass hit, with a live bass meter and sensitivity controls.@@general",
+            "Fixed: drop text no longer reveals a selected Drop Gamble result before its animation.@@drops",
+            "Fixed: the /gradient editor no longer closes when the server menu opens.@@general",
+            "Fixed: drill cooldown tracks more Mining Speed Boost and active ability messages.@@mining",
+            "Fixed: inventory buttons stay behind item tooltips.@@inventory",
+            "Fixed: upgraded item prices are folded until you hold the configurable Show upgrades key.@@items",
+            "Fixed: recombobulated items are labeled more clearly in designed tooltips.@@items"
+         )
+      ),
       new Changelog.Release(
          "6.6.0",
          "DragSim data, drops and customization",

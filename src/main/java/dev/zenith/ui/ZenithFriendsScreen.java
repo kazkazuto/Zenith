@@ -39,16 +39,126 @@ public final class ZenithFriendsScreen extends Screen {
 
 	private final List<Hit> hits = new ArrayList<>();
 	private int px, py, pw, ph, mouseX, mouseY;
-	private final TextField addF = new TextField(16), chatF = new TextField(400);
+	private final TextField addF = new TextField(16), chatF = new TextField(400).emojis();
 	private String note = "";
 	private boolean addFocused, chatFocused = true;
 	private float listScroll, chatScroll = 1e9f;
 	private int listContent, chatContent, listTop, listBottom, chatTop, chatBottom;
 	private boolean confirmRemove;
 	private int lastCount = -1;
+	private record Bubble(Msg message, boolean mine, List<String> lines, int width, int height, String heading, String picture) {}
+	private final List<Bubble> bubbles = new ArrayList<>();
+	private List<Msg> snapshot = List.of();
+	private int bubbleWidth, measuredHeight;
+	private java.time.LocalDate measuredDay;
+	private boolean loadingPictures;
+	private final Anim motion = new Anim();
+	private String showing;
+	private Msg context;
+	private int menuX, menuY;
+	private long arrivedAt;
+	private int firstNew;
+	private static final String[] REACTIONS = {"♥", "👍", "😂", "!!", "?"};
+	private boolean showEmoji;
+	private int emojiX, emojiY;
+
+	private void emojiPicker(GuiGraphicsExtractor g) {
+		if (!showEmoji || selected.isEmpty()) return;
+		g.nextStratum();
+		hits.clear();
+		hits.add(new Hit(0, 0, width, height, k -> showEmoji = false));
+		int x = Math.clamp(emojiX - 80, 4, width - 184), y = Math.max(4, emojiY - 120);
+		Draw.round(g, x - 2, y + 2, 184, 116, 10, 0x60000000);
+		Draw.round(g, x, y, 180, 114, 8, FriendsScreen.cardColor());
+		Draw.roundOutline(g, x, y, 180, 114, 8, 0x42FFFFFF);
+		String label = "Emoji";
+		for (int i = 0; i < SocialEmoji.NAMES.length; i++) {
+			int bx = x + 6 + i % 8 * 21, by = y + 5 + i / 8 * 21;
+			boolean hover = Draw.inside(mouseX, mouseY, bx, by, 21, 21);
+			if (hover) {
+				label = ":" + SocialEmoji.NAMES[i] + ":";
+				Draw.round(g, bx, by, 21, 21, 5, 0x36FFFFFF);
+			}
+			SocialEmoji.icon(g, i, bx + (hover ? 1 : 2), by + (hover ? 1 : 2), hover ? 19 : 17);
+			String symbol = SocialEmoji.symbol(i);
+			hits.add(new Hit(bx, by, 21, 21, k -> {
+				chatF.type(symbol);
+				chatFocused = true;
+				addFocused = showEmoji = false;
+			}));
+		}
+		Draw.rect(g, x + 8, y + 92, 164, 1, 0x28FFFFFF);
+		Draw.text(g, font, label, x + 10, y + 99, Theme.TEXT);
+		Draw.textRight(g, font, "Esc", x + 170, y + 99, Theme.MUTED);
+	}
+
+	// Reactions travel through the ordinary authenticated conversation, readable on older clients.
+	private static final java.util.regex.Pattern REACTION = java.util.regex.Pattern.compile("Reacted (♥|👍|😂|!!|[?]|–) to message #([1-9][0-9]{0,17})");
+	private final java.util.Map<Long, int[]> reactions = new java.util.HashMap<>();
+
+	private boolean reaction(Msg m) {
+		if (!m.text().startsWith("Reacted ")) return false;
+		var match = REACTION.matcher(m.text());
+		if (!match.matches()) return false;
+		long target = Long.parseLong(match.group(2));
+		if (m.id() > 0 && target >= m.id()) return false;
+		int[] pair = reactions.computeIfAbsent(target, id -> new int[]{-1, -1});
+		pair[m.from().equals(ZenithFriends.myUuid()) ? 0 : 1] = java.util.Arrays.asList(REACTIONS).indexOf(match.group(1));
+		return true;
+	}
+
+	private void menu(GuiGraphicsExtractor g) {
+		if (context == null) return;
+		g.nextStratum();
+		hits.clear();
+		hits.add(new Hit(0, 0, width, height, k -> context = null));
+		Msg target = context;
+		int x = menuX, y = menuY;
+		Draw.round(g, x - 1, y + 2, 112, 47, 8, 0x60000000);
+		Draw.round(g, x, y, 110, 46, 7, FriendsScreen.cardColor());
+		Draw.roundOutline(g, x, y, 110, 46, 7, 0x40FFFFFF);
+		int[] pair = reactions.get(target.id());
+		for (int i = 0; i < REACTIONS.length; i++) {
+			int bx = x + 5 + i * 20;
+			boolean on = pair != null && pair[0] == i;
+			boolean over = Draw.inside(mouseX, mouseY, bx, y + 4, 20, 19);
+			if (over || on) Draw.round(g, bx, y + 4, 20, 19, 6, on ? 0x42FFFFFF : 0x23FFFFFF);
+			SocialEmoji.icon(g, i, bx + 2, y + (over ? 4 : 5), 16);
+			String symbol = on ? "–" : REACTIONS[i];
+			hits.add(new Hit(bx, y + 4, 20, 19, k -> {
+				context = null;
+				if (target.id() < 0) {
+					Toasts.show("Wait for delivery to react", false);
+					return;
+				}
+				ZenithFriends.send(selected, "Reacted " + symbol + " to message #" + target.id(), r -> minecraft.execute(() -> sent(r)));
+			}));
+		}
+		String pic = dev.zenith.feature.ChatPictures.idOf(target.text());
+		boolean over = Draw.inside(mouseX, mouseY, x + 4, y + 25, 102, 17);
+		Draw.round(g, x + 4, y + 25, 102, 17, 4, over ? 0x30FFFFFF : 0x14FFFFFF);
+		Draw.textCentered(g, font, pic == null ? "Copy message" : "Copy image", x + 55, y + 30, Theme.TEXT);
+		hits.add(new Hit(x + 4, y + 25, 102, 17, k -> {
+			if (pic == null) minecraft.keyboardHandler.setClipboard(target.text());
+			else dev.zenith.feature.Screenshots.copy(dev.zenith.feature.ChatPictures.file(pic));
+			context = null;
+		}));
+	}
+
+	private final Screen parent;
 
 	public ZenithFriendsScreen() {
+		this(null);
+	}
+
+	ZenithFriendsScreen(Screen parent) {
 		super(Component.literal("Zenith friends"));
+		this.parent = parent;
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.setScreen(parent);
 	}
 
 	public static void open() {
@@ -93,53 +203,39 @@ public final class ZenithFriendsScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 		super.extractRenderState(g, mx, my, partialTick);
 		Theme.refresh();
+		motion.frame();
 		hits.clear();
 		mouseX = mx;
 		mouseY = my;
-		pw = Math.min(560, width - 20);
-		ph = Math.min(300, height - 40);
+		pw = Math.min(574, width - 16);
+		ph = Math.min(356, height - 16);
 		px = (width - pw) / 2;
-		py = (height - ph) / 2 + 8;
-		Draw.rect(g, 0, 0, width, height, 0x66000000);
+		py = (height - ph) / 2;
+		Draw.rect(g, 0, 0, width, height, 0x68030712);
 		FriendsScreen.panel(g, px, py, pw, ph);
-		if (Config.get().themeDecorations) {
-			var scene = FriendsScreen.sceneFor(Config.get().friendsTheme);
-			ThemeFx.videoActive = false;
-			ThemeFx.backdrop(g, px, py, pw, ph, scene);
-			ThemeFx.foreground(g, px, py, pw, ph, scene);
-		}
-		Draw.roundOutline(g, px, py, pw, ph, 8, Anim.withAlpha(accent(px, py), 0.45f));
-		tabs(g, font, px, py - 17, mx, my, hits, true);
+		FriendsSettingsScreen.tabs(g, font, px + 10, py + 6, pw - 20, mx, my, 1, parent,
+				(x, y, w, h, run) -> hits.add(new Hit(x, y, w, h, k -> run.run())));
 		if (!ZenithFriends.enabled()) {
 			intro(g);
 			return;
 		}
 		ZenithFriends.viewing(true, selected);
 		int leftW = Math.min(190, pw / 3);
-		left(g, px + 8, py + 8, leftW - 8, ph - 16);
-		Draw.rect(g, px + leftW + 2, py + 10, 1, ph - 20, 0x22FFFFFF);
-		right(g, px + leftW + 10, py + 8, pw - leftW - 18, ph - 16);
+		left(g, px + 10, py + 42, leftW - 10, ph - 52);
+		Draw.round(g, px + leftW + 8, py + 38, pw - leftW - 16, ph - 46, 8, 0x62030813);
+		right(g, px + leftW + 16, py + 46, pw - leftW - 32, ph - 62);
+		menu(g);
+		emojiPicker(g);
 		drawZoomed(g);
 	}
 
-	/** The tabs above a friends panel: the server's friend list, Zenith friends and the list's settings. */
-	private void tabs(GuiGraphicsExtractor g, net.minecraft.client.gui.Font f, int x, int y, int mx, int my, List<Hit> list, boolean active) {
-		FriendsSettingsScreen.tabs(g, f, x, y, mx, my, 1, (hx, hy, hw, hh, a) -> list.add(new Hit(hx, hy, hw, hh, k -> a.run())));
-	}
-
 	private void intro(GuiGraphicsExtractor g) {
-		int cx = px + pw / 2, y = py + 30;
-		Draw.textCentered(g, font, "Zenith friends", cx, y, Theme.TEXT);
-		String[] lines = {
-				"Add other Zenith users and chat with them privately.",
-				"Messages go through the Zenith server, never the Minecraft server, so staff and",
-				"other players can't see them in chat or logs.",
-				"This shares your Minecraft name and when you're online with the Zenith server.",
-				"It's on by default so friend requests reach you; turn it off here or in the menu."};
-		y += 18;
-		for (String l : lines) {
-			Draw.textCentered(g, font, l, cx, y, Theme.MUTED);
-			y += 12;
+		int cx = px + pw / 2, y = py + ph / 2 - 44;
+		Draw.textCentered(g, font, "Zenith friends", cx, y, accent(cx, y));
+		y += 20;
+		for (String line : Draw.wrap(font, "Chat privately with other Zenith users. Messages go through Zenith, outside Minecraft chat. Zenith receives your Minecraft name and online status. You can turn this off in Social.", Math.min(300, pw - 36))) {
+			Draw.textCentered(g, font, line, cx, y, Theme.MUTED);
+			y += 11;
 		}
 		int bw = font.width("Turn on Zenith friends") + 24, bx = cx - bw / 2, by = y + 14;
 		boolean over = Draw.inside(mouseX, mouseY, bx, by, bw, 20);
@@ -149,12 +245,12 @@ public final class ZenithFriendsScreen extends Screen {
 	}
 
 	private void left(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-		Draw.text(g, font, "Zenith friends", x + 2, y + 2, Theme.TEXT);
-		String s = ZenithFriends.connected() ? ZenithFriends.friends().stream().filter(Person::online).count() + " online" : "…";
-		Draw.textRight(g, font, s, x + w, y + 3, Theme.FAINT);
+		if (w >= 134) Draw.text(g, font, "Chats", x + 2, y + 2, Theme.TEXT);
+		String s = ZenithFriends.connected() ? ZenithFriends.friends().stream().filter(Person::online).count() + " online" : "Connecting...";
+		Draw.textRight(g, font, s, x + w - 2, y + 2, accent(x, y));
 		// the add box at the bottom
 		int addY = y + h - 16;
-		field(g, x, addY, w - 36, addF, "Add by Minecraft name", addFocused);
+		field(g, x, addY, w - 36, addF, w < 140 ? "Name" : "Minecraft name", addFocused);
 		boolean ov = Draw.inside(mouseX, mouseY, x + w - 32, addY, 32, 14);
 		Draw.round(g, x + w - 32, addY, 32, 14, 6, ov ? accent(x, addY) : Anim.withAlpha(accent(x, addY), 0.8f));
 		Draw.textCentered(g, font, "Add", x + w - 16, addY + 3, 0xFF111111);
@@ -181,31 +277,26 @@ public final class ZenithFriendsScreen extends Screen {
 			ry += 4;
 		}
 		for (Person p : ZenithFriends.incoming()) {
-			Draw.round(g, x, ry, w, 30, 5, FriendsScreen.cardColor());
+			Draw.round(g, x, ry, w, 38, 5, FriendsScreen.cardColor());
 			Heads.draw(g, p.name(), x + 4, ry + 4, 14, FriendsScreen.cardColor());
 			Draw.text(g, font, Draw.fit(font, p.name(), w - 26), x + 22, ry + 4, Theme.TEXT);
-			Draw.text(g, font, "wants to be friends", x + 22, ry + 15, Theme.FAINT);
-			button(g, x + w - 70, ry + 16, 32, "Yes", true, () -> ZenithFriends.respond(p.uuid(), true));
-			button(g, x + w - 34, ry + 16, 32, "No", false, () -> ZenithFriends.respond(p.uuid(), false));
-			ry += 34;
+			int half = (w - 10) / 2;
+			button(g, x + 3, ry + 34, half, "Accept", true, () -> ZenithFriends.respond(p.uuid(), true));
+			button(g, x + 7 + half, ry + 34, half, "Decline", false, () -> ZenithFriends.respond(p.uuid(), false));
+			ry += 42;
 		}
 		for (Person p : ZenithFriends.friends()) {
-			boolean sel = p.uuid().equals(selected), over = Draw.inside(mouseX, mouseY, x, ry, w, 22) && mouseY >= listTop && mouseY < listBottom;
-			Draw.round(g, x, ry, w, 22, 5, sel ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.12f) : over ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.07f) : FriendsScreen.cardColor());
-			if (sel) Draw.roundOutline(g, x, ry, w, 22, 5, accent(x, ry));
-			Heads.draw(g, p.name(), x + 4, ry + 4, 14, FriendsScreen.cardColor());
-			Draw.text(g, font, Draw.fit(font, p.name(), w - 50), x + 22, ry + 7, p.online() ? Theme.TEXT : Theme.MUTED);
-			Draw.circle(g, x + w - 9, ry + 11, 3, p.online() ? Theme.GOOD : 0xFF555566);
+			boolean sel = p.uuid().equals(selected), over = Draw.inside(mouseX, mouseY, x, ry, w, 30) && mouseY >= listTop && mouseY < listBottom;
+			Draw.round(g, x, ry, w, 30, 6, sel ? Anim.withAlpha(accent(x, ry), .2f) : over ? 0x22FFFFFF : 0x3008101D);
+			if (sel) Draw.roundOutline(g, x, ry, w, 30, 6, Anim.withAlpha(accent(x, ry), .65f));
+			FriendsScreen.avatar(g, p.name(), p.online(), x + 6, ry + 7, 16);
+			Draw.text(g, font, Draw.fit(font, p.name(), w - 36), x + 30, ry + 5, Theme.TEXT);
 			int un = ZenithFriends.unread(p.uuid());
-			if (un > 0 && !p.uuid().equals(selected)) {
-				String n = un > 9 ? "9+" : String.valueOf(un);
-				int bw = font.width(n) + 8;
-				Draw.round(g, x + w - 18 - bw, ry + 5, bw, 12, 6, accent(x, ry));
-				Draw.text(g, font, n, x + w - 14 - bw, ry + 7, 0xFF111111);
-			}
+			String status = un > 0 && !sel ? un + " new" : p.online() ? "Online" : "Offline";
+			Draw.text(g, font, Draw.fit(font, status, w - 34), x + 30, ry + 17, un > 0 && !sel ? accent(x, ry) : Theme.MUTED);
 			final String id = p.uuid();
-			hits.add(new Hit(x, ry, w, 22, k -> {
-				if (mouseY < listTop || mouseY >= listBottom) return;
+			int top = Math.max(ry, listTop), bottom = Math.min(ry + 30, listBottom);
+			if (bottom > top) hits.add(new Hit(x, top, w, bottom - top, k -> {
 				selected = id;
 				confirmRemove = false;
 				chatFocused = true;
@@ -214,10 +305,10 @@ public final class ZenithFriendsScreen extends Screen {
 				ZenithFriends.loadHistory(id);
 				ZenithFriends.markRead(id);
 			}));
-			ry += 25;
+			ry += 34;
 		}
 		if (!ZenithFriends.outgoing().isEmpty()) {
-			Draw.text(g, font, "Waiting for a reply", x + 2, ry + 2, Theme.FAINT);
+			Draw.text(g, font, "Pending", x + 2, ry + 2, Theme.FAINT);
 			ry += 14;
 			for (Person p : ZenithFriends.outgoing()) {
 				Draw.text(g, font, Draw.fit(font, p.name(), w - 10), x + 6, ry, Theme.FAINT);
@@ -225,26 +316,28 @@ public final class ZenithFriendsScreen extends Screen {
 			}
 		}
 		if (ZenithFriends.friends().isEmpty() && ZenithFriends.incoming().isEmpty() && ZenithFriends.connected()) {
-			Draw.text(g, font, "No Zenith friends yet.", x + 2, ry + 4, Theme.MUTED);
-			Draw.text(g, font, "Add one by name below.", x + 2, ry + 15, Theme.FAINT);
+			Draw.text(g, font, "Add a friend", x + 2, ry + 4, Theme.MUTED);
 			ry += 28;
 		}
 		listContent = ry - start;
 		g.disableScissor();
+		FriendsScreen.scrollbar(g, x + w + 3, listTop, listBottom - listTop, listContent, listScroll);
 	}
 
 	private void right(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		Person who = null;
 		for (Person p : ZenithFriends.friends()) if (p.uuid().equals(selected)) who = p;
 		if (who == null) {
+			context = null;
+			showing = null;
 			Draw.textCentered(g, font, "Pick a friend to chat", x + w / 2, y + h / 2 - 8, Theme.MUTED);
-			Draw.textCentered(g, font, "Only Zenith users can be added", x + w / 2, y + h / 2 + 4, Theme.FAINT);
+			Draw.textCentered(g, font, "Zenith friends only", x + w / 2, y + h / 2 + 4, Theme.FAINT);
 			return;
 		}
 		Heads.draw(g, who.name(), x, y, 16, FriendsScreen.panelColor() | 0xFF000000);
-		Draw.text(g, font, who.name(), x + 22, y + 1, Theme.TEXT);
+		Draw.text(g, font, Draw.fit(font, who.name(), w - 84), x + 22, y, Theme.TEXT);
 		Draw.text(g, font, who.online() ? "online" : "offline", x + 22, y + 10, who.online() ? Theme.GOOD : Theme.FAINT);
-		String rm = confirmRemove ? "Sure? Remove" : "Remove";
+		String rm = confirmRemove ? "Confirm" : "Remove";
 		int rw = font.width(rm) + 12;
 		boolean ov = Draw.inside(mouseX, mouseY, x + w - rw, y + 2, rw, 13);
 		Draw.round(g, x + w - rw, y + 2, rw, 13, 6, confirmRemove ? Theme.BAD : ov ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.12f) : FriendsScreen.cardColor());
@@ -259,10 +352,20 @@ public final class ZenithFriendsScreen extends Screen {
 		}));
 
 		int inY = y + h - 18;
-		int fieldW = w - 134;
+		boolean compact = w < 225;
+		int actionW = compact ? 19 : 34;
+		int fieldW = w - 72 - actionW * 2;
 		field(g, x, inY, fieldW, chatF, "Message " + who.name(), chatFocused);
-		small(g, x + fieldW + 4, inY, 42, "Paste", () -> pasteFor(whoId));
-		small(g, x + fieldW + 50, inY, 40, "Shots", () -> minecraft.setScreen(new ScreenshotGallery(this, file -> attach(whoId, file))));
+		emojiX = x + fieldW + 2;
+		emojiY = inY;
+		boolean overEmoji = Draw.inside(mouseX, mouseY, emojiX, inY, 18, 16);
+		if (overEmoji || showEmoji) Draw.round(g, emojiX, inY, 18, 16, 5, 0x33FFFFFF);
+		SocialEmoji.icon(g, 6, emojiX + 2, inY + 1, 14);
+		hits.add(new Hit(emojiX, inY, 18, 16, k -> showEmoji = true));
+		small(g, x + fieldW + 24, inY, actionW, compact ? "+" : "Paste", () -> pasteFor(whoId));
+		small(g, x + fieldW + 28 + actionW, inY, actionW, compact ? "▣" : "Shots", () -> minecraft.setScreen(new ScreenshotGallery(this, file -> attach(whoId, file))));
+		if (compact && !showEmoji && Draw.inside(mouseX, mouseY, x + fieldW + 24, inY, 42, 16))
+			MenuTooltip.panel(g, font, mouseX < x + fieldW + 45 ? "Paste image" : "Screenshots", mouseX, mouseY, width, height);
 		// A picture waiting to go sits above the box, with what you're typing to send along with it.
 		boolean attached = pending != null && whoId.equals(pendingFor);
 		int cardY = inY - PENDING_TALL - 4;
@@ -289,75 +392,150 @@ public final class ZenithFriendsScreen extends Screen {
 		}));
 		hits.add(new Hit(x + w - 40, inY, 40, 16, k -> sendChat()));
 
-		chatTop = y + 22;
+		Draw.rect(g, x, y + 23, w, 1, 0x1EFFFFFF);
+		chatTop = y + 29;
 		chatBottom = attached ? cardY - 4 : inY - 6;
-		List<Msg> msgs = new ArrayList<>(ZenithFriends.chat(selected));
-		int total = 0;
-		List<Object[]> rows = new ArrayList<>();
-		int maxBubble = (int) (w * 0.72f);
-		java.time.LocalDate today = java.time.LocalDate.now(), last = null;
-		for (Msg m : msgs) {
-			boolean mine = m.from().equals(ZenithFriends.myUuid());
-			String pic = dev.zenith.feature.ChatPictures.idOf(m.text());
-			List<String> lines = pic != null ? List.of() : Draw.wrap(font, m.text(), maxBubble - 12);
-			int bw = 0;
-			for (String l : lines) bw = Math.max(bw, font.width(l));
-			int bh = lines.size() * 10 + 8;
-			if (pic != null) {
-				int[] size = fit(dev.zenith.feature.ChatPictures.picture(pic), Math.min(160, maxBubble - 8), 90);
-				bw = size[0];
-				bh = size[1] + 8;
-			}
-			// The first message of each day gets the date above it.
-			java.time.LocalDate date = Instant.ofEpochMilli(m.ts()).atZone(ZoneId.systemDefault()).toLocalDate();
-			String head = date.equals(last) ? null : day(date, today);
-			last = date;
-			rows.add(new Object[]{m, mine, lines, bw + 12, bh, head});
-			total += bh + 12 + (head == null ? 0 : 14);
-		}
+		measureChat((int) (w * 0.78f));
+		int total = measuredHeight;
 		// At the bottom before this frame's height (a picture finishing loading grows it) means staying there.
 		boolean atBottom = chatScroll >= chatContent - (chatBottom - chatTop) - 2;
 		boolean grew = total != chatContent;
 		chatContent = total;
 		int view = chatBottom - chatTop;
-		if (msgs.size() != lastCount || grew && atBottom) {
-			lastCount = msgs.size();
+		long now = net.minecraft.util.Util.getMillis();
+		boolean switched = !selected.equals(showing);
+		if (switched) {
+			showing = selected;
+			firstNew = Integer.MAX_VALUE;
+			chatScroll = 1e9f;
+		} else if (bubbles.size() > lastCount && (atBottom || bubbles.getLast().mine)) {
+			firstNew = lastCount;
+			arrivedAt = now;
 			chatScroll = 1e9f;
 		}
+		if (grew && atBottom) chatScroll = 1e9f;
+		lastCount = bubbles.size();
 		chatScroll = Math.clamp(chatScroll, 0, Math.max(0, chatContent - view));
+		float offset = Math.max(0, view - chatContent) - chatScroll;
+		float shown = motion.to("offset", offset, 19f);
+		if (switched || Math.abs(offset - shown) > view) {
+			motion.set("offset", offset);
+			shown = offset;
+		}
+		int ry = chatTop + Math.round(shown);
 		g.enableScissor(x, chatTop, x + w, chatBottom);
-		int ry = chatTop - Math.round(chatScroll) + Math.max(0, view - chatContent);
-		for (Object[] r : rows) {
-			Msg m = (Msg) r[0];
-			boolean mine = (Boolean) r[1];
-			@SuppressWarnings("unchecked") List<String> lines = (List<String>) r[2];
-			int bw = (Integer) r[3], bh = (Integer) r[4];
-			if (r[5] != null) {
-				Draw.textCentered(g, font, (String) r[5], x + w / 2, ry + 2, Theme.MUTED);
+		int index = 0;
+		for (Bubble row : bubbles) {
+			Msg m = row.message;
+			boolean mine = row.mine;
+			int bw = row.width, bh = row.height;
+			if (row.heading != null) {
+				Draw.textCentered(g, font, row.heading, x + w / 2, ry + 2, Theme.MUTED);
 				ry += 14;
 			}
-			int bx = mine ? x + w - bw - 4 : x + 2;
-			Draw.round(g, bx, ry, bw, bh, 6, mine ? Anim.withAlpha(accent(bx, ry), 0.9f) : dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.12f));
-			String pic = dev.zenith.feature.ChatPictures.idOf(m.text());
+			int baseY = ry;
+			float progress = index < firstNew ? 1f : Anim.clamp01((now - arrivedAt - Math.min(4, index - firstNew) * 55) / 310f);
+			index++;
+			if (ry + bh + 20 < chatTop || ry > chatBottom) {
+				ry += bh + rowGap(m);
+				continue;
+			}
+			float slide = (1 - progress) * (1 - progress) * (1 - 1.7f * progress);
+			int bx = (mine ? x + w - bw - 4 : x + 2) + Math.round((mine ? 16 : -16) * slide);
+			ry += Math.round(slide * 17);
+			if (mine) FriendsScreen.gradient(g, bx, ry, bw, bh, 6, accent(bx, ry), accent(bx, ry + bh + 36));
+			else Draw.round(g, bx, ry, bw, bh, 6, 0x21FFFFFF);
+			String pic = row.picture;
 			if (pic != null) {
 				picture(g, pic, bx + 4, ry + 4, bw - 8, bh - 8);
-				int top = Math.max(ry, chatTop), bottom = Math.min(ry + bh, chatBottom);
-				if (bottom > top) hits.add(new Hit(bx, top, bw, bottom - top, k -> zoomed = pic));
 			}
+			int top = Math.max(ry, chatTop), bottom = Math.min(ry + bh, chatBottom);
+			if (bottom > top) hits.add(new Hit(bx, top, bw, bottom - top, k -> {
+				if (k == 1) {
+					context = m;
+					menuX = Math.clamp(mouseX - 55, 4, width - 114);
+					menuY = mouseY > 56 ? mouseY - 50 : mouseY + 4;
+				} else if (k == 0 && pic != null) zoomed = pic;
+			}));
 			int ty = ry + 4;
-			for (String l : lines) {
-				Draw.text(g, font, l, bx + 6, ty, mine ? 0xFF111111 : Theme.TEXT);
+			for (String l : row.lines) {
+				SocialEmoji.draw(g, font, l, bx + 6, ty, mine ? 0xFF111111 : Theme.TEXT);
 				ty += 10;
 			}
 			String t = Clock.time(Instant.ofEpochMilli(m.ts()).atZone(ZoneId.systemDefault()));
-			Draw.text(g, font, t, mine ? bx + bw - font.width(t) : bx, ry + bh + 1, Theme.FAINT);
-			ry += bh + 12;
+			int[] pair = reactions.get(m.id());
+			int ax = mine ? bx + bw : bx;
+			if (pair != null) for (int reaction : pair) {
+				if (reaction < 0) continue;
+				int xx = mine ? ax - 17 : ax;
+				Draw.round(g, xx, ry + bh - 2, 17, 14, 6, 0xFF242536);
+				SocialEmoji.icon(g, reaction, xx + 2, ry + bh - 1, 12);
+				ax += mine ? -18 : 18;
+			}
+			Draw.text(g, font, t, mine ? ax - font.width(t) : ax, ry + bh + 2, Theme.MUTED);
+			ry = baseY + bh + rowGap(m);
 		}
-		if (msgs.isEmpty()) Draw.textCentered(g, font, "Say hi", x + w / 2, chatTop + 20, Theme.FAINT);
+		if (bubbles.isEmpty()) Draw.textCentered(g, font, "Say hi", x + w / 2, chatTop + 20, Theme.MUTED);
 		g.disableScissor();
+		FriendsScreen.scrollbar(g, x + w + 3, chatTop, view, total, chatScroll);
 	}
 
-	/** A picture picked but not yet sent, whose chat it's for, and how it looks. */
+	/** Reflow only when history, width, dates or incoming picture dimensions change. */
+	private void measureChat(int width) {
+		var history = ZenithFriends.chat(selected);
+		var today = java.time.LocalDate.now();
+		if (!loadingPictures && width == bubbleWidth && today.equals(measuredDay) && history.equals(snapshot)) return;
+		snapshot = new ArrayList<>(history);
+		bubbleWidth = width;
+		measuredDay = today;
+		measuredHeight = 0;
+		loadingPictures = false;
+		bubbles.clear();
+		reactions.clear();
+		java.time.LocalDate last = null;
+		for (Msg m : snapshot) {
+			if (reaction(m)) continue;
+			String pic = dev.zenith.feature.ChatPictures.idOf(m.text());
+			List<String> lines = pic == null ? wrapMessage(m.text(), width - 12) : List.of();
+			int bw = 0, bh = lines.size() * 10 + 8;
+			for (String line : lines) bw = Math.max(bw, SocialEmoji.width(font, line));
+			if (pic != null) {
+				var image = dev.zenith.feature.ChatPictures.picture(pic);
+				loadingPictures |= image.width == 0 && !image.gone;
+				int[] size = fit(image, Math.min(160, width - 16), 90);
+				bw = size[0];
+				bh = size[1] + 8;
+			}
+			var date = Instant.ofEpochMilli(m.ts()).atZone(ZoneId.systemDefault()).toLocalDate();
+			String head = date.equals(last) ? null : day(date, today);
+			last = date;
+			bubbles.add(new Bubble(m, m.from().equals(ZenithFriends.myUuid()), lines, bw + 12, bh, head, pic));
+		}
+		for (Bubble b : bubbles) measuredHeight += b.height + rowGap(b.message) + (b.heading == null ? 0 : 14);
+	}
+
+	private int rowGap(Msg m) {
+		int[] pair = reactions.get(m.id());
+		return pair != null && (pair[0] >= 0 || pair[1] >= 0) ? 18 : 14;
+	}
+
+	/** Prefer a space, but keep every character of long URLs and unbroken messages. */
+	private List<String> wrapMessage(String text, int width) {
+		List<String> lines = new ArrayList<>();
+		for (String line : text.split("\\R", -1)) {
+			while (SocialEmoji.width(font, line) > width) {
+				int end = SocialEmoji.fitEnd(font, line, width);
+				if (end == 0) end = line.offsetByCodePoints(0, 1);
+				int space = line.lastIndexOf(' ', end);
+				if (space > 0) end = space;
+				lines.add(line.substring(0, end));
+				line = line.substring(end + (space > 0 ? 1 : 0));
+			}
+			lines.add(line);
+		}
+		return lines;
+	}
+
 	private java.io.File pending;
 	private String pendingFor = "";
 	private dev.zenith.feature.ChatPictures.Picture pendingPicture;
@@ -399,7 +577,7 @@ public final class ZenithFriendsScreen extends Screen {
 
 	/** A picture's size inside a box: its own shape, never larger than the box. */
 	private static int[] fit(dev.zenith.feature.ChatPictures.Picture p, int w, int h) {
-		if (p.width == 0) return new int[]{96, 54};
+		if (p.width == 0) return new int[]{Math.min(w, 96), 54};
 		float s = Math.min(w / (float) p.width, h / (float) p.height);
 		return new int[]{Math.max(8, Math.round(p.width * s)) + 8, Math.max(8, Math.round(p.height * s))};
 	}
@@ -444,7 +622,8 @@ public final class ZenithFriendsScreen extends Screen {
 		int by = y - 12;
 		Draw.round(g, x, by, w, 12, 5, primary ? (over ? accent(x, by) : Anim.withAlpha(accent(x, by), 0.8f)) : over ? dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.12f) : dev.zenith.ui.Anim.lerpColor(FriendsScreen.cardColor(), 0xFFFFFFFF, 0.07f));
 		Draw.textCentered(g, font, label, x + w / 2, by + 2, primary ? 0xFF111111 : Theme.MUTED);
-		hits.add(new Hit(x, by, w, 12, k -> press.run()));
+		int top = Math.max(by, listTop), bottom = Math.min(by + 12, listBottom);
+		if (bottom > top) hits.add(new Hit(x, top, w, bottom - top, k -> press.run()));
 	}
 
 	// ------------------------------------------------------------------ actions
@@ -471,7 +650,7 @@ public final class ZenithFriendsScreen extends Screen {
 			dev.zenith.feature.ChatPictures.send(to, file, result -> {
 				sent(result);
 				// The words follow the picture, so they arrive under it.
-				if (result.equals("ok") && !text.isEmpty()) ZenithFriends.send(to, text, r -> note = r.equals("ok") ? "" : r);
+				if (result.equals("ok") && !text.isEmpty()) ZenithFriends.send(to, text, r -> minecraft.execute(() -> sent(r)));
 				else if (!result.equals("ok")) {
 					// Kept, to try again.
 					attach(to, file);
@@ -483,13 +662,13 @@ public final class ZenithFriendsScreen extends Screen {
 		}
 		if (text.isEmpty()) return;
 		chatF.clear();
-		ZenithFriends.send(to, text, r -> {
+		ZenithFriends.send(to, text, r -> minecraft.execute(() -> {
 			if (!r.equals("ok")) {
 				note = r;
 				// Kept to try again, unless something new is already being typed.
-				if (chatF.isEmpty()) chatF.set(text);
+				if (to.equals(selected) && chatF.isEmpty()) chatF.set(text);
 			} else note = "";
-		});
+		}));
 	}
 
 	// ------------------------------------------------------------------ input
@@ -517,8 +696,9 @@ public final class ZenithFriendsScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double mx, double my, double dx, double dy) {
 		int leftW = Math.min(190, pw / 3);
+		context = null;
 		if (mx < px + leftW) listScroll -= (float) dy * 20;
-		else chatScroll -= (float) dy * 20;
+		else chatScroll -= (float) dy * 28;
 		return true;
 	}
 
@@ -526,6 +706,14 @@ public final class ZenithFriendsScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		int key = event.key();
 		boolean typing = addFocused || chatFocused;
+		if (showEmoji) {
+			showEmoji = false;
+			if (key == GLFW.GLFW_KEY_ESCAPE) return true;
+		}
+		if (context != null) {
+			context = null;
+			if (key == GLFW.GLFW_KEY_ESCAPE) return true;
+		}
 		if (key == GLFW.GLFW_KEY_ESCAPE) {
 			if (zoomed != null) {
 				zoomed = null;

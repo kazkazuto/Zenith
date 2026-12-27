@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
-/** One small panel of choices: buttons, color swatches and a hex box. The particle and status menus are built on it. */
-public abstract class PickerScreen extends Screen {
+/** One small panel of choices: buttons, color swatches and a hex box. Used by compact settings screens. */
+public abstract class PickerScreen extends FrostedScreen {
 	protected static final int W = 390, H = 236;
 	private static final int[] PALETTE = {0xFFFFFF, 0xAAAAAA, 0xFF5555, 0xFF4D6D, 0xFF9F43, 0xFFC53D, 0xFFF36B, 0x7CFF8A,
 			0x55FFAA, 0x55E6FF, 0x39C8FF, 0x4D6DFF, 0x8F7CFF, 0xC77DFF, 0xFF66C4, 0xFF9EBB};
@@ -42,17 +42,18 @@ public abstract class PickerScreen extends Screen {
 	}
 
 	protected int top() {
-		return (height - H) / 2;
+		return (height - panelHeight()) / 2;
 	}
+
+	protected int panelHeight() { return H; }
 
 	/** Dims the game, draws the panel and its title; clicks are collected afresh each frame. */
 	protected void panel(GuiGraphicsExtractor g) {
 		Theme.refresh();
 		presses.clear();
 		int x = left(), y = top();
-		Draw.rect(g, 0, 0, width, height, 0x80000000);
-		Draw.round(g, x, y, panelWidth(), H, 8, Theme.PANEL);
-		Draw.roundOutline(g, x, y, panelWidth(), H, 8, Theme.accentSoft(x, y, 0.5f));
+		glassPanel(g,x,y,panelWidth(),panelHeight());
+		Draw.rect(g,x+10,y+25,panelWidth()-20,1,0x28FFFFFF);
 		Draw.text(g, font, title.getString(), x + 10, y + 10, Theme.TEXT);
 	}
 
@@ -62,9 +63,10 @@ public abstract class PickerScreen extends Screen {
 
 	protected void button(GuiGraphicsExtractor g, int x, int y, int w, String text, boolean on, int mouseX, int mouseY, Runnable run) {
 		boolean over = Draw.inside(mouseX, mouseY, x, y, w, 15);
-		Draw.round(g, x, y, w, 15, 4, over ? Theme.FIELD_HOVER : Theme.FIELD);
-		if (on) Draw.roundOutline(g, x, y, w, 15, 4, Theme.accent(x, y));
-		Draw.textCentered(g, font, Draw.fit(font, text, w - 4), x + w / 2, y + 4, on ? Theme.TEXT : Theme.MUTED);
+		int accent = FriendsScreen.accent(x,y);
+		Draw.round(g, x, y, w, 15, 5, on ? Anim.withAlpha(accent,over ? .44f : .31f) : over ? 0x42FFFFFF : 0x1FFFFFFF);
+		Draw.roundOutline(g,x,y,w,15,5,on ? Anim.withAlpha(accent,.8f) : 0x1DFFFFFF);
+		Draw.textCentered(g, font, Draw.fit(font, text, w - 6), x + w / 2, y + 4, on || over ? 0xFFFFFFFF : 0xFFDFE5F3);
 		press(x, y, w, 15, run);
 	}
 
@@ -81,7 +83,7 @@ public abstract class PickerScreen extends Screen {
 
 	/** A box for any color, as #RRGGBB. */
 	protected EditBox hexBox(int x, int y, int rgb, IntConsumer pick) {
-		EditBox box = new EditBox(font, x, y, 110, 14, Component.literal("Color"));
+		EditBox box = glassField(x, y, 110, 14, Component.literal("Color"));
 		box.setMaxLength(7);
 		box.setValue(hex(rgb));
 		box.setResponder(s -> {

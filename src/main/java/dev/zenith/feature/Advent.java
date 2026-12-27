@@ -856,7 +856,7 @@ public final class Advent {
       return Text.plain(label(p)) + (p.deadline.isEmpty() ? "" : " · by " + p.deadline) + (due.isEmpty() ? "" : " · " + Text.plain(Component.literal(due)));
    }
 
-   private static final class AdventHud implements Hud.Element {
+   private static final class AdventHud implements Hud.PreparedElement {
       @Override
       public boolean switchedOn() {
          return Config.get().adventHud;
@@ -947,41 +947,33 @@ public final class Advent {
       }
 
       private static String num(int n) {
-         return String.format(Locale.ROOT, "%,d", n);
+         return n > -1000 && n < 1000 ? Integer.toString(n) : String.format(Locale.ROOT, "%,d", n);
       }
 
       @Override
-      public int[] size(boolean sample) {
-         List<Advent.AdventHud.Row> rows = this.rows(sample);
-         if (rows.isEmpty()) {
-            return null;
-         } else {
-            Font font = Minecraft.getInstance().font;
-            int w = font.width("❄ Advent Calendar");
-
-            for (Advent.AdventHud.Row r : rows) {
-               w = Math.max(w, font.width(r.left()) + font.width(r.right()) + 18);
-            }
-
-            return new int[]{w + 12, 16 + rows.size() * 10 + 4};
+      public Hud.Layout prepare(boolean sample) {
+         var rows = this.rows(sample);
+         if (rows.isEmpty()) return null;
+         Font font = Minecraft.getInstance().font;
+         int w = font.width("❄ Advent Calendar");
+         int[] right = new int[rows.size()];
+         for (int i = 0; i < rows.size(); i++) {
+            Row r = rows.get(i);
+            right[i] = font.width(r.right());
+            w = Math.max(w, font.width(r.left()) + right[i] + 18);
          }
-      }
-
-      @Override
-      public void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
-         int[] s = this.size(sample);
-         if (s != null) {
-            Font font = Minecraft.getInstance().font;
-            HudStyle.panel(g, x, y, s[0], s[1]);
+         int[] size = {w + 12, 20 + rows.size() * 10};
+         return new Hud.Layout(size, (g, x, y) -> {
+            HudStyle.panel(g, x, y, size[0], size[1]);
             Draw.text(g, font, "❄ Advent Calendar", x + 6, y + 5, HudStyle.accent(x, y));
             int ry = y + 17;
-
-            for (Advent.AdventHud.Row r : this.rows(sample)) {
+            for (int i = 0; i < rows.size(); i++) {
+               Row r = rows.get(i);
                Draw.text(g, font, r.left(), x + (r.head() ? 6 : 10), ry, Theme.TEXT);
-               Draw.text(g, font, r.right(), x + s[0] - 6 - font.width(r.right()), ry, Theme.TEXT);
+               Draw.text(g, font, r.right(), x + size[0] - 6 - right[i], ry, Theme.TEXT);
                ry += 10;
             }
-         }
+         });
       }
 
       private record Row(String left, String right, boolean head) {

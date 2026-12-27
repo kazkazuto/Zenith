@@ -2,132 +2,558 @@ package dev.zenith.feature.item;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import dev.zenith.Config;
+import dev.zenith.Zenith;
 import dev.zenith.core.Category;
 import dev.zenith.core.Feature;
 import dev.zenith.core.Items;
 import dev.zenith.core.Text;
+import dev.zenith.feature.auction.AuctionSearch;
+import dev.zenith.feature.item.AccessoryBook.Quote;
 import dev.zenith.mixin.ContainerScreenAccess;
-import dev.zenith.profile.Catalog;
 import dev.zenith.setting.ActionSetting;
 import dev.zenith.setting.BoolSetting;
 import dev.zenith.ui.Draw;
-import dev.zenith.ui.HudStyle;
+import dev.zenith.ui.MenuTooltip;
+import dev.zenith.ui.FriendsScreen;
+import dev.zenith.ui.Anim;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.*;
 
-/**
- * A tab beside the Accessory Bag (/acc) listing the accessories you don't have, with each one's crafting grid and what
- * you've got of the ingredients. What you own is read from the bag's pages as you open them.
- */
 public final class MissingAccessories extends Feature {
-	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("accessories.json");
-	private static final Pattern BAG = Pattern.compile("^Accessory Bag(?: \\((\\d+)/(\\d+)\\))?$");
-	private static final Pattern TIER = Pattern.compile("^(.+) (Talisman|Ring|Artifact|Relic)$");
-	private static final List<String> TIERS = List.of("Talisman", "Ring", "Artifact", "Relic");
-	private static final Pattern CELL = Pattern.compile("^(\\d+)\\*(.+)$");
-
-	private record Recipe(String name, int count, String[] cells) {
-	}
-
-	private final BoolSetting next = add(new BoolSetting("next", "Next upgrade only", "For a family like Zombie, lists only the next one you can make.", true));
-	private final BoolSetting uncraftable = add(new BoolSetting("uncraftable", "List ones with no recipe", "Also shows accessories that can't be crafted (yet), greyed out.", false));
-
-	private final Map<String, Recipe> recipes = new LinkedHashMap<>();
-	/** What each page of your bag held, by page number. */
+	private static final Path FILE = AccessoryBook.DIR.resolve("accessories.json");
+	private static final int WHITE = 0xfff1f4ff, SOFT = 0xffb1bad1, MINT = 0xff72e6c1, GOLD = 0xffffd180, BLUE = 0xffa4bcff;
+	private static MissingAccessories instance;
+	private final BoolSetting next = add(new BoolSetting("next", "Next upgrade only", "Show the first missing tier in each family.", true));
+	private final BoolSetting uncraftable = add(new BoolSetting("uncraftable", "Include other sources", "Include drops, purchases and items without recipes.", true));
+	private final BoolSetting npcOther = add(new BoolSetting("npcOther", "All NPC sources", "Show gray dye entries even when no recipe is available.", true));
+	private final BoolSetting cheapest = add(new BoolSetting("cheapest", "Cheapest first", "Compare complete raw crafting costs and live Buy It Now prices.", false));
+	private final BoolSetting showRecomb = add(new BoolSetting("showRecomb", "Highlight recombobulated accessories", "Mark recombobulated bag slots with a gold star.", false));
+	private final BoolSetting showMagic = add(new BoolSetting("showMagic", "Highlight Magic Find enrichments", "Mark normal and Divine enrichments in the bag with one or two diamonds.", false));
+	private final AccessoryBook book = new AccessoryBook();
+	private final AccessoryScan scan = new AccessoryScan(book);
 	private final Map<String, List<String>> pages = new HashMap<>();
-	private String open;
-	/** The item under the mouse in the panel, as of the last frame. */
-	private String hovered;
-	private final Map<String, String> sources = new HashMap<>();
-	private int scroll;
-	private int[] box;
+	private final Map<String, Quote> quotes = new HashMap<>();
+	private final Map<String, AccessoryBook.Offer> offers = new HashMap<>();
+	private record Page(String name, int scroll, boolean raw) {}
+	private final Deque<Page> history = new ArrayDeque<>();
+	private boolean resizing, styling;
+	private final List<Hit> hits = new ArrayList<>();
 	private List<String> listed = List.of();
-	/** While the grip is held: where in the panel it was taken. */
-	private boolean dragging;
-	private int grabX, grabY;
+	private Map<String, Integer> inventory = Map.of();
+	private record Hit(int x, int y, int w, int h, MenuTooltip tip, Runnable action) {
+		Hit(int x, int y, int w, int h, String tip, Runnable action) {
+			this(x, y, w, h, tip.isBlank() ? null : MenuTooltip.plain(tip), action);
+		}
+		boolean contains(double mx, double my) { return Draw.inside(mx, my, x, y, w, h); }
+	}
+	private AbstractContainerScreen<?> panel;
+	private String open;
+	private boolean npc, raw, dragging, expanded, collapsed;
+	private int scroll, maxScroll, grabX, grabY, pageCount, revision;
+	private int x, y, w, h, mx, my;
+	private long refresh;
+	private Font font;
 
 	public MissingAccessories() {
-		super("missingAccessories", "Missing Accessories", "A tab in /acc with the accessories you're missing and how to craft them.", Category.INVENTORY, true);
-		add(new ActionSetting("forget", "Forget my bag", "Read it again from scratch.", "Clear", () -> {
+		super("missingAccessories", "Missing Accessories", "Compare crafting and auction prices beside your bag or the Thaumaturgy NPC. Scan pages and open recipes to update the list.", Category.INVENTORY, true);
+		instance = this;
+		add(new ActionSetting("forget", "Forget my bag", "Read your bag again without losing scanned recipes.", "Clear", () -> {
 			pages.clear();
+			var player = Minecraft.getInstance().player;
+			if (player != null) scan.player(player.getUUID());
+			scan.clear();
+			pageCount = 0;
 			save();
 		}));
 	}
 
+	public static boolean active(AbstractContainerScreen<?> menu) {
+		return instance != null && instance.enabled() && instance.panel == menu;
+	}
+
+	/** Draw after the item and before tooltips. Both marks fit on a single 16px slot. */
+	public static void mark(AbstractContainerScreen<?> menu, GuiGraphicsExtractor g, Slot slot) {
+		if (!active(menu) || instance.npc || !(instance.showRecomb.on() || instance.showMagic.on())) return;
+		var mark = instance.scan.upgrades.mark(slot);
+		if (mark == null) return;
+		int a = slot.x, b = slot.y;
+		if (instance.showRecomb.on() && mark.recombed()) {
+			Draw.round(g,a-1,b-1,8,8,3,0xeb39220d);
+			Draw.rect(g,a+2,b,1,5,GOLD);
+			Draw.rect(g,a,b+2,5,1,GOLD);
+			Draw.rect(g,a+2,b+2,1,1,WHITE);
+		}
+		if (instance.showMagic.on() && mark.bonus() > 0) {
+			int count = mark.bonus();
+			int color = count == 2 ? 0xff64eaff : MINT;
+			Draw.round(g,a+15-count*5,b+10,2+count*5,7,3,0xf0082537);
+			for (int i=0; i<count; i++) {
+				int center = a+13-5*i;
+				Draw.rect(g,center,b+11,1,5,color);
+				Draw.rect(g,center-1,b+12,3,3,color);
+				Draw.rect(g,center,b+12,1,1,WHITE);
+			}
+		}
+	}
+
 	@Override
 	public void init() {
-		readRecipes();
-		readSources();
+		book.load();
 		load();
-		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-			if (!(screen instanceof AbstractContainerScreen<?> menu) || !enabled()) return;
-			Matcher bag = BAG.matcher(Text.plain(screen.getTitle()).trim());
-			if (!bag.matches()) return;
-			String page = bag.group(1) == null ? "1" : bag.group(1);
+		ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
+			panel = null;
+			if (!enabled() || !(screen instanceof AbstractContainerScreen<?> menu)) {
+				scan.stop("");
+				return;
+			}
+			String title = Text.plain(screen.getTitle()).strip();
+			var match = AccessoryScan.BAG.matcher(title);
+			boolean bag = match.matches();
+			npc = AccessoryScan.npc(title);
+			scan.entered(npc);
+			if (!bag && !npc) {
+				// Recipe windows are named after the output, including newly discovered items.
+				if (menu.getMenu().slots.size() >= 81) ScreenEvents.afterTick(screen).register(s -> {
+					if (enabled()) scan.tick(menu, false, false);
+				});
+				return;
+			}
+			panel = menu;
+			ScreenEvents.remove(screen).register(s -> { if (panel == menu) { panel = null; scan.upgrades.clearSlots(); FriendsScreen.unfrost(); } });
+			if (mc.player != null) scan.player(mc.player.getUUID());
+			String page = bag && match.group(1) != null ? match.group(1) : "1";
+			if (bag) pageCount = match.group(2) == null ? 1 : Integer.parseInt(match.group(2));
+			book.sync();
+			history.clear();
+			resizing = styling = false;
+			open = null;
 			scroll = 0;
-			box = null;
-			dragging = false;
-			int[] age = {0};
+			refresh = 0;
+			dragging = expanded = collapsed = false;
+			hits.clear();
 			ScreenEvents.afterTick(screen).register(s -> {
-				// The items come in a moment after the window.
-				if (++age[0] == 10 || age[0] % 40 == 0) read(menu, page);
+				if (!enabled() || panel != menu) return;
+				book.sync();
+				List<String> names = scan.tick(menu, npc, bag);
+				if (names != null) scan.upgrades.finish(Integer.parseInt(page), pageCount);
+				if (names != null && !names.equals(pages.get(page))) {
+					pages.put(page, names);
+					pages.keySet().removeIf(k -> k.matches("\\d+") && Integer.parseInt(k) > pageCount);
+					save();
+					refresh = 0;
+				}
+				if (revision != book.revision || System.currentTimeMillis() >= refresh) update();
 			});
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
-				if (enabled()) draw(g, menu, mx, my, w, h);
+			ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> {
+				if (active(menu)) draw(g, menu, mouseX, mouseY, width, height);
 			});
-			ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> !(enabled() && click(click.x(), click.y())));
-			ScreenMouseEvents.allowMouseRelease(screen).register((s, click) -> {
-				if (!dragging) return true;
-				dragging = false;
-				dev.zenith.Config.save();
+			ScreenMouseEvents.allowMouseClick(screen).register((s, click) -> {
+				if (!active(menu) || !Draw.inside(click.x(), click.y(), x, y, w, h)) return true;
+				if (click.button() == 0) {
+					var hit = hit(click.x(), click.y());
+					if (hit != null) hit.action.run();
+				} else if (click.button() == 1 && (styling || open != null)) back();
 				return false;
 			});
-			ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, dx, dy) -> {
-				if (box == null || x < box[0] || x >= box[0] + box[2]) return true;
-				scroll = Math.max(0, scroll - (int) Math.signum(dy) * 2);
+			ScreenMouseEvents.allowMouseRelease(screen).register((s, click) -> {
+				if (!dragging && !resizing) return true;
+				dragging = resizing = false;
+				Config.save();
+				return false;
+			});
+			ScreenMouseEvents.allowMouseScroll(screen).register((s, a, b, dx, dy) -> {
+				if (!active(menu) || !Draw.inside(a,b,x,y,w,h)) return true;
+				scroll = Math.clamp(scroll - (int)Math.signum(dy) * 2, 0, maxScroll);
 				return false;
 			});
 		});
 	}
 
-	private void read(AbstractContainerScreen<?> menu, String page) {
-		var player = Minecraft.getInstance().player;
-		if (player == null) return;
-		List<String> names = new ArrayList<>();
-		for (Slot slot : menu.getMenu().slots) {
-			if (slot.container == player.getInventory()) continue;
-			String n = Items.name(slot.getItem()).strip();
-			if (!n.isEmpty()) names.add(n);
+	private double price(String name) {
+		Quote q = quotes.get(name);
+		double unit = offer(name).each();
+		return Math.min(unit <= 0 ? Double.POSITIVE_INFINITY : unit,
+				q.unknown() == 0 && q.cost() > 0 ? q.cost() : Double.POSITIVE_INFINITY);
+	}
+
+	private void update() {
+		revision = book.revision;
+		refresh = System.currentTimeMillis() + 1500;
+		inventory = carried();
+		for (var names : pages.values()) for (String name : names) inventory.merge(name, 1, Integer::sum);
+		Set<String> owned = new HashSet<>(inventory.keySet());
+		scan.apply(owned,npc);
+		listed = book.missing(owned, next.on(), (npc ? npcOther : uncraftable).on(), npc ? scan.knownMissing() : null);
+		quotes.clear();
+		offers.clear();
+		for (String name : listed) quotes.put(name, book.quote(name));
+		if (cheapest.on()) listed.sort(Comparator.comparingDouble(this::price));
+	}
+
+	private void toggle(BoolSetting setting) {
+		setting.toggle();
+		dev.zenith.core.Features.save();
+		scroll = 0;
+		update();
+	}
+
+	private Hit hit(double a, double b) {
+		for (int i = hits.size() - 1; i >= 0; i--) if (hits.get(i).contains(a,b)) return hits.get(i);
+		return null;
+	}
+
+	private void button(GuiGraphicsExtractor g, int a, int b, int width, String label, boolean on, String tip, Runnable action) {
+		button(g, new Hit(a,b,width,16,tip,action), label, on, FriendsScreen.accent(a,b));
+	}
+
+	private void button(GuiGraphicsExtractor g, Hit hit, String label, boolean on, int accent) {
+		int a = hit.x, b = hit.y, width = hit.w;
+		hits.add(hit);
+		boolean hover = hit.contains(mx,my);
+		Draw.round(g,a,b,width,16,5,on ? Anim.withAlpha(accent,hover ? .53f : .36f) : hover ? 0x35FFFFFF : 0x60060C18);
+		Draw.roundOutline(g,a,b,width,16,5,on ? accent : 0x28FFFFFF);
+		Draw.textCentered(g,font,Draw.fit(font,label,width-4),a+width/2,b+4,on || hover ? WHITE : SOFT);
+	}
+
+	private void draw(GuiGraphicsExtractor g, AbstractContainerScreen<?> menu, int mouseX, int mouseY, int width, int height) {
+		font = Minecraft.getInstance().font;
+		mx = mouseX;
+		my = mouseY;
+		hits.clear();
+		var a = (ContainerScreenAccess)menu;
+		var c = Config.get();
+		int homeX = a.zenith$leftPos()+183, homeY = a.zenith$topPos();
+		int room = width-homeX-3;
+		g.nextStratum();
+		if (collapsed || room < 208 && !expanded) {
+			FriendsScreen.unfrost();
+			w = Math.clamp(room, 34, 109);
+			h = 16;
+			x = Math.min(homeX,width-w-2);
+			y = Math.max(2,homeY);
+			button(g,x,y,w,w >= 97 ? "Accessories" : "Acc",true,"Open missing accessories", () -> {
+				expanded = true;
+				collapsed = false;
+			});
+			return;
 		}
-		if (!names.isEmpty() && !names.equals(pages.get(page))) {
-			pages.put(page, names);
-			save();
+		// Fit the space beside the chest before applying the saved size.
+		int available = room < 208 ? width-5 : Math.min(width-5,room-Math.min(c.accessoryPanelX,0));
+		w = Math.clamp(c.accessoryWidth,208,Math.max(208,available));
+		h = Math.clamp(c.accessoryHeight,Math.min(222,height-6),height-6);
+		if (resizing) {
+			c.accessoryWidth = w = Math.clamp(mx-x+grabX,208,Math.max(208,width-x-2));
+			c.accessoryHeight = h = Math.clamp(my-y+grabY,Math.min(222,height-y-2),height-y-2);
+		}
+		if (dragging) {
+			c.accessoryPanelX = mx-grabX-homeX;
+			c.accessoryPanelY = my-grabY-homeY;
+		}
+		x = Math.clamp(homeX+c.accessoryPanelX,2,width-w-2);
+		y = Math.clamp(homeY+c.accessoryPanelY,2,height-h-2);
+		FriendsScreen.sidePanel(g,x,y,w,h,c.accessoryGlass);
+		Draw.rect(g,x+9,y+26,w-18,1,0x29FFFFFF);
+		hits.add(new Hit(x,y,w,25,"Drag to move",() -> { dragging=true; grabX=mx-x; grabY=my-y; }));
+		button(g,x+w-23,y+6,16,"–",false,"Minimize",() -> collapsed=true);
+		if (styling) style(g);
+		else if (open == null) list(g);
+		else detail(g);
+		for (int i=0;i<3;i++) Draw.rect(g,x+w-7-3*i,y+h-7,2,2,SOFT);
+		for (int i=0;i<2;i++) Draw.rect(g,x+w-7-3*i,y+h-10,2,2,SOFT);
+		Draw.rect(g,x+w-7,y+h-13,2,2,SOFT);
+		hits.add(new Hit(x+w-16,y+h-16,16,16,"Drag to resize",() -> {
+			resizing=true; grabX=x+w-mx; grabY=y+h-my;
+		}));
+		var focus = hit(mx,my);
+		if (focus != null && !dragging && !resizing && focus.tip != null)
+			focus.tip.beside(g, font, mx, my, width, height, x + w, focus.y, focus.y + focus.h);
+	}
+
+	private int window(GuiGraphicsExtractor g, int top, int bottom, int row, int size) {
+		int visible = Math.max(1,(bottom-top)/row);
+		maxScroll = Math.max(0,size-visible);
+		scroll = Math.clamp(scroll,0,maxScroll);
+		if (maxScroll > 0) {
+			int track = visible*row-3, thumb = Math.max(10,track*visible/size);
+			Draw.rect(g,x+w-5,top,2,track,0xff242d44);
+			Draw.rect(g,x+w-5,top+(track-thumb)*scroll/maxScroll,2,thumb,0xff849bde);
+		}
+		return Math.min(size,scroll+visible);
+	}
+
+	private ItemStack picture(String name) {
+		ItemStack stack = scan.icons.get(name);
+		return stack == null ? icon(name) : stack;
+	}
+
+	private static String craft(Quote q) {
+		return q.cost() <= 0 ? "—" : Text.compact(q.cost()) + (q.unknown() == 0 ? "" : "+");
+	}
+
+	private AccessoryBook.Offer offer(String name) {
+		return offers.computeIfAbsent(name,book::offer);
+	}
+
+	private void choice(GuiGraphicsExtractor g, int top, String label, String first, String second, boolean selected, Runnable change) {
+		Draw.text(g,font,label,x+10,top+4,SOFT);
+		int half=(w-59)/2;
+		button(g,x+47,top,half,first,!selected,"",() -> { if (selected) change.run(); });
+		button(g,x+51+half,top,half,second,selected,"",() -> { if (!selected) change.run(); });
+	}
+
+	private void style(GuiGraphicsExtractor g) {
+		var c=Config.get();
+		button(g,x+7,y+5,36,"Back",false,"Return to accessories",this::back);
+		Draw.text(g,font,"Appearance",x+51,y+9,WHITE);
+		choice(g,y+36,"View","List","Grid",c.accessoryGrid,() -> {
+			c.accessoryGrid=!c.accessoryGrid; scroll=0; Config.save();
+		});
+		choice(g,y+57,"Panel","Solid","Glass",c.accessoryGlass,() -> {
+			c.accessoryGlass=!c.accessoryGlass; Config.save();
+		});
+		Draw.text(g,font,"Size",x+10,y+88,SOFT);
+		Draw.text(g,font,w+" × "+h,x+48,y+88,WHITE);
+		int top=y+108;
+		for (String line : Draw.wrap(font,"Drag the title to move. Drag the lower right corner to resize.",w-22)) {
+			Draw.text(g,font,line,x+10,top,SOFT);
+			top+=11;
+		}
+		button(g,x+10,y+h-34,w-20,"Reset size and position",false,"",() -> {
+			c.accessoryWidth=252; c.accessoryHeight=312;
+			c.accessoryPanelX=c.accessoryPanelY=0;
+			Config.save();
+		});
+	}
+
+	private static MenuTooltip.Value priceRow(AccessoryBook.Offer offer, long count) {
+		String label = switch (offer.market()) {
+			case "AH" -> "Auction House";
+			case "BZ" -> "Bazaar";
+			default -> offer.market();
+		};
+		if (offer.each() <= 0) return new MenuTooltip.Value(label, offer.listed() ? "Bids only" : "No live price", SOFT);
+		return new MenuTooltip.Value(label, Text.compact(offer.each() * count), GOLD);
+	}
+
+	private void list(GuiGraphicsExtractor g) {
+		Draw.text(g,font,"Missing accessories",x+10,y+10,WHITE);
+		Draw.textRight(g,font,String.valueOf(listed.size()),x+w-78,y+10,MINT);
+		button(g,x+w-71,y+6,44,"Style",false,"Layout and glass",() -> styling=true);
+		var all = npc ? npcOther : uncraftable;
+		choice(g,y+32,"Tiers","All tiers","Next only",next.on(),() -> toggle(next));
+		choice(g,y+51,"Show","Craftable","All items",all.on(),() -> toggle(all));
+		choice(g,y+70,"Sort","A to Z","Cheapest",cheapest.on(),() -> toggle(cheapest));
+		boolean grid = Config.get().accessoryGrid;
+		int cols = grid ? Math.max(2,(w-16)/100) : 1;
+		int pitch = grid ? 54 : 31, cell = (w-14)/cols;
+		int end = window(g,y+93,y+h-(npc ? 29 : 49),pitch,(listed.size()+cols-1)/cols);
+		for (int i=scroll*cols; i<Math.min(end*cols,listed.size()); i++) {
+			String name = listed.get(i);
+			int left=x+8+i%cols*cell, top=y+93+(i/cols-scroll)*pitch;
+			int width=cell-3;
+			boolean recipe=book.recipe(name)!=null;
+			var q=quotes.get(name);
+			var market=offer(name);
+			String source=book.source(name).replaceFirst("(?i)^Drops from ", "");
+			String label=recipe ? "Craft "+craft(q) : source.isBlank() ? "Source unknown" : source;
+			boolean buy=market.listed();
+			String action=buy ? "Click to see in Auction House" : recipe ? "Click for recipe" : "Click for details";
+			String details = recipe ? "" : label;
+			if (book.dungeon(name)) details += (details.isEmpty() ? "" : "\n") + AccessoryBook.DUNGEON_NOTE;
+			var price = priceRow(market, 1);
+			var values = recipe ? new MenuTooltip.Value[]{new MenuTooltip.Value("Raw craft", craft(q), MINT), price}
+					: new MenuTooltip.Value[]{price};
+			var row = new Hit(left,top,width,pitch-3,new MenuTooltip(name, details, action, values),
+					() -> { if (buy) AuctionSearch.forItem(name); else visit(name); });
+			hits.add(row);
+			boolean hover=row.contains(mx,my);
+			Draw.round(g,left,top,width,pitch-3,5,hover ? 0x35FFFFFF : 0x66060C18);
+			Draw.round(g,left+3,top+3,22,22,4,0x20FFFFFF);
+			g.item(picture(name),left+6,top+6);
+			if (grid) {
+				Draw.text(g,font,Draw.fit(font,name,width-8),left+4,top+27,WHITE);
+				Draw.textScaled(g,font,Draw.fit(font,market.price(1),(int)((width-8)/.85)),left+4,top+39,.85f,GOLD);
+			} else {
+				Draw.text(g,font,Draw.fit(font,name,width-35),left+30,top+5,WHITE);
+				String info=market.each()>0 || buy ? market.price(1) : "—";
+				Draw.textRight(g,font,info,left+width-6,top+16,market.each()>0 ? GOLD : SOFT);
+			}
+			int sx=left+(grid ? 28 : 30), sy=top+(grid ? 5 : 14);
+			int sw=grid ? width-32 : width-42-font.width(market.each()>0 || buy ? market.price(1) : "—");
+			if (buy) {
+				var info=new Hit(sx,sy,sw,grid ? 18 : 13,new MenuTooltip(name, details, recipe ? "Click for recipe" : "How to obtain", values),() -> visit(name));
+				hits.add(info);
+				Draw.round(g,sx,sy,sw,info.h,4,info.contains(mx,my) ? 0x5072E6C1 : 0x2372E6C1);
+				label=recipe ? label+" ›" : "Details ›";
+			}
+			Draw.textScaled(g,font,Draw.fit(font,label,(int)((sw-5)/.84f)),sx+2,sy+(grid ? 5 : 3),.84f,recipe || buy ? MINT : SOFT);
+		}
+		if (listed.isEmpty()) Draw.textCentered(g,font,npc && scan.scanned()==0 ? "Reading Thaumaturgy…" : "No matches",x+w/2,y+93+(h-(npc ? 125 : 145))/2,SOFT);
+		int footer=y+h-23;
+		Draw.rect(g,x+9,footer-(npc ? 4 : 24),w-18,1,0x28FFFFFF);
+		if (npc) {
+			button(g,x+8,footer,68,scan.walking() ? "Stop" : "Scan pages",true,
+					"Scan from this page forward. Open recipe previews to save their grids.",() -> {
+				if (scan.walking()) scan.stop("Stopped"); else scan.start();
+			});
+			String msg=scan.status.isBlank() ? scan.scanned()+" scanned" : scan.status;
+			Draw.text(g,font,Draw.fit(font,msg,w-105),x+81,footer+4,SOFT);
+		} else bagFooter(g,footer);
+	}
+
+	private void bagFooter(GuiGraphicsExtractor g, int footer) {
+		var upgrades = scan.upgrades;
+		var c = upgrades.counts;
+		int half = (w-22)/2;
+		var gold = new MenuTooltip("Recombobulated", "A gold star marks each recombobulated accessory.",
+				showRecomb.on() ? "Click to hide stars" : "Click to show stars");
+		var magic = new MenuTooltip("Magic Find enrichments", "One diamond for normal, two for Divine. Built-in Magic Find is excluded.",
+				showMagic.on() ? "Click to hide diamonds" : "Click to show diamonds",
+				new MenuTooltip.Value("Normal (+1)", String.valueOf(c.normal()), MINT),
+				new MenuTooltip.Value("Divine (+2)", String.valueOf(c.divine()), 0xff64eaff));
+		button(g,new Hit(x+9,footer-19,half,16,gold,() -> switchMark(showRecomb)),
+				"Recomb  "+c.recombed()+"/"+c.total(),showRecomb.on(),GOLD);
+		String ratio = "  "+c.enriched()+"/"+c.total();
+		String label = font.width("Magic Find"+ratio) <= half-6 ? "Magic Find" : "MF";
+		button(g,new Hit(x+13+half,footer-19,half,16,magic,() -> switchMark(showMagic)),
+				label+ratio,showMagic.on(),MINT);
+		boolean partial = upgrades.scanned() < pageCount;
+		Draw.text(g,font,"Bag pages  "+upgrades.scanned()+"/"+pageCount,x+10,footer+4,SOFT);
+		Draw.textRight(g,font,partial ? "Open all pages" : c.divine()+" Divine",x+w-19,footer+4,partial ? GOLD : MINT);
+	}
+
+	private void switchMark(BoolSetting setting) {
+		setting.toggle();
+		dev.zenith.core.Features.save();
+	}
+
+	private void visit(String name) {
+		if (name.equals(open)) return;
+		history.push(new Page(open,scroll,raw));
+		open=name;
+		raw=false;
+		scroll=0;
+	}
+
+	private void back() {
+		if (styling) { styling=false; return; }
+		Page previous=history.isEmpty() ? new Page(null,0,false) : history.pop();
+		open=previous.name;
+		scroll=previous.scroll;
+		raw=previous.raw;
+	}
+
+	private void ingredient(int a,int b,int width,int height,String name,long count,boolean buy) {
+		var market=offer(name);
+		boolean craftable=!buy && book.recipe(name)!=null && !name.equals(open);
+		String action=craftable ? "Click for recipe" : market.listed() ? "Click to see in Auction House" : "";
+		var owned = new MenuTooltip.Value("Bag and inventory", String.valueOf(inventory.getOrDefault(name, 0)), WHITE);
+		var price = priceRow(market, count);
+		var tip = count > 1 && market.each() > 0
+				? new MenuTooltip(count+" × "+name, "", action, owned, price, new MenuTooltip.Value("Each", Text.compact(market.each()), GOLD))
+				: new MenuTooltip(count+" × "+name, "", action, owned, price);
+		hits.add(new Hit(a,b,width,height,tip,() -> {
+			if (craftable) visit(name);
+			else if (market.listed()) AuctionSearch.forItem(name);
+		}));
+	}
+
+	private void detail(GuiGraphicsExtractor g) {
+		String name=open;
+		Quote q=quotes.computeIfAbsent(name,book::quote);
+		var recipe=book.recipe(name);
+		var market=offer(name);
+		button(g,x+7,y+5,36,"Back",true,"Previous page or right-click",this::back);
+		g.item(picture(name),x+48,y+5);
+		Draw.text(g,font,Draw.fit(font,name,w-99),x+69,y+9,WHITE);
+		int col=(w-20)/2;
+		int right=x+12+col;
+		Draw.round(g,x+8,y+31,col,29,5,0x3072e6c1);
+		Draw.round(g,right,y+31,col,29,5,0x30ffd180);
+		Draw.text(g,font,"Raw craft",x+14,y+35,SOFT);
+		Draw.text(g,font,craft(q),x+14,y+47,MINT);
+		Draw.text(g,font,"BZ".equals(market.market()) ? "Bazaar" : "Lowest BIN",right+6,y+35,SOFT);
+		Draw.text(g,font,market.each()>0 ? Text.compact(market.each()) : market.listed() ? "Bids only" : "—",right+6,y+47,GOLD);
+		hits.add(new Hit(x+47,y+4,w-73,18,new MenuTooltip(name, "", market.listed() ? "Click to see in Auction House" : "", priceRow(market, 1)),
+				() -> { if (market.listed()) AuctionSearch.forItem(name); }));
+		int top=y+65;
+		if (market.listed()) {
+			String hint=market.price(1)+"\nClick to see in Auction House";
+			if (market.market().equals("AH")) hits.add(new Hit(right,y+31,col,29,hint,() -> AuctionSearch.forItem(name)));
+			button(g,x+8,y+h-24,w-29,"Search Auction House",true,hint,() -> AuctionSearch.forItem(name));
+		} else Draw.textCentered(g,font,"No live auction",x+w/2,y+h-19,SOFT);
+		if (recipe == null) {
+			String source=book.source(name);
+			Draw.text(g,font,"How to obtain",x+10,top+6,BLUE);
+			var lines=Draw.wrap(font,source.isBlank() ? "Source unknown" : source,w-24);
+			int notice=lines.size();
+			if (book.dungeon(name)) {
+				lines.add("");
+				lines.addAll(Draw.wrap(font,AccessoryBook.DUNGEON_NOTE,w-24));
+			}
+			int end=window(g,top+24,y+h-28,11,lines.size());
+			for (int i=scroll;i<end;i++) Draw.text(g,font,lines.get(i),x+10,top+24+(i-scroll)*11,i>=notice ? GOLD : WHITE);
+			return;
+		}
+		button(g,x+8,top,col,recipe.ingredientsOnly() ? "Ingredients" : recipe.forge() ? "Forge" : "Recipe",!raw,"Direct ingredients",() -> { raw=false; scroll=0; });
+		button(g,right,top,col,"Raw materials",raw,"Total for one craft including intermediate recipes",() -> { raw=true; scroll=0; });
+		top+=21;
+		if (!raw && !recipe.forge() && !recipe.ingredientsOnly() && h >= 214) {
+			int left=x+w/2-33;
+			for (int i=0;i<Math.min(9,recipe.parts().size());i++) {
+				int a=left+i%3*22,b=top+i/3*22;
+				Draw.round(g,a,b,20,20,4,Draw.inside(mx,my,a,b,20,20) ? 0x55ffffff : 0x820a1022);
+				var part=recipe.parts().get(i);
+				if (part==null) continue;
+				var stack=picture(part.name());
+				g.item(stack,a+2,b+2);
+				g.itemDecorations(font,stack,a+2,b+2,part.count()==1 ? "" : String.valueOf(part.count()));
+				ingredient(a,b,20,20,part.name(),part.count(),false);
+			}
+			top+=69;
+		} else {
+			String note=raw ? (q.unknown()==0 ? "Bazaar / lowest BIN" : q.unknown()+" unpriced · partial total")
+					: (recipe.time()+"  "+recipe.requirement()).strip();
+			Draw.text(g,font,Draw.fit(font,note,w-22),x+10,top+2,SOFT);
+			if (font.width(note)>w-22) hits.add(new Hit(x+8,top,w-16,14,note,() -> {}));
+			top+=16;
+		}
+		var entries=new ArrayList<>((raw ? book.materials(name) : AccessoryBook.needs(recipe)).entrySet());
+		int end=window(g,top,y+h-27,28,entries.size());
+		for (int i=scroll;i<end;i++) {
+			var part=entries.get(i);
+			int at=top+(i-scroll)*28;
+			String item=part.getKey();
+			long count=part.getValue();
+			var value=offer(item);
+			int got=inventory.getOrDefault(item,0);
+			String quantity=got+"/"+count;
+			boolean hover=Draw.inside(mx,my,x+7,at,w-16,26);
+			Draw.round(g,x+7,at,w-16,26,5,hover ? 0x35ffffff : 0x66060c18);
+			g.item(picture(item),x+10,at+5);
+			Draw.text(g,font,Draw.fit(font,item,w-47-font.width(quantity)),x+30,at+4,WHITE);
+			Draw.textRight(g,font,quantity,x+w-13,at+4,got>=count ? MINT : SOFT);
+			String label=book.recipe(item)!=null ? "Recipe ›" : value.listed() ? "Auction ›" : "Required";
+			Draw.textScaled(g,font,label,x+30,at+15,.85f,BLUE);
+			String total=value.price(count);
+			Draw.textRight(g,font,total,x+w-13,at+15,value.each()>0 ? GOLD : SOFT);
+			ingredient(x+7,at,w-16,26,item,count,false);
+			if (value.listed()) ingredient(x+w-16-font.width(total),at+13,font.width(total)+6,13,item,count,true);
 		}
 	}
 
-	/** Every item in the bag and your inventory, by name, with how many the inventory has. */
 	private static Map<String, Integer> carried() {
 		Map<String, Integer> out = new HashMap<>();
 		var player = Minecraft.getInstance().player;
@@ -140,165 +566,14 @@ public final class MissingAccessories extends Feature {
 		return out;
 	}
 
-	private List<String> missing() {
-		Set<String> have = new HashSet<>(carried().keySet());
-		pages.values().forEach(have::addAll);
-		// A reforged accessory keeps its own name at the end.
-		Set<String> owned = new HashSet<>();
-		Map<String, Integer> tier = new HashMap<>();
-		List<String> all = new ArrayList<>(recipes.keySet().stream().filter(n -> TIER.matcher(n).matches()).toList());
-		for (String id : Catalog.accessories()) {
-			var item = Catalog.item(id);
-			if (item != null && !all.contains(item.name())) all.add(item.name());
-		}
-		for (String name : all) {
-			if (have.stream().noneMatch(h -> h.equals(name) || h.endsWith(" " + name))) continue;
-			owned.add(name);
-			Matcher m = TIER.matcher(name);
-			if (m.matches()) tier.merge(m.group(1), TIERS.indexOf(m.group(2)), Math::max);
-		}
-		// What went into one you have is covered by it, whatever it was called: High Greed means no Low Greed.
-		Set<String> accessories = new HashSet<>(all);
-		java.util.Deque<String> covering = new java.util.ArrayDeque<>(owned);
-		while (!covering.isEmpty())
-			for (String part : parts(covering.pop(), accessories))
-				if (owned.add(part)) covering.push(part);
-		List<String> out = new ArrayList<>();
-		Map<String, Integer> nextTier = new HashMap<>();
-		all.sort(Comparator.comparing((String n) -> !recipes.containsKey(n)).thenComparing(n -> {
-			Matcher m = TIER.matcher(n);
-			return m.matches() ? m.group(1) + TIERS.indexOf(m.group(2)) : n;
-		}));
-		for (String name : all) {
-			if (owned.contains(name) || !uncraftable.on() && !recipes.containsKey(name)) continue;
-			Matcher m = TIER.matcher(name);
-			if (m.matches()) {
-				int t = TIERS.indexOf(m.group(2));
-				// Below one you already have: the higher one does its job.
-				if (t <= tier.getOrDefault(m.group(1), -1)) continue;
-				if (next.on() && nextTier.putIfAbsent(m.group(1), t) != null) continue;
-			}
-			// The same for chains that change name: not until the one it's made from is yours.
-			if (next.on() && parts(name, accessories).stream().anyMatch(p -> !owned.contains(p) && recipes.containsKey(p))) continue;
-			out.add(name);
-		}
-		return out;
-	}
-
-	/** The accessories in this one's recipe. */
-	private List<String> parts(String name, Set<String> accessories) {
-		Recipe r = recipes.get(name);
-		return r == null ? List.of() : needs(r).keySet().stream().filter(accessories::contains).toList();
-	}
-
-	private boolean click(double mx, double my) {
-		if (box == null || mx < box[0] || mx >= box[0] + box[2] || my < box[1] || my >= box[1] + box[3]) return false;
-		// The grip in the corner moves the panel.
-		if (mx >= box[0] + box[2] - 14 && my < box[1] + 14) {
-			dragging = true;
-			grabX = (int) mx - box[0];
-			grabY = (int) my - box[1];
-			return true;
-		}
-		if (open != null) {
-			if (my < box[1] + 16) open = null;
-			// An ingredient that's crafted itself opens its own recipe.
-			else if (hovered != null && recipes.containsKey(hovered)) open = hovered;
-			return true;
-		}
-		int row = (int) Math.floor((my - box[1] - 18) / 11) + scroll;
-		if (row >= 0 && row < listed.size() && recipes.containsKey(listed.get(row))) open = listed.get(row);
-		return true;
-	}
-
-	private void draw(GuiGraphicsExtractor g, AbstractContainerScreen<?> menu, int mx, int my, int screenW, int screenH) {
-		Font font = Minecraft.getInstance().font;
-		ContainerScreenAccess a = (ContainerScreenAccess) menu;
-		var c = dev.zenith.Config.get();
-		// Level with the bag and just right of it, unless you've moved it.
-		int homeX = a.zenith$leftPos() + 182, homeY = a.zenith$topPos();
-		if (dragging) {
-			c.accessoryPanelX = mx - grabX - homeX;
-			c.accessoryPanelY = my - grabY - homeY;
-		}
-		int w = Math.max(90, Math.min(150, screenW - homeX - 4));
-		// Only as tall as what's in it.
-		if (open == null) listed = missing();
-		int wanted = open != null ? recipeHeight(font, w) : 24 + 11 * Math.max(listed.size(), pages.isEmpty() ? 0 : 1);
-		int x = Math.clamp(homeX + c.accessoryPanelX, 2, Math.max(2, screenW - w - 2));
-		// It starts where you put it and a long list scrolls inside the screen, rather than pushing the panel up.
-		int least = open != null ? wanted : Math.min(wanted, 90);
-		int y = Math.clamp(homeY + c.accessoryPanelY, 2, Math.max(2, screenH - least - 2));
-		int h = Math.min(wanted, screenH - y - 2);
-		box = new int[]{x, y, w, h};
-		HudStyle.panel(g, x, y, w, h);
-		// The grip: two rows of dots.
-		boolean onGrip = dragging || mx >= x + w - 14 && mx < x + w && my >= y && my < y + 14;
-		for (int i = 0; i < 6; i++) Draw.rect(g, x + w - 11 + i % 3 * 3, y + 6 + i / 3 * 3, 2, 2, onGrip ? 0xFFFFFFFF : 0xFF8A8A96);
-		hovered = null;
-		if (open != null) {
-			recipe(g, font, x, y, w, mx, my);
-			tooltip(g, font, mx, my, screenW, screenH);
-			return;
-		}
-		Draw.text(g, font, pages.isEmpty() ? "Missing (open every page)" : "Missing (" + listed.size() + ")", x + 7, y + 5, HudStyle.accent(x, y));
-		int fit = Math.max(1, (h - 24) / 11);
-		scroll = Math.max(0, Math.min(scroll, listed.size() - fit));
-		Map<String, Integer> have = carried();
-		for (int i = 0; i < fit && i + scroll < listed.size(); i++) {
-			String name = listed.get(i + scroll);
-			Recipe r = recipes.get(name);
-			int at = y + 18 + i * 11;
-			boolean over = mx >= x && mx < x + w && my >= at - 1 && my < at + 10;
-			int color = r == null ? 0xFF6E6E78 : craftable(r, have) ? 0xFF55FF55 : over ? 0xFFFFFFFF : 0xFFC9C9D4;
-			Draw.text(g, font, Draw.fit(font, name, w - 14), x + 7, at, color);
-			// One with no grid to open says where it comes from instead.
-			if (over && r == null) hovered = name;
-		}
-		if (listed.isEmpty() && !pages.isEmpty()) Draw.text(g, font, "You have them all!", x + 7, y + 18, 0xFF55FF55);
-		tooltip(g, font, mx, my, screenW, screenH);
-	}
-
-	/** The hovered item's name and where you get it, drawn over everything. */
-	private void tooltip(GuiGraphicsExtractor g, Font font, int mx, int my, int screenW, int screenH) {
-		if (hovered == null || dragging) return;
-		List<String> lines = new ArrayList<>(Draw.wrap(font, hovered, 160));
-		int title = lines.size();
-		String from = sources.get(plain(hovered));
-		if (from != null) lines.addAll(Draw.wrap(font, "Drops from: " + from, 160));
-		if (recipes.containsKey(hovered)) lines.add(hovered.equals(open) ? "Crafted" : "Crafted: click for the recipe");
-		if (lines.size() == title) lines.add("Source not known yet");
-		int w = 0;
-		for (String line : lines) w = Math.max(w, font.width(line));
-		w += 12;
-		int h = lines.size() * 10 + 8;
-		int x = mx + 10 + w > screenW ? mx - w - 6 : mx + 10, y = Math.clamp(my - 6, 2, Math.max(2, screenH - h - 2));
-		g.nextStratum();
-		Draw.round(g, x, y, w, h, 3, 0xF0101018);
-		for (int i = 0; i < lines.size(); i++) Draw.text(g, font, lines.get(i), x + 6, y + 5 + i * 10, i < title ? 0xFFFFFFFF : 0xFFB8B8C8);
-	}
-
-	/** A name without marks such as a trailing trademark sign, for looking it up. */
-	private static String plain(String name) {
-		return name.replaceAll("[^A-Za-z0-9' -]", "").trim();
-	}
-
-	/** The grid, then each ingredient's name and how many you have. */
-	private int recipeHeight(Font font, int w) {
-		Recipe r = recipes.get(open);
-		if (r == null) return 24;
-		int h = 108;
-		for (String name : needs(r).keySet()) h += Math.max(20, Draw.wrap(font, name, w - 34).size() * 10 + 10) + 2;
-		return h;
-	}
-
 	private static final Map<String, net.minecraft.world.item.ItemStack> ICONS = new HashMap<>();
 
 	/** The picture for an ingredient: the server's look for it, or the plain game item of that name. */
 	private static net.minecraft.world.item.ItemStack icon(String name) {
+		var known = dev.zenith.profile.ProfileItems.icon(name);
+		if (known != null && !known.is(net.minecraft.world.item.Items.GRAY_DYE)
+					&& !known.is(net.minecraft.world.item.Items.LIGHT_GRAY_DYE)) return known;
 		return ICONS.computeIfAbsent(name, n -> {
-			var known = dev.zenith.profile.ProfileItems.icon(n);
-			if (known != null) return known;
 			boolean enchanted = n.startsWith("Enchanted ");
 			String path = (enchanted ? n.substring(10) : n).toLowerCase(java.util.Locale.ROOT).replace("'", "").replace(' ', '_');
 			var id = net.minecraft.resources.Identifier.tryParse(path);
@@ -307,82 +582,6 @@ public final class MissingAccessories extends Feature {
 			if (enchanted && item != net.minecraft.world.item.Items.AIR) made.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 			return made;
 		});
-	}
-
-	/** Each ingredient and how many the whole grid takes. */
-	private static Map<String, Integer> needs(Recipe r) {
-		Map<String, Integer> out = new LinkedHashMap<>();
-		for (String cell : r.cells()) {
-			Matcher m = CELL.matcher(cell);
-			if (m.matches()) out.merge(m.group(2), Integer.parseInt(m.group(1)), Integer::sum);
-		}
-		return out;
-	}
-
-	private static boolean craftable(Recipe r, Map<String, Integer> have) {
-		return needs(r).entrySet().stream().allMatch(e -> have.getOrDefault(e.getKey(), 0) >= e.getValue());
-	}
-
-	private void recipe(GuiGraphicsExtractor g, Font font, int x, int y, int w, int mx, int my) {
-		Recipe r = recipes.get(open);
-		if (r == null) {
-			open = null;
-			return;
-		}
-		Draw.text(g, font, "‹ " + Draw.fit(font, open, w - 36), x + 7, y + 5, HudStyle.accent(x, y));
-		// The grid as it's crafted, then the same pictures named with how many you have.
-		Map<String, Integer> needs = needs(r);
-		int cell = 24, gx = x + (w - cell * 3 - 4) / 2;
-		for (int i = 0; i < 9; i++) {
-			int cx = gx + i % 3 * (cell + 2), cy = y + 20 + i / 3 * (cell + 2);
-			Draw.round(g, cx, cy, cell, cell, 3, 0x30FFFFFF);
-			Matcher m = i < r.cells().length ? CELL.matcher(r.cells()[i]) : null;
-			if (m == null || !m.matches()) continue;
-			if (mx >= cx && mx < cx + cell && my >= cy && my < cy + cell) hovered = m.group(2);
-			g.item(icon(m.group(2)), cx + 4, cy + 4);
-			g.itemDecorations(font, icon(m.group(2)), cx + 4, cy + 4, m.group(1).equals("1") ? "" : m.group(1));
-		}
-		Map<String, Integer> have = carried();
-		int at = y + 104;
-		for (var e : needs.entrySet()) {
-			String name = e.getKey();
-			int need = e.getValue(), got = have.getOrDefault(name, 0), top = at;
-			g.item(icon(name), x + 7, at);
-			for (String line : Draw.wrap(font, name, w - 34)) {
-				Draw.text(g, font, line, x + 27, at, 0xFFFFFFFF);
-				at += 10;
-			}
-			Draw.text(g, font, Math.min(got, need) + "/" + need + " in inventory", x + 27, at, got >= need ? 0xFF55FF55 : 0xFFFF7777);
-			at = Math.max(at + 10, top + 20) + 2;
-			if (mx >= x && mx < x + w && my >= top && my < at - 2) hovered = name;
-		}
-	}
-
-	private void readSources() {
-		try (InputStream in = MissingAccessories.class.getResourceAsStream("/assets/zenith/drop_sources.txt")) {
-			if (in == null) return;
-			for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
-				String[] p = line.replace("\r", "").split("\t");
-				if (p.length == 2 && !line.startsWith("#")) sources.put(p[0], p[1]);
-			}
-		} catch (IOException | RuntimeException e) {
-			dev.zenith.Zenith.LOG.warn("Couldn't read the drop sources", e);
-		}
-	}
-
-	private void readRecipes() {
-		try (InputStream in = MissingAccessories.class.getResourceAsStream("/assets/zenith/recipes.txt")) {
-			if (in == null) return;
-			for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
-				// "@" lines are the source's item categories, not recipes.
-				if (line.isBlank() || line.startsWith("#") || line.startsWith("@")) continue;
-				String[] p = line.replace("\r", "").split("\t", -1);
-				if (p.length < 3) continue;
-				recipes.put(p[0], new Recipe(p[0], Integer.parseInt(p[1]), java.util.Arrays.copyOfRange(p, 2, p.length)));
-			}
-		} catch (IOException | RuntimeException e) {
-			dev.zenith.Zenith.LOG.warn("Couldn't read the recipes", e);
-		}
 	}
 
 	private void load() {

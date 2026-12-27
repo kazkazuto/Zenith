@@ -92,6 +92,10 @@
     "LockedDropMixin",
     "GlassChestMixin",
     "GlassInventoryMixin",
+    "InventoryButtonLayerMixin",
+    "InventoryRecipeButtonMixin",
+    "InventoryRecipeBookMixin",
+    "InventoryEffectsMixin",
     "SoulRendererMixin",
     "SoulTagMixin",
     "SoulTextMixin"

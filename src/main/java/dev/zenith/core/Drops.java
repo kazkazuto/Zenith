@@ -98,7 +98,7 @@ public final class Drops {
          item = item.substring(1, item.length() - 1);
       }
 
-      item = item.replaceFirst("^\\[Lvl \\d+\\]\\s*", "");
+      item = ChatPicks.dropName(item);
       int count = 1;
       Matcher c;
       if ((c = PREFIX_COUNT.matcher(item)).matches()) {

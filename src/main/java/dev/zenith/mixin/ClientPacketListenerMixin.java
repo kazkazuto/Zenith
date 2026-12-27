@@ -57,7 +57,7 @@ abstract class ClientPacketListenerMixin {
    private void zenith$hiddenServerClose(ClientboundContainerClosePacket packet, CallbackInfo ci) {
       LocalPlayer player = Minecraft.getInstance().player;
       boolean noMenu = player != null && player.containerMenu == player.inventoryMenu;
-      if (noMenu && Advent.syncMuting()) {
+      if (noMenu && (Advent.syncMuting() || dev.zenith.ui.GradientScreen.closing(packet.getContainerId()))) {
          ci.cancel();
       }
    }

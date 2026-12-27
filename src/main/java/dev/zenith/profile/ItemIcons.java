@@ -35,6 +35,33 @@ final class ItemIcons {
    private static final Pattern PET = Pattern.compile("^\\[Lvl \\d+] (.+)$");
    private static final Map<String, ItemStack> MADE = new HashMap<>();
    private static JsonObject shipped;
+   private static final Map<String,JsonObject> scannedHeads = new HashMap<>();
+
+   private static void indexHead(String key, JsonObject look) {
+      if (!look.has("item") || !"minecraft:player_head".equals(look.get("item").getAsString())
+            || !look.has("skin") || look.get("skin").getAsString().isBlank()) return;
+      scannedHeads.put(key, look);
+      MADE.remove(key);
+   }
+
+   static ItemStack scannedHead(String name) {
+      if (shipped == null) shipped = shipped();
+      return preferScan(ItemLooks.norm(name)) ? get(name) : null;
+   }
+
+   private static JsonElement lookup(String key) {
+      return preferScan(key) ? scannedHeads.get(key) : shipped.get(key);
+   }
+
+   private static boolean preferScan(String key) {
+      if (!scannedHeads.containsKey(key)) return false;
+      // A pet or helmet alias can collide with a real base item. Only replace heads and placeholders.
+      if (!(shipped.get(key) instanceof JsonObject old) || !old.has("item")) return true;
+      return switch (old.get("item").getAsString()) {
+         case "minecraft:player_head", "minecraft:paper", "minecraft:gray_dye", "minecraft:light_gray_dye", "minecraft:air" -> true;
+         default -> false;
+      };
+   }
 
    private ItemIcons() {
    }
@@ -48,8 +75,10 @@ final class ItemIcons {
       if (key.length() < 4) {
          return null;
       } else {
+         var keys = new TreeSet<>(shipped.keySet());
+         keys.addAll(scannedHeads.keySet());
          for (boolean start : new boolean[]{true, false}) {
-            for (String name : new TreeSet<String>(shipped.keySet())) {
+            for (String name : keys) {
                if (start ? name.startsWith(key) : name.contains(key)) {
                   return get(name);
                }
@@ -69,7 +98,7 @@ final class ItemIcons {
       ItemStack made = MADE.get(key);
       if (made != null) {
          return made;
-      } else if (shipped.get(key) instanceof JsonObject look) {
+      } else if (lookup(key) instanceof JsonObject look) {
          Identifier id = Identifier.tryParse(look.get("item").getAsString());
          Item item = id == null ? Items.AIR : (Item)BuiltInRegistries.ITEM.getValue(id);
          if (item == Items.AIR) {
@@ -113,6 +142,14 @@ final class ItemIcons {
 
    private static JsonObject shipped() {
       try {
+         if (Files.exists(EXPORT)) {
+            for (var e : JsonParser.parseString(Files.readString(EXPORT)).getAsJsonObject().entrySet())
+               if (e.getValue().isJsonObject()) indexHead(e.getKey(),e.getValue().getAsJsonObject());
+         }
+      } catch (RuntimeException | IOException e) {
+         Zenith.LOG.warn("Could not load scanned skull textures",e);
+      }
+      try {
          JsonObject var2;
          try (InputStream in = ItemIcons.class.getResourceAsStream("/assets/zenith/item_looks.json")) {
             if (in == null) {
@@ -138,7 +175,8 @@ final class ItemIcons {
          name = pet.group(1);
       } else {
          String id = ItemData.id(stack);
-         if (id == null || Catalog.item(id) == null) {
+         if ((id == null || Catalog.item(id) == null) && !(stack.is(Items.PLAYER_HEAD)
+               && stack.has(DataComponents.PROFILE) && stack.has(DataComponents.CUSTOM_NAME))) {
             return;
          }
       }
@@ -169,7 +207,14 @@ final class ItemIcons {
          look.addProperty("model", model.toString());
       }
 
-      to.put(ItemLooks.norm(name), look);
+      if (stack.is(Items.PLAYER_HEAD) && !look.has("skin")) return;
+      String key = ItemLooks.norm(name);
+      if (!look.has("skin") && to.containsKey(key) && to.get(key).has("skin")) return;
+      to.put(key, look);
+      if (look.has("skin")) {
+         String id = ItemData.stampedId(stack);
+         if (!id.isBlank()) to.put(ItemLooks.norm(id), look);
+      }
    }
 
    static int export(Map<String, JsonObject> found) {
@@ -185,7 +230,11 @@ final class ItemIcons {
          Zenith.LOG.warn("Could not read the earlier item export", var5);
       }
 
-      all.putAll(found);
+      found.forEach((key,look) -> {
+         if (!look.has("skin") && all.get(key) instanceof JsonObject previous && previous.has("skin")) return;
+         all.put(key,look);
+         indexHead(key,look);
+      });
       JsonObject out = new JsonObject();
       all.forEach(out::add);
 

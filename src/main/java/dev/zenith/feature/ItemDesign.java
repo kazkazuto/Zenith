@@ -86,12 +86,11 @@ public final class ItemDesign {
 			type = string(item, "item_type").toUpperCase(Locale.ROOT).replace('_', ' ');
 			if (type.equals("NONE")) type = "";
 		}
-		boolean recombobulated = data != null && data.get("item_modifiers") instanceof JsonObject mods
-				&& mods.get("recombobulated") instanceof JsonPrimitive p && !p.getAsString().equals("0");
+		boolean recombobulated = data.get("item_modifiers") instanceof JsonObject mods && ItemData.recombobulated(mods);
 		int rgb = color(rarity);
 		boolean cards = Config.get().itemDesign == Config.ItemDesign.CARDS;
 		List<ClientTooltipComponent> out = cards
-				? cards(stack, lines.get(0), body, rarity, type, rgb)
+				? cards(stack, lines.get(0), body, rarity, type, rgb, recombobulated)
 				: classic(lines.get(0), body, rarity, type, rgb, recombobulated);
 		// Cards draws its own frame: the style only says which color it is.
 		Identifier frame = cards ? Identifier.fromNamespaceAndPath(FRAME, Integer.toHexString(rgb)) : null;
@@ -340,10 +339,10 @@ public final class ItemDesign {
 
 	// ---- cards ----
 
-	private static List<ClientTooltipComponent> cards(ItemStack stack, Component name, List<Line> body, String rarity, String type, int rgb) {
+	private static List<ClientTooltipComponent> cards(ItemStack stack, Component name, List<Line> body, String rarity, String type, int rgb, boolean recombobulated) {
 		List<ClientTooltipComponent> out = new ArrayList<>();
 		boolean stats = body.stream().anyMatch(l -> l.kind() == Kind.STAT);
-		out.add(new Header(stack, name, rarity, type, rgb, stats ? 200 : 0));
+		out.add(new Header(stack, name, rarity, type, rgb, recombobulated, stats ? 200 : 0));
 		// Blank lines are held back so that rules don't sit next to empty space.
 		boolean gap = false, inStats = false, last = false;
 		for (Line l : body) {
@@ -396,7 +395,13 @@ public final class ItemDesign {
 		g.fill(x + w - 1, y + 1, x + w, y + h - 1, edge);
 	}
 
-	private record Header(ItemStack stack, Component name, String rarity, String type, int rgb, int least) implements ClientTooltipComponent {
+	private record Header(ItemStack stack, Component name, String rarity, String type, int rgb, boolean recombobulated, int least) implements ClientTooltipComponent {
+		private static final String RECOMB = "RECOMBOBULATED";
+
+		private int labelWidth() {
+			return Pill.width(rarity) + (type.isEmpty() ? 0 : 3 + Pill.width(type));
+		}
+
 		@Override
 		public int getHeight(Font font) {
 			return 30;
@@ -404,8 +409,8 @@ public final class ItemDesign {
 
 		@Override
 		public int getWidth(Font font) {
-			int pills = Pill.width(rarity) + (type.isEmpty() ? 0 : 3 + Pill.width(type));
-			return Math.max(least, 30 + Math.max(font.width(name), pills));
+			int pills = labelWidth() + (recombobulated ? 3 + Pill.width(RECOMB) : 0);
+			return Math.max(least, 31 + Math.max(font.width(name), pills));
 		}
 
 		@Override
@@ -415,6 +420,7 @@ public final class ItemDesign {
 			g.text(font, name, x + 31, y + 3, 0xFFFFFFFF, true);
 			Pill.draw(g, x + 31, y + 15, rarity, rgb);
 			if (!type.isEmpty()) Pill.draw(g, x + 34 + Pill.width(rarity), y + 15, type, 0xAAAAAA);
+			if (recombobulated) Pill.draw(g, x + 34 + labelWidth(), y + 15, RECOMB, 0xFFCA57);
 		}
 	}
 

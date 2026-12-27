@@ -1,6 +1,8 @@
 package dev.zenith.feature.recipe;
 
+import dev.zenith.ui.FrostedScreen;
 import dev.zenith.ui.Draw;
+import dev.zenith.ui.MenuTooltip;
 import dev.zenith.ui.Theme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -17,7 +19,7 @@ import java.util.Deque;
 import java.util.List;
 
 /** One item's recipes and uses, with a way back through the ones you came from; with no item, a searchable list. */
-public final class RecipeScreen extends Screen {
+public final class RecipeScreen extends FrostedScreen {
 	private static final int W = 248, H = 240, SLOT = 22;
 
 	private record View(String item, boolean uses, int page) {
@@ -77,7 +79,7 @@ public final class RecipeScreen extends Screen {
 	protected void init() {
 		search = null;
 		if (view.item != null) return;
-		search = new EditBox(font, left() + 10, top() + 22, W - 20, 16, Component.literal("Search items"));
+		search = glassField(left() + 10, top() + 22, W - 20, 16, Component.literal("Search items"));
 		search.setMaxLength(40);
 		search.setValue(query);
 		search.setHint(Component.literal("Search..."));
@@ -94,8 +96,7 @@ public final class RecipeScreen extends Screen {
 		areas.clear();
 		over = null;
 		int x = left(), y = top();
-		Draw.round(g, x, y, W, H, 8, 0xF0141419);
-		Draw.roundOutline(g, x, y, W, H, 8, Theme.accent());
+		glassPanel(g, x, y, W, H);
 		if (view.item == null) list(g, mouseX, mouseY);
 		else recipe(g, mouseX, mouseY);
 		super.extractRenderState(g, mouseX, mouseY, delta);
@@ -215,7 +216,7 @@ public final class RecipeScreen extends Screen {
 		if (names.isEmpty()) Draw.text(g, font, "Nothing by that name.", gx, viewTop + 6, Theme.FAINT);
 		String count = names.size() + (names.size() == 1 ? " item" : " items");
 		Draw.text(g, font, count, x + (W - font.width(count)) / 2, y + H - 16, Theme.MUTED);
-		if (hint != null) g.setTooltipForNextFrame(font, Component.literal(hint), mouseX, mouseY);
+		if (hint != null) MenuTooltip.panel(g, font, hint, mouseX, mouseY, width, height);
 	}
 
 	private void pager(GuiGraphicsExtractor g, int y, int page, int pages, int mouseX, int mouseY) {
@@ -258,7 +259,7 @@ public final class RecipeScreen extends Screen {
 		}
 
 		int gy = y + 76;
-		if (r.forge()) {
+		if (r.forge() || r.ingredientsOnly()) {
 			for (int i = 0; i < r.parts().size() && i < 8; i++) {
 				var p = r.parts().get(i);
 				slot(g, x + 16 + i % 4 * SLOT, gy + 11 + i / 4 * SLOT, p.name(), p.count(), mouseX, mouseY);

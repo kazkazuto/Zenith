@@ -15,6 +15,7 @@ import dev.zenith.core.LootLines;
 import dev.zenith.core.Sounds;
 import dev.zenith.feature.DropAlerts;
 import dev.zenith.feature.price.DropPrices;
+import dev.zenith.feature.price.DropTable;
 import dev.zenith.feature.price.Tracker;
 import dev.zenith.feature.price.CraftPrice;
 import dev.zenith.feature.price.ItemValue;
@@ -109,7 +110,7 @@ public final class Gamble extends Feature {
    /** While held lines are put back in chat, so they aren't held again. */
    private boolean replaying;
 
-   private record Early(Component line, long at) {
+   private record Early(List<Component> lines, long at, String alert) {
    }
    private final List<Component> nextLines = new ArrayList<>();
    private final Set<Integer> hidden = new HashSet<>();
@@ -177,7 +178,7 @@ public final class Gamble extends Feature {
          }
 
          if (killed != null && killed != GambleEvent.DRAGON) {
-            this.begin(killed, kill.text("mob").isEmpty() ? kill.text("name") : kill.text("mob"));
+            this.begin(killed, kill.text("mob").isEmpty() || DropTable.nihil(kill.text("name")) ? kill.text("name") : kill.text("mob"));
          }
       });
       GroundLoot.listen(found -> {
@@ -197,7 +198,7 @@ public final class Gamble extends Feature {
             }
          }
       });
-      LootFeed.listen(drop -> {
+      LootFeed.present(drop -> {
          if (!holding() && drop.mob() != null && gambleItem(drop.drop().item())) {
             GambleEvent from = GambleEvent.of(drop.mob(), "");
             if (from != null && from != GambleEvent.DRAGON) {
@@ -258,6 +259,7 @@ public final class Gamble extends Feature {
    public static void forget() {
       if (instance != null) {
          instance.clear();
+         instance.early.clear();
          instance.shown.clear();
          instance.dropNext();
       }
@@ -318,6 +320,24 @@ public final class Gamble extends Feature {
       into.add(more);
    }
 
+   public static boolean watchesMostWanted() {
+      return holding() || instance != null && instance.enabled() && instance.event == null
+         && instance.styles.get(GambleEvent.SLAYER).get() != Style.OFF && !DropScenes.showing();
+   }
+
+   /** The mayor's announcement can precede both the kill event and the normal loot feed. */
+   public static boolean holdMostWanted(String item, Component header, Component reward, boolean alert) {
+      if (!watchesMostWanted() || !gambleItem(item)) return false;
+      List<Component> pair = List.of(header, reward);
+      if (holding()) instance.lines.addAll(pair);
+      else {
+         if (!instance.spoils(item)) return false;
+         // If no spin follows, restore the usual Most Wanted alert along with its chat.
+         instance.early.add(new Early(pair, System.currentTimeMillis(), alert ? item : null));
+      }
+      return true;
+   }
+
    /**
     * Holds back, for a moment, a roll line that would give away a drop a gamble may be about to spin for. Misses and
     * drops not worth a spin show at once.
@@ -338,7 +358,7 @@ public final class Gamble extends Feature {
          return false;
       }
 
-      this.early.add(new Gamble.Early(line.component(), System.currentTimeMillis()));
+      this.early.add(new Early(List.of(line.component()), System.currentTimeMillis(), null));
       return true;
    }
 
@@ -348,6 +368,7 @@ public final class Gamble extends Feature {
          .replaceFirst(";.*", "")
          .replaceFirst("\\s+hit$", "")
          .replaceFirst("^bonus\\s+", "")
+         .replaceFirst("^\\[lvl \\d+]\\s+goop$", "goop pet")
          .replaceFirst("^\\[lvl \\d+]\\s*", "")
          .strip();
    }
@@ -404,7 +425,8 @@ public final class Gamble extends Feature {
             it.remove();
             this.replaying = true;
             try {
-               Chat.show(e.line());
+               e.lines().forEach(Chat::show);
+               if (e.alert() != null) DropAlerts.mostWanted(e.alert());
             } finally {
                this.replaying = false;
             }
@@ -459,7 +481,7 @@ public final class Gamble extends Feature {
       for (java.util.Iterator<Gamble.Early> it = this.early.iterator(); it.hasNext(); ) {
          Gamble.Early e = it.next();
          if (this.begun - e.at() < 3000L) {
-            this.lines.add(e.line());
+            this.lines.addAll(e.lines());
             it.remove();
          }
       }
@@ -674,7 +696,9 @@ public final class Gamble extends Feature {
             this.startNext();
          }
       } else if (this.spinning == 0L) {
-         if (now - this.begun >= 600L) {
+         // Leave room for the staggered Tier V debug hits and their confirmation window.
+         long collect = this.event == GambleEvent.SLAYER && DropTable.nihil(this.boss) ? 1250L : COLLECT;
+         if (now - this.begun >= collect) {
             this.spin(now);
          }
 

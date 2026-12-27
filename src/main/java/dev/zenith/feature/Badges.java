@@ -196,7 +196,7 @@ public final class Badges {
 		return id;
 	}
 
-	private static Component tagText(Entity entity) {
+	static Component tagText(Entity entity) {
 		return entity instanceof Display.TextDisplay td ? td.getEntityData().get(Display.TextDisplay.DATA_TEXT_ID)
 				: entity.isCustomNameVisible() ? entity.getCustomName() : null;
 	}
@@ -249,7 +249,7 @@ public final class Badges {
 		}
 	}
 
-	private static Player wearer(Entity tag, String plain, Map<String, Player> here) {
+	static Player wearer(Entity tag, String plain, Map<String, Player> here) {
 		Matcher m = WORD.matcher(plain);
 		while (m.find()) {
 			Player p = here.get(m.group().toLowerCase(Locale.ROOT));

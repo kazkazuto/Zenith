@@ -9,19 +9,19 @@ import dev.zenith.setting.BoolSetting;
 import dev.zenith.setting.ChoiceSetting;
 import dev.zenith.setting.IntSetting;
 import dev.zenith.setting.TextSetting;
-import dev.zenith.ui.Draw;
 import dev.zenith.ui.Hud;
 import dev.zenith.ui.HudStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
@@ -32,7 +32,29 @@ public final class ChatWindows extends Feature {
 		PARTY, GUILD, DIRECT_MESSAGES, GLOBAL, INSTANCE, DROPS, ONLY_WORDS
 	}
 
-	private record Entry(Component message, long at) {
+	/** Wrap once per width and font/language reload, only when the message is on screen. */
+	private static final class Entry {
+		final Component message;
+		final long at;
+		private Font font;
+		private Language language;
+		private int width;
+		private List<FormattedCharSequence> wrapped;
+
+		Entry(Component message, long at) {
+			this.message = message;
+			this.at = at;
+		}
+
+		List<FormattedCharSequence> wrap(Font font, int width) {
+			if (this.font != font || this.width != width || language != Language.getInstance()) {
+				wrapped = font.split(message, width);
+				this.font = font;
+				this.width = width;
+				language = Language.getInstance();
+			}
+			return wrapped;
+		}
 	}
 
 	/** How long a line stays with chat closed. */
@@ -69,7 +91,7 @@ public final class ChatWindows extends Feature {
 		return false;
 	}
 
-	private final class Window implements Hud.Element {
+	private final class Window implements Hud.PreparedElement {
 		@Override
 		public boolean switchedOn() {
 			return enabled() && on.on();
@@ -132,42 +154,42 @@ public final class ChatWindows extends Feature {
 			return .04f + (number - 1) * .16f;
 		}
 
-		/** The drawn lines, newest at the bottom; none when there is nothing to show. */
-		private List<FormattedCharSequence> visible(boolean sample) {
-			Font font = Minecraft.getInstance().font;
-			List<FormattedCharSequence> out = new ArrayList<>();
+		@Override
+		public Hud.Layout prepare(boolean sample) {
+			if (!sample && (!switchedOn() || lines.isEmpty())) return null;
+			Minecraft mc = Minecraft.getInstance();
+			Font font = mc.font;
+			int w = width.get(), limit = rows.get();
+			List<FormattedCharSequence> visible = new ArrayList<>(limit);
 			if (sample) {
-				out.add(Component.literal("§8" + shows.display() + " chat").getVisualOrderText());
-				out.add(Component.literal("Lines appear here.").getVisualOrderText());
-				return out;
+				visible.add(Component.literal("§8" + shows.display() + " chat").getVisualOrderText());
+				visible.add(Component.literal("Lines appear here.").getVisualOrderText());
+			} else {
+				boolean fade = !(mc.screen instanceof ChatScreen) && !keep.on();
+				long cutoff = Util.getMillis() - SHOWN_MS;
+				if (fade && lines.getLast().at < cutoff) return null;
+				// Walk backward only until the box is full, including partial multiline entries.
+				var it = lines.descendingIterator();
+				while (it.hasNext() && visible.size() < limit) {
+					Entry entry = it.next();
+					if (fade && entry.at < cutoff) break;
+					var wrapped = entry.wrap(font, w - 8);
+					for (int i = wrapped.size() - 1; i >= 0 && visible.size() < limit; i--) {
+						visible.add(wrapped.get(i));
+					}
+				}
+				Collections.reverse(visible);
 			}
-			boolean open = Minecraft.getInstance().screen instanceof ChatScreen;
-			long now = Util.getMillis();
-			for (Entry e : lines) {
-				if (!open && !keep.on() && now - e.at > SHOWN_MS) continue;
-				out.addAll(font.split(e.message, width.get() - 8));
-			}
-			return out.size() <= rows.get() ? out : out.subList(out.size() - rows.get(), out.size());
-		}
-
-		@Override
-		public int[] size(boolean sample) {
-			if (!sample && (!enabled() || !on.on())) return null;
-			List<FormattedCharSequence> v = visible(sample);
-			return v.isEmpty() ? null : new int[]{width.get(), v.size() * 10 + 6};
-		}
-
-		@Override
-		public void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
-			int[] s = size(sample);
-			if (s == null) return;
-			HudStyle.panel(g, x, y, s[0], s[1]);
-			Font font = Minecraft.getInstance().font;
-			int ly = y + 4;
-			for (FormattedCharSequence line : visible(sample)) {
-				g.text(font, line, x + 5, ly, 0xFFFFFFFF);
-				ly += 10;
-			}
+			if (visible.isEmpty()) return null;
+			int h = visible.size() * 10 + 6;
+			return new Hud.Layout(new int[]{w, h}, (g, x, y) -> {
+				HudStyle.panel(g, x, y, w, h);
+				int ly = y + 4;
+				for (FormattedCharSequence line : visible) {
+					g.text(font, line, x + 5, ly, 0xFFFFFFFF);
+					ly += 10;
+				}
+			});
 		}
 	}
 }

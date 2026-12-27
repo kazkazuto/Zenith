@@ -2,6 +2,8 @@ package dev.zenith.feature.price;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import dev.zenith.Keys;
+import dev.zenith.Zenith;
 import dev.zenith.core.Category;
 import dev.zenith.core.Feature;
 import dev.zenith.profile.Catalog;
@@ -57,7 +59,7 @@ public final class ItemPrices extends Feature {
    );
    private final BoolSetting npc = this.add(new BoolSetting("npc", "NPC price", "What a shop pays for one.", true));
    private final BoolSetting upgrades = this.add(
-      new BoolSetting("upgrades", "Upgrade breakdown", "For upgraded items, what each upgrade costs on the market, and the total.", true)
+      new BoolSetting("upgrades", "Upgrade breakdown", "Show the total with upgrades. Hold the Show upgrades key for individual prices.", true)
    );
 
    public static List<String> itemNames() {
@@ -206,12 +208,18 @@ public final class ItemPrices extends Feature {
       }
 
       if (!found.isEmpty()) {
-         lines.add(Component.literal("§7Upgrades:"));
+         var key = Zenith.UPGRADES_KEY;
+         boolean ctrl = key.isDefault();
+         boolean expanded = key.isUnbound() || Keys.held(key) || (ctrl && Keys.down(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL));
+         String heading = expanded ? "§7Upgrades:" : "§f" + found.size() + (found.size() == 1 ? " §7upgrade" : " §7upgrades")
+               + "  §8·  §7Hold §b" + (ctrl ? "Ctrl" : Keys.name(key)) + " §7to expand";
+         lines.add(Component.literal(heading));
          double total = 0.0;
 
          for (ItemPrices.Upgrade u : found) {
             double each = cost(u.id, now);
             total += each * u.amount;
+            if (!expanded) continue;
             String label = "§8 - §7" + u.name + (u.amount > 1 ? " ×" + u.amount : "") + ": ";
             lines.add(Component.literal(label + (each > 0.0 ? "§6" + PriceMath.coins(each * u.amount * count) : "§8no price yet")));
          }

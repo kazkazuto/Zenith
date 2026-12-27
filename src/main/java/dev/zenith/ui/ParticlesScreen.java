@@ -28,7 +28,7 @@ import java.util.function.IntConsumer;
  * Picking particle cosmetics: a wall of moving pictures, your own player wearing them in the middle, and everything
  * about the one you wear on the right. Each cosmetic keeps its own setup.
  */
-public final class ParticlesScreen extends Screen {
+public final class ParticlesScreen extends FrostedScreen {
 	private static final int HEAD = 34, GAP = 8, ROW = 25, CARD = 58;
 
 	private record Press(int x, int y, int w, int h, Runnable run) {
@@ -221,8 +221,7 @@ public final class ParticlesScreen extends Screen {
 		// Nothing under an open color picker lights up.
 		boolean covered = picker != null && picker.over(realX, realY);
 		int mouseX = covered ? -999 : realX, mouseY = covered ? -999 : realY;
-		Draw.round(g, x, y, w, h, 10, glass(Theme.PANEL | 0xFF000000));
-		Draw.outline(g, x, y, w, h, 10, (px, py) -> Theme.accentSoft(px, py, 0.55f));
+		glassPanel(g,x,y,w,h,Config.get().fxMenuPanel / 100f);
 		header(g, x, y, w, mouseX, mouseY);
 		int top = y + HEAD, tall = h - HEAD - GAP;
 		if (slot == null) menuSettings(g, x + GAP, top, gridW() + GAP + sideW(), tall, mouseX, mouseY);
@@ -239,7 +238,7 @@ public final class ParticlesScreen extends Screen {
 			hex[picking].draw(g, font, bx, picker.hexY(), bw, 0xFFECEEF4, typing == picking);
 		} else if (tip != null) {
 			g.nextStratum();
-			Draw.tooltip(g, font, tip, realX, realY, width, height);
+			MenuTooltip.panel(g, font, tip, realX, realY, width, height);
 		}
 	}
 

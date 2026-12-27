@@ -47,6 +47,7 @@ import dev.zenith.feature.DamageNumbers;
 import dev.zenith.feature.DebugScan;
 import dev.zenith.feature.DiscordPresence;
 import dev.zenith.feature.Dopamine;
+import dev.zenith.feature.RgbFilter;
 import dev.zenith.feature.DropAlerts;
 import dev.zenith.feature.DsuImport;
 import dev.zenith.feature.Emojis;
@@ -63,6 +64,7 @@ import dev.zenith.feature.KillTimes;
 import dev.zenith.feature.MagicFind;
 import dev.zenith.feature.MediaPlayer;
 import dev.zenith.feature.Meowmere;
+import dev.zenith.feature.HideSpawnPlayers;
 import dev.zenith.feature.ModelScale;
 import dev.zenith.feature.NametagPopout;
 import dev.zenith.feature.OffhandGuard;
@@ -226,6 +228,7 @@ public final class Zenith implements ClientModInitializer {
    public static final KeyMapping MENU_KEY = key("menu", 345);
    public static final KeyMapping SEETHROUGH_KEY = key("seethrough", -1);
    public static final KeyMapping AFK_KEY = key("afk", InputConstants.UNKNOWN.getValue());
+   public static final KeyMapping UPGRADES_KEY = key("upgrades", org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL);
    public static final KeyMapping RECIPE_KEY = key("recipe", 82);
    public static final KeyMapping USES_KEY = key("recipeUses", 85);
    public static final KeyMapping CUSTOMIZE_KEY = key("customize", 67);
@@ -261,6 +264,8 @@ public final class Zenith implements ClientModInitializer {
       {"/z waypoints", "List your saved waypoints"},
       {"/z waypoints clear", "Remove every waypoint"},
       {"/z afk", "Start or stop DragSim AFK mode"},
+      {"/zv <player>", "Open a DragSim profile, even when /zp is turned off"},
+      {"/gradient", "Preview and save your rank and name colors"},
       {"/zp <player>", "A player's DragSim profile: stats, inventory, storage, pets"},
       {"/z gamble", "Drop Gamble: a prize wheel for Wormhole Cores, and a wheel, reel, slots or cards for each boss"},
       {"/z leaderboard", "Who has found a pirate token, and how many times"},
@@ -375,6 +380,8 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new MissingAccessories());
       SlotLock.lockKey = key("lock_slot", 76);
       Features.register(new CameraOptions());
+      Features.register(new HideSpawnPlayers());
+      Features.register(new RgbFilter());
       Features.register(new ModelScale());
       Features.register(new NoFog());
       Features.register(new NoExplosions());
@@ -435,6 +442,8 @@ public final class Zenith implements ClientModInitializer {
       PauseButtons.init();
       Cosmetics.init();
       Status.init();
+      dev.zenith.ui.GradientScreen.initMenu();
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> CommandFix.tick());
       Looks.init();
       Sync.init();
       ParticleCosmetics.init();
@@ -585,24 +594,26 @@ public final class Zenith implements ClientModInitializer {
          );
       }
 
-      dispatcher.register(
-         (LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommands.literal("zp").requires(s -> Config.get().zpCommand))
-            .then(ClientCommands.argument("player", StringArgumentType.word()).suggests((c, b) -> {
-               String typed = b.getRemaining().toLowerCase(Locale.ROOT);
+      for (String alias : new String[]{"zp", "zv"}) {
+         dispatcher.register(
+            (LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommands.literal(alias).requires(s -> alias.equals("zv") || Config.get().zpCommand))
+               .then(ClientCommands.argument("player", StringArgumentType.word()).suggests((c, b) -> {
+                  String typed = b.getRemaining().toLowerCase(Locale.ROOT);
 
-               for (String n : Config.get().profileSearched) {
-                  if (n.toLowerCase(Locale.ROOT).startsWith(typed)) {
-                     b.suggest(n);
+                  for (String n : Config.get().profileSearched) {
+                     if (n.toLowerCase(Locale.ROOT).startsWith(typed)) {
+                        b.suggest(n);
+                     }
                   }
-               }
 
-               return CommandFix.names().getSuggestions((com.mojang.brigadier.context.CommandContext)c, b);
-            }).executes(c -> {
-               String who = StringArgumentType.getString(c, "player");
-               Minecraft.getInstance().execute(() -> ProfileViewer.show(who));
-               return 1;
-            }))
-      );
+                  return CommandFix.names().getSuggestions((com.mojang.brigadier.context.CommandContext)c, b);
+               }).executes(c -> {
+                  String who = StringArgumentType.getString(c, "player");
+                  Minecraft.getInstance().execute(() -> ProfileViewer.show(who));
+                  return 1;
+               }))
+         );
+      }
       dispatcher.register(
          (LiteralArgumentBuilder)ClientCommands.literal("boop")
             .then(

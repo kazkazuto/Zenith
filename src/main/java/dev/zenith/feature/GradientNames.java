@@ -36,7 +36,11 @@ public final class GradientNames {
 	}
 
 	public static FormattedCharSequence animate(FormattedCharSequence line) {
-		if (line == null || !Config.get().gradientNames) return line;
+		return line == null || !Config.get().gradientNames ? line : preview(line);
+	}
+
+	/** Also used by the gradient editor independently of the chat animation switch. */
+	public static FormattedCharSequence preview(FormattedCharSequence line) {
 		return sink -> {
 			List<Integer> idx = new ArrayList<>(), cps = new ArrayList<>();
 			List<Style> styles = new ArrayList<>();

@@ -89,6 +89,28 @@ public final class Hud {
 		}
 	}
 
+	/** Keep measurement and drawing on one snapshot of expensive, changing row data. */
+	public interface PreparedElement extends Element {
+		Layout prepare(boolean sample);
+
+		@Override default int[] size(boolean sample) {
+			Layout layout = prepare(sample);
+			return layout == null ? null : layout.size();
+		}
+
+		@Override default void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
+			Layout layout = prepare(sample);
+			if (layout != null) layout.paint().draw(g, x, y);
+		}
+	}
+
+	public record Layout(int[] size, Painter paint) {}
+
+	@FunctionalInterface
+	public interface Painter {
+		void draw(GuiGraphicsExtractor g, int x, int y);
+	}
+
 	private static final List<Element> ELEMENTS = new ArrayList<>();
 	/** The element being drawn, whose look the box and text take; null between them. */
 	private static Element drawing;
@@ -221,7 +243,10 @@ public final class Hud {
 
 	/** Where an element sits on screen at its size: {x, y, w, h}, or null when it has nothing to show. */
 	public static int[] box(Element e, boolean sample, int screenW, int screenH) {
-		int[] s = e.size(sample);
+		return box(e, e.size(sample), screenW, screenH);
+	}
+
+	private static int[] box(Element e, int[] s, int screenW, int screenH) {
 		if (s == null) return null;
 		float sc = scale(e);
 		int w = Math.round(s[0] * sc), h = Math.round(s[1] * sc);
@@ -239,7 +264,12 @@ public final class Hud {
 	/** Draws an element at its place and size; returns its box, or null when there was nothing to draw. */
 	public static int[] draw(GuiGraphicsExtractor g, Element e, boolean sample) {
 		if (BarLayout.docked(e) && BarLayout.active()) return null;
-		int[] b = box(e, sample, g.guiWidth(), g.guiHeight());
+		Layout layout = null;
+		if (e instanceof PreparedElement prepared) {
+			layout = prepared.prepare(sample);
+			if (layout == null) return null;
+		}
+		int[] b = box(e, layout == null ? e.size(sample) : layout.size(), g.guiWidth(), g.guiHeight());
 		if (b == null) return null;
 		float sc = scale(e);
 		var pose = g.pose();
@@ -249,7 +279,8 @@ public final class Hud {
 		drawing = e;
 		Draw.shadow = look().shadow;
 		try {
-			e.draw(g, 0, 0, sample);
+			if (layout != null) layout.paint().draw(g, 0, 0);
+			else e.draw(g, 0, 0, sample);
 		} finally {
 			drawing = null;
 			Draw.shadow = false;

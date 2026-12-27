@@ -82,6 +82,9 @@ public final class Config {
    public List<Status.Preset> statuses = new ArrayList<>();
    public boolean badges = true;
    public String badge = "zenith";
+   public boolean profileModel = true;
+   public Boolean profileFrosted;
+   public int profileBgEnd = -1;
    public int profileBg = 0;
    public int profileBgColor = 1052696;
    public int profileBgOpacity = 95;
@@ -96,7 +99,10 @@ public final class Config {
    public boolean customNamesEnabled = true;
    public int customNameSpeed = 5;
    public boolean rainbowRank = false;
+   public Map<String, String> currentGradients = new HashMap<>();
+   public String[] savedGradients = new String[5];
    public boolean gradientNames = true;
+   public Boolean gradientPreviewAnimated;
    public int gradientSpeed = 4;
    public boolean gradientReverse = false;
    public boolean rainbowReverse = false;
@@ -177,9 +183,83 @@ public final class Config {
    public List<String> unlocks = new ArrayList<>();
    public List<String> cosmeticsOff = new ArrayList<>();
    public boolean capePreviewStill = false;
-   public boolean dopamineAllSounds = true;
-   public boolean dopamineDvd = true;
-   public int dopamineDvdSpeed = 100;
+   public static final int MAX_DVD_BOXES = 128;
+   public static final int MAX_DVD_SPEED = 4000;
+   public static final int MAX_DVD_PULSE = 250;
+   public boolean dopamineMax;
+   public DopamineMix dopamineNormal = new DopamineMix();
+   public DopamineMix dopamineBoosted = DopamineMix.max();
+
+   public DopamineMix dopamineMix() {
+      return dopamineMax ? dopamineBoosted : dopamineNormal;
+   }
+
+   public static final class DopamineMix {
+      public boolean allSounds = true, left = true, right = true;
+      public int sound, volume = 100, pitch = 140, bassMix, kickMix;
+      public boolean dvd = true, rainbow, trails, sparks, waves, bounceSound, clickPulse, bass;
+      public int dvdCount = 1, dvdSpeed = 100, boxSize = 100, opacity = 100;
+      public int rainbowSpeed = 100, trailLength = 5, sparkCount = 5, waveWidth = 100;
+      public int bounceVolume = 40, bounceInterval = 200;
+      public int pulse = 70, sensitivity = 100, response;
+      public boolean pulseSize = true, pulseBrightness = true, pulseSpeed = true;
+
+      public static DopamineMix max() {
+         DopamineMix m = new DopamineMix();
+         m.dvdCount = MAX_DVD_BOXES;
+         m.dvdSpeed = MAX_DVD_SPEED;
+         m.boxSize = 35;
+         m.pulse = MAX_DVD_PULSE;
+         m.rainbow = m.trails = m.sparks = m.waves = m.bounceSound = m.clickPulse = true;
+         m.sound = dev.zenith.feature.Dopamine.SOUNDS - 1;
+         m.bassMix = m.kickMix = 100;
+         return m;
+      }
+
+      private void clamp() {
+         sound = Math.clamp(sound, 0, dev.zenith.feature.Dopamine.SOUNDS - 1);
+         volume = Math.clamp(volume, 0, sound == 5 ? 300 : 100);
+         pitch = Math.clamp(pitch, 50, 200);
+         bassMix = Math.clamp(bassMix, 0, 100);
+         kickMix = Math.clamp(kickMix, 0, 100);
+         dvdCount = Math.clamp(dvdCount, 1, MAX_DVD_BOXES);
+         dvdSpeed = Math.clamp(dvdSpeed, 25, MAX_DVD_SPEED);
+         boxSize = Math.clamp(boxSize, 20, 200);
+         opacity = Math.clamp(opacity, 5, 100);
+         rainbowSpeed = Math.clamp(rainbowSpeed, 10, 400);
+         trailLength = Math.clamp(trailLength, 1, 12);
+         sparkCount = Math.clamp(sparkCount, 1, 15);
+         waveWidth = Math.clamp(waveWidth, 10, 250);
+         bounceVolume = Math.clamp(bounceVolume, 0, 100);
+         bounceInterval = Math.clamp(bounceInterval, 100, 1500);
+         pulse = Math.clamp(pulse, 1, MAX_DVD_PULSE);
+         sensitivity = Math.clamp(sensitivity, 25, 300);
+         response = Math.clamp(response, 0, 2);
+      }
+   }
+
+   // The former fixed Max preset inherited these controls from the regular mix.
+   private void migrateDopamine(JsonObject json) {
+      if (!json.has("dopamineNormal")) {
+         JsonObject regular = new JsonObject();
+         for (Field field : DopamineMix.class.getFields()) {
+            String key = field.getName();
+            JsonElement old = json.remove("dopamine" + Character.toUpperCase(key.charAt(0)) + key.substring(1));
+            if (old != null) regular.add(key, old);
+         }
+         dopamineNormal = GSON.fromJson(regular, DopamineMix.class);
+         dopamineNormal.clickPulse = dopamineNormal.waves;
+         dopamineNormal.kickMix = dopamineNormal.bassMix;
+      }
+      if (!json.has("dopamineBoosted") && dopamineNormal != null) {
+         dopamineBoosted.bass = dopamineNormal.bass;
+         dopamineBoosted.volume = Math.min(100, dopamineNormal.volume);
+         dopamineBoosted.pitch = dopamineNormal.pitch;
+         dopamineBoosted.left = dopamineNormal.left;
+         dopamineBoosted.right = dopamineNormal.right;
+         dopamineBoosted.allSounds = dopamineNormal.allSounds;
+      }
+   }
    public boolean meowmere = false;
    public boolean meowmereDvd = true;
    public int meowmereStrength = 50;
@@ -243,6 +323,15 @@ public final class Config {
    public Config.FriendsTheme friendsTheme = Config.FriendsTheme.SAKURA;
    public Config.FriendsSort friendsSort = Config.FriendsSort.RANK;
    public int friendsColor = -8622864;
+   public int friendsColorEnd = 0xFF63D9E9;
+   public int galleryColumns = 0;
+   public int galleryGap = 8;
+   public int galleryDim = 90;
+   public boolean galleryFill = true;
+   public boolean galleryDates = false;
+   public boolean galleryOldest = false;
+   public boolean galleryDetails = true;
+   public boolean galleryWheel = true;
    public boolean friendsBlack = false;
    public boolean friendsFrosted = false;
    public int friendsFrost = 6;
@@ -261,6 +350,10 @@ public final class Config {
    public Set<String> arrayModules = new LinkedHashSet<>(List.of("freecam", "clickleft", "clickright", "esp", "vanish", "fly", "offhand", "autogg"));
    public int accessoryPanelX;
    public int accessoryPanelY;
+   public int accessoryWidth = 252;
+   public int accessoryHeight = 312;
+   public boolean accessoryGrid;
+   public boolean accessoryGlass = true;
    public int arrayAdded = 0;
    public Map<String, Integer> keyCombos = new HashMap<>();
    public String topBarCarrot = "";
@@ -369,11 +462,6 @@ public final class Config {
    public int mediaColorB = -11549705;
    public boolean mediaOutline = false;
    public boolean dopamine = false;
-   public int dopamineSound = 0;
-   public int dopamineVolume = 100;
-   public int dopaminePitch = 140;
-   public boolean dopamineLeft = true;
-   public boolean dopamineRight = true;
    public boolean fireWrap = true;
    public int elysiaVariant = 0;
    public boolean elysiaVideo = true;
@@ -544,6 +632,7 @@ public final class Config {
 
             Config read = (Config)GSON.fromJson(tree, Config.class);
             if (read != null) {
+               read.migrateDopamine(tree.getAsJsonObject());
                instance = read.clamped();
             }
          } catch (Exception var6) {
@@ -736,9 +825,10 @@ public final class Config {
       this.fxWave = Math.clamp((long)this.fxWave, 0, 100);
       this.bigHeadSize = Math.clamp((long)this.bigHeadSize, 15, 40);
       this.tinySize = Math.clamp((long)this.tinySize, 20, 90);
-      this.dopamineSound = Math.clamp((long)this.dopamineSound, 0, 4);
-      this.dopamineVolume = Math.clamp((long)this.dopamineVolume, 10, 100);
-      this.dopaminePitch = Math.clamp((long)this.dopaminePitch, 50, 200);
+      if (dopamineNormal == null) dopamineNormal = new DopamineMix();
+      if (dopamineBoosted == null) dopamineBoosted = DopamineMix.max();
+      dopamineNormal.clamp();
+      dopamineBoosted.clamp();
       if (this.capeId == null) {
          this.capeId = "";
       }
@@ -777,6 +867,9 @@ public final class Config {
          this.adventHidden = new ArrayList<>();
       }
 
+      if (this.currentGradients == null) this.currentGradients = new HashMap<>();
+      if (this.savedGradients == null) this.savedGradients = new String[5];
+      else if (this.savedGradients.length != 5) this.savedGradients = java.util.Arrays.copyOf(this.savedGradients, 5);
       this.gradientSpeed = Math.clamp((long)this.gradientSpeed, 1, 10);
       this.menuSoundVolume = Math.max(0, Math.min(100, this.menuSoundVolume));
       this.witherSound = Math.floorMod(this.witherSound, WitherSound.NAMES.length);
@@ -1164,6 +1257,15 @@ public final class Config {
       if (this.arrayAdded < 712) {
          this.arrayAdded = 712;
          this.arrayModules.add("f.inventoryButtons");
+      }
+
+      if (this.arrayAdded < 713) {
+         this.arrayAdded = 713;
+         this.arrayModules.add("f.hideSpawnPlayers");
+      }
+      if (this.arrayAdded < 714) {
+         this.arrayAdded = 714;
+         this.arrayModules.add("f.rgbFilter");
       }
       if (this.inventoryButtons == null) this.inventoryButtons = new LinkedHashMap<>();
       if (this.buttonPresets == null) this.buttonPresets = new LinkedHashMap<>();

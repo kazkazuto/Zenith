@@ -1,4 +1,6 @@
 # result	count	nine cells as count*name. Scanned from /recipe.
+# Ingredients marks a known craft without a confirmed slot layout.
+Autostep Talisman	1	Ingredients	128*Enchanted End Stone	1*Refined End Stone
 Abyssalwalker Helmet	1	1*Fine Umbrite	1*Fine Umbrite	1*Fine Umbrite	1*Fine Umbrite	8*Rift Coagulant	1*Fine Umbrite			
 Abyssalwalker Chestplate	1	1*Fine Voidglass	8*Rift Coagulant	1*Fine Voidglass	1*Fine Voidglass	1*Fine Voidglass	1*Fine Voidglass	1*Fine Voidglass	1*Fine Voidglass	1*Fine Voidglass
 Abyssalwalker Leggings	1	1*Fine Fractalite	1*Fine Fractalite	1*Fine Fractalite	1*Fine Fractalite	8*Rift Coagulant	1*Fine Fractalite	1*Fine Fractalite		1*Fine Fractalite

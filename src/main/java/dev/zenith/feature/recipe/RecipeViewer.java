@@ -89,7 +89,7 @@ public final class RecipeViewer extends Feature {
 		}
 	}
 
-	private final Map<String, ItemStack> icons = new HashMap<>();
+
 	private final Map<String, java.util.Set<Kind>> kinds = new HashMap<>();
 	private String query = "";
 	private Kind kind = Kind.ALL;
@@ -119,13 +119,8 @@ public final class RecipeViewer extends Feature {
 
 	/** The item's picture: as the game or the catalog draws it, a sheet of paper for one nobody has seen. */
 	ItemStack icon(String name) {
-		ItemStack made = icons.get(name);
+		ItemStack made = look(name);
 		if (made != null) return made;
-		made = look(name);
-		if (made != null) {
-			icons.put(name, made);
-			return made;
-		}
 		return new ItemStack(Items.PAPER);
 	}
 
@@ -342,6 +337,7 @@ public final class RecipeViewer extends Feature {
 	private boolean allowed(AbstractContainerScreen<?> screen) {
 		// The storage views cover the whole screen with their own search.
 		return enabled() && list.on() && !dev.zenith.feature.dungeon.ChestProfit.active(screen)
+				&& !dev.zenith.feature.item.MissingAccessories.active(screen)
 				&& !dev.zenith.storage.LiveStorageView.active(screen) && !dev.zenith.storage.StorageOverview.active(screen);
 	}
 
@@ -349,6 +345,8 @@ public final class RecipeViewer extends Feature {
 	private Panel panel(AbstractContainerScreen<?> screen) {
 		if (!allowed(screen)) return null;
 		int left = ((ContainerScreenAccess) screen).zenith$leftPos();
+		if (screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
+				&& dev.zenith.feature.item.InventoryButtons.hasSide(side.get() == Side.RIGHT)) left -= 22;
 		// The menu sits in the middle, so it takes the same room on both sides.
 		int cols = Math.min(columns.get(), (left - TAB - 3 * PAD) / CELL);
 		if (cols < 3) return null;

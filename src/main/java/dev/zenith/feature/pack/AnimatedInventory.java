@@ -6,6 +6,7 @@ import dev.zenith.core.Category;
 import dev.zenith.core.Feature;
 import dev.zenith.setting.BoolSetting;
 import dev.zenith.setting.Setting;
+import dev.zenith.setting.IntSetting;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -45,6 +46,11 @@ public final class AnimatedInventory extends Feature {
 	private final Setting<String> look = add(new Picked());
 	private final BoolSetting whole = add(new BoolSetting("whole", "Match everything", "Chests and other menus, buttons, the hotbar, hearts and bars match it too. Off changes only your inventory.", true));
 
+	private final BoolSetting dim = add(new BoolSetting("dim", "Dim background", "Darken the moving artwork behind your items.", false));
+	private final IntSetting dimAmount = add(new IntSetting("dimAmount", "Dimming", "How much light to take out of the background.", 35, 0, 90, "%").under(dim));
+	private final BoolSetting frost = add(new BoolSetting("frost", "Frosted glass", "Soften the moving artwork while keeping your items and slots sharp.", false));
+	private final IntSetting intensity = add(new IntSetting("intensity", "Frost intensity", "How much to blur and soften the background.", 40, 1, 100, "%").under(frost));
+
 	public AnimatedInventory() {
 		super("animatedInventory", "Animated Inventory", "A moving picture behind your inventory, over any resource pack. Items and blocks stay your pack's. Glass Inventory covers it.", Category.INVENTORY, false);
 		instance = this;
@@ -64,6 +70,14 @@ public final class AnimatedInventory extends Feature {
 
 	public static boolean on() {
 		return instance != null && instance.enabled();
+	}
+
+	static int dimming() {
+		return on() && instance.dim.on() ? instance.dimAmount.get() : 0;
+	}
+
+	static int frost() {
+		return on() && instance.frost.on() ? instance.intensity.get() : 0;
 	}
 
 	public static String picked() {
