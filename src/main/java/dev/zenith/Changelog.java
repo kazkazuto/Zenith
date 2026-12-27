@@ -4,8 +4,16 @@ import java.util.List;
 import java.util.Set;
 
 public final class Changelog {
-   public static final String VERSION = "6.6.1";
+   public static final String VERSION = "6.7.0";
    public static final List<Changelog.Release> RELEASES = List.of(
+      new Changelog.Release(
+         "6.7.0",
+         "The Hoard",
+         List.of(
+            "DragSim has a Gambler profile, and Zenith draws all of it: the slot machine, eleven scratch tickets, five side tables, the Coin Shop, the Dark Auction and ten vaults. Make one in /profiles.",
+            "You start with nothing, you owe a dragon money, and it goes on for about a hundred hours. It costs nothing, and nothing goes in or comes out."
+         )
+      ),
       new Changelog.Release(
          "6.6.1",
          "Fresh menus, accessories and Dopamine",

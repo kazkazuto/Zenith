@@ -1,5 +1,6 @@
 package dev.zenith.update;
 
+import dev.zenith.Changelog;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -125,7 +126,7 @@ public final class Updater {
       HttpClient noRedirects = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8L)).followRedirects(Redirect.NEVER).build();
       HttpRequest request = HttpRequest.newBuilder(URI.create("https://github.com/kazkazuto/Zenith/releases/latest"))
          .timeout(Duration.ofSeconds(10L))
-         .header("User-Agent", "Zenith/6.6.0")
+         .header("User-Agent", "Zenith/" + Changelog.VERSION)
          .method("HEAD", BodyPublishers.noBody())
          .build();
       noRedirects.sendAsync(request, BodyHandlers.discarding()).whenComplete((response, e) -> {
@@ -135,7 +136,7 @@ public final class Updater {
             if (at >= 0) {
                String tag = where.substring(at + 5).replaceFirst("^[vV]", "");
                if (!tag.equals(seenTag)) {
-                  if (newer(tag, "6.6.0") <= 0 || state == Updater.State.AVAILABLE && tag.equals(latest)) {
+                  if (newer(tag, Changelog.VERSION) <= 0 || state == Updater.State.AVAILABLE && tag.equals(latest)) {
                      seenTag = tag;
                   } else {
                      check();
@@ -156,7 +157,7 @@ public final class Updater {
          HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.github.com/repos/kazkazuto/Zenith/releases/latest"))
             .timeout(Duration.ofSeconds(10L))
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "Zenith/6.6.0")
+            .header("User-Agent", "Zenith/" + Changelog.VERSION)
             .GET()
             .build();
          client().sendAsync(request, BodyHandlers.ofString()).whenComplete((response, e) -> {
@@ -181,15 +182,15 @@ public final class Updater {
                      }
                   }
 
-                  if (newer(tag, "6.6.0") <= 0 || jarUrl.isEmpty()) {
-                     if (newer(tag, "6.6.0") <= 0) {
+                  if (newer(tag, Changelog.VERSION) <= 0 || jarUrl.isEmpty()) {
+                     if (newer(tag, Changelog.VERSION) <= 0) {
                         seenTag = tag;
                      }
 
                      state = Updater.State.UP_TO_DATE;
                      if (announce) {
                         announce = false;
-                        Minecraft.getInstance().execute(() -> say("§7You're on the newest version (v6.6.0)."));
+                        Minecraft.getInstance().execute(() -> say("§7You're on the newest version (v" + Changelog.VERSION + ")."));
                      }
 
                      return;
@@ -244,7 +245,7 @@ public final class Updater {
          HttpClient noRedirects = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8L)).followRedirects(Redirect.NEVER).build();
          HttpRequest request = HttpRequest.newBuilder(URI.create("https://github.com/kazkazuto/Zenith/releases/latest"))
             .timeout(Duration.ofSeconds(10L))
-            .header("User-Agent", "Zenith/6.6.0")
+            .header("User-Agent", "Zenith/" + Changelog.VERSION)
             .GET()
             .build();
          HttpResponse<Void> r = noRedirects.send(request, BodyHandlers.discarding());
@@ -254,12 +255,12 @@ public final class Updater {
             return false;
          } else {
             String tag = where.substring(at + 5).replaceFirst("^[vV]", "");
-            if (newer(tag, "6.6.0") <= 0) {
+            if (newer(tag, Changelog.VERSION) <= 0) {
                seenTag = tag;
                state = Updater.State.UP_TO_DATE;
                if (announce) {
                   announce = false;
-                  Minecraft.getInstance().execute(() -> say("§7You're on the newest version (v6.6.0)."));
+                  Minecraft.getInstance().execute(() -> say("§7You're on the newest version (v" + Changelog.VERSION + ")."));
                }
 
                return true;
@@ -366,7 +367,7 @@ public final class Updater {
                   );
                mc.player
                   .sendSystemMessage(
-                     Component.literal("§5§lZenith §r§7v§f" + latest + " §7is out (you have v6.6.0). ")
+                     Component.literal("§5§lZenith §r§7v§f" + latest + " §7is out (you have v" + Changelog.VERSION + "). ")
                         .append(update)
                         .append(Component.literal(" "))
                         .append(changelog)
@@ -578,7 +579,7 @@ public final class Updater {
          try (Stream<Path> files = Files.list(folder)) {
             files.filter(p -> p.getFileName().toString().matches("zenith-.*\\.jar(\\.part)?")).forEach(p -> {
                String v = p.getFileName().toString().replaceAll("^zenith-|\\.jar(\\.part)?$", "");
-               if (newer(v, "6.6.0") <= 0 || p.toString().endsWith(".part")) {
+               if (newer(v, Changelog.VERSION) <= 0 || p.toString().endsWith(".part")) {
                   try {
                      Files.deleteIfExists(p);
                   } catch (Exception var3) {

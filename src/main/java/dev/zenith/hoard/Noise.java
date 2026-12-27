@@ -1,88 +1,95 @@
 package dev.zenith.hoard;
 
-import java.util.HashMap;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
-enum Noise {
-   LEVER("block.piston.contract", 0.8F, 0.5F),
-   SPIN("block.wooden_button.click_on", 1.6F, 0.18F),
-   STOP("block.copper_bulb.turn_on", 0.7F, 0.7F),
-   TEASE("block.note_block.bass", 1.0F, 0.5F),
-   LINE("block.note_block.xylophone", 1.0F, 0.55F),
-   MULT("block.amethyst_block.chime", 1.0F, 0.9F),
-   TIMES("block.note_block.pling", 1.0F, 0.5F),
-   COIN("block.chain.hit", 1.6F, 0.5F),
-   WIN("entity.player.levelup", 1.4F, 0.35F),
-   BIG("ui.toast.challenge_complete", 1.1F, 0.6F),
-   GROWL("entity.ender_dragon.growl", 1.1F, 0.35F),
-   FLAP("entity.ender_dragon.flap", 0.8F, 0.7F),
-   NIHIL("entity.warden.sonic_boom", 0.7F, 0.5F),
-   HEART("entity.warden.heartbeat", 1.2F, 1.0F),
-   SCRATCH("item.brush.brushing.gravel", 1.5F, 0.35F),
-   REVEAL("block.amethyst_cluster.hit", 1.3F, 0.7F),
-   GOOD("block.note_block.bell", 1.2F, 0.5F),
-   BAD("block.note_block.didgeridoo", 0.7F, 0.6F),
-   BUST("entity.generic.explode", 1.3F, 0.35F),
-   SQUISH("entity.slime.squish", 1.0F, 0.6F),
-   LIGHT("item.flintandsteel.use", 1.0F, 0.6F),
-   PUFF("block.candle.extinguish", 0.8F, 1.0F),
-   CLICK("ui.button.click", 1.2F, 0.35F),
-   NO("block.note_block.bass", 0.6F, 0.5F),
-   BUY("entity.item.pickup", 1.2F, 0.5F),
-   CARD("item.book.page_turn", 1.2F, 0.6F),
-   GAVEL("block.anvil.land", 1.6F, 0.25F),
-   TICK("block.note_block.hat", 1.4F, 0.5F),
-   FALL("entity.phantom.swoop", 0.6F, 0.8F),
-   LAND("entity.player.big_fall", 0.8F, 0.8F),
-   BELL("block.bell.use", 0.8F, 0.8F),
-   EYE("block.end_portal_frame.fill", 1.0F, 0.9F),
-   OPEN("block.end_portal.spawn", 1.2F, 0.3F),
-   SWING("entity.player.attack.sweep", 1.0F, 0.6F),
-   BLINK("entity.enderman.teleport", 1.2F, 0.5F),
-   ARROW("entity.arrow.shoot", 1.0F, 0.6F),
-   BLAST("entity.generic.explode", 1.0F, 0.4F),
-   PEN("block.wood.place", 1.3F, 0.4F);
+import java.util.HashMap;
+import java.util.Map;
 
-   private static final Map<Noise, Long> LAST = new HashMap<>();
-   private final SoundEvent sound;
-   private final float pitch;
-   private final float volume;
+enum Noise
+{
+	LEVER("block.piston.contract", .8f, .5f),
+	SPIN("block.wooden_button.click_on", 1.6f, .18f),
+	STOP("block.copper_bulb.turn_on", .7f, .7f),
+	TEASE("block.note_block.bass", 1, .5f),
+	LINE("block.note_block.xylophone", 1, .55f),
+	MULT("block.amethyst_block.chime", 1, .9f),
+	TIMES("block.note_block.pling", 1, .5f),
+	COIN("block.chain.hit", 1.6f, .5f),
+	WIN("entity.player.levelup", 1.4f, .35f),
+	BIG("ui.toast.challenge_complete", 1.1f, .6f),
+	GROWL("entity.ender_dragon.growl", 1.1f, .35f),
+	FLAP("entity.ender_dragon.flap", .8f, .7f),
+	NIHIL("entity.warden.sonic_boom", .7f, .5f),
+	HEART("entity.warden.heartbeat", 1.2f, 1),
+	SCRATCH("item.brush.brushing.gravel", 1.5f, .35f),
+	REVEAL("block.amethyst_cluster.hit", 1.3f, .7f),
+	GOOD("block.note_block.bell", 1.2f, .5f),
+	BAD("block.note_block.didgeridoo", .7f, .6f),
+	BUST("entity.generic.explode", 1.3f, .35f),
+	SQUISH("entity.slime.squish", 1, .6f),
+	LIGHT("item.flintandsteel.use", 1, .6f),
+	PUFF("block.candle.extinguish", .8f, 1),
+	CLICK("ui.button.click", 1.2f, .35f),
+	NO("block.note_block.bass", .6f, .5f),
+	BUY("entity.item.pickup", 1.2f, .5f),
+	CARD("item.book.page_turn", 1.2f, .6f),
+	GAVEL("block.anvil.land", 1.6f, .25f),
+	TICK("block.note_block.hat", 1.4f, .5f),
+	FALL("entity.phantom.swoop", .6f, .8f),
+	LAND("entity.player.big_fall", .8f, .8f),
+	BELL("block.bell.use", .8f, .8f),
+	EYE("block.end_portal_frame.fill", 1, .9f),
+	OPEN("block.end_portal.spawn", 1.2f, .3f),
+	SWING("entity.player.attack.sweep", 1, .6f),
+	BLINK("entity.enderman.teleport", 1.2f, .5f),
+	ARROW("entity.arrow.shoot", 1, .6f),
+	BLAST("entity.generic.explode", 1, .4f),
+	TOKEN("block.vault.insert_item", 1.1f, .8f),
+	PEN("block.wood.place", 1.3f, .4f);
 
-   private Noise(String id, float pitch, float volume) {
-      this.sound = (SoundEvent)BuiltInRegistries.SOUND_EVENT.getValue(Identifier.withDefaultNamespace(id));
-      this.pitch = pitch;
-      this.volume = volume;
-   }
+	private static final Map<Noise, Long> LAST = new HashMap<>();
+	private final SoundEvent sound;
+	private final float pitch;
+	private final float volume;
 
-   boolean exists() {
-      return this.sound != null;
-   }
+	Noise(String id, float pitch, float volume)
+	{
+		sound = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.withDefaultNamespace(id));
+		this.pitch = pitch;
+		this.volume = volume;
+	}
 
-   void play() {
-      this.play(1.0F);
-   }
+	boolean exists()
+	{
+		return sound != null;
+	}
 
-   void play(float higher) {
-      if (this.sound != null) {
-         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(this.sound, Math.clamp(this.pitch * higher, 0.5F, 2.0F), this.volume));
-      }
-   }
+	void play()
+	{
+		play(1);
+	}
 
-   void loop(long now, long apart, float higher) {
-      if (now - LAST.getOrDefault(this, 0L) >= apart) {
-         LAST.put(this, now);
-         this.play(higher);
-      }
-   }
+	void play(float higher)
+	{
+		if (sound == null) return;
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, Math.clamp(pitch * higher, .5f, 2f), volume));
+	}
 
-   static float note(int step) {
-      int[] scale = new int[]{0, 2, 4, 7, 9};
-      int at = scale[step % 5] + 12 * (step / 5);
-      return (float)Math.pow(2.0, (Math.min(at, 24) - 12) / 12.0);
-   }
+	void loop(long now, long apart, float higher)
+	{
+		if (now - LAST.getOrDefault(this, 0L) < apart) return;
+		LAST.put(this, now);
+		play(higher);
+	}
+
+	static float note(int step)
+	{
+		int[] scale = {0, 2, 4, 7, 9};
+		int at = scale[step % 5] + 12 * (step / 5);
+		return (float) Math.pow(2, (Math.min(at, 24) - 12) / 12.0);
+	}
 }

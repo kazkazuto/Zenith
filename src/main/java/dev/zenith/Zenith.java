@@ -481,7 +481,7 @@ public final class Zenith implements ClientModInitializer {
                         if (mc.player != null) {
                            mc.player
                               .sendSystemMessage(
-                                 Component.literal("§5§lZenith §r§7updated to §fv6.6.0§7. Open §f/z§7 and look for the §dNEW§7 badges, or see §fWhat's New§7.")
+                                 Component.literal("§5§lZenith §r§7updated to §fv" + Changelog.VERSION + "§7. Open §f/z§7 and look for the §dNEW§7 badges, or see §fWhat's New§7.")
                               );
                         }
                      }
@@ -942,7 +942,7 @@ public final class Zenith implements ClientModInitializer {
    private static void help() {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player != null) {
-         mc.player.sendSystemMessage(Component.literal("§5§lZenith §r§8v6.6.0 §7— commands"));
+         mc.player.sendSystemMessage(Component.literal("§5§lZenith §r§8v" + Changelog.VERSION + " §7— commands"));
 
          for (String[] h : HELP) {
             mc.player.sendSystemMessage(Component.literal(" §d" + h[0] + " §8· §7" + h[1]));
