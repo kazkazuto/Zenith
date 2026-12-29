@@ -3,6 +3,7 @@ package dev.zenith.feature.dungeon;
 import dev.zenith.core.Text;
 import dev.zenith.feature.price.ItemValue;
 import dev.zenith.feature.price.Market;
+import dev.zenith.feature.price.NpcPrices;
 import dev.zenith.profile.ItemData;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
@@ -20,7 +21,7 @@ record ChestRewards(String tier, List<Reward> items, double cost) {
     private static final Pattern COUNT = Pattern.compile("(?i)^(?:([\\d,]+)\\s*[x×]\\s+(.+)|(.+?)\\s*[x×]\\s*([\\d,]+))$");
     private static final Pattern AMOUNT = Pattern.compile("(?i)^Amount:\\s*([\\d,]+)$");
     private static final Pattern COST = Pattern.compile("(?i)^(?:(?:Open|Opening|Chest) )?(?:Cost|Price)\\b\\s*:?\\s*(.*)$");
-    private static final Pattern COINS = Pattern.compile("(?i)^([\\d,]+(?:\\.\\d+)?)\\s*([kmb]?)\\s*coins?$");
+    private static final Pattern COINS = Pattern.compile("(?i)^([\\d,]+(?:\\.\\d+)?)\\s*([kmbt]?)\\s*coins?$");
     record Quote(double unit, String source) {}
     record Reward(ItemStack icon, String name, int count, Quote quote) {
         boolean essence() { return name.toLowerCase(Locale.ROOT).contains("essence"); }
@@ -81,7 +82,8 @@ record ChestRewards(String tier, List<Reward> items, double cost) {
     // Ordinary dungeon supplies are sold back to the NPC. Sparse auctions can
     // contain a single transfer worth billions. Use the server's current sell tag first.
     private static Quote rewardQuote(ItemStack stack, String id, String name) {
-        long sell = ItemData.npcSell(stack);
+        // Tags on items made before the shop prices changed still carry the old number.
+        long sell = NpcPrices.of(name) > 0 ? NpcPrices.of(name) : ItemData.npcSell(stack);
         double npc = sell > 0 ? sell : ItemValue.npc(name);
         double fallback = switch (name.toLowerCase(Locale.ROOT)) {
             case "spirit leap", "catacomb decoy", "trap defusal kit", "ward beacon" -> 1_000;
@@ -97,14 +99,12 @@ record ChestRewards(String tier, List<Reward> items, double cost) {
 
     private static Quote quote(String id, String name, boolean buy) {
         if (id != null && !id.isBlank()) {
-            var orders = Market.bazaar(id);
-            double bz = orders == null ? 0 : buy ? orders.buy() : orders.sell();
-            if (bz > 0) return new Quote(bz, "Bazaar");
-            Long bin = Market.listed(id);
-            if (buy && bin != null && bin > 0) return new Quote(bin, "Lowest BIN");
+            var trade = Market.trade(id, buy);
+            if (trade != null && trade.value() > 0) return new Quote(trade.value(), trade.source());
+            var auction = Market.auction(id);
+            if (auction != null && auction.value() > 0) return new Quote(auction.value(), auction.source());
             double median = Market.auctionMedian(id);
             if (median > 0) return new Quote(median, "Auction median");
-            if (bin != null && bin > 0) return new Quote(bin, "Lowest BIN");
         }
         double value = ItemValue.of(name, buy);
         return value > 0 && Double.isFinite(value) ? new Quote(value, "Estimate") : new Quote(0, "Unpriced");

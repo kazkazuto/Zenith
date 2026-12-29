@@ -61,7 +61,7 @@ public final class TokenBoard {
 		try {
 			Minecraft mc = Minecraft.getInstance();
 			var user = mc.getUser();
-			HttpResponse<String> n = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/nonce")).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith").GET().build(),
+			HttpResponse<String> n = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/nonce")).timeout(Duration.ofSeconds(10)).header("User-Agent", dev.zenith.cape.Capes.AGENT).GET().build(),
 					HttpResponse.BodyHandlers.ofString());
 			if (n.statusCode() != 200) return;
 			String serverId = JsonParser.parseString(n.body()).getAsJsonObject().get("serverId").getAsString();
@@ -71,7 +71,7 @@ public final class TokenBoard {
 			body.addProperty("serverId", serverId);
 			int finds = Math.min(5, Config.get().pendingTokenFinds);
 			body.addProperty("finds", finds);
-			HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/tokens")).timeout(Duration.ofSeconds(15)).header("User-Agent", "Zenith")
+			HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/tokens")).timeout(Duration.ofSeconds(15)).header("User-Agent", dev.zenith.cape.Capes.AGENT)
 					.header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
 			if (r.statusCode() != 200) RETRY.failed();
 			else mc.execute(() -> {
@@ -95,11 +95,11 @@ public final class TokenBoard {
 		Thread t = new Thread(() -> {
 			List<Entry> out = null;
 			try {
-				HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/tokens")).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith").GET().build(),
+				HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/tokens")).timeout(Duration.ofSeconds(10)).header("User-Agent", dev.zenith.cape.Capes.AGENT).GET().build(),
 						HttpResponse.BodyHandlers.ofString());
 				if (r.statusCode() == 200) out = read(JsonParser.parseString(r.body()).getAsJsonObject(), false);
 				else {
-					HttpResponse<String> c = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/cosmetics")).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith").GET().build(),
+					HttpResponse<String> c = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/cosmetics")).timeout(Duration.ofSeconds(10)).header("User-Agent", dev.zenith.cape.Capes.AGENT).GET().build(),
 							HttpResponse.BodyHandlers.ofString());
 					if (c.statusCode() == 200) out = read(JsonParser.parseString(c.body()).getAsJsonObject(), true);
 				}

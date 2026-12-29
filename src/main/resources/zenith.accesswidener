@@ -15,3 +15,4 @@ accessible	field	net/minecraft/client/gui/GuiGraphicsExtractor	guiRenderState	Ln
 # Damage numbers rewrite or hide the server's floating damage text, on this client only.
 accessible	field	net/minecraft/world/entity/Display$TextDisplay	DATA_TEXT_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;
 accessible	field	net/minecraft/world/entity/Display	DATA_VIEW_RANGE_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;
+accessible	field	com/mojang/blaze3d/opengl/GlBuffer	handle	I

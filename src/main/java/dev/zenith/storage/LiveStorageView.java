@@ -378,10 +378,7 @@ public final class LiveStorageView {
     private static void drawScrollbar(GuiGraphicsExtractor g, Layout l) {
         if (l.maxScroll() <= 0) return;
         int x = l.right() - 6, h = l.viewHeight();
-        int bar = Math.max(18, h * h / l.contentHeight());
-        int y = l.top() + Math.round((h - bar) * (l.scroll() / (float) l.maxScroll()));
-        Draw.roundedRect(g, x, l.top(), 3, h, 1, Draw.alpha(Theme.text(), .08f));
-        Draw.roundedRect(g, x, y, 3, bar, 1, Draw.alpha(Theme.accent(), .8f));
+        dev.zenith.ui.Scrollbar.draw(g,x,l.top(),h,l.contentHeight(),l.scroll(),v -> scrollTarget=scrollShown=v);
     }
 
     private static void drawChrome(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, Layout l, int mx, int my, float delta) {

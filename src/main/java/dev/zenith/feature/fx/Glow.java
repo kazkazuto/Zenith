@@ -157,6 +157,22 @@ public final class Glow {
 		return Math.max(3, (int) Math.round(n * detail));
 	}
 
+	/** The Size setting, 1 being as it comes. */
+	double size() {
+		return fx.size / 100.0;
+	}
+
+	/** Which way round to stand to face whoever is looking, in radians from the wearer's right. */
+	double facing() {
+		return Math.atan2(eye.z, eye.x);
+	}
+
+	/** On a menu: whether {@link #eye} points at whoever is looking, not away from them. */
+	boolean toward;
+
+	/** Where in the rainbow this one starts, 0 to 1. */
+	public double hue;
+
 	/** How many loose sparkles to draw, after the Sparkles setting. */
 	public int sparkles(int n) {
 		return (int) Math.round(n * fx.sparkles / 100.0 * Math.max(0.5, detail));
@@ -166,7 +182,7 @@ public final class Glow {
 
 	private int side(boolean second, double phase) {
 		if (second ? fx.rainbow2 : fx.rainbow)
-			return Color.HSBtoRGB((float) (real * 0.12 + phase * 0.35 + (second ? 0.5 : 0)), 0.72f, 1f) & 0xFFFFFF;
+			return Color.HSBtoRGB((float) (hue + real * 0.12 + phase * 0.35 + (second ? 0.5 : 0)), 0.72f, 1f) & 0xFFFFFF;
 		return second ? fx.color2 : fx.color;
 	}
 
@@ -478,7 +494,7 @@ public final class Glow {
 				int o = (q * 4 + k) * STRIDE;
 				far += verts[o] * eye.x + verts[o + 1] * eye.y + verts[o + 2] * eye.z;
 			}
-			order[q] = Math.round(-far * 100_000) << 32 | q;
+			order[q] = Math.round((toward ? far : -far) * 100_000) << 32 | q;
 		}
 		Arrays.sort(order);
 		float[] out = new float[quads * 16];

@@ -21,6 +21,8 @@ import net.minecraft.client.player.LocalPlayer;
 
 public final class DragonTimer extends Panel {
    private static final Pattern EYE = Pattern.compile("» (.+?) placed an? (\\w+ Eye)! \\((\\d+)/(\\d+)\\)");
+   /** Sent once for every eye they had in. */
+   private static final Pattern LEFT = Pattern.compile("^» (.+?) disconnected! Their eye will be refunded");
    private static final Pattern SPAWNED = Pattern.compile("The (\\w+ Dragon) has spawned!");
    private static final Pattern DESPAWNED = Pattern.compile("The (\\w+ Dragon) has de-spawned\\.");
    private static final Pattern WAIT = Pattern.compile("(?:The )?Dragon Egg is respawning in (\\d+) (seconds?|minutes?)\\.", 2);
@@ -65,7 +67,7 @@ public final class DragonTimer extends Panel {
       this.counted.clear();
    }
 
-   private void line(String line) {
+   void line(String line) {
       if (!PLAYER_SAID.matcher(line).find()) {
          Matcher m;
          if ((m = EYE.matcher(line)).find()) {
@@ -86,6 +88,12 @@ public final class DragonTimer extends Panel {
             if (player != null && name.equalsIgnoreCase(player.getName().getString())) {
                EyeProtection.placed();
             }
+         } else if ((m = LEFT.matcher(line)).find()) {
+            this.eyes = Math.max(0, this.eyes - 1);
+            // The numbers above are handed out again to whoever fills in.
+            this.counted.removeIf(i -> i > this.eyes);
+            String left = m.group(1).replaceAll("^\\[[^\\]]*]\\s*", "").trim();
+            this.placers.computeIfPresent(left, (n, c) -> c > 1 ? c - 1 : null);
          } else if ((m = SPAWNED.matcher(line)).find()) {
             this.dragon = m.group(1);
             this.dragonSince = System.currentTimeMillis();
@@ -111,6 +119,10 @@ public final class DragonTimer extends Panel {
             this.eyes = this.needed;
          }
       }
+   }
+
+   String said() {
+      return this.eyes + "/" + this.needed + " " + this.placers;
    }
 
    @Override

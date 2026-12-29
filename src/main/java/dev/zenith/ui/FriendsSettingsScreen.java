@@ -212,7 +212,7 @@ public final class FriendsSettingsScreen extends Screen {
 		}
 		g.disableScissor();
 		contentHeight = y - start;
-		FriendsScreen.scrollbar(g, px + pw - 7, viewTop, viewBottom - viewTop, contentHeight, scrollShown);
+		Scrollbar.draw(g, px + pw - 7, viewTop, viewBottom - viewTop, contentHeight, scrollShown, v -> {scroll=scrollShown=v; anim.set("scroll",v);});
 		if (picker != null) {
 			tooltip = null;
 			picker.drawEditable(g, font);

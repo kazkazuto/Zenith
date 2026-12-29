@@ -4,6 +4,8 @@ import dev.zenith.core.Area;
 import dev.zenith.core.Category;
 import dev.zenith.core.Chat;
 import dev.zenith.core.Feature;
+import dev.zenith.feature.clip.ClipThat;
+import dev.zenith.feature.price.SessionRecap;
 import dev.zenith.setting.BoolSetting;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -27,7 +29,7 @@ public final class KillTimes extends Feature {
 	private static final Pattern SLAYER_UP = Pattern.compile("^\\W*SLAYER BOSS SPAWNING");
 	private static final Pattern SLAYER_DOWN = Pattern.compile("^\\W*NICE! SLAYER BOSS SLAIN");
 	private static final Pattern SLAYER_LOST = Pattern.compile("^\\W*(?:SLAYER QUEST FAILED|Slayer quest cancelled)");
-	private static final Pattern DRAGON_UP = Pattern.compile("^\\W*The (\\w+) Dragon has spawned!");
+	private static final Pattern DRAGON_UP = Pattern.compile("^(?:[A-Z][A-Z' ]+·)?\\W*The (\\w+) Dragon has spawned!");
 	private static final Pattern DRAGON_DOWN = Pattern.compile("^\\W*(\\w+) DRAGON DOWN!");
 	private static final Pattern DRAGON_LOST = Pattern.compile("^\\W*The \\w+ Dragon has de-spawned");
 	private static final Pattern PROTECTOR_UP = Pattern.compile("(?i)^\\W*the endstone protector has emerged from the ground");
@@ -57,10 +59,10 @@ public final class KillTimes extends Feature {
 	@Override
 	public void init() {
 		Chat.listen(l -> {
-			if (!enabled()) return;
+			if (!enabled() && !SessionRecap.timing() && !ClipThat.timing()) return;
 			for (String line : l.text().split("\\R")) {
 				String took = read(line.trim(), System.currentTimeMillis());
-				if (took != null) say.add(took);
+				if (took != null && enabled()) say.add(took);
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
@@ -72,14 +74,17 @@ public final class KillTimes extends Feature {
 		say.clear();
 		if (mc.level != level) {
 			level = mc.level;
+			dragonLeft = 0;
 			since.clear();
 		}
-		if (!enabled() || mc.level == null || mc.player == null || mc.player.tickCount % 10 != 0 || since.containsKey("Warden")
+		if (!enabled() && !SessionRecap.timing() && !ClipThat.timing() || mc.level == null || mc.player == null || mc.player.tickCount % 10 != 0 || since.containsKey("Warden")
 				|| System.currentTimeMillis() - wardenDiedAt < 10_000) return;
 		for (var e : mc.level.entitiesForRendering()) {
 			if (e.getType() == EntityType.WARDEN && e.isAlive()) since.put("Warden", System.currentTimeMillis());
 		}
 	}
+
+	private long dragonSince, dragonLeft;
 
 	/** Follows one server line; what to say when it ends a fight that was being timed, else null. */
 	public String read(String line, long now) {
@@ -94,11 +99,22 @@ public final class KillTimes extends Feature {
 			since.remove("slayer");
 		} else if ((m = DRAGON_UP.matcher(line)).find()) {
 			since.put("dragon", now);
+			dragonLeft = 0;
 		} else if ((m = DRAGON_DOWN.matcher(line)).find()) {
 			String kind = m.group(1);
+			// The server often says it de-spawned right before it says who killed it.
+			if (dragonLeft > 0 && now - dragonLeft < 3000) {
+				since.put("dragon", dragonSince);
+				now = dragonLeft;
+			}
+			dragonLeft = 0;
 			return done("dragon", kind.charAt(0) + kind.substring(1).toLowerCase(Locale.ROOT) + " Dragon", dragons, now);
 		} else if (DRAGON_LOST.matcher(line).find()) {
-			since.remove("dragon");
+			Long up = since.remove("dragon");
+			if (up != null) {
+				dragonSince = up;
+				dragonLeft = now;
+			}
 		} else if (PROTECTOR_UP.matcher(line).find()) {
 			since.put("protector", now);
 		} else if (PROTECTOR_DOWN.matcher(line).find()) {
@@ -117,7 +133,10 @@ public final class KillTimes extends Feature {
 	/** Ends a fight; only the first of a boss's death lines finds it still going. */
 	private String done(String fight, String boss, BoolSetting wanted, long now) {
 		Long start = since.remove(fight);
-		if (start == null || !wanted.on()) return null;
+		if (start == null) return null;
+		SessionRecap.timed(boss, now - start);
+		ClipThat.timed(boss, now - start);
+		if (!wanted.on()) return null;
 		return boss + " killed in §f" + took(now - start);
 	}
 

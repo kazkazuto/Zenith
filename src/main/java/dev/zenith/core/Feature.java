@@ -31,7 +31,7 @@ public abstract class Feature {
 	public abstract void init();
 
 	public boolean enabled() {
-		return enabled.on();
+		return enabled.on() && !Gate.locked();
 	}
 
 	/** Kept so ported features that mark themselves as members-only still compile; nothing is locked in Zenith. */

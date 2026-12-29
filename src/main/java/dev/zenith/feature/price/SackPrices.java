@@ -2,222 +2,298 @@ package dev.zenith.feature.price;
 
 import dev.zenith.Config;
 import dev.zenith.channel.ZenithChannel;
-import dev.zenith.core.Category;
-import dev.zenith.core.Feature;
-import dev.zenith.core.Items;
-import dev.zenith.core.Text;
+import dev.zenith.core.*;
 import dev.zenith.mixin.ContainerScreenAccess;
 import dev.zenith.profile.Catalog;
+import dev.zenith.profile.ProfileItems;
 import dev.zenith.setting.ChoiceSetting;
-import dev.zenith.ui.Draw;
-import dev.zenith.ui.HudStyle;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.regex.Pattern;
+import dev.zenith.ui.*;
+import java.util.*;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AfterExtract;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AfterInit;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AfterTick;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseClick;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseScroll;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.inventory.Slot;
 
 public final class SackPrices extends Feature {
-   private static final Pattern SACK = Pattern.compile("^(?:[\\w' ]+ Sack|Sack of Sacks)$");
-   private static final String ALL = "Sack of Sacks";
-   private static final int WIDTH = 150;
-   private static final int TOP = 46;
-   private static final int ROW = 11;
-   private static final int GAP = 6;
-   private final ChoiceSetting<SackPrices.Shop> market = this.add(
-      new ChoiceSetting<>(
-         "market",
-         "Sell to",
-         "Who the sacks are priced for: a shop (NPC), an instant sell on the Bazaar (BZ), or the lowest buy it now (AH), and this week's usual sale price when nobody is selling one. The panel's buttons change it too.",
-         SackPrices.Shop.NPC
-      )
-   );
-   private final Map<String, Integer> sacks = new TreeMap<>();
-   private boolean told;
-   private int[] box;
-   private int scroll;
+    enum Shop { NPC, BZ, AH }
+    private final ChoiceSetting<Shop> market = add(new ChoiceSetting<>("market","Sell to",
+        "NPC shop, instant Bazaar sell, or lowest auction BIN with recent sales as fallback.",Shop.NPC));
+    private static final int TEXT=0xFFF2F2FC, MUTED=0xFFB9BED3, GOLD=0xFFFFD176;
+    private final SackRoute route = new SackRoute();
+    private final Map<String,Integer> sacks = new TreeMap<>();
+    private final List<Hit> hits = new ArrayList<>();
+    private final Set<String> indexed = new HashSet<>();
+    private final List<String> tabs = new ArrayList<>();
+    private record Hit(int x,int y,int w,int h,Runnable action) {}
+    private int unpriced;
+    private record Entry(String id,String name,String count,String coins,String each,String where) {}
+    private final List<Entry> entries = new ArrayList<>();
+    private String tab = "All", total = "—", subtotal = "—";
+    private boolean told, settings, dragging, sizing;
+    private float scale=1;
+    private int x,y,w,h,mx,my,gx,gy,scroll,maxScroll,firstTab;
+    private long refresh;
+    private Font font;
+    private MenuTooltip tip;
+    private AbstractContainerScreen<?> current;
 
-   public SackPrices() {
-      super(
-         "sackPrices",
-         "Sack Value",
-         "Beside your sacks: what everything in them sells for to an NPC, on the Bazaar and in the Auction House.",
-         Category.INVENTORY,
-         true
-      );
-   }
+    public SackPrices() {
+        super("sackPrices","Sack Value","Browse sack values and click an item to find its slot.",Category.INVENTORY,true);
+    }
 
-   @Override
-   public void init() {
-      ZenithChannel.listen("sacks", reply -> {
-         this.sacks.clear();
-         this.sacks.putAll(reply.counts("sacks"));
-         this.told = true;
-      });
-      ScreenEvents.AFTER_INIT.register((AfterInit)(mc, screen, w, h) -> {
-         String title = Text.plain(screen.getTitle()).trim();
-         if (screen instanceof AbstractContainerScreen<?> menu && SACK.matcher(title).matches()) {
-            this.scroll = 0;
-            this.box = null;
-            ScreenEvents.afterTick(screen).register((AfterTick)s -> {
-               if (this.enabled()) {
-                  ZenithChannel.request("sacks");
-               }
-            });
-            ScreenEvents.afterExtract(screen).register((AfterExtract)(s, g, mx, my, delta) -> {
-               if (this.enabled()) {
-                  this.draw(g, menu, title, mx, my, w, h);
-               }
-            });
-            ScreenMouseEvents.allowMouseClick(screen).register((AllowMouseClick)(s, click) -> !this.enabled() || !this.click(click.x(), click.y()));
-            ScreenMouseEvents.allowMouseScroll(screen).register((AllowMouseScroll)(s, x, y, dx, dy) -> {
-               if (this.enabled() && this.over(x, y)) {
-                  this.scroll = Math.max(0, this.scroll - (int)Math.signum(dy) * 2);
-                  return false;
-               } else {
-                  return true;
-               }
-            });
-         }
-      });
-   }
-
-   private boolean over(double x, double y) {
-      return this.box != null && Draw.inside(x, y, this.box[0], this.box[1], this.box[2], this.box[3]);
-   }
-
-   private boolean click(double x, double y) {
-      if (!this.over(x, y)) {
-         return false;
-      } else {
-         for (SackPrices.Shop shop : SackPrices.Shop.values()) {
-            if (Draw.inside(x, y, this.buttonX(shop), this.box[1] + 18, this.buttonWidth(), 13)) {
-               this.pick(shop);
+    @Override public void init() {
+        ZenithChannel.listen("sacks", reply -> {
+            var received = reply.counts("sacks");
+            if (!told || !received.equals(sacks)) {
+                sacks.clear();
+                sacks.putAll(received);
+                told=true;
+                route.changed();
+                refresh=0;
             }
-         }
-
-         return true;
-      }
-   }
-
-   private void pick(SackPrices.Shop shop) {
-      while (this.market.get() != shop) {
-         this.market.cycle(1);
-      }
-
-      this.scroll = 0;
-      Config.save();
-   }
-
-   private int buttonWidth() {
-      return (this.box[2] - 12 - 6) / 3;
-   }
-
-   private int buttonX(SackPrices.Shop shop) {
-      return this.box[0] + 6 + shop.ordinal() * (this.buttonWidth() + 3);
-   }
-
-   private double price(String id) {
-      return switch ((SackPrices.Shop)this.market.get()) {
-         case NPC -> Catalog.npcSell(id);
-         case BZ -> bazaar(id);
-         case AH -> listed(id);
-      };
-   }
-
-   private static double bazaar(String id) {
-      Market.Orders orders = Market.bazaar(id);
-      return orders == null ? 0.0 : orders.sell();
-   }
-
-   private static double listed(String id) {
-      Long lowest = Market.listed(id);
-      return lowest == null ? Market.soldFor(id) : lowest.longValue();
-   }
-
-   private Map<String, Integer> shown(AbstractContainerScreen<?> menu, String title) {
-      if (title.equals("Sack of Sacks")) {
-         return this.sacks;
-      } else {
-         LocalPlayer player = Minecraft.getInstance().player;
-         Set<String> names = new HashSet<>();
-
-         for (Slot slot : menu.getMenu().slots) {
-            if (player != null && slot.container != player.getInventory()) {
-               names.add(Items.name(slot.getItem()).strip());
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler,mc) -> {
+            sacks.clear(); indexed.clear(); told=false; route.reset(); current=null; tab="All"; refresh=0;
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (!enabled() || current == null && mc.screen == null) route.stop();
+        });
+        ScreenEvents.AFTER_INIT.register((mc,screen,sw,sh) -> {
+            if (!(screen instanceof AbstractContainerScreen<?> menu)) { route.stop(); return; }
+            String title = SackRoute.title(Text.plain(screen.getTitle()));
+            if (title == null) { route.stop(); return; }
+            current=menu;
+            hits.clear();
+            dragging=sizing=false;
+            route.changed();
+            if (route.target == null) {
+                tab=title.equals(SackRoute.ROOT) ? "All" : title;
+                firstTab=scroll=0;
+                settings=false;
             }
-         }
+            refresh=0;
+            ScreenEvents.remove(screen).register(s -> {
+                if (current == menu) { current=null; route.changed(); FriendsScreen.unfrost(); }
+            });
+            ScreenEvents.afterTick(screen).register(s -> {
+                if (!enabled() || current != menu) return;
+                ZenithChannel.request("sacks");
+                if (route.tick(menu,title,sacks.keySet()) || System.currentTimeMillis() >= refresh) update();
+                if (route.completed!=null) { indexed.add(route.completed); route.completed=null; }
+            });
+            ScreenEvents.afterExtract(screen).register((s,g,a,b,d) -> {
+                if (enabled() && current == menu) draw(g,menu,a,b,sw,sh);
+            });
+            ScreenMouseEvents.allowMouseClick(screen).register((s,e) -> {
+                if (!enabled()) return true;
+                if (!Draw.inside(e.x()/scale,e.y()/scale,x,y,w,h)) { route.stop(); return true; }
+                if (e.button()==0) for (Hit hit : hits.reversed()) {
+                    if (Draw.inside(e.x()/scale,e.y()/scale,hit.x,hit.y,hit.w,hit.h)) { hit.action.run(); break; }
+                }
+                return false;
+            });
+            ScreenMouseEvents.allowMouseRelease(screen).register((s,e) -> {
+                if (!dragging && !sizing) return true;
+                dragging=sizing=false;
+                Config.save();
+                return false;
+            });
+            ScreenMouseEvents.allowMouseScroll(screen).register((s,a,b,dx,dy) -> {
+                if (!enabled() || !Draw.inside(a/scale,b/scale,x,y,w,h)) return true;
+                if (b/scale>=y+27 && b/scale<y+48) firstTab=Math.clamp(firstTab-(int)Math.signum(dy),0,Math.max(0,tabs.size()-1));
+                else scroll=Math.clamp(scroll-(int)Math.signum(dy)*2,0,maxScroll);
+                return false;
+            });
+        });
+    }
 
-         Map<String, Integer> out = new TreeMap<>(this.sacks);
-         out.keySet().removeIf(id -> !names.contains(name(id)));
-         return out;
-      }
-   }
+    private double price(String id) {
+        return switch (market.get()) {
+            case NPC -> Catalog.npcSell(id);
+            case BZ -> { var p=Market.trade(id,false); yield p==null ? 0 : p.value(); }
+            case AH -> { var p=Market.auction(id); yield p==null ? Market.soldFor(id) : p.value(); }
+        };
+    }
+    static String name(String id) {
+        var item=Catalog.item(id);
+        if (item!=null && !item.name().isBlank()) return item.name();
+        return Arrays.stream(id.split("_")).filter(s -> !s.isBlank()).map(s -> Character.toUpperCase(s.charAt(0))+s.substring(1))
+            .collect(java.util.stream.Collectors.joining(" "));
+    }
+    private void update() {
+        var all=SackValue.of(sacks,this::price);
+        tabs.clear();
+        tabs.addAll(route.tabs);
+        entries.clear();
+        double sum=0;
+        int missing=0;
+        for (var line : all.lines()) {
+            String where=route.location(line.id());
+            if (where!=null && !tabs.contains(where)) tabs.add(where);
+            if (!tab.equals("All") && !tab.equals(where)) continue;
+            sum+=line.total();
+            if (line.each()<=0) missing++;
+            entries.add(new Entry(line.id(),name(line.id()),Text.compact(line.count())+"×",
+                line.each()>0 ? PriceMath.coins(line.total()) : "—",
+                line.each()>0 ? PriceMath.coins(line.each())+" each" : "No price",where));
+        }
+        if (!tab.equals("All") && !tabs.contains(tab)) tabs.add(tab);
+        unpriced=missing;
+        total=told ? PriceMath.coins(all.total()) : "—";
+        subtotal=told ? PriceMath.coins(sum) : "—";
+        refresh=System.currentTimeMillis()+1500;
+    }
+    private void select(String name) {
+        route.stop(); tab=name; scroll=0; settings=false; update();
+        if (!name.equals("All") && !indexed.contains(name)) route.browse(name);
+    }
 
-   private static String name(String id) {
-      Catalog.Item item = Catalog.item(id);
-      return item == null ? id.replace('_', ' ') : item.name();
-   }
+    private void button(GuiGraphicsExtractor g,int a,int b,int width,String label,boolean on,Runnable action) {
+        boolean hover=Draw.inside(mx,my,a,b,width,16);
+        int color=FriendsScreen.accent(a,b);
+        hits.add(new Hit(a,b,width,16,action));
+        Draw.round(g,a,b,width,16,5,on ? Anim.withAlpha(color,.38f) : hover ? 0x36FFFFFF : 0x54060C18);
+        Draw.roundOutline(g,a,b,width,16,5,on ? color : 0x28FFFFFF);
+        Draw.textCentered(g,font,Draw.fit(font,label,width-4),a+width/2,b+4,on||hover ? TEXT : MUTED);
+        if (hover && font.width(label)>width-4) tip=MenuTooltip.plain(label);
+    }
 
-   private void draw(GuiGraphicsExtractor g, AbstractContainerScreen<?> menu, String title, int mx, int my, int screenW, int screenH) {
-      Font font = Minecraft.getInstance().font;
-      ContainerScreenAccess place = (ContainerScreenAccess)menu;
-      SackValue value = SackValue.of(this.shown(menu, title), this::price);
-      int w = Math.min(150, place.zenith$leftPos() - 6 - 2);
-      int x = place.zenith$leftPos() - 6 - w;
-      int y = Math.max(2, place.zenith$topPos());
-      int fit = Math.max(1, Math.min(value.lines().size(), (screenH - y - 46 - 18) / 11));
-      this.scroll = Math.clamp((long)this.scroll, 0, Math.max(0, value.lines().size() - fit));
-      int h = 46 + fit * 11 + (value.unsold() > 0 ? 11 : 0) + 5;
-      this.box = new int[]{x, y, w, h};
-      Draw.round(g, x, y, w, h, 4, -267382762);
-      HudStyle.panel(g, x, y, w, h);
-      Draw.text(g, font, "Sack value", x + 7, y + 6, HudStyle.accent(x, y));
-
-      for (SackPrices.Shop shop : SackPrices.Shop.values()) {
-         int at = this.buttonX(shop);
-         boolean on = this.market.get() == shop;
-         boolean hover = Draw.inside(mx, my, at, y + 18, this.buttonWidth(), 13);
-         Draw.round(g, at, y + 18, this.buttonWidth(), 13, 3, on ? -12611761 : (hover ? -11908520 : -13882314));
-         Draw.textCentered(g, font, shop.name(), at + this.buttonWidth() / 2, y + 21, !on && !hover ? -5197636 : -1);
-      }
-
-      if (!this.told) {
-         Draw.text(g, font, Draw.fit(font, ZenithChannel.on() ? "Reading your sacks..." : "Needs /zenith on", w - 14), x + 7, y + 35, -5197636);
-      } else {
-         Draw.text(g, font, "Total", x + 7, y + 35, -1);
-         Draw.textRight(g, font, "§6" + PriceMath.coins(value.total()), x + w - 7, y + 35, -1);
-         int row = y + 46;
-
-         for (SackValue.Line line : value.lines().subList(this.scroll, Math.min(value.lines().size(), this.scroll + fit))) {
-            String coins = PriceMath.coins(line.total());
-            Draw.text(g, font, Draw.fit(font, "§7" + line.count() + "x §f" + name(line.id()), w - 20 - font.width(coins)), x + 7, row, -1);
-            Draw.textRight(g, font, "§6" + coins, x + w - 7, row, -1);
-            row += 11;
-         }
-
-         if (value.unsold() > 0) {
-            Draw.text(g, font, Draw.fit(font, "§8" + value.unsold() + " without a price here", w - 14), x + 7, row, -1);
-         }
-      }
-   }
-
-   static enum Shop {
-      NPC,
-      BZ,
-      AH;
-   }
+    private void draw(GuiGraphicsExtractor g,AbstractContainerScreen<?> menu,int a,int b,int sw,int sh) {
+        font=Minecraft.getInstance().font;
+        var c=Config.get();
+        var place=(ContainerScreenAccess)menu;
+        scale=Math.clamp((place.zenith$leftPos()-8)/194f,.55f,1f);
+        mx=(int)(a/scale); my=(int)(b/scale); tip=null; hits.clear();
+        sw=(int)(sw/scale); sh=(int)(sh/scale);
+        int home=(int)(place.zenith$leftPos()/scale)-6;
+        int top=(int)(place.zenith$topPos()/scale);
+        int min=Math.min(194,sw-4);
+        w=Math.clamp(c.sackWidth,min,sw-4);
+        if (c.sackX==0 && !sizing) w=Math.min(w,Math.max(min,home-2));
+        h=c.sackFolded ? 26 : Math.clamp(c.sackHeight,Math.min(178,sh-4),sh-4);
+        if (sizing) {
+            c.sackWidth=w=Math.clamp(mx-x+gx,min,Math.max(min,sw-x-2));
+            c.sackHeight=h=Math.clamp(my-y+gy,178,Math.max(178,sh-y-2));
+        }
+        if (dragging) {
+            c.sackX=mx-gx-home+w;
+            c.sackY=my-gy-top;
+        }
+        if (!sizing) {
+            x=Math.clamp(home-w+c.sackX,2,sw-w-2);
+            y=Math.clamp(top+c.sackY,2,sh-h-2);
+        } else c.sackX=x-home+w;
+        g.nextStratum();
+        FriendsScreen.sidePanel(g,Math.round(x*scale),Math.round(y*scale),Math.round(w*scale),Math.round(h*scale),c.sackGlass);
+        g.pose().pushMatrix();
+        g.pose().scale(scale,scale);
+        hits.add(new Hit(x,y,w,25,() -> { dragging=true; gx=mx-x; gy=my-y; }));
+        button(g,x+w-23,y+5,16,c.sackFolded ? "+" : "–",false,() -> { c.sackFolded=!c.sackFolded; Config.save(); });
+        if (c.sackFolded) {
+            Draw.text(g,font,"All sacks · "+market.get(),x+9,y+9,TEXT);
+            Draw.textRight(g,font,total,x+w-30,y+9,GOLD);
+        } else {
+            Draw.text(g,font,settings ? "Sack settings" : "Sack value",x+9,y+9,TEXT);
+            button(g,x+w-77,y+5,50,settings ? "Back" : "Settings",settings,() -> settings=!settings);
+            Draw.rect(g,x+8,y+25,w-16,1,0x2BFFFFFF);
+            if (settings) options(g); else list(g);
+            for(int i=0;i<3;i++) for(int k=0;k<3-i;k++) Draw.rect(g,x+w-7-3*i,y+h-7-3*k,2,2,MUTED);
+            hits.add(new Hit(x+w-16,y+h-16,16,16,() -> { sizing=true; gx=x+w-mx; gy=y+h-my; }));
+        }
+        if(tip!=null && !dragging && !sizing) tip.beside(g,font,mx,my,sw,sh,x+w,my,my+4);
+        g.pose().popMatrix();
+        var slot=route.glow();
+        if (slot!=null) {
+            int sx=place.zenith$leftPos()+slot.x, sy=place.zenith$topPos()+slot.y;
+            int glow=Anim.withAlpha(GOLD,.35f+.18f*(float)Math.sin(System.currentTimeMillis()*.009));
+            Draw.round(g,sx,sy,16,16,3,glow);
+            Draw.roundOutline(g,sx-1,sy-1,18,18,3,GOLD);
+        }
+    }
+    private void options(GuiGraphicsExtractor g) {
+        var c=Config.get();
+        int part=(w-24)/3;
+        Draw.text(g,font,"Show items as",x+9,y+36,MUTED);
+        String[] modes={"Name","Both","Icon"};
+        for(int i=0;i<3;i++) {
+            int view=i;
+            button(g,x+8+i*(part+4),y+50,part,modes[i],c.sackView==i,() -> { c.sackView=view; scroll=0; Config.save(); });
+        }
+        button(g,x+8,y+74,w-16,"Frosted glass  "+(c.sackGlass?"On":"Off"),c.sackGlass,() -> { c.sackGlass=!c.sackGlass; Config.save(); });
+        button(g,x+8,y+96,w-16,"Reset position and size",false,() -> {
+            c.sackX=c.sackY=0; c.sackWidth=236; c.sackHeight=282; Config.save();
+        });
+        int at=y+122;
+        for(String s:Draw.wrap(font,"Drag the header to move or the corner to resize. Hover an item for the full name.",w-20)) {
+            Draw.text(g,font,s,x+9,at,MUTED); at+=11;
+        }
+    }
+    private void list(GuiGraphicsExtractor g) {
+        int top=y+31, part=(w-24)/3;
+        button(g,x+8,top,31,"All",tab.equals("All"),() -> select("All"));
+        int n=Math.max(1,(w-86)/65);
+        int end=Math.max(0,tabs.size()-n);
+        firstTab=Math.clamp(firstTab,0,end);
+        button(g,x+42,top,15,"‹",false,() -> firstTab=Math.max(0,firstTab-1));
+        button(g,x+w-23,top,15,"›",false,() -> firstTab=Math.min(end,firstTab+1));
+        int width=(w-84)/n;
+        for(int i=0;i<n && i+firstTab<tabs.size();i++) {
+            String name=tabs.get(i+firstTab);
+            button(g,x+60+i*width,top,width-3,name.replace(" Sack",""),name.equals(tab),() -> select(name));
+        }
+        if(tabs.isEmpty()) Draw.text(g,font,"Open a sack",x+64,top+4,MUTED);
+        for(Shop s:Shop.values()) button(g,x+8+s.ordinal()*(part+4),y+52,part,s.name(),market.get()==s,() -> {
+            while(market.get()!=s) market.cycle(1);
+            Features.save(); scroll=0; update();
+        });
+        Draw.text(g,font,Draw.fit(font,tab.equals("All")?"All sacks":tab,w-75),x+10,y+76,MUTED);
+        Draw.textRight(g,font,subtotal,x+w-10,y+76,GOLD);
+        int mode=Config.get().sackView, cols=mode==2 ? Math.max(1,(w-16)/32) : 1;
+        int row=mode==0 ? 21 : 29, cell=(w-16)/cols;
+        int visible=Math.max(1,(h-116)/row);
+        int rows=(entries.size()+cols-1)/cols;
+        maxScroll=Math.max(0,rows-visible);
+        scroll=Math.clamp(scroll,0,maxScroll);
+        if(entries.isEmpty()) {
+            String hint=!told ? (ZenithChannel.on() ? "Reading sacks…" : "Needs /zenith on") :
+                tab.equals("All") ? "No items stored" : "Open this sack to learn its items";
+            int at=y+96;
+            for(String s:Draw.wrap(font,hint,w-22)) { Draw.text(g,font,s,x+10,at,MUTED); at+=11; }
+        }
+        for(int i=0;i<visible*cols && scroll*cols+i<entries.size();i++) {
+            var e=entries.get(scroll*cols+i);
+            int left=x+8+(i%cols)*cell, at=y+91+i/cols*row;
+            boolean hover=Draw.inside(mx,my,left,at,cell-2,row-2);
+            Draw.round(g,left,at,cell-2,row-2,5,hover?0x37FFFFFF:0x54060B17);
+            if(mode!=0) {
+                var icon=ProfileItems.icon(e.name);
+                int px=left+(mode==2?(cell-18)/2:5);
+                if(icon!=null && !icon.isEmpty()) g.item(icon,px,at+5);
+                else Draw.textCentered(g,font,e.name.isEmpty()?"?":e.name.substring(0,1),px+8,at+9,TEXT);
+            }
+            if(mode!=2) {
+                int tx=left+(mode==0?5:26),right=left+cell-8, ty=at+(mode==0?6:4);
+                int space=right-tx-(mode==0?font.width(e.coins)+7:0);
+                int overflow=font.width(e.name)-space;
+                if(overflow>0 && hover) {
+                    g.enableScissor(tx,ty,right-(mode==0?font.width(e.coins)+7:0),ty+11);
+                    Draw.text(g,font,e.name,tx-(int)(overflow*(1-Math.cos(System.currentTimeMillis()*.002))/2),ty,TEXT);
+                    g.disableScissor();
+                } else Draw.text(g,font,Draw.fit(font,e.name,space),tx,ty,TEXT);
+                if(mode==1) Draw.text(g,font,Draw.fit(font,e.count+"  "+e.each,right-tx-font.width(e.coins)-5),tx,at+15,MUTED);
+                Draw.textRight(g,font,e.coins,right,mode==1?at+15:ty,GOLD);
+            }
+            if(hover) tip=new MenuTooltip(e.name,e.count+"  ·  "+e.each+"  ·  "+e.coins+" total",
+                e.where==null?"Click to locate in your sacks":"Click to find in "+e.where);
+            hits.add(new Hit(left,at,cell-2,row-2,() -> route.find(e.id)));
+        }
+        if(maxScroll>0) dev.zenith.ui.Scrollbar.draw(g, x+w-5,y+91,row*visible,row*rows,scroll*row, v -> scroll=Math.round(v/(float)row));
+        Draw.rect(g,x+8,y+h-23,w-16,1,0x2BFFFFFF);
+        String note=route.target!=null?route.message:entries.size()+" items  ·  "+unpriced+" unpriced";
+        Draw.text(g,font,Draw.fit(font,note,w-30),x+9,y+h-15,MUTED);
+    }
 }

@@ -150,6 +150,35 @@ final class Tests {
    }
 
    static {
+      add("emote-wheel", PROFIT, "Emote wheel", "Preview the dance. Esc closes without playing it.",
+         s -> s.open(()->new dev.zenith.ui.EmoteWheel(true)));
+      add("emotes", PROFIT, "Emote studio", "Rotate and scrub through the motion test.",
+         s -> s.open(dev.zenith.ui.EmoteScreen::preview));
+      add("achievements", PROFIT, "Achievements", "Preview the book without granting anything.",
+         s -> s.open(dev.zenith.ui.AchievementScreen::preview));
+      add("achievement", PROFIT, "Achievement toast", "Sample unlock, no points or rewards.",
+         s -> s.run(dev.zenith.feature.price.Achievements::preview).lasts(4000));
+      add("collection", PROFIT, "Collection Log", "Browse sample finds, filters and history. Nothing is saved.",
+         s -> s.open(dev.zenith.ui.CollectionScreen::preview));
+      add("dry", PROFIT, "Dry Streaks", "A sample drought and a first find. Nothing is saved.",
+         s -> s.use("dryStreaks").run(dev.zenith.feature.price.DryStreaks::preview).lasts(6000));
+      add("recap", PROFIT, "Session Recap", "Two sample sessions to browse, compare, copy and save. Nothing is kept.",
+         s -> s.open(dev.zenith.ui.RecapScreen::preview));
+      add("recap-panel", PROFIT, "Session panel", "A sample of the small panel. Nothing is kept.",
+         s -> s.use("sessionRecap", "panel").run(dev.zenith.feature.price.SessionRecap::preview).lasts(6000));
+      for (var kind : dev.zenith.feature.fx.KillEffects.Kind.values())
+         add("kill-" + kind.name().toLowerCase(), "Kill effects", kind.label, "Your effect for this kind of kill, a few steps ahead of you, three times.",
+            s -> s.use("killEffects").run(() -> dev.zenith.feature.fx.KillEffects.demo(kind)).pause(3000).run(() -> dev.zenith.feature.fx.KillEffects.demo(kind)).pause(3000).run(() -> dev.zenith.feature.fx.KillEffects.demo(kind)).lasts(3500));
+      add("kill-all", "Kill effects", "Every kill effect", "All of them one after another, in the colors they come in.", s -> {
+         s.use("killEffects");
+         for (var style : dev.zenith.feature.fx.KillStyles.ALL) s.run(() -> dev.zenith.feature.fx.KillEffects.demo(style)).pause(2600);
+         s.lasts(2000);
+      });
+      add("kill-menu", "Kill effects", "Kill Effects menu", "Pick, color and play them.", s -> s.open(dev.zenith.ui.KillEffectsScreen::preview));
+      add("party", "Party finder", "Party Finder", "Sample parties to browse. Nothing is sent or kept.",
+         s -> s.open(dev.zenith.feature.party.PartyScreen::preview));
+      add("party-panel", "Party finder", "Party panel", "A sample party on screen. Open chat and right-click someone. Nothing is sent.",
+         s -> s.use("partyPanel").run(dev.zenith.feature.party.PartyPanel::preview).lasts(20000));
       scene("necron", "Necron's Handle", "sceneNecron", "CRAZY_RARE_DROP");
       scene("phoenix", "Phoenix", "scenePhoenix", "RNGESUS_DROP");
       scene("egg", "Golden Egg", "sceneEgg", "RNGESUS_DROP");
@@ -668,7 +697,7 @@ final class Tests {
          "sacks",
          "Screens",
          "Sack Value",
-         "A panel beside the sack with the total. Try its NPC, BZ and AH buttons: the prices change with each. Scroll the list. Items here can't be taken.",
+         "A panel beside the sack with the total. Try its NPC, BZ and AH buttons: the prices change with each. Click Revenant Viscera to find it on page two. Try Settings, drag, resize and fold.",
          s -> s.use("sackPrices")
             .data("sacks", "sacks", sacks())
             .open(() -> new FakeSackScreen(Minecraft.getInstance().player.getInventory(), SACK.keySet()))

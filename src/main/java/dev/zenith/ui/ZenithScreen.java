@@ -70,17 +70,18 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		COMMANDS("commands", "Keys and Commands", "Keys that run commands or summon pets, and short commands that stand for longer ones.", Group.GENERAL),
 		AFK("afk", "Auto Clicker", "Clicks for you at up to 10 CPS, with its own mode and speed for each mouse button.", Group.GENERAL),
 		SOUNDS("sounds", "Sounds", "The wither spawn and dragon growl sounds, Meow mode, and Dopamine and Meowmere mode, which turn the game's sounds into dings or meows.", Group.GENERAL),
-		MENUTHEME("menutheme", "Menu", "Themes (seasonal, animated and presets), decorations, colors, the opening animation, search and the menu key.", Group.GENERAL),
+		MENUTHEME("menutheme", "Menu", "Themes (seasonal, animated, glass and presets), decorations, colors, the opening animation, search and the menu key.", Group.GENERAL),
 		CHATTOOLS("chattools", "General", "Hiding and stacking chat, chat tabs and windows, copy chat, the chat filter, emoji and fake messages.", Group.CHAT),
 		CHAT("chat", "Chat Commands", "Commands anyone can type in chat with a ! in front, answered by you automatically. Hover a command to see what it does.", Group.CHAT),
 		AUTOW("autow", "Auto W", "Says W when someone activates a live booster.", Group.CHAT),
 		NAMES("names", "Names and Alerts", "Alerts for your name and private messages, custom names and gradient names.", Group.CHAT),
 		SOCIAL("social", "General", "Your friends list and Zenith friends, boop, hug, poke and slap people, high fives and the profile viewer.", Group.SOCIAL),
+		PARTY("party", "Party Finder", "Find or host parties for dragons, wardens, the Disturbed and wormholes, alerts for new ones, and your party on screen.", Group.SOCIAL),
 		JOKES("jokes", "Fun", "The arcade, pirate tokens, jumpscares, and big heads and tiny players.", Group.SOCIAL),
 		DSGENERAL("dsgeneral", "General", "Damage numbers, waypoints, faded souls and your active pet.", Group.SKYBLOCK),
 		SLAYERS("slayers", "Slayers", "The slayer boss panel, the Voidgloom helper, weapon swap, the spawn marker and boss kill times.", Group.SKYBLOCK),
 		COMBAT("combat", "End & Rift", "Dragons, the Disturbed, End nodes and the Endstone Protector; then the Rift.", Group.SKYBLOCK),
-		TRACKERS("trackers", "Trackers", "Profit panels for slayers, zealots, caches, bosses and the Disturbed, and your own drop prices. Move panels in Edit HUD.", Group.SKYBLOCK),
+		TRACKERS("trackers", "Trackers", "Your logs, profits and drop prices.", Group.SKYBLOCK),
 		DROPS("drops", "Loot & Drops", "Choose what to see in chat and which drops get an alert or Gamble animation.", Group.SKYBLOCK),
 		GAMBLE("gamble", "Drop Gamble", "Gamble for your loot: a prize wheel for Wormhole Cores, and any style for each boss.", Group.SKYBLOCK),
 		HIDEDROPS("hidedrops", "Hide Drops", "Keeps the drops you don't care about out of chat.", Group.SKYBLOCK),
@@ -98,13 +99,16 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		NAMETAGS("nametags", "Name Tags", "See your own name tag over your head in third person, and badges before the names of everyone playing with Zenith (pick yours here).", Group.VISUALS),
 		WORLD("world", "World and Camera", "The third-person camera, Etherwarp outline, block swaps, explosion clouds and ability cooldowns.", Group.VISUALS),
 		MEDIA("media", "Media Player", "What's playing on Spotify, YouTube or any other app, on your HUD with its cover, a progress bar and buttons.", Group.VISUALS),
+		NAMECOLOR("namecolor", "Name Color", "Your rainbow and gold name, gradients and custom name animations.", Group.CAPES),
 		FAVCAPES("favcapes", "Favorite Capes", "The capes you've starred, from every list. Star a cape with the ☆ on its card.", Group.CAPES),
 		CAPES("capes", "Zenith Capes", "Animated capes made for Zenith. Pick a shape and a design and see it on the preview. Other Zenith users see yours.", Group.CAPES),
 		SPECIALCAPES("specialcapes", "Special Capes", "Capes from clips and art, each fitting Classic and Long flowing.", Group.CAPES),
 		LUNARCAPES("lunarcapes", "Lunar Cloaks", "Over 2,000 cloaks, many of them animated. Each downloads when it's first seen. Other Zenith users see yours.", Group.CAPES),
 		PARTICLES("particles", "Particles", "Free particle cosmetics for your head, your back and around you, in any colors. Other Zenith users see yours.", Group.CAPES),
+		EMOTES("emotes", "Emotes", "Preview the dance and control playback and sharing.", Group.CAPES),
+		KILLFX("killfx", "Kill Effects", "An effect and a sound where a mob or boss dies, on your own kills. Only you see it.", Group.CAPES),
 		STATUS("status", "Status", "A line over your head that other Zenith users see: your own words, or live values like your purse and held item.", Group.CAPES),
-		COLLECTIBLES("collectibles", "Collectibles", "Rainbow Name, Gold Name, golden effects and pirate capes.", Group.CAPES),
+		COLLECTIBLES("collectibles", "Collectibles", "Pirate tokens, golden effects and pirate capes.", Group.CAPES),
 		EXT0("", "", "", Group.ADDON),
 		EXT1("", "", "", Group.ADDON),
 		EXT2("", "", "", Group.ADDON),
@@ -289,9 +293,11 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		// Staff pages are only for staff.
 		if (!p.shown()) p = Page.GENERAL;
 		boolean samePage = p == page;
+		if(!samePage) { refreshGrid=false; sections.clear(); gridChecked=directory=false; detail=null; filterTab=0; tracker=null; returnScroll=0; contentHeight=0; }
 		if (p != Page.FAVORITES) unfolded.clear();
 		page = p;
 		if (p.group != Group.NONE) open = p.group;
+		revealNav=true;
 		pageFresh = Changelog.isNew(p.id);
 		Changelog.seen(p.id);
 		if (!samePage) {
@@ -320,7 +326,8 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	/** How dark the game goes behind the menu with this theme, in percent. */
 	private static int dim() {
 		Config c = Config.get();
-		return c.menuThemeDim.getOrDefault(Theme.current().name(), c.menuDim);
+		// The Glass themes start as dark as the Friends menu.
+		return c.menuThemeDim.getOrDefault(Theme.current().name(), glassy() ? 35 : c.menuDim);
 	}
 
 	/** Frosted glass needs a world behind it: on the title screen the game has already blurred. */
@@ -329,7 +336,32 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	}
 
 	private boolean frosted() {
-		return !modelScalePreview() && Config.get().menuFrosted && minecraft.level != null;
+		return !modelScalePreview() && glass() && minecraft.level != null;
+	}
+
+	/** One of the Glass themes, which look like the Friends menu. */
+	private static boolean glassy() {
+		return Theme.isGlass(Theme.current());
+	}
+
+	private static boolean glass() {
+		return glassy() ? Config.get().glassFrosted : Config.get().menuFrosted;
+	}
+
+	private static int frostiness() {
+		return glassy() ? Config.get().glassFrost : Config.get().menuFrost;
+	}
+
+	private static int tint() {
+		return Math.round(Math.clamp(glassy() ? Config.get().glassTint : Config.get().menuGlass, 10, 90) * 2.55f);
+	}
+
+	/** The Friends menu's panel: a gradient from top to bottom, see-through when frosted. */
+	private void glassPanel(GuiGraphicsExtractor g, int x, int w) {
+		MenuTheme t = Theme.current();
+		float alpha = frosted() ? tint() / 255f : 1f;
+		Draw.round(g, x - 3, py, w + 6, ph + 5, 12, 0x24000000);
+		FriendsScreen.gradient(g, x, py, w, ph, R + 2, Anim.withAlpha(Theme.glassBase(t, false), alpha), Anim.withAlpha(Theme.glassBase(t, true), alpha));
 	}
 
 	@Override
@@ -350,7 +382,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		this.font = MenuFonts.get(minecraft.font);
-		minecraft.options.menuBackgroundBlurriness().set(modelScalePreview() ? 0 : frosted() ? Config.get().menuFrost : Config.get().menuBlur);
+		minecraft.options.menuBackgroundBlurriness().set(modelScalePreview() ? 0 : frosted() ? frostiness() : Config.get().menuBlur);
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		anim.frame();
 		hits.clear();
@@ -391,19 +423,24 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		pose.translate(-(px + pw / 2f), -(py + ph / 2f));
 		Draw.alpha = alpha;
 		dev.zenith.feature.RgbEverything.menu = Config.get().menuRgbText;
-		int[] saved = {Theme.CARD, Theme.CARD_HOVER, Theme.FIELD, Theme.FIELD_HOVER, Theme.OFF};
+		if (glassy()) {
+			Theme.glassTop = py;
+			Theme.glassSpan = ph;
+		}
+		int[] saved = {Theme.CARD, Theme.CARD_HOVER, Theme.FIELD, Theme.FIELD_HOVER, Theme.OFF, Theme.LINE};
 		try {
-			if (!modelScalePreview()) Draw.rect(g, 0, 0, width, height, minecraft.level == null ? Theme.SCRIM : Math.round(dim() * 2.55f) << 24);
+			if (!modelScalePreview()) Draw.rect(g, 0, 0, width, height, minecraft.level == null ? Theme.SCRIM : Math.round(dim() * 2.55f) << 24 | (glassy() ? 0x030712 : 0));
 			if (frosted()) MenuBlur.request(Math.round(px + pw * (1 - scale) / 2), Math.round(py + lift + ph * (1 - scale) / 2), Math.round(pw * scale), Math.round(ph * scale),
-					R + 2, Config.get().menuFrost, Config.get().menuBlur);
+					R + 2, frostiness(), Config.get().menuBlur);
 			int tabW = Math.round(TAB_W * tabOpen);
 			if (frosted() && tabW >= 12) {
 				float mid = px + pw / 2f;
 				MenuBlur.requestSecond(Math.round(mid + (px + pw + TAB_GAP - mid) * scale), Math.round(py + lift + ph * (1 - scale) / 2), Math.round(tabW * scale), Math.round(ph * scale), Math.min(R + 2, tabW / 2));
 			}
-			for (int i = 3; i >= 1; i--) Draw.round(g, px - i * 2, py - i * 2 + 2, pw + i * 4, ph + i * 4, R + i * 2, 0x14000000);
-			boolean frost = Config.get().menuFrosted;
-			if (!frost) Draw.round(g, px, py, pw, ph, R + 2, Theme.PANEL);
+			boolean glassy = glassy();
+			if (!glassy) for (int i = 3; i >= 1; i--) Draw.round(g, px - i * 2, py - i * 2 + 2, pw + i * 4, ph + i * 4, R + i * 2, 0x14000000);
+			boolean frost = glass();
+			if (!frost && !glassy) Draw.round(g, px, py, pw, ph, R + 2, Theme.PANEL);
 			int bright = Math.round(Math.clamp(Config.get().menuClipBright, 20, 100) * 2.55f);
 			int clipColor = 0xFF000000 | bright << 16 | bright << 8 | bright;
 			boolean elysia = Theme.current() == MenuTheme.ELYSIA && Config.get().elysiaVideo;
@@ -443,13 +480,22 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 					g.nextStratum();
 					g.blurBeforeThisStratum();
 				}
-				int glass = Math.round(Math.clamp(Config.get().menuGlass, 10, 90) * 2.55f);
-				Draw.round(g, px, py, pw, ph, R + 2, glass << 24 | Theme.PANEL & 0xFFFFFF);
+				if (!glassy) Draw.round(g, px, py, pw, ph, R + 2, tint() << 24 | Theme.PANEL & 0xFFFFFF);
 				Theme.CARD = Theme.CARD & 0xFFFFFF | 0x70000000;
 				Theme.CARD_HOVER = Theme.CARD_HOVER & 0xFFFFFF | 0x98000000;
 				Theme.FIELD = Theme.FIELD & 0xFFFFFF | 0x88000000;
 				Theme.FIELD_HOVER = Theme.FIELD_HOVER & 0xFFFFFF | 0xA8000000;
 				sideCol = 0x48000000;
+			}
+			if (glassy) {
+				glassPanel(g, px, pw);
+				Theme.CARD = 0x46050914;
+				Theme.CARD_HOVER = 0x24FFFFFF;
+				Theme.FIELD = 0x40000000;
+				Theme.FIELD_HOVER = 0x30FFFFFF;
+				Theme.OFF = 0x40FFFFFF;
+				Theme.LINE = 0x21FFFFFF;
+				sideCol = 0x30050914;
 			}
 			// One shape with square right corners: a wider rounded box cut at the divider. (A rounded box with a strip laid
 			// over its right edge drew that strip twice, a dark band when the sidebar is see-through.)
@@ -457,7 +503,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			Draw.round(g, px, py, SIDEBAR + R + 4, ph, R + 2, sideCol);
 			g.disableScissor();
 			// A faint sheen fading down from the very top (it started 10 pixels down, which left a darker strip above it).
-			for (int i = 0; i < 14; i++) {
+			if (!glassy) for (int i = 0; i < 14; i++) {
 				int top = i == 0 ? py + 2 : py + i * 4, bottom = py + (i + 1) * 4;
 				int inset = i == 0 ? R : 1;
 				Draw.rect(g, px + inset, top, SIDEBAR - inset, bottom - top, Math.max(0, 11 - i) << 24 | 0xFFFFFF);
@@ -467,9 +513,9 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				dev.zenith.cape.CapeThumb.backdrop(g, "akali_1", px + 3, py + ph - ah - 3, aw, ah, 0x58);
 			}
 			Draw.rect(g, px + SIDEBAR, py, 1, ph, Theme.LINE);
-			Draw.roundOutline(g, px, py, pw, ph, R + 2, 0x30FFFFFF);
+			Draw.roundOutline(g, px, py, pw, ph, R + 2, glassy ? 0x38FFFFFF : 0x30FFFFFF);
 			// A thin accent line along the top, which shows off a rainbow nicely.
-			if (Theme.current() != MenuTheme.FIRESTARTER) {
+			if (Theme.current() != MenuTheme.FIRESTARTER && !glassy) {
 				if (Config.get().accentMode == Config.AccentMode.RAINBOW) rainbowBorder(g);
 				else for (int i = 0; i < pw - 16; i += 4) Draw.rect(g, px + 8 + i, py, Math.min(4, pw - 16 - i), 1, Theme.accent(px + 8 + i, py));
 			}
@@ -484,8 +530,9 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		} finally {
 			Draw.alpha = 1f;
 			dev.zenith.feature.RgbEverything.menu = false;
+			Theme.glassTop = Theme.glassSpan = 0;
 			pose.popMatrix();
-			Theme.CARD = saved[0]; Theme.CARD_HOVER = saved[1]; Theme.FIELD = saved[2]; Theme.FIELD_HOVER = saved[3]; Theme.OFF = saved[4];
+			Theme.CARD = saved[0]; Theme.CARD_HOVER = saved[1]; Theme.FIELD = saved[2]; Theme.FIELD_HOVER = saved[3]; Theme.OFF = saved[4]; Theme.LINE = saved[5];
 		}
 		DropAlerts.drawOver(g); // the Preview button's flash and pop-up, over the menu
 	}
@@ -511,6 +558,15 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			case RAINBOW -> "Rainbow";
 			case FIRESTARTER -> "Firestarter (Akali)";
 			case ELYSIA -> "Elysia";
+			case GLASS_SAKURA -> "Glass Sakura";
+			case GLASS_RAINBOW -> "Glass Rainbow";
+			case GLASS_GALAXY -> "Glass Galaxy";
+			case GLASS_OCEAN -> "Glass Ocean";
+			case GLASS_AURORA -> "Glass Aurora";
+			case GLASS_EMBER -> "Glass Ember";
+			case GLASS_SNOWFALL -> "Glass Snowfall";
+			case GLASS_MIDNIGHT -> "Glass Midnight";
+			case GLASS_CUSTOM -> "Glass Custom";
 		};
 	}
 
@@ -551,6 +607,12 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			float t = anim.to("grp" + grp, open == grp ? 1f : 0f, 16f);
 			int full = inside.size() * (row + 2);
 			int shown = Math.round(full * t);
+			if (revealNav && open==grp && t>.94f) {
+				int current=Math.max(0,inside.indexOf(page));
+				int anchor=y-start+current*(row+2);
+				sideScroll=Math.clamp(sideScroll,Math.max(0,anchor+row+7-(navBottom-navTop)),Math.max(0,anchor-23));
+				revealNav=false;
+			}
 			if (shown > 0) {
 				g.enableScissor(px, Math.max(y, navTop), px + SIDEBAR, Math.min(y + shown, navBottom));
 				int iy = y;
@@ -564,10 +626,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		sideHeight = y - start + 4;
 		g.disableScissor();
 		if (sideHeight > navBottom - navTop) {
-			// A thin scroll bar, and a fade where the list runs under the buttons.
-			int viewH = navBottom - navTop, barH = Math.max(14, viewH * viewH / sideHeight);
-			int barY = navTop + Math.round((viewH - barH) * (shownScroll / Math.max(1, sideHeight - viewH)));
-			Draw.round(g, px + SIDEBAR - 5, barY, 2, barH, 1, 0x30FFFFFF);
+			Scrollbar.draw(g,px+SIDEBAR-5,navTop,navBottom-navTop,sideHeight,shownScroll,v -> {sideScroll=v; anim.set("sidescroll",v);});
 		}
 		footer(g, x, w);
 	}
@@ -575,6 +634,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	private static final int FOOTER = 38;
 	private int navTop, navBottom, sideHeight, clipBottom = Integer.MAX_VALUE;
 	private float sideScroll;
+	private boolean revealNav=true;
 
 	/** Whether a sidebar row at y, h high, can be clicked: enough of it shows in the list to aim at. */
 	private boolean navClickable(int y, int h) {
@@ -615,6 +675,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		if (navClickable(y, h)) hits.add(navHit(x, y, w, h, b -> {
 			if (soundsOn) MenuSounds.category();
 			open = isOpen ? Group.NONE : grp;
+			revealNav=!isOpen;
 		}));
 		return y + h + 1;
 	}
@@ -729,6 +790,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			case NAMES -> c.customNamesEnabled || on(Category.CHAT, f -> ALERTS.contains(f.id));
 			case AUTOW -> c.autoWEnabled;
 			case SOCIAL -> c.autoBoopBack || c.highFive;
+			case PARTY -> on(Category.SOCIAL, f -> true);
 			case JOKES -> c.pirateToken || c.jumpscares || c.playerSize != Config.PlayerSize.OFF;
 			case DSGENERAL -> c.damageNumbers || listed(DS_GENERAL);
 			case SLAYERS -> listed(SLAYER_IDS);
@@ -745,14 +807,17 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			case INVENTORY -> on(Category.INVENTORY, f -> !f.id.equals("auctionTotal") && !f.id.equals("recipeViewer"));
 			case RECIPES -> listed(java.util.List.of("recipeViewer"));
 			case WORLD -> Features.in(Category.WORLD).stream().anyMatch(Feature::enabled);
-			case TRACKERS -> on(Category.TRACKERS, f -> f instanceof dev.zenith.feature.price.Tracker);
+			case TRACKERS -> on(Category.TRACKERS, f -> f instanceof dev.zenith.feature.price.Tracker || f.id.equals("collectionLog") || f.id.equals("dryStreaks") || f.id.equals("sessionRecap") || f.id.equals("achievements"));
 			case STORAGE -> c.storagePreview || c.invPreview;
 			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
 			case EXT0, EXT1, EXT2, EXT3, EXT4, EXT5 -> p.ext != null && p.ext.marked();
 			case SOUNDS -> c.dopamine || c.meowmere || c.meowMode || c.witherSound != 0 || listed(java.util.List.of("anvilSound"));
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty() || !c.petBinds.isEmpty();
 			case FAVCAPES -> c.favoriteCapes.contains(c.capeId);
+			case NAMECOLOR -> c.gradientNames || c.customNamesEnabled;
 			case COLLECTIBLES -> !c.unlocks.isEmpty();
+			case EMOTES -> dev.zenith.feature.emote.Emotes.on();
+			case KILLFX -> Features.in(Category.COSMETICS).stream().anyMatch(f -> !f.id.equals("emotes") && f.enabled());
 			case PARTICLES -> !c.fxHead.style.isEmpty() || !c.fxBack.style.isEmpty() || !c.fxAura.style.isEmpty();
 			case STATUS -> c.statusOn;
 			case ARRAYLIST -> c.arrayList;
@@ -765,6 +830,86 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		return live ? Theme.GOOD : Theme.FAINT;
 	}
 
+	private final java.util.LinkedHashSet<String> sections = new java.util.LinkedHashSet<>();
+	private boolean directory,gridChecked,hasIntro;
+	private int filterTab,layoutStart;
+	private String detail;
+	private final java.util.Map<String,Boolean> cards=new java.util.LinkedHashMap<>();
+	private String sectionLabel;
+	private boolean refreshGrid;
+	private float returnScroll;
+	private String tracker;
+	private boolean profitTab;
+
+	private void resetPosition(float position) {
+		scroll = scrollShown = position;
+		contentHeight = 0;
+		anim.set("scroll",scroll);
+	}
+	private void toggleDirectory() {
+		if (page==Page.TRACKERS) {
+			tracker=null;
+			resetPosition(returnScroll);
+		} else if(detail!=null) {
+			detail=null;
+			directory=true;
+			refreshGrid=true;
+			resetPosition(returnScroll);
+		} else {
+			if (!directory) returnScroll=scroll;
+			directory=!directory;
+			resetPosition(directory?0:returnScroll);
+		}
+	}
+	private void shortcut(GuiGraphicsExtractor g,int x,int y,int w,int h,String label,String help,boolean fixed,Runnable action) {
+		boolean hover=(fixed || inView(mouseY)) && Draw.inside(mouseX,mouseY,x,y,w,h);
+		Draw.round(g,x,y,w,h,5,hover?Theme.CARD_HOVER:Theme.CARD);
+		int mid=y+(h-8)/2;
+		int labelRoom=w<34?w-6:w-21;
+		float fontScale=Math.clamp(labelRoom/(float)Math.max(1,font.width(label)),.82f,1f);
+		int room=(int)(labelRoom/fontScale), color=hover?Theme.accent(x,y):Theme.TEXT;
+		if(h>=22 && font.width(label)>room) {
+			List<String> lines=Draw.wrap(font,label,room);
+			for(int line=0;line<Math.min(2,lines.size());line++)
+				Draw.textScaled(g,font,Draw.fit(font,lines.get(line),room),x+7,mid-4+line*9,fontScale,color);
+		} else Draw.textScaled(g,font,Draw.fit(font,label,room),x+7,mid+4*(1-fontScale),fontScale,color);
+		if(w>=34) Draw.textRight(g,font,"›",x+w-6,mid,Theme.accent(x,y));
+		if(hover) tooltip=help==null?label:font.width(label)>labelRoom?label+" · "+help:help;
+		hits.add(new Hit(x,y,w,h,!fixed,b -> { if(b==0) action.run(); }));
+	}
+	private int pageTabs(GuiGraphicsExtractor g,int x,int y,int w,int current,IntConsumer choose,String... labels) {
+		int cell=(w+5)/labels.length;
+		for(int n=0;n<labels.length;n++) {
+			int id=n,left=x+n*cell,tw=cell-5;
+			boolean active=n==current,hover=inView(mouseY)&&Draw.inside(mouseX,mouseY,left,y,tw,19);
+			Draw.round(g,left,y,tw,19,5,active?Anim.withAlpha(Theme.accent(left,y),.32f):hover?Theme.CARD_HOVER:Theme.CARD);
+			Draw.textCentered(g,font,Draw.fit(font,labels[n],tw-4),left+tw/2,y+6,active?Theme.TEXT:Theme.MUTED);
+			hits.add(new Hit(left,y,tw,19,true,b->{ if(b==0) { choose.accept(id); resetPosition(0); } }));
+		}
+		return y+25;
+	}
+	private int sectionIndex(GuiGraphicsExtractor g,int x,int y,int w) {
+		int cols=w>=360?3:2, cell=(w+5)/cols,i=0;
+		if(!cards.isEmpty()) y=pageTabs(g,x,y,w,filterTab,id->filterTab=id,"All","Enabled","Disabled");
+		List<String> names=new ArrayList<>(sections);
+		if(hasIntro) names.addFirst("");
+		for(String label:names) {
+			Boolean enabled=cards.get(label);
+			if(filterTab!=0 && (enabled==null || enabled!=(filterTab==1))) continue;
+			int left=x+i%cols*cell,top=y+i/cols*29;
+			shortcut(g,left,top,cell-5,24,label.isEmpty()?"Overview":label,sectionDescs.get(page.id+"/"+label),false,()->{
+				returnScroll=scroll;
+				detail=label;
+				directory=false;
+				resetPosition(0);
+			});
+			Draw.round(g,left+1,top+7,2,10,1,enabled==null?Theme.accent(left,top):enabled?Theme.GOOD:Theme.FAINT);
+			i++;
+		}
+		if(i==0) Draw.textCentered(g,font,"No matching features",x+w/2,y+7,Theme.MUTED);
+		return y+((i+cols-1)/cols)*29;
+	}
+
 	private void content(GuiGraphicsExtractor g) {
 		int x = px + SIDEBAR + 16, w = pw - SIDEBAR - 32;
 		int boxW = Math.min(150, w / 3), boxX = x + w - boxW;
@@ -775,8 +920,19 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		Draw.textScaled(g, font, title, x, py + 14, 1.5f, Theme.TEXT);
 		int titleEnd = x + Math.round(font.width(title) * 1.5f);
 		if (pageFresh && !searching()) newPill(g, titleEnd + 7, py + 16);
-		List<String> desc = Draw.wrap(font, description, w);
-		int dy = py + 32;
+		boolean back=page==Page.TRACKERS && tracker!=null;
+		boolean index=!searching() && (page==Page.TRACKERS ? back : sections.size()>1);
+		if(index) {
+			shortcut(g,x,py+28,back?82:70,17,back?"All trackers":directory?"List":detail!=null?"Back":"Sections",
+				back?"Choose another tracker":directory?"Show the full list":"Jump to any section on this page",true,this::toggleDirectory);
+			String line=back?tracker:directory?"Choose a section":detail!=null?(detail.isEmpty()?"Overview":detail):description;
+			if(!back && !directory && detail==null && font.width(line)>w-78) line=sections.size()+" sections";
+			int gap=back?90:78;
+			Draw.text(g,font,Draw.fit(font,line,w-gap),x+gap,py+33,Theme.MUTED);
+			if(Draw.inside(mouseX,mouseY,x+gap,py+28,w-gap,17)) tooltip=back||directory?line:description;
+		}
+		List<String> desc = index?List.of():Draw.wrap(font,description,w);
+		int dy = py + (index?46:32);
 		for (String line : desc) {
 			Draw.text(g, font, line, x, dy, Theme.MUTED);
 			dy += 10;
@@ -795,7 +951,20 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		int start = y;
 		if (searching()) y = searchResults(g, x, y, w);
 		else if (page == Page.FAVORITES) y = favoritesPage(g, x, y, w);
-		else y = render(page, g, x, y, w);
+		else if(directory && !refreshGrid) y = sectionIndex(g,x,y,w);
+		else {
+			if(detail==null) { sections.clear(); cards.clear(); hasIntro=false; layoutStart=y; }
+			y = render(page,g,x,y,w);
+			refreshGrid=false;
+			if(!gridChecked) {
+				gridChecked=true;
+				if(page!=Page.TRACKERS && sections.size()>=4 && jumpKey==null && jumpRow==null) {
+					directory=true;
+					returnScroll=scroll;
+					resetPosition(0);
+				}
+			}
+		}
 		g.disableScissor();
 		contentHeight = y - start + 6;
 		if (jumpKey != null || jumpRow != null) {
@@ -816,16 +985,17 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			barY0 = barY;
 			barH0 = barH;
 			boolean hot = barDrag || (Draw.inside(mouseX, mouseY, px + pw - 11, viewTop, 10, viewH));
-			int bw = hot ? 5 : 3;
-			Draw.round(g, px + pw - 4 - bw, barY, bw, barH, 2, barDrag ? 0xA0FFFFFF : hot ? 0x70FFFFFF : 0x40FFFFFF);
+			int bw = hot ? 7 : 5;
+			Draw.round(g, px + pw - 4 - bw, barY, bw, barH, 2, barDrag || hot ? Theme.accent(px,barY) : 0xADCBD2EB);
 		} else {
 			barH0 = 0;
 		}
 	}
 
 	private int render(Page p, GuiGraphicsExtractor g, int x, int y, int w) {
-		sectionFolded = false;
+		sectionFolded = !searching() && !favMode && detail!=null && !detail.isEmpty();
 		sectionKey = null;
+		sectionLabel=null;
 		renderingPage = p;
 		searchGroup = null;
 		searchPageWide = false;
@@ -842,10 +1012,11 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			case GAMBLE -> gamblePage(g, x, y, w);
 			case NAMES -> namesPage(g, x, y, w);
 			case SOCIAL -> socialPage(g, x, y, w);
+			case PARTY -> featurePage(g, x, y, w, Category.SOCIAL, f -> true);
 			case JOKES -> jokesPage(g, x, arcadePage(g, x, y, w), w);
 			case DSGENERAL -> dragSimPage(g, x, y, w);
 			case SLAYERS -> listedPage(g, x, y, w, SLAYER_IDS);
-			case TRACKERS -> featurePage(g, x, dropPricesSection(g, x, y, w), w, Category.TRACKERS, f -> f instanceof dev.zenith.feature.price.Tracker);
+			case TRACKERS -> trackersPage(g,x,y,w);
 			case DUNGEONS -> {
 				int yy = featurePage(g, x, y, w, Category.DUNGEONS, f -> !SOLVER_IDS.contains(f.id));
 				yield featurePage(g, x, divider(g, x, yy, w, "Solvers"), w, Category.DUNGEONS, f -> SOLVER_IDS.contains(f.id));
@@ -892,6 +1063,11 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			case CAPES -> capesPage(g, x, y, w, false);
 			case SPECIALCAPES -> capesPage(g, x, y, w, true);
 			case LUNARCAPES -> lunarCapesPage(g, x, y, w);
+			case EMOTES -> {
+				int yy=buttonRow(g,x,y,w,"emoteOpen","Emote studio","Rotate the preview or scrub through the dance.","Open",EmoteScreen::open);
+				yield listedPage(g,x,yy,w,List.of("emotes"));
+			}
+			case KILLFX -> featurePage(g, x, y, w, Category.COSMETICS, f -> !f.id.equals("emotes"));
 			case PARTICLES -> {
 				int yy = buttonRow(g, x, y, w, "fxopen", "Choose particles", "Pick a head, back and aura effect with a live preview, and color each one.", "Open",
 						() -> minecraft.setScreen(new ParticlesScreen(this)));
@@ -905,6 +1081,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				yield buttonRow(g, x, yy, w, "statusopen", "Edit status", "Preview your nameplate, add live values and customize colors, symbols and frames.", "Open",
 						() -> minecraft.setScreen(new StatusScreen(this)));
 			}
+			case NAMECOLOR -> nameColorPage(g, x, y, w);
 			case COLLECTIBLES -> collectiblesPage(g, x, y, w);
 			case EXT0, EXT1, EXT2, EXT3, EXT4, EXT5 -> p.ext == null ? y : p.ext.render(this, g, x, y, w);
 			case WHATSNEW -> whatsNewPage(g, x, y, w);
@@ -1278,7 +1455,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			SOLVER_IDS = java.util.Set.of("terminals", "terminalHighlight", "arrowAlign", "lights", "simonSays", "puzzleSolvers");
 	private static final java.util.List<String> DS_GENERAL = java.util.List.of("activePet", "fadedSouls"),
 			SLAYER_IDS = java.util.List.of("slayerBoss", "cryptZombies", "voidgloomHelper", "slayerSwap", "slayerSpawn", "killTimes"),
-			END_IDS = java.util.List.of("dragonTimer", "dragonAlerts", "dragonMath", "goopTimers", "endNodes", "eyeProtection", "protectorStatus", "protectorAlert", "protectorWaypoint");
+			END_IDS = java.util.List.of("dragonTimer", "dragonInfo", "dragonAlerts", "dragonMath", "goopTimers", "endNodes", "eyeProtection", "protectorStatus", "protectorAlert", "protectorWaypoint");
 
 	private static boolean on(Category category, java.util.function.Predicate<Feature> here) {
 		return Features.in(category).stream().anyMatch(f -> here.test(f) && f.enabled());
@@ -1306,7 +1483,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 
 	/** A short bar with a name, between two kinds of thing on one page. */
 	private int divider(GuiGraphicsExtractor g, int x, int y, int w, String label) {
-		if (searching() || favMode) return y;
+		if (searching() || favMode || detail!=null) return y;
 		int tw = font.width(label), mid = x + w / 2;
 		Draw.rect(g, x, y + 11, w / 2 - tw / 2 - 8, 1, Theme.accent(x, y));
 		Draw.rect(g, mid + tw / 2 + 8, y + 11, x + w - mid - tw / 2 - 8, 1, Theme.accent(x, y));
@@ -1314,14 +1491,34 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		return y + 24;
 	}
 
+	private int emoteTab;
+	private static int emoteGroup(Setting<?> option) {
+		return switch(option.key) {
+			case "share","see","friends","range" -> 1;
+			default -> 0;
+		};
+	}
 	private int featureRows(GuiGraphicsExtractor g, int x, int y, int w, Feature f) {
 			sectionDescs.put((renderingPage == null ? "" : renderingPage.id) + "/" + f.name, f.description);
-			y = section(g, x, y, f.name);
+			if(!searching() && !favMode && detail==null) cards.put(f.name,f.enabled());
+			boolean studio=f.id.equals("emotes") && !searching();
+			if(!studio) y = section(g, x, y, f.name);
 			nextNew = pageFresh && renderingPage != null && Changelog.fresh(renderingPage.id + "/" + f.name);
 			if (renderingPage != Page.DROPS || !f.id.equals("closeMisses"))
 				y = toggleRow(g, x, y, w, f.id, f.name, f.description, f.enabled(), f::setEnabled);
+			if(studio) {
+				if(jumpRow!=null) {
+					if(jumpRow.equals("Emote wheel")) emoteTab=2;
+					for(var option:f.settings()) if(jumpRow.equals(option.name)) emoteTab=emoteGroup(option);
+				}
+				y=pageTabs(g,x,y,w,emoteTab,id->emoteTab=id,"Playback","Sharing","Keys");
+			}
+			if (f.id.equals("emotes") && (!studio || emoteTab==2)) {
+				y=keyRow(g,x,y,w,"emoteWheel","Emote wheel","Aim to choose. Scroll for pages. Release to dance.",Zenith.EMOTE_KEY,!f.enabled());
+			}
 			if (f instanceof dev.zenith.feature.ModelScale scale) return modelScaleRows(g, x, y, w, scale);
 			for (Setting<?> s : f.settings()) {
+				if(studio && emoteGroup(s)!=emoteTab) continue;
 				if (s.staff() && !Staff.is() || s.under() != null
 						|| renderingPage == Page.DROPS && lootQuickSetting(f.id, s.key)) continue;
 				y = settingRow(g, x, y, w, f.id + "." + s.key, s, !f.enabled());
@@ -1337,6 +1534,18 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			}
 			if (f instanceof dev.zenith.feature.custom.ItemCustomizer && !folded()) {
 				y = keyRow(g, x, y, w, "customizekey", "Customize key", "Press it over an item in a menu to customize how it looks.", Zenith.CUSTOMIZE_KEY, !f.enabled());
+			}
+			if (f instanceof dev.zenith.feature.price.SessionRecap && !folded()) {
+				y = keyRow(g, x, y, w, "recapkey", "Recap key", "Opens your session recap. /z recap works too.", Zenith.RECAP_KEY, !f.enabled());
+			}
+			if (f instanceof dev.zenith.feature.party.PartyFinder && !folded()) {
+				y = keyRow(g, x, y, w, "partykey", "Party finder key", "Opens the party finder. /zpf works too.", Zenith.PARTY_KEY, !f.enabled());
+			}
+			if (f instanceof dev.zenith.feature.clip.ClipThat && !folded()) {
+				y = keyRow(g, x, y, w, "clipkey", "Clip key", "Saves the last moments, anywhere in the game.", Zenith.CLIP_KEY, !f.enabled());
+			}
+			if (f instanceof dev.zenith.feature.clip.ClipVoice && !folded()) {
+				y = keyRow(g, x, y, w, "listenkey", "Listen key", "Hold it while you say the phrase, with Listen set to While holding key.", Zenith.LISTEN_KEY, !f.enabled());
 			}
 			if (f instanceof dev.zenith.feature.price.Tracker t) y = dropChips(g, x, y, w, t);
 		return y;
@@ -1397,14 +1606,14 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		y = segmentRow(g, x, y, w, "modelScale.preset", "Preset", "Pick a starting point for both hands.",
 				labels, scale.preset().ordinal(), i -> scale.select(presets[i]));
 
-		y = section(g, x, y, "Hands");
+		if(detail==null || searching()) y = section(g, x, y, "Hands");
 		y = modelHandRows(g, x, y, w, "main", "Main hand", scale.mainHand());
 		y = modelHandRows(g, x, y, w, "off", "Offhand", scale.offHand());
 		if (!searching()) y = toggleRow(g, x, y, w, "modelScale.weaponHitQuick", "Weapon hit animation",
 				"Add a windup and follow-through to weapon swings in the extended arm pose.",
 				scale.weaponHitEnabled(), scale::weaponHitEnabled);
 
-		y = section(g, x, y, "Held items");
+		if(detail==null || searching()) y = section(g, x, y, "Held items");
 		y = sliderRow(g, x, y, w, "modelScale.mainItemSize", "Main item size", "Size of the item in your main hand.",
 				scale.mainHand().itemSize(), 10, 300, "%", scale.mainHand()::itemSize);
 		y = sliderRow(g, x, y, w, "modelScale.offItemSize", "Offhand item size", "Size of the item in your offhand.",
@@ -1699,6 +1908,65 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	private static final java.util.Map<List<String>, java.util.Map<String, List<String>>> ARMOR_CHIPS = new java.util.IdentityHashMap<>();
 
 	/** Set your own price for a drop, for the profit panels. */
+	private void pickTracker(String name) {
+		returnScroll=scroll;
+		tracker=name;
+		resetPosition(0);
+	}
+	private int trackersPage(GuiGraphicsExtractor g,int x,int y,int w) {
+		var items=Features.in(Category.TRACKERS).stream().filter(f -> f instanceof dev.zenith.feature.price.Tracker ||
+			java.util.Set.of("collectionLog","dryStreaks","sessionRecap","achievements").contains(f.id)).toList();
+		if(searching()) {
+			y=dropPricesSection(g,x,y,w);
+			for(var f:items) y=featureRows(g,x,y,w,f);
+			return y;
+		}
+		if(tracker!=null) {
+			if(tracker.equals("Drop prices")) return dropPricesSection(g,x,y,w);
+			for(var f:items) if(tracker.equals(f.name)) return featureRows(g,x,y,w,f);
+			tracker=null;
+		}
+		int third=(w+5)/3;
+		for(int i=0;i<3;i++) {
+			int left=x+i*third, id=i;
+			boolean active=i==(profitTab?1:0);
+			boolean hover=inView(mouseY) && Draw.inside(mouseX,mouseY,left,y,third-5,19);
+			int accent=Theme.accent(left,y);
+			Draw.round(g,left,y,third-5,19,5,active?Anim.withAlpha(accent,.32f):hover?Theme.CARD_HOVER:Theme.CARD);
+			Draw.textCentered(g,font,i==0?"Logs":i==1?"Profit":"Prices",left+(third-5)/2,y+6,active?Theme.TEXT:Theme.MUTED);
+			hits.add(new Hit(left,y,third-5,19,true,b->{
+				if(id==2) pickTracker("Drop prices");
+				else { profitTab=id==1; resetPosition(0); }
+			}));
+		}
+		y+=25;
+		if(!profitTab) {
+			for(var f:items) {
+				if(f instanceof dev.zenith.feature.price.Tracker) continue;
+				Runnable open=switch(f.id) {
+					case "achievements" -> AchievementScreen::open;
+					case "sessionRecap" -> RecapScreen::open;
+					default -> CollectionScreen::open;
+				};
+				int gear=w>=180?67:24;
+				shortcut(g,x,y,w-gear-4,25,f.name,f.id.equals("dryStreaks")?"Pin drops in the Collection Log":f.description,false,open);
+				shortcut(g,x+w-gear,y,gear,25,gear==24?"⚙":"Settings","Customize "+f.name,false,()->pickTracker(f.name));
+				Draw.round(g,x+1,y+7,2,11,1,f.enabled()?Theme.GOOD:Theme.FAINT);
+				y+=30;
+			}
+			return y;
+		}
+		int cols=w>=360?3:2, cell=(w+5)/cols,i=0;
+		for(var f:items) if(f instanceof dev.zenith.feature.price.Tracker) {
+			int left=x+i%cols*cell, top=y+i/cols*29;
+			String name=f.name.replaceFirst("(?i) profit$","");
+			shortcut(g,left,top,cell-5,24,name,f.description,false,()->pickTracker(f.name));
+			Draw.round(g,left+1,top+7,2,10,1,f.enabled()?Theme.GOOD:Theme.FAINT);
+			i++;
+		}
+		return y+((i+cols-1)/cols)*29;
+	}
+
 	private int dropPricesSection(GuiGraphicsExtractor g, int x, int y, int w) {
 		y = section(g, x, y, "Drop prices");
 		if (folded() || searching() || favMode) return y;
@@ -1965,6 +2233,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		for (ChatCommands.Command cmd : ChatCommands.COMMANDS) y = commandRow(g, x, y, w, cmd);
 		y = section(g, x, y, "Your own commands");
 		y = noteRow(g, x, y, w, "{sender} is whoever typed it, {me} is you and {arg} is anything typed after the command. They answer in the same chats as above.");
+		y = noteRow(g, x, y, w, dev.zenith.core.Manners.WARNING);
 		if ((!searching() || sectionMatch) && !folded()) for (int i = 0; i < c.customCommands.size(); i++) y = customCommandRow(g, x, y, w, i, c.customCommands.get(i));
 		y = buttonRow(g, x, y, w, "ccownadd", "Add a command", "Use a name the built-in commands don't.",
 				"Add", () -> c.customCommands.add(new Config.CustomCommand()));
@@ -2050,7 +2319,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		y = featurePage(g, x, y, w, Category.DISPLAY);
 		y = featurePage(g, x, y, w, Category.WORLD, f -> f.id.equals("abilityCooldowns"));
 		y = section(g, x, y, "HUD");
-		y = toggleRow(g, x, y, w, "hud", "Status HUD", "Small labels for whatever is running: freecam, the clickers, ESP.", c.statusHud, v -> c.statusHud = v);
+		y = toggleRow(g, x, y, w, "hud", "Status HUD", "Status labels for active features including freecam, the clickers, ESP.", c.statusHud, v -> c.statusHud = v);
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "hudping", "Ping", "Your ping to the server.", c.hudPing, v -> c.hudPing = v);
 		y = toggleRow(g, x, y, w, "hudtps", "TPS", "The server's ticks per second.", c.hudTps, v -> c.hudTps = v);
@@ -2250,21 +2519,14 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	}
 
 	private int collectiblesPage(GuiGraphicsExtractor g, int x, int y, int w) {
-		if (CustomNames.hasRainbow(minecraft.getUser().getName())) {
-			y = section(g, x, y, "Name color");
-			String description = "Show your rainbow in chat, the tab list and name tags for you and other Zenith users.";
-			if (RainbowNames.pending()) description = "Changed on this device. Waiting to sync with other Zenith users.";
-			else if (dev.zenith.feature.Cosmetics.on("goldname")) description += " Gold Name takes priority.";
-			else if (!Config.get().customNamesEnabled) description += " Custom names are hidden on your device.";
-			y = toggleRow(g,x,y,w,"myRainbow","Rainbow Name",description,RainbowNames.enabled(),RainbowNames::set);
-		}
+		if (!searching()) y = buttonRow(g,x,y,w,"nameColorShortcut","Name color","Manage rainbow and gold names in Cosmetics.","Open",() -> jump(Page.NAMECOLOR,""));
 		boolean got = dev.zenith.feature.Cosmetics.unlocked("pirate");
 		y = section(g, x, y, "Pirate token");
 		y = infoRow(g, x, y, w, "colpirate", got ? "Unlocked: yours to keep" : "🔒 Locked",
 				got ? "You found a pirate token. Switch each reward on or off; they stay yours forever."
 						: "Find a pirate token to unlock these for good: turn the Pirate token on in Social → Fun, then every kill has a 1 in " + String.format("%,d", dev.zenith.feature.fun.PirateToken.ODDS) + " chance.");
 		for (dev.zenith.feature.Cosmetics.Item it : dev.zenith.feature.Cosmetics.ITEMS) {
-			if (!it.unlock().equals("pirate")) continue;
+			if (!it.unlock().equals("pirate") || it.key().equals("goldname")) continue;
 			if (got) y = toggleRow(g, x, y, w, "col" + it.key(), it.name(), it.description(), dev.zenith.feature.Cosmetics.on(it.key()), v -> dev.zenith.feature.Cosmetics.set(it.key(), v));
 			else y = infoRow(g, x, y, w, "col" + it.key(), "🔒 " + it.name(), it.description());
 		}
@@ -2390,10 +2652,11 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		Draw.alpha = savedAlpha * open;
 		int hitsBefore = hits.size();
 		try {
-			for (int i = 3; i >= 1; i--) Draw.round(g, tx - i * 2, py - i * 2 + 2, tw + i * 4, ph + i * 4, R + i * 2, 0x14000000);
-			int glass = Math.round(Math.clamp(c.menuGlass, 10, 90) * 2.55f);
-			Draw.round(g, tx, py, tw, ph, R + 2, c.menuFrosted ? glass << 24 | Theme.PANEL & 0xFFFFFF : Theme.PANEL);
-			Draw.roundOutline(g, tx, py, tw, ph, R + 2, 0x30FFFFFF);
+			boolean glassy = glassy();
+			if (glassy) glassPanel(g, tx, tw);
+			else for (int i = 3; i >= 1; i--) Draw.round(g, tx - i * 2, py - i * 2 + 2, tw + i * 4, ph + i * 4, R + i * 2, 0x14000000);
+			if (!glassy) Draw.round(g, tx, py, tw, ph, R + 2, c.menuFrosted ? tint() << 24 | Theme.PANEL & 0xFFFFFF : Theme.PANEL);
+			Draw.roundOutline(g, tx, py, tw, ph, R + 2, glassy ? 0x38FFFFFF : 0x30FFFFFF);
 			g.enableScissor(tx, py, tx + tw, py + ph);
 			capeTabContent(g, tx, c);
 			g.disableScissor();
@@ -2717,6 +2980,13 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			y += 20 + GAP;
 			}
 		}
+		if (Theme.isGlass(now)) {
+			y = section(g, x, y, "Glass colors");
+			int top = Theme.glassTone(now, false), bottom = Theme.glassTone(now, true);
+			y = colorRow(g, x, y, w, "glasstop", "Top", "The color at the top of the menu. Changing either one makes it Glass Custom.", Theme.ACCENTS, top, v -> glassColors(v, bottom));
+			y = colorRow(g, x, y, w, "glassbottom", "Bottom", "The color it fades to.", Theme.ACCENTS, bottom, v -> glassColors(top, v));
+			if (now == MenuTheme.GLASS_CUSTOM) y = toggleRow(g, x, y, w, "glassblack", "Pure black", "Use the gradient on highlights only.", c.glassBlack, v -> c.glassBlack = v);
+		} else {
 		y = section(g, x, y, "Accent color");
 		boolean themed = Theme.themeAccent(now) != null || Theme.isAnimated(now);
 		y = segmentRow(g, x, y, w, "accmode", "Style", themed ? "This theme brings its own color, unless you pick Rainbow." : "A solid color, or a rainbow that can move.",
@@ -2740,6 +3010,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			for (int i = 0; i < w - 20; i += 2) Draw.rect(g, x + 10 + i, y + 8, 2, 4, Theme.accent(x + 10 + i, y + 8));
 			y += 20 + GAP;
 		}
+		}
 		y = section(g, x, y, "Rainbow text");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "menurgb", "Rainbow menu text", "Flowing rainbow letters in this menu, like RGB Everything, with sliders of its own.", c.menuRgbText, v -> {
@@ -2758,6 +3029,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		y = sliderRow(g, x, y, w, "menudim", "Dim, every theme", "How dark the game goes behind the menu. Moving this sets all themes the same.", c.menuDim, 0, 95, "%", v -> {
 			c.menuDim = v;
 			c.menuThemeDim.clear();
+			for (MenuTheme t : GLASS) c.menuThemeDim.put(t.name(), v);
 		});
 		y = sliderRow(g, x, y, w, "themedim", "Dim, this theme", "Darker or brighter for the theme you have on now only.", dim(), 0, 95, "%", v -> c.menuThemeDim.put(Theme.current().name(), v));
 		y = choiceRow(g, x, y, w, "menufont", "Font", "The typeface the menu is written in.", MenuFonts.label(c.menuFont), d -> {
@@ -2765,10 +3037,19 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			c.menuFont = all[Math.floorMod(c.menuFont.ordinal() + d, all.length)];
 		});
 		nextNew = pageFresh;
-		y = toggleRow(g, x, y, w, "frosted", "Frosted glass", "See-through panels with the theme and the game blurred behind them. Works with every theme.", c.menuFrosted, v -> c.menuFrosted = v);
-		if (c.menuFrosted) {
-			y = sliderRow(g, x, y, w, "frost", "Frost", "How blurred things look through the glass.", c.menuFrost, 1, 10, "", v -> c.menuFrost = v);
-			y = sliderRow(g, x, y, w, "glass", "Glass tint", "How dark the glass is: lower shows more of what's behind.", c.menuGlass, 10, 90, "%", v -> c.menuGlass = v);
+		y = toggleRow(g, x, y, w, "frosted", "Frosted glass", "See-through panels with the theme and the game blurred behind them. Works with every theme.", glass(), v -> {
+			if (glassy()) c.glassFrosted = v;
+			else c.menuFrosted = v;
+		});
+		if (glass()) {
+			y = sliderRow(g, x, y, w, "frost", "Frost", "How blurred things look through the glass.", frostiness(), 1, 10, "", v -> {
+				if (glassy()) c.glassFrost = v;
+				else c.menuFrost = v;
+			});
+			y = sliderRow(g, x, y, w, "glass", "Glass tint", "How dark the glass is: lower shows more of what's behind.", glassy() ? c.glassTint : c.menuGlass, 10, 90, "%", v -> {
+				if (glassy()) c.glassTint = v;
+				else c.menuGlass = v;
+			});
 		}
 		if (now == MenuTheme.FIRESTARTER || now == MenuTheme.ELYSIA) {
 			y = sliderRow(g, x, y, w, "clipbright", "Video brightness", "How bright the theme's video plays behind the menu.", c.menuClipBright, 20, 100, "%", v -> c.menuClipBright = v);
@@ -2814,7 +3095,14 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		return y;
 	}
 
-	/** Which of the theme lists is open: -1 none, 0 seasonal, 1 animated and presets. */
+	private static void glassColors(int top, int bottom) {
+		Config c = Config.get();
+		c.glassTop = top;
+		c.glassBottom = bottom;
+		c.menuTheme = MenuTheme.GLASS_CUSTOM;
+	}
+
+	/** Which of the theme lists is open: -1 none, 0 seasonal, 1 animated and presets, 2 glass. */
 	private int themeDrop = -1;
 
 	/** The HUD element whose look is open in the editor. */
@@ -2823,8 +3111,13 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	private static final MenuTheme[] PRESETS = {MenuTheme.MIDNIGHT, MenuTheme.CUSTOM, MenuTheme.GALAXY, MenuTheme.OCEAN, MenuTheme.SUNSET, MenuTheme.AURORA,
 			MenuTheme.SAKURA, MenuTheme.EMBER, MenuTheme.RAINBOW, MenuTheme.FIRESTARTER, MenuTheme.ELYSIA};
 
+	private static final MenuTheme[] GLASS = {MenuTheme.GLASS_SAKURA, MenuTheme.GLASS_RAINBOW, MenuTheme.GLASS_GALAXY, MenuTheme.GLASS_OCEAN, MenuTheme.GLASS_AURORA, MenuTheme.GLASS_EMBER, MenuTheme.GLASS_SNOWFALL, MenuTheme.GLASS_MIDNIGHT, MenuTheme.GLASS_CUSTOM};
+
 	private static String themeBlurb(MenuTheme t) {
+		if (t == MenuTheme.GLASS_CUSTOM) return "The Friends menu's frosted glass in two colors you pick below.";
+		if (Theme.isGlass(t)) return "The Friends menu's frosted glass, in its " + themeName(t).substring(6) + " palette.";
 		return switch (t) {
+			case GLASS_SAKURA, GLASS_RAINBOW, GLASS_GALAXY, GLASS_OCEAN, GLASS_AURORA, GLASS_EMBER, GLASS_SNOWFALL, GLASS_MIDNIGHT, GLASS_CUSTOM -> "";
 			case DEFAULT -> "The original dark blue-gray.";
 			case CHRISTMAS -> "A snowy night: one big tree with ornaments, twinkling lights and a star, presents, snowmen and a cosy cabin.";
 			case MIDNIGHT -> "Pure black, with a sky full of twinkling stars.";
@@ -2846,21 +3139,22 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		};
 	}
 
-	/** Three tabs (Default, Seasonal, Presets): the last two open a drop-down list of themes. */
+	/** Four tabs (Default, Seasonal, Presets, Glass): the last three open a drop-down list of themes. */
 	private int themePicker(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		return themePicker(g, x, y, w, "Theme", c.menuTheme, t -> c.menuTheme = t, themeDrop, d -> themeDrop = d);
 	}
 
 	private int themePicker(GuiGraphicsExtractor g, int x, int y, int w, String title, MenuTheme now, java.util.function.Consumer<MenuTheme> set, int themeDrop, java.util.function.IntConsumer drop) {
-		if (hidden(title, "seasonal animated preset default firestarter midnight custom")) return y;
+		if (hidden(title, "seasonal animated preset default firestarter midnight custom glass friends frosted")) return y;
 		y = heading(g, x, y);
-		boolean seasonal = java.util.Arrays.asList(SEASONAL).contains(now), preset = java.util.Arrays.asList(PRESETS).contains(now);
-		String[] labels = {"Default", seasonal ? themeName(now) + " ▾" : "Seasonal ▾", preset ? themeName(now).split(" \\(")[0] + " ▾" : "Presets ▾"};
-		boolean[] active = {now == MenuTheme.DEFAULT, seasonal, preset};
-		int gap = 6, cw = (w - gap * 2) / 3, h = 24;
-		for (int i = 0; i < 3; i++) {
-			int cx = x + i * (cw + gap);
+		boolean seasonal = java.util.Arrays.asList(SEASONAL).contains(now), preset = java.util.Arrays.asList(PRESETS).contains(now), glassTheme = Theme.isGlass(now);
+		String[] labels = {"Default", seasonal ? themeName(now) + " ▾" : "Seasonal ▾", preset ? themeName(now).split(" \\(")[0] + " ▾" : "Presets ▾", glassTheme ? themeName(now) + " ▾" : "Glass ▾"};
+		boolean[] active = {now == MenuTheme.DEFAULT, seasonal, preset, glassTheme};
+		int gap = 6, across = w >= 340 ? 4 : 2, cw = (w - gap * (across - 1)) / across, h = 24;
+		for (int i = 0; i < 4; i++) {
+			int cx = x + i % across * (cw + gap);
+			if (i == across) y += h + gap;
 			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, cx, y, cw, h);
 			boolean open = themeDrop == i - 1;
 			Draw.round(g, cx, y, cw, h, 6, over || open ? Theme.CARD_HOVER : Theme.CARD);
@@ -2876,7 +3170,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		}
 		y += h + GAP;
 		if (themeDrop >= 0) {
-			MenuTheme[] list = themeDrop == 0 ? SEASONAL : PRESETS;
+			MenuTheme[] list = themeDrop == 0 ? SEASONAL : themeDrop == 1 ? PRESETS : GLASS;
 			int cols = 2, rh = 22, lw = (w - gap) / cols;
 			int rows = (list.length + cols - 1) / cols;
 			Draw.round(g, x, y - 2, w, rows * (rh + 4) + 6, 6, Theme.CARD);
@@ -3181,6 +3475,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "aw", "Auto W", "Runs /allchat and says W when the server announces a live booster, like \"Steve just activated a live booster that gives Magic Find Booster\".",
 				c.autoWEnabled, v -> c.autoWEnabled = v);
+		y = noteRow(g, x, y, w, dev.zenith.core.Manners.WARNING);
 		y = stringRow(g, x, y, w, "awmsg", "Message", "What's said, unless Random W is on.", () -> c.autoWMessage, v -> c.autoWMessage = v, 100, "W");
 		y = toggleRow(g, x, y, w, "awrandom", "Random W", "One to three Ws in random capitals with up to three \"!\" (like \"wW!!\"), or one of your own messages below.", c.autoWRandom, v -> c.autoWRandom = v);
 		if (c.autoWRandom) {
@@ -3524,9 +3819,19 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		return y;
 	}
 
-	private int namesPage(GuiGraphicsExtractor g, int x, int y, int w) {
+	private int nameColorPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		y = featurePage(g, x, y, w, Category.CHAT, f -> ALERTS.contains(f.id));
+		if (CustomNames.hasRainbow(minecraft.getUser().getName())) {
+			String description = "Show your rainbow in chat, the tab list and name tags for you and other Zenith users.";
+			if (RainbowNames.pending()) description = "Changed on this device. Waiting to sync with other Zenith users.";
+			else if (dev.zenith.feature.Cosmetics.on("goldname")) description += " Gold Name takes priority.";
+			else if (!Config.get().customNamesEnabled) description += " Custom names are hidden on your device.";
+			y = toggleRow(g,x,y,w,"myRainbow","Rainbow Name",description,RainbowNames.enabled(),RainbowNames::set);
+		}
+		if (dev.zenith.feature.Cosmetics.unlocked("pirate"))
+			y = toggleRow(g,x,y,w,"colgoldname","Gold name","Show your gold name in chat, in the tab list and over your head.",
+				dev.zenith.feature.Cosmetics.on("goldname"),v -> dev.zenith.feature.Cosmetics.set("goldname",v));
+		else y = infoRow(g,x,y,w,"colgoldname","Gold name","Unlock this color with a pirate token.");
 		y = section(g, x, y, "Gradient names");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "gradnames", "Animate gradient names", "Names the server sends in a gradient flow along their own colors in chat. Only colors change, so nothing grows or glitches.", c.gradientNames, v -> c.gradientNames = v);
@@ -3544,6 +3849,12 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		y = buttonRow(g, x, y, w, "cnreload", "Name list", CustomNames.status() + ".", "Reload", CustomNames::fetch);
 		y = stringRow(g, x, y, w, "cnurl", "List address", "Leave empty to use the address built into Zenith. Only change this to test a different list.",
 				() -> c.dataUrl, v -> c.dataUrl = v, 200, CustomNames.DEFAULT_URL);
+		return y;
+	}
+
+	private int namesPage(GuiGraphicsExtractor g, int x, int y, int w) {
+		y = buttonRow(g,x,y,w,"nameColorPage","Name color","Rainbow, gold, gradients and custom names in Cosmetics.","Open",() -> {search=""; jump(Page.NAMECOLOR,"");});
+		y = featurePage(g, x, y, w, Category.CHAT, f -> ALERTS.contains(f.id));
 		return y;
 	}
 
@@ -3719,7 +4030,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		y = noteRow(g, x, y, w, "Type /hug <name>, /poke <name> or /slap <name>. Zenith users who get one see a pop-up and hear a sound.");
 		y = section(g, x, y, "Profile viewer");
 		nextNew = pageFresh;
-		y = noteRow(g, x, y, w, "/zv <player> or /zp <player> opens a player's DragSim profile: skills, slayers, dungeons, every bag, and their networth and item values from dragsim.co. These settings change how it looks.");
+		y = noteRow(g, x, y, w, "/zv <player> or /zp <player> opens a player's DragSim profile: skills, slayers, dungeons, every bag, and their networth and item values, priced with dragsim.co and DSM. These settings change how it looks.");
 		y = toggleRow(g, x, y, w, "pvcmd", "/zp command", "Type /zp and a name to open their profile. Off removes the command, and /z and a name opens the profile instead.", c.zpCommand, v -> c.zpCommand = v);
 		y = segmentRow(g, x, y, w, "pvbg", "Background", "The viewer's background: match Friends, use black, or pick a color. Set a second color in the profile Settings tab.",
 				new String[]{"Friends", "Black", "Custom"}, c.profileBg, v -> c.profileBg = v);
@@ -3814,6 +4125,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		Config c = Config.get();
 		y = section(g, x, y, "Command keybinds");
 		nextNew = pageFresh;
+		y = noteRow(g, x, y, w, dev.zenith.core.Manners.WARNING);
 		if ((!searching() || sectionMatch) && !folded()) for (int i = 0; i < c.commandBinds.size(); i++) y = bindRow(g, x, y, w, i, c.commandBinds.get(i));
 		y = buttonRow(g, x, y, w, "bindadd", "Add a command keybind", "A key that runs a command, like /warp end or /pets. Set the key, then type the command.",
 				"Add", () -> c.commandBinds.add(new Config.CommandBind()));
@@ -4052,6 +4364,8 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	private void jump(Page to, String section) {
 		MenuSounds.toggle();
 		show(to);
+		directory=false; detail=null; gridChecked=true;
+		if(to==Page.TRACKERS) tracker=section.isEmpty()?null:section;
 		scroll = 0;
 		scrollShown = 0;
 		anim.set("scroll", 0);
@@ -4065,6 +4379,9 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	/** Where an older What's New link leads now that settings have changed tabs. */
 	private static String moved(String link) {
 		return switch (link) {
+			case "collectibles/Name color" -> "namecolor";
+			case "names/Gradient names" -> "namecolor/Gradient names";
+			case "names/Custom names" -> "namecolor/Custom names";
 			case "drops/Drop Gamble" -> "drops";
 			case "chattools/Name Mention Alert" -> "names/Name Mention Alert";
 			case "chattools/Private Message Alert" -> "names/Private Message Alert";
@@ -4157,6 +4474,19 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		// Every section folds: just its name until clicked open. Hovering it says what's inside.
 		String key = (renderingPage == null ? "" : renderingPage.id) + "/" + label;
 		sectionKey = key;
+		sectionLabel=label;
+		if (renderingPage==Page.TRACKERS && tracker!=null && tracker.equals(label)) {
+			sectionFolded=false;
+			nextNew=false;
+			return y;
+		}
+		if(detail!=null) {
+			sectionFolded=!detail.equals(label);
+			nextNew=false;
+			return y;
+		}
+		if(sections.isEmpty()) hasIntro=y>layoutStart;
+		sections.add(label);
 		boolean open = Config.get().unfoldedSections.contains(key);
 		sectionFolded = !open;
 		Integer rows = sectionRowsShown.get(key);
@@ -4266,6 +4596,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 
 	@Override
 	public int toggleRow(GuiGraphicsExtractor g, int x, int y, int w, String id, String label, String description, boolean value, Consumer<Boolean> set) {
+		if(!searching() && sectionLabel!=null && detail==null) cards.putIfAbsent(sectionLabel,value);
 		boolean starred = Config.get().favoriteToggles.contains(id);
 		boolean result = searchResult(id, label, description);
 		boolean main = favMode && starred && favShown(id) || result;
@@ -4901,6 +5232,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		int viewH = viewBottom - viewTop, max = Math.max(0, contentHeight - viewH);
 		int travel = Math.max(1, viewH - barH0);
 		scroll = (float) Math.clamp((my - barGrab - viewTop) / travel, 0, 1) * max;
+		anim.set("scroll",scroll);
 	}
 
 	private void dragRight(double my) {
@@ -5012,6 +5344,11 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int key = event.key();
+		if (key==GLFW.GLFW_KEY_ESCAPE && !searching() && !searchFocused && picker==null && editing==null
+				&& bindingCommand==null && listening==null && (detail!=null || tracker!=null)) {
+			toggleDirectory();
+			return true;
+		}
 		if ((bindingCommand != null || listening != null) && Keys.isModifier(key)) {
 			modifierWaiting = key;
 			return true;

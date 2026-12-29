@@ -86,7 +86,7 @@ public final class ItemDesign {
 			type = string(item, "item_type").toUpperCase(Locale.ROOT).replace('_', ' ');
 			if (type.equals("NONE")) type = "";
 		}
-		boolean recombobulated = data.get("item_modifiers") instanceof JsonObject mods && ItemData.recombobulated(mods);
+		boolean recombobulated = data != null && data.get("item_modifiers") instanceof JsonObject mods && ItemData.recombobulated(mods);
 		int rgb = color(rarity);
 		boolean cards = Config.get().itemDesign == Config.ItemDesign.CARDS;
 		List<ClientTooltipComponent> out = cards
@@ -279,9 +279,14 @@ public final class ItemDesign {
 
 	// ---- classic ----
 
+	public static Component recombLabel() {
+		return Component.literal("✦ RECOMBOBULATED").setStyle(Style.EMPTY.withBold(true).withColor(0xFFDA65));
+	}
+
 	private static List<ClientTooltipComponent> classic(Component name, List<Line> body, String rarity, String type, int rgb, boolean recombobulated) {
 		List<Component> out = new ArrayList<>();
 		out.add(name);
+		if (recombobulated) out.add(recombLabel());
 		boolean marked = false;
 		Component bottom = rarityLine(rarity, type, rgb, recombobulated);
 		for (Line l : body) {
@@ -396,7 +401,7 @@ public final class ItemDesign {
 	}
 
 	private record Header(ItemStack stack, Component name, String rarity, String type, int rgb, boolean recombobulated, int least) implements ClientTooltipComponent {
-		private static final String RECOMB = "RECOMBOBULATED";
+		private static final Component RECOMB = recombLabel();
 
 		private int labelWidth() {
 			return Pill.width(rarity) + (type.isEmpty() ? 0 : 3 + Pill.width(type));
@@ -404,12 +409,12 @@ public final class ItemDesign {
 
 		@Override
 		public int getHeight(Font font) {
-			return 30;
+			return recombobulated ? 44 : 30;
 		}
 
 		@Override
 		public int getWidth(Font font) {
-			int pills = labelWidth() + (recombobulated ? 3 + Pill.width(RECOMB) : 0);
+			int pills = Math.max(labelWidth(), recombobulated ? font.width(RECOMB) + 8 : 0);
 			return Math.max(least, 31 + Math.max(font.width(name), pills));
 		}
 
@@ -420,7 +425,11 @@ public final class ItemDesign {
 			g.text(font, name, x + 31, y + 3, 0xFFFFFFFF, true);
 			Pill.draw(g, x + 31, y + 15, rarity, rgb);
 			if (!type.isEmpty()) Pill.draw(g, x + 34 + Pill.width(rarity), y + 15, type, 0xAAAAAA);
-			if (recombobulated) Pill.draw(g, x + 34 + labelWidth(), y + 15, RECOMB, 0xFFCA57);
+			if (recombobulated) {
+				g.fill(x, y+28, x+w, y+41, 0x683D2604);
+				g.fill(x, y+28, x+2, y+41, 0xFFFFCC47);
+				g.text(font, RECOMB, x+6, y+30, -1, true);
+			}
 		}
 	}
 

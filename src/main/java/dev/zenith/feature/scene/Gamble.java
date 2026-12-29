@@ -103,6 +103,15 @@ public final class Gamble extends Feature {
    private final List<LootFeed.Loot> next = new ArrayList<>();
    private final List<Component> lines = new ArrayList<>();
    /** A roll line ("5.8 → Warden Core (✯ ... | 1/19)") comes before the gamble starts: held here so it can't give the drop away. */
+   // Mayor rolls can precede the kill packet or belong to a second, queued spin.
+   private final java.util.ArrayDeque<Early> mayor = new java.util.ArrayDeque<>();
+   static boolean mayorRoll(String text) {
+      return (text.startsWith("HOARDFALL ") || text.startsWith("[Debug] HOARDFALL "))
+         && (text.contains("→") || text.contains("Roll ") || text.contains("»") || text.contains("HIT"));
+   }
+
+   static boolean mayorReady(long age,boolean secret) { return age>=3000 && !secret; }
+
    private final List<Gamble.Early> early = new ArrayList<>();
    /** Any roll line, hit or miss, while a gamble is up: they belong to this kill and wait for the landing too. */
    private static final Pattern ROLL_HIT = Pattern.compile("^[\\d.,]+\\s*→\\s*(.+?)\\s*\\(✯ [^|]*\\|[^)]*\\)(?: \\([x×]?\\d+\\))?$");
@@ -220,6 +229,9 @@ public final class Gamble extends Feature {
             return true;
          } else if (hidden) {
             return true;
+         } else if (!this.replaying && mayorRoll(line.text()) && (enabled() || dev.zenith.Config.get().dropScenes || hidesHistory())) {
+            if (mayor.size() < 128) mayor.addLast(new Early(List.of(line.component()), System.currentTimeMillis(), null));
+            return true;
          } else if (this.holdsRoll(line)) {
             return true;
          } else if (holding() && !this.replaying && !ZenithLine.marked(line.text()) && this.shouldHold(line)) {
@@ -239,6 +251,12 @@ public final class Gamble extends Feature {
          instance.draw(g);
       }
    }
+
+   public static boolean hidesHistory() {
+      return waiting() || instance != null && (!instance.next.isEmpty() || !instance.early.isEmpty()) || DropScenes.showing();
+   }
+
+   public static List<String> coreRewards() { return GambleEvent.WORMHOLE.pool(); }
 
    public static boolean holding() {
       return instance != null && instance.event != null && instance.landed == 0L;
@@ -260,12 +278,13 @@ public final class Gamble extends Feature {
       if (instance != null) {
          instance.clear();
          instance.early.clear();
+         instance.mayor.clear();
          instance.shown.clear();
          instance.dropNext();
       }
    }
 
-   static LootFeed.Loot reward(String line) {
+   public static LootFeed.Loot reward(String line) {
       Matcher m = REWARD.matcher(line);
       return m.matches() ? new LootFeed.Loot(new Drops.Drop(m.group(2), Integer.parseInt(m.group(1).replace(",", ""))), null, 0L, "NONE") : null;
    }
@@ -348,7 +367,7 @@ public final class Gamble extends Feature {
       }
 
       String text = line.text().strip();
-      Matcher m = ROLL_HIT.matcher(text);
+      Matcher m = ROLL_HIT.matcher(LootLines.plain(text));
       if (!m.matches()) {
          return false;
       }
@@ -436,7 +455,7 @@ public final class Gamble extends Feature {
 
    /** Whether a held line is a roll that isn't for anything this gamble gave: a miss, or some other kill's. */
    private boolean otherRoll(Component line) {
-      Matcher m = ROLL_HIT.matcher(Text.plain(line).strip());
+      Matcher m = ROLL_HIT.matcher(LootLines.plain(Text.plain(line)));
       if (!m.matches()) {
          return false;
       }
@@ -683,6 +702,9 @@ public final class Gamble extends Feature {
 
    private void tick(Minecraft mc) {
       long now = System.currentTimeMillis();
+      if (mc.level == null) mayor.clear();
+      while (!mayor.isEmpty() && mayorReady(now - mayor.getFirst().at(), hidesHistory()))
+         mayor.removeFirst().lines().forEach(Chat::show);
       if (!this.early.isEmpty()) {
          this.releaseEarly(mc.level == null);
       }

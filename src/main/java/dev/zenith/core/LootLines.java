@@ -16,6 +16,10 @@ public final class LootLines {
 
 	private static final String NUMBER = "(?:[0-9][0-9,]*(?:\\.[0-9]+)?|\\.[0-9]+)";
 	private static final Pattern CLASSIC = Pattern.compile("^(" + NUMBER + ")\\s*→\\s*(.+?)\\s*\\(✯ [^|]*\\| ([^)]*)\\)(?: \\([x×]?\\d+\\))?$");
+	/** A mayor perk's name before an ordinary roll line: "HOARDFALL 89.27979 → nothing (✯ 371.14076 | n/a)". */
+	private static final Pattern PERK = Pattern.compile("^[A-Z][A-Z' ]{2,}\\s+(?=" + NUMBER + "\\s*→)");
+	/** A mayor perk's roll that gave nothing: "HOARDFALL · Roll 65.7/100 · No drop", "EYE RUSH · Roll 40/100 · No extra Golden Eye". */
+	private static final Pattern PERK_MISS = Pattern.compile("^[A-Z][A-Z' ]{2,}\\s*·\\s*Roll\\s+(" + NUMBER + ")\\s*/\\s*\\d+\\s*·\\s*No\\b.*$");
 	private static final Pattern PREFIX = Pattern.compile("(?i)^\\[Debug]\\s*");
 	private static final Pattern FOLLOW = Pattern.compile("(?i)^(?:\\[Debug]\\s*)?\\d+ item odds \\(hover\\)(?: \\([x×]?\\d+\\))?$");
 	private static final Pattern ROLL = Pattern.compile("(?i)\\b(Roll|Table|Spawn)\\s+(" + NUMBER + ")\\s*/\\s*100\\b");
@@ -54,6 +58,20 @@ public final class LootLines {
 		}
 	}
 
+	/** The line without a mayor perk's name in front of its roll. */
+	public static String plain(String text) {
+		return PERK.matcher(text.strip()).replaceFirst("");
+	}
+
+	/** A mayor perk's roll that gave nothing at all, in either layout. */
+	public static boolean perkMiss(String line) {
+		String text = line.strip();
+		if (PERK_MISS.matcher(text).matches()) return true;
+		if (!PERK.matcher(text).find()) return false;
+		Roll roll = read(text);
+		return roll != null && roll.miss() && roll.item().isEmpty();
+	}
+
 	public static boolean followUp(String text) {
 		return FOLLOW.matcher(text.strip()).matches();
 	}
@@ -73,7 +91,9 @@ public final class LootLines {
 	}
 
 	public static Roll read(String line) {
-		String text = Text.plain(line).replaceAll("\\s+", " ");
+		String text = plain(Text.plain(line).replaceAll("\\s+", " "));
+		Matcher none = PERK_MISS.matcher(text);
+		if (none.matches()) return new Roll("", true, true, number(none.group(1)), Double.NaN, false);
 		Matcher classic = CLASSIC.matcher(text);
 		if (classic.matches()) {
 			String label = classic.group(2).strip();
@@ -132,6 +152,22 @@ public final class LootLines {
 		if (Double.isFinite(distance) && label.isEmpty()) return new Roll("", true, false, roll, Math.abs(distance), true);
 		return label.isEmpty() ? null : outcome(label, roll, chance, Double.isFinite(distance) ? distance : field(text, "Margin"), RANGE.matcher(text));
 	}
+
+    private static final Pattern MAGIC = Pattern.compile("(?i)(?:✯|\\bMF|Magic Find)\\s*[:+]?\\s*(" + NUMBER + ")");
+    public record Details(Roll roll, Double magic, String odds) {}
+    public static Details details(String line) {
+        Roll roll = read(line);
+        if (roll == null || roll.mob || roll.item.isBlank()) return null;
+        String text = plain(Text.plain(line));
+        Matcher mf = MAGIC.matcher(text);
+        Matcher classic = CLASSIC.matcher(text);
+        Matcher odds = ODDS.matcher(classic.matches() ? classic.group(3) : text);
+        String rate = odds.find() && number(odds.group(1)) >= 1 ? "1/" + odds.group(1) : null;
+        double chance = field(text, "Chance");
+        if (rate == null && chance > 0 && chance <= 100 && !text.contains("Miss Chance"))
+            rate = java.math.BigDecimal.valueOf(chance).stripTrailingZeros().toPlainString() + "%";
+        return new Details(roll, mf.find() ? number(mf.group(1)) : null, rate);
+    }
 
 	public static Kind judge(String text, double within) {
 		if (followUp(text)) return Kind.FOLLOW_UP;

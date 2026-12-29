@@ -80,13 +80,21 @@ public final class ZenithFriends {
 	// ------------------------------------------------------------------ what the screen reads
 
 	public static boolean enabled() {
-		return Config.get().zenithFriends;
+		return Config.get().zenithFriends && !dev.zenith.core.Gate.locked();
 	}
 
 	public static void enable() {
 		Config.get().zenithFriends = true;
 		Config.save();
 		lastPoll = 0;
+	}
+
+	public static java.util.concurrent.CompletableFuture<java.net.http.WebSocket> openEmotes(String room,java.net.http.WebSocket.Listener listener) {
+		if(!enabled() || !connected || token.isBlank() || tokenExpires<=System.currentTimeMillis()+5000)
+			return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("Offline"));
+		return HTTP.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(6))
+			.header("Authorization","Bearer "+token).header("X-Zenith-Room",room).header("User-Agent",Capes.AGENT)
+			.buildAsync(java.net.URI.create(Capes.WORKER.replace("https://","wss://")+"/social/emotes"),listener);
 	}
 
 	public static boolean connected() {
@@ -206,18 +214,18 @@ public final class ZenithFriends {
 	}
 
 	private static HttpRequest get(String path) {
-		return HttpRequest.newBuilder(URI.create(Capes.WORKER + path)).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith").GET().build();
+		return HttpRequest.newBuilder(URI.create(Capes.WORKER + path)).timeout(Duration.ofSeconds(10)).header("User-Agent", dev.zenith.cape.Capes.AGENT).GET().build();
 	}
 
 	private static HttpRequest post(String path, JsonObject body, String auth) {
-		HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(Capes.WORKER + path)).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith")
+		HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(Capes.WORKER + path)).timeout(Duration.ofSeconds(10)).header("User-Agent", dev.zenith.cape.Capes.AGENT)
 				.header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString()));
 		if (auth != null) b.header("Authorization", "Bearer " + auth);
 		return b.build();
 	}
 
 	private static HttpRequest getAuthed(String path) {
-		return HttpRequest.newBuilder(URI.create(Capes.WORKER + path)).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith")
+		return HttpRequest.newBuilder(URI.create(Capes.WORKER + path)).timeout(Duration.ofSeconds(10)).header("User-Agent", dev.zenith.cape.Capes.AGENT)
 				.header("Authorization", "Bearer " + token).GET().build();
 	}
 
@@ -451,7 +459,7 @@ public final class ZenithFriends {
 					return;
 				}
 				HttpRequest request = HttpRequest.newBuilder(URI.create(Capes.WORKER + "/social/picture?to=" + uuid)).timeout(Duration.ofSeconds(30))
-						.header("User-Agent", "Zenith").header("Authorization", "Bearer " + token).header("content-type", "image/png")
+						.header("User-Agent", dev.zenith.cape.Capes.AGENT).header("Authorization", "Bearer " + token).header("content-type", "image/png")
 						.POST(HttpRequest.BodyPublishers.ofByteArray(png)).build();
 				HttpResponse<String> r = deliver(request, true);
 				if (r.statusCode() == 200) result = "ok";

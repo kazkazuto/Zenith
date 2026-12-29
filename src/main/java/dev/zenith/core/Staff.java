@@ -9,6 +9,6 @@ public final class Staff {
 	public static boolean force;
 
 	public static boolean is() {
-		return force || dev.zenith.api.Ext.staff();
+		return !Gate.locked() && (force || dev.zenith.api.Ext.staff());
 	}
 }

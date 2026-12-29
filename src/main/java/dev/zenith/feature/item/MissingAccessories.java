@@ -43,6 +43,7 @@ public final class MissingAccessories extends Feature {
 	private final BoolSetting showMagic = add(new BoolSetting("showMagic", "Highlight Magic Find enrichments", "Mark normal and Divine enrichments in the bag with one or two diamonds.", false));
 	private final AccessoryBook book = new AccessoryBook();
 	private final AccessoryScan scan = new AccessoryScan(book);
+	private final AccessoryPower power = new AccessoryPower();
 	private final Map<String, List<String>> pages = new HashMap<>();
 	private final Map<String, Quote> quotes = new HashMap<>();
 	private final Map<String, AccessoryBook.Offer> offers = new HashMap<>();
@@ -122,6 +123,12 @@ public final class MissingAccessories extends Feature {
 			var match = AccessoryScan.BAG.matcher(title);
 			boolean bag = match.matches();
 			npc = AccessoryScan.npc(title);
+			if (bag || npc || title.toLowerCase(Locale.ROOT).contains("sim menu")) {
+				if (mc.player != null) power.player(mc.player.getUUID());
+				ScreenEvents.afterTick(screen).register(s -> {
+					if (enabled()) power.read(menu);
+				});
+			}
 			scan.entered(npc);
 			if (!bag && !npc) {
 				// Recipe windows are named after the output, including newly discovered items.
@@ -286,9 +293,7 @@ public final class MissingAccessories extends Feature {
 		maxScroll = Math.max(0,size-visible);
 		scroll = Math.clamp(scroll,0,maxScroll);
 		if (maxScroll > 0) {
-			int track = visible*row-3, thumb = Math.max(10,track*visible/size);
-			Draw.rect(g,x+w-5,top,2,track,0xff242d44);
-			Draw.rect(g,x+w-5,top+(track-thumb)*scroll/maxScroll,2,thumb,0xff849bde);
+			dev.zenith.ui.Scrollbar.draw(g,x+w-5,top,visible*row,size*row,scroll*row,v -> scroll=Math.round(v/(float)row));
 		}
 		return Math.min(size,scroll+visible);
 	}
@@ -337,13 +342,19 @@ public final class MissingAccessories extends Feature {
 		});
 	}
 
+	/** What's up for sale now, in words. */
+	private static String none(AccessoryBook.Offer offer) {
+		return offer.listed() ? "Bids only" : "0 on auction";
+	}
+
 	private static MenuTooltip.Value priceRow(AccessoryBook.Offer offer, long count) {
+		if (offer.sold()) return new MenuTooltip.Value("Last sold (" + (offer.listed() ? "bids only" : "0 on auction") + ")", Text.compact(offer.each() * count), GOLD);
 		String label = switch (offer.market()) {
 			case "AH" -> "Auction House";
 			case "BZ" -> "Bazaar";
 			default -> offer.market();
 		};
-		if (offer.each() <= 0) return new MenuTooltip.Value(label, offer.listed() ? "Bids only" : "No live price", SOFT);
+		if (offer.each() <= 0) return new MenuTooltip.Value(label, none(offer), SOFT);
 		return new MenuTooltip.Value(label, Text.compact(offer.each() * count), GOLD);
 	}
 
@@ -352,16 +363,35 @@ public final class MissingAccessories extends Feature {
 		Draw.textRight(g,font,String.valueOf(listed.size()),x+w-78,y+10,MINT);
 		button(g,x+w-71,y+6,44,"Style",false,"Layout and glass",() -> styling=true);
 		var all = npc ? npcOther : uncraftable;
-		choice(g,y+32,"Tiers","All tiers","Next only",next.on(),() -> toggle(next));
-		choice(g,y+51,"Show","Craftable","All items",all.on(),() -> toggle(all));
-		choice(g,y+70,"Sort","A to Z","Cheapest",cheapest.on(),() -> toggle(cheapest));
+		int from = y+32;
+		var mine = power.seen;
+		if (mine.power() > 0) {
+			String number = String.format(Locale.US,"%,d",mine.power());
+			Draw.text(g,font,"Magical Power",x+10,from+2,SOFT);
+			Draw.text(g,font,number,x+16+font.width("Magical Power"),from+2,0xffff77ff);
+			String more = mine.all() > 0 ? mine.have()+"/"+mine.all() : "";
+			int room = w-34-font.width("Magical Power")-font.width(number);
+			if (!more.isEmpty()) {
+				String owned = more+" owned";
+				Draw.textRight(g,font,font.width(owned) <= room ? owned : font.width(more) <= room ? more : "",x+w-10,from+2,MINT);
+			}
+			var values = new ArrayList<MenuTooltip.Value>();
+			values.add(new MenuTooltip.Value("Magical Power",number,0xffff77ff));
+			if (mine.all() > 0) values.add(new MenuTooltip.Value("Accessories",more,MINT));
+			if (!mine.times().isEmpty()) values.add(new MenuTooltip.Value("Multiplier",mine.times(),GOLD));
+			hits.add(new Hit(x+8,from-1,w-16,13,new MenuTooltip("Magical Power","As of the last time you opened the DragSim menu or the Thaumaturgy NPC.","",values.toArray(MenuTooltip.Value[]::new)),() -> {}));
+			from += 15;
+		}
+		choice(g,from,"Tiers","All tiers","Next only",next.on(),() -> toggle(next));
+		choice(g,from+19,"Show","Craftable","All items",all.on(),() -> toggle(all));
+		choice(g,from+38,"Sort","A to Z","Cheapest",cheapest.on(),() -> toggle(cheapest));
 		boolean grid = Config.get().accessoryGrid;
 		int cols = grid ? Math.max(2,(w-16)/100) : 1;
 		int pitch = grid ? 54 : 31, cell = (w-14)/cols;
-		int end = window(g,y+93,y+h-(npc ? 29 : 49),pitch,(listed.size()+cols-1)/cols);
+		int end = window(g,from+61,y+h-(npc ? 29 : 49),pitch,(listed.size()+cols-1)/cols);
 		for (int i=scroll*cols; i<Math.min(end*cols,listed.size()); i++) {
 			String name = listed.get(i);
-			int left=x+8+i%cols*cell, top=y+93+(i/cols-scroll)*pitch;
+			int left=x+8+i%cols*cell, top=from+61+(i/cols-scroll)*pitch;
 			int width=cell-3;
 			boolean recipe=book.recipe(name)!=null;
 			var q=quotes.get(name);
@@ -400,7 +430,7 @@ public final class MissingAccessories extends Feature {
 			}
 			Draw.textScaled(g,font,Draw.fit(font,label,(int)((sw-5)/.84f)),sx+2,sy+(grid ? 5 : 3),.84f,recipe || buy ? MINT : SOFT);
 		}
-		if (listed.isEmpty()) Draw.textCentered(g,font,npc && scan.scanned()==0 ? "Reading Thaumaturgy…" : "No matches",x+w/2,y+93+(h-(npc ? 125 : 145))/2,SOFT);
+		if (listed.isEmpty()) Draw.textCentered(g,font,npc && scan.scanned()==0 ? "Reading Thaumaturgy…" : "No matches",x+w/2,from+61+(y+h-from-(npc ? 93 : 113))/2,SOFT);
 		int footer=y+h-23;
 		Draw.rect(g,x+9,footer-(npc ? 4 : 24),w-18,1,0x28FFFFFF);
 		if (npc) {
@@ -484,7 +514,7 @@ public final class MissingAccessories extends Feature {
 		Draw.round(g,right,y+31,col,29,5,0x30ffd180);
 		Draw.text(g,font,"Raw craft",x+14,y+35,SOFT);
 		Draw.text(g,font,craft(q),x+14,y+47,MINT);
-		Draw.text(g,font,"BZ".equals(market.market()) ? "Bazaar" : "Lowest BIN",right+6,y+35,SOFT);
+		Draw.text(g,font,market.sold() ? "Last sold" : "BZ".equals(market.market()) ? "Bazaar" : "Lowest BIN",right+6,y+35,SOFT);
 		Draw.text(g,font,market.each()>0 ? Text.compact(market.each()) : market.listed() ? "Bids only" : "—",right+6,y+47,GOLD);
 		hits.add(new Hit(x+47,y+4,w-73,18,new MenuTooltip(name, "", market.listed() ? "Click to see in Auction House" : "", priceRow(market, 1)),
 				() -> { if (market.listed()) AuctionSearch.forItem(name); }));
@@ -493,7 +523,7 @@ public final class MissingAccessories extends Feature {
 			String hint=market.price(1)+"\nClick to see in Auction House";
 			if (market.market().equals("AH")) hits.add(new Hit(right,y+31,col,29,hint,() -> AuctionSearch.forItem(name)));
 			button(g,x+8,y+h-24,w-29,"Search Auction House",true,hint,() -> AuctionSearch.forItem(name));
-		} else Draw.textCentered(g,font,"No live auction",x+w/2,y+h-19,SOFT);
+		} else Draw.textCentered(g,font,"BZ".equals(market.market()) ? "Sold on the bazaar" : "0 on auction right now",x+w/2,y+h-19,SOFT);
 		if (recipe == null) {
 			String source=book.source(name);
 			Draw.text(g,font,"How to obtain",x+10,top+6,BLUE);
@@ -524,7 +554,7 @@ public final class MissingAccessories extends Feature {
 			}
 			top+=69;
 		} else {
-			String note=raw ? (q.unknown()==0 ? "Bazaar / lowest BIN" : q.unknown()+" unpriced · partial total")
+			String note=raw ? (q.unknown()==0 ? "Bazaar / lowest BIN / last sold" : q.unknown()+" unpriced · partial total")
 					: (recipe.time()+"  "+recipe.requirement()).strip();
 			Draw.text(g,font,Draw.fit(font,note,w-22),x+10,top+2,SOFT);
 			if (font.width(note)>w-22) hits.add(new Hit(x+8,top,w-16,14,note,() -> {}));
@@ -545,7 +575,7 @@ public final class MissingAccessories extends Feature {
 			g.item(picture(item),x+10,at+5);
 			Draw.text(g,font,Draw.fit(font,item,w-47-font.width(quantity)),x+30,at+4,WHITE);
 			Draw.textRight(g,font,quantity,x+w-13,at+4,got>=count ? MINT : SOFT);
-			String label=book.recipe(item)!=null ? "Recipe ›" : value.listed() ? "Auction ›" : "Required";
+			String label=book.recipe(item)!=null ? "Recipe ›" : value.listed() ? "Auction ›" : value.market().equals("AH") ? "0 on auction" : "Required";
 			Draw.textScaled(g,font,label,x+30,at+15,.85f,BLUE);
 			String total=value.price(count);
 			Draw.textRight(g,font,total,x+w-13,at+15,value.each()>0 ? GOLD : SOFT);

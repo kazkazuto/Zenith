@@ -1,6 +1,8 @@
 {
   "dopamine_impact": {
-    "sounds": ["zenith:dopamine_impact"]
+    "sounds": [
+      "zenith:dopamine_impact"
+    ]
   },
   "friend_message": {
     "sounds": [
@@ -26,6 +28,81 @@
         "name": "zenith:phoenix_drop",
         "stream": true
       }
+    ]
+  },
+  "emote_motion": {
+    "sounds": [
+      "zenith:emotes/motion"
+    ]
+  },
+  "emote_planetary_vibe": {
+    "sounds": [
+      "zenith:emotes/planetary_vibe"
+    ]
+  },
+  "emote_poki": {
+    "sounds": [
+      "zenith:emotes/poki"
+    ]
+  },
+  "emote_drake": {
+    "sounds": [
+      "zenith:emotes/drake"
+    ]
+  },
+  "emote_switchway": {
+    "sounds": [
+      "zenith:emotes/switchway"
+    ]
+  },
+  "emote_imakittykitty": {
+    "sounds": [
+      "zenith:emotes/imakittykitty"
+    ]
+  },
+  "emote_billybounce": {
+    "sounds": [
+      "zenith:emotes/billybounce"
+    ]
+  },
+  "emote_truelove": {
+    "sounds": [
+      "zenith:emotes/truelove"
+    ]
+  },
+  "emote_cryforme": {
+    "sounds": [
+      "zenith:emotes/cryforme"
+    ]
+  },
+  "emote_mystery": {
+    "sounds": [
+      "zenith:emotes/mystery"
+    ]
+  },
+  "emote_mine": {
+    "sounds": [
+      "zenith:emotes/mine"
+    ]
+  },
+  "emote_mikubeam": {
+    "sounds": [
+      "zenith:emotes/mikubeam"
+    ]
+  },
+  "emote_snowmix": {
+    "sounds": [
+      "zenith:emotes/snowmix"
+    ]
+  },
+  "emote_mikumiku": {
+    "sounds": [
+      "zenith:emotes/mikumiku"
+    ]
+  },
+  "emote_sixseven": {
+    "sounds": [
+      "zenith:emotes/sixseven"
     ]
   }
 }

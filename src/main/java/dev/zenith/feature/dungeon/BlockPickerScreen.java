@@ -118,10 +118,7 @@ public final class BlockPickerScreen extends FrostedScreen {
 		g.disableScissor();
 		Draw.textCentered(g, font, "§7" + shown.size() + " blocks  ·  click one to " + (heading != null ? "pick" : "place") + " it  ·  Esc to go back", width / 2, height - 13, 0xFFFFFFFF);
 		if (rows * CELL > bottom - top) {
-			float max = rows * CELL - (bottom - top);
-			int bh = Math.max(12, (bottom - top) * (bottom - top) / (rows * CELL));
-			int by = top + Math.round((bottom - top - bh) * (scroll / max));
-			g.fill(gx + cols * CELL + 4, by, gx + cols * CELL + 6, by + bh, 0x80FFFFFF);
+			dev.zenith.ui.Scrollbar.draw(g,gx+cols*CELL+4,top,bottom-top,rows*CELL,scroll,v -> scroll=v);
 		}
 		if (hover != null) MenuTooltip.panel(g, font, hover, mouseX, mouseY, width, height);
 	}

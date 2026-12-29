@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 
 /** Over the Manage Auctions menu: what you've sold, and what you'd make if everything listed sold too. */
 public final class AuctionTotal extends Feature {
-	private static final Pattern PRICE = Pattern.compile("^Buy it now: ([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*([KkMmBb])?\\s*coins?$");
+	private static final Pattern PRICE = Pattern.compile("^Buy it now: ([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*([KkMmBbTt])?\\s*coins?$");
 
 	public AuctionTotal() {
 		super("auctionTotal", "Auction Total", "What your auctions make if they all sell.", Category.INVENTORY, true);
@@ -66,12 +66,15 @@ public final class AuctionTotal extends Feature {
 		if (suffix != null) v *= switch (Character.toLowerCase(suffix.charAt(0))) {
 			case 'k' -> 1e3;
 			case 'm' -> 1e6;
+			case 't' -> 1e12;
 			default -> 1e9;
 		};
 		return Math.round(v);
 	}
 
 	private static String shorten(long v) {
+		if (v >= 999_995_000_000_000L) return String.format(Locale.ROOT, "%.2fQ", v / 1e15);
+		if (v >= 999_995_000_000L) return String.format(Locale.ROOT, "%.2fT", v / 1e12);
 		if (v >= 1_000_000_000) return String.format(Locale.ROOT, "%.2fB", v / 1e9);
 		if (v >= 1_000_000) return String.format(Locale.ROOT, "%.1fM", v / 1e6);
 		if (v >= 1_000) return String.format(Locale.ROOT, "%.1fk", v / 1e3);

@@ -56,9 +56,7 @@ public final class HideDrops extends Feature {
 	private record Pending(Component header, long at, boolean wanted, boolean filter) {}
 	private Pending pending;
 
-	/** A mayor perk's roll that gave nothing: "ONE MORE GIFT · Roll 62.1/100 · No drop", "EYE RUSH · Roll 40/100 · No extra Golden Eye". */
-	private static final Pattern PERK_MISS = Pattern.compile("^[A-Z][A-Z' ]{2,}\\s*·\\s*Roll\\s+[\\d.]+\\s*/\\s*\\d+\\s*·\\s*No\\b.*$");
-	private final BoolSetting perkRolls = add(new BoolSetting("perkRolls", "Hide empty perk rolls", "A mayor perk's roll that gave nothing, like \"ONE MORE GIFT · Roll 62/100 · No drop\" or \"EYE RUSH · ... · No extra Golden Eye\". Rolls that give something still show.", true));
+	private final BoolSetting perkRolls = add(new BoolSetting("perkRolls", "Hide empty perk rolls", "A mayor perk's roll that gave nothing, like \"HOARDFALL · Roll 62/100 · No drop\" or \"EYE RUSH · ... · No extra Golden Eye\". Rolls that give something still show.", true));
 
 	private final BoolSetting debugUseless = add(new BoolSetting("debugUseless", "Hide their debug lines too", "A roll line for a drop you've switched off is hidden with it.", true));
 	private final BoolSetting debugAll = add(new BoolSetting("debugAll", "Hide every debug roll line", "All the \"1.24 → Item (✯ 277 | 1/88)\" and \"[Debug]\" lines. Trackers still read them.", false));
@@ -103,7 +101,7 @@ public final class HideDrops extends Feature {
 				return drop != null && hidden(drop.item());
 			}
 			String said = line.text().strip();
-			if (perkRolls.on() && PERK_MISS.matcher(said).matches()) return true;
+			if (perkRolls.on() && dev.zenith.core.LootLines.perkMiss(said)) return true;
 			var diagnostic = dev.zenith.core.LootLines.read(said);
 			if (diagnostic != null) {
 				if (LootPreferences.get(diagnostic.item()).debugChoice() == LootPreferences.Debug.CLOSE) return false;
@@ -121,7 +119,7 @@ public final class HideDrops extends Feature {
 					cacheUntil = System.currentTimeMillis() + CACHE_WINDOW_MS;
 					return true;
 				}
-				else if (System.currentTimeMillis() < cacheUntil && (said.startsWith("[Debug]") || ROLL.matcher(said).matches())) {
+				else if (System.currentTimeMillis() < cacheUntil && (said.startsWith("[Debug]") || ROLL.matcher(dev.zenith.core.LootLines.plain(said)).matches())) {
 					return true;
 				}
 				if (CACHE_HEADER.matcher(said).matches()) {
@@ -129,7 +127,7 @@ public final class HideDrops extends Feature {
 					return true;
 				}
 			}
-			Matcher roll = ROLL.matcher(said);
+			Matcher roll = ROLL.matcher(dev.zenith.core.LootLines.plain(said));
 			if (roll.matches()) {
 				remember(roll.group(1));
 				return debugAll.on() || debugUseless.on() && !shown(roll.group(1));

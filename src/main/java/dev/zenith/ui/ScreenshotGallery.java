@@ -140,7 +140,7 @@ public final class ScreenshotGallery extends Screen {
 		int caption = c.galleryDates && cw >= 66 ? 16 : 0;
 		pitch = ch + caption + gap;
 		int total = (files.size() + cols - 1) / cols * pitch + 4;
-		scroll = Math.clamp(scroll, 0, Math.max(0, total - (height - TOP)));
+		scroll = Math.clamp(scroll, 0, Math.max(0, total - (height - TOP - 4)));
 		g.enableScissor(0, TOP, width, height);
 		for (int i = (int) scroll / pitch * cols; i < files.size(); i++) {
 			int x = left + i % cols * (cw + gap), y = TOP + 2 + i / cols * pitch - Math.round(scroll);
@@ -158,7 +158,7 @@ public final class ScreenshotGallery extends Screen {
 			}));
 		}
 		g.disableScissor();
-		FriendsScreen.scrollbar(g, width - 5, TOP, height - TOP - 4, total, scroll);
+		Scrollbar.draw(g, width - 5, TOP, height - TOP - 4, total, scroll, v -> scroll=v);
 		if (files.isEmpty()) {
 			Draw.textCentered(g, font, "No screenshots yet", width / 2, height / 2 - 6, INK);
 			Draw.textCentered(g, font, "Press F2 in game to take one", width / 2, height / 2 + 9, MUTED);

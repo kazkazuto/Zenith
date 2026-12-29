@@ -6,6 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.authlib.GameProfile;
 import dev.zenith.feature.price.CosmeticPrices;
+import dev.zenith.feature.price.Dsm;
+import dev.zenith.feature.price.NetWorth;
 import dev.zenith.ui.MenuTooltip;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -103,7 +105,6 @@ public class ProfileScreen extends Screen {
    private final Anim.Group<Object> bars = new Anim.Group<>(6.0F);
    private final Map<String, Double> exact = new HashMap<>();
    private final Map<String, double[]> byId = new HashMap<>();
-   private static final double HYPERION = 1.3E11;
 
    public ProfileScreen(String requested, JsonObject root) {
       super(Component.literal("Profile"));
@@ -129,7 +130,15 @@ public class ProfileScreen extends Screen {
    private void siteNetworth(String profileId) {
       String path = "/api/networth/" + Http.encode(this.player) + "?mode=main" + (profileId.isEmpty() ? "" : "&profile=" + Http.encode(profileId));
       Minecraft mc = Minecraft.getInstance();
+      boolean cold = dev.zenith.feature.price.ItemValue.warm();
       Http.json(path)
+         .thenCompose(json -> {
+            Set<String> ids = json instanceof JsonObject o && o.get("rows") instanceof JsonArray rows ? NetWorth.ids(rows) : Set.of();
+            return Dsm.ask(ids).completeOnTimeout(null, 8L, java.util.concurrent.TimeUnit.SECONDS).thenApply(done -> json);
+         })
+         // The parts of a wither blade have no price until the market is read.
+         .thenCompose(json -> cold ? java.util.concurrent.CompletableFuture.supplyAsync(() -> json,
+            java.util.concurrent.CompletableFuture.delayedExecutor(3L, java.util.concurrent.TimeUnit.SECONDS)) : java.util.concurrent.CompletableFuture.completedFuture(json))
          .whenComplete(
             (json, error) -> mc.execute(
                () -> {
@@ -139,6 +148,7 @@ public class ProfileScreen extends Screen {
                         this.stats.addFirst(new String[]{"Networth", "§8Hidden"});
                      } else if (isNumber(o.get("total"))) {
                         double total = o.get("total").getAsDouble();
+                        int found = 0;
                         Map<String, double[]> byName = new LinkedHashMap<>();
                         JsonElement patt0$temp = o.get("rows");
                         if (patt0$temp instanceof JsonArray) {
@@ -147,13 +157,14 @@ public class ProfileScreen extends Screen {
                                  double value = isNumber(r.get("value")) ? r.get("value").getAsDouble() : 0.0;
                                  long qty = Math.max(1L, isNumber(r.get("quantity")) ? r.get("quantity").getAsLong() : 1L);
                                  String name = r.has("name") && r.get("name").isJsonPrimitive() ? Text.plain(r.get("name").getAsString()) : "";
-                                 if (!(value <= 0.0)) {
-                                    double fixed = priceFix(name, r.get("item") instanceof JsonObject it ? it : null, qty, value);
-                                    if (fixed != value) {
-                                       total += fixed - value;
-                                       value = fixed;
-                                    }
+                                 double fixed = NetWorth.of(r, npc(name, r.get("item") instanceof JsonObject it ? it : null), CosmeticPrices::any, dev.zenith.feature.price.ItemValue::blade);
+                                 total += fixed - Math.max(0.0, value);
+                                 if (value <= 0.0 && fixed > 0.0) {
+                                    found++;
+                                 }
 
+                                 value = fixed;
+                                 if (!(value <= 0.0)) {
                                     if (!name.isEmpty()) {
                                        double[] a = byName.computeIfAbsent(name, k -> new double[2]);
                                        a[0] += qty;
@@ -176,7 +187,7 @@ public class ProfileScreen extends Screen {
                         this.stats.addFirst(new String[]{"Networth", Text.compact(total)});
                         this.worthTip.clear();
                         this.worthTip.add(Component.literal("§6§lNetworth §f" + Text.compact(total)));
-                        this.worthTip.add(Component.literal("§8As dragsim.co values it: coins plus every item"));
+                        this.worthTip.add(Component.literal("§8Coins plus every item, with prices from dragsim.co and DSM"));
                         byName.entrySet()
                            .stream()
                            .sorted((a, b) -> Double.compare(b.getValue()[1], a.getValue()[1]))
@@ -193,7 +204,7 @@ public class ProfileScreen extends Screen {
                                     )
                                  )
                            );
-                        int unpriced = isNumber(o.get("unpriced")) ? o.get("unpriced").getAsInt() : 0;
+                        int unpriced = Math.max(0, (isNumber(o.get("unpriced")) ? o.get("unpriced").getAsInt() : 0) - found);
                         boolean partial = o.has("partial") && o.get("partial").isJsonPrimitive() && o.get("partial").getAsBoolean();
                         if (unpriced > 0) {
                            this.worthTip.add(Component.literal("§8" + unpriced + " item" + (unpriced == 1 ? "" : "s") + " had no price"));
@@ -207,29 +218,16 @@ public class ProfileScreen extends Screen {
          );
    }
 
-   private static double priceFix(String name, JsonObject item, long qty, double value) {
-      double cosmetic = item != null && item.has("entry") ? CosmeticPrices.of(item.get("entry").getAsString()) : 0.0;
-      if (cosmetic > 0.0) {
-         return cosmetic * qty;
+   /** What an NPC pays for one: Zenith's newest number, then the item's own, then the catalog's. */
+   private static double npc(String name, JsonObject item) {
+      long known = dev.zenith.feature.price.NpcPrices.of(name);
+      if (known > 0L) {
+         return known;
+      } else if (item != null && ProfileItems.obj(item, "item_data").get("npc_sell_price") instanceof JsonPrimitive p && p.isNumber() && p.getAsDouble() > 0.0) {
+         return p.getAsDouble();
       } else {
-         String n = name.toLowerCase(Locale.ROOT);
-         if (n.contains("gelatinous membrane")) {
-            long npc = -1L;
-            if (item != null && ProfileItems.obj(item, "item_data").get("npc_sell_price") instanceof JsonPrimitive p && p.isNumber()) {
-               npc = p.getAsLong();
-            }
-
-            if (npc <= 0L) {
-               String id = item != null && item.has("entry") ? item.get("entry").getAsString() : Catalog.id(name);
-               if (id != null) {
-                  npc = Catalog.npcSell(id);
-               }
-            }
-
-            return npc > 0L ? (double)npc * qty : value;
-         } else {
-            return n.contains("hyperion") ? Math.max(value, 1.3E11 * qty) : value;
-         }
+         String id = item != null && item.has("entry") ? item.get("entry").getAsString() : Catalog.id(name);
+         return id == null ? 0.0 : Math.max(0L, Catalog.npcSell(id));
       }
    }
 
@@ -814,9 +812,7 @@ public class ProfileScreen extends Screen {
       this.rightH = ry == ry0 ? 0 : ry - ry0 + 4;
       this.contentH = Math.max(ly, ry) + off - this.bodyY + 4;
       if (this.contentH > this.viewH) {
-         int barH = Math.max(14, this.viewH * this.viewH / this.contentH);
-         int barY = this.bodyY + Math.round((this.viewH - barH) * ((float)off / (this.contentH - this.viewH)));
-         Draw.round(g, this.bodyX + this.bodyW + 3, barY, 2, barH, Theme.LINE);
+         dev.zenith.ui.Scrollbar.draw(g,bodyX+bodyW+3,bodyY,viewH,contentH,off,v -> {scroll=v; shownScroll.snap(v);});
       }
    }
 

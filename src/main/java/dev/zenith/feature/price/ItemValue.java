@@ -5,11 +5,14 @@ import java.util.List;
 import java.util.Locale;
 
 public final class ItemValue {
+   /** Nothing is up and nothing sold lately, so this is what it went for before that. */
+   private static final String LAST = "Last sale";
+
    private ItemValue() {
    }
 
    public static String id(String item) {
-      String name = item.equalsIgnoreCase("Porier's Present") ? "Crypt Cache" : item;
+      String name = item.equalsIgnoreCase("Porier's Present") ? "Crypt Cache" : item.equalsIgnoreCase("Necron Aegis") ? "Necron's Aegis" : item;
       String id = Catalog.id(name);
       if (id == null && name.equals("Crypt Cache")) {
          id = Catalog.id("Porier's Present");
@@ -34,65 +37,118 @@ public final class ItemValue {
    }
 
    public static Double craft(String item, boolean buy) {
+      if (!IronmanPrices.on() && CraftPrice.blade(id(item))) {
+         return CraftPrice.of(item, part -> direct(part, buy), part -> {
+            Market.Price price = found(part, buy);
+            return price.source().equals("NPC") || price.source().equals(LAST) ? 0.0 : price.value();
+         });
+      }
+
       return CraftPrice.of(item, part -> direct(part, buy));
    }
 
    public static double of(String item, boolean buy) {
+      return price(item, buy).value();
+   }
+
+   /** Starts reading the prices a wither blade is made of; true when the market hasn't been read yet. */
+   public static boolean warm() {
+      boolean cold = !IronmanPrices.on() && !Market.ready();
+      for (String id : CraftPrice.blades()) blade(id);
+      return cold;
+   }
+
+   /** What a clean wither blade is worth, by its id. */
+   public static double blade(String id) {
+      return CraftPrice.blade(craft(name(id), true));
+   }
+
+   /** What one is worth and what says so. */
+   public static Market.Price price(String item, boolean buy) {
       if (CraftPrice.handle(item)) {
-         return 1.0E11;
+         return new Market.Price(1.0E11, "Set price", true);
       } else if (!IronmanPrices.on() && CraftPrice.egg(item)) {
-         return 2.5E10;
+         return new Market.Price(2.5E10, "Set price", true);
       } else {
-         double direct = direct(item, buy);
-         if (!IronmanPrices.on() && direct > npc(item)) {
+         String blade = id(item);
+         if (CraftPrice.blade(blade)) {
+            return new Market.Price(blade(blade), "Raw craft", true);
+         }
+
+         Market.Price direct = found(item, buy);
+         if (!IronmanPrices.on() && direct.value() > npc(item) && !direct.source().equals(LAST)) {
             return direct;
          } else {
             Double craft = craft(item, buy);
-            return craft != null ? craft : direct;
+            return craft != null ? new Market.Price(craft, "Raw craft", true) : direct;
          }
       }
    }
 
    private static double direct(String item, boolean buy) {
+      return found(item, buy).value();
+   }
+
+   private static Market.Price least(double value, double npc, String source, boolean sure) {
+      return value > npc ? new Market.Price(value, source, sure) : new Market.Price(npc, "NPC", true);
+   }
+
+   /** The catalog misses some items, whose ids are simply their names. Only looked up where that costs nothing. */
+   private static Market.Price unlisted(String item, double npc, boolean buy) {
+      String guess = item.replaceAll("§.", "").toLowerCase(Locale.ROOT).replace("'", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+      if (guess.length() < 3) return npc > 0 ? new Market.Price(npc, "NPC", true) : Market.Price.NONE;
+      Market.Price now = Market.trade(guess, buy);
+      if (now == null || now.value() <= 0) now = Market.auction(guess);
+      if (now != null && now.value() > 0 && !NetWorth.odd(now.value(), npc)) return least(now.value(), npc, now.source(), now.sure());
+      double last = Market.last(guess);
+      if (last > npc && !NetWorth.odd(last, npc)) return new Market.Price(last, LAST, false);
+      return npc > 0 ? new Market.Price(npc, "NPC", true) : Market.Price.NONE;
+   }
+
+   private static Market.Price found(String item, boolean buy) {
       if (CraftPrice.handle(item)) {
-         return 1.0E11;
+         return new Market.Price(1.0E11, "Set price", true);
       } else {
          double npc = npc(item);
          if (IronmanPrices.on()) {
-            return npc;
+            return new Market.Price(npc, "NPC", true);
          } else {
             String id = id(item);
             if (id == null) {
-               return 0.0;
+               return unlisted(item, npc, buy);
             } else if (CosmeticPrices.known(id)) {
-               return CosmeticPrices.of(id);
+               return new Market.Price(CosmeticPrices.of(id), "Recent sales", true);
             } else {
-               Market.Orders orders = Market.bazaar(id);
-               if (orders != null) {
-                  double price = buy ? orders.buy() : orders.sell();
-                  if (price > 0.0) {
-                     return Math.max(price, npc);
-                  }
+               Market.Price trade = Market.trade(id, buy);
+               if (trade != null && trade.value() > 0.0) {
+                  return least(trade.value(), npc, trade.source(), trade.sure());
                }
 
-               Long asking = Market.listed(id);
-               if (asking != null && asking > 0L) {
-                  return Math.max((double)asking.longValue(), npc);
+               Market.Price auction = Market.auction(id);
+               if (auction != null) {
+                  if (Market.unsold(id, auction.value(), npc)) {
+                     return new Market.Price(npc, "NPC", true);
+                  }
+
+                  return least(auction.value(), npc, auction.source(), auction.sure());
                } else {
                   Market.History history = Market.history(id);
                   if (history != null) {
                      List<PriceMath.Sale> sales = history.with(Market.Upgrades.NONE);
                      if (npc > 0.0) {
-                        sales = sales.stream().filter(s -> s.price() >= npc && s.price() <= npc * 1000.0).toList();
+                        sales = sales.stream().filter(s -> s.price() >= npc && s.price() <= npc * NetWorth.ODD).toList();
                      }
 
                      long sold = PriceMath.value(sales, System.currentTimeMillis());
                      if (sold > 0L) {
-                        return Math.max((double)sold, npc);
+                        return least((double)sold, npc, "Recent sales", sales.size() >= PriceMath.ENOUGH);
                      }
+
+                     double last = Market.last(id);
+                     if (last > npc && !NetWorth.odd(last, npc)) return new Market.Price(last, LAST, false);
                   }
 
-                  return npc;
+                  return new Market.Price(npc, "NPC", true);
                }
             }
          }

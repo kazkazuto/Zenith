@@ -1,0 +1,423 @@
+# Source	Item	Bestiary chance	Conditions or wiki comparison
+# DragSim in-game Bestiary scan, cross-checked with https://dragsim.co/wiki/mobs (Dec 2026).
+# A dash means there is no unconditional numeric rate. WH = Wormhole.
+Abyssal Harbinger	Cystblob	1/2.86	Wiki: Rift 8.75%, Wormhole 13.125%
+Abyssal Harbinger	End Sludgestone	1/10	Wiki: Rift 3%, Wormhole 4.5%
+Abyssal Harbinger	Enquickening	1/500	Wiki: Rift 0.5%, Wormhole 0.75%
+Abyssal Harbinger	Mana Soulstone	1/300	Wiki: Rift 2%, Wormhole 3%
+Abyssal Harbinger	Rift Coagulant	100%	Wiki: Rift 100%, Wormhole 100%
+Abyssal Harbinger	Riftspirit	1/2,000	Wiki: Rift 0.45454545%, Wormhole 0.68181818%
+Abyssal Harbinger	Worldshard	1/12.5	Wiki: Rift 3.75%, Wormhole 5.625%
+Abyssborn Devourer	Rift Coagulant	100%	-
+Abyssborn Devourer	Worldshard	100%	-
+Arcane Dragon	Ancestral Scale	1/15	Score 300+
+Arcane Dragon	Arcane Dragon Boots	-	25% per piece if armor awarded
+Arcane Dragon	Arcane Dragon Chestplate	-	25% per piece if armor awarded
+Arcane Dragon	Arcane Dragon Fragment	-	Damage based
+Arcane Dragon	Arcane Dragon Helmet	-	25% per piece if armor awarded
+Arcane Dragon	Arcane Dragon Leggings	-	25% per piece if armor awarded
+Arcane Dragon	Arcane Heart	1/25	Score 450+
+Arcane Dragon	Aspect of the Dragons	1/14	Score 450+
+Arcane Dragon	Crypt Cache	1/300	Top eligible damage
+Arcane Dragon	Crystal Fragment	1/10	Spoils roll, any damage
+Arcane Dragon	Draconic Talisman	1/1,111	Score 450+
+Arcane Dragon	Dragon Claw	1/33	-
+Arcane Dragon	Dragon Scale	1/33	-
+Arcane Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Arcane Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Arcane Dragon	Hot Potato Book	1/20	Score 350+
+Arcane Dragon	Magical Wool Coat	1/100	Score 450+
+Arcane Dragon	Mysterious Handle	1/3,333	Score 450+
+Arcane Dragon	Mythic Carrot	1/2,000	Score 600+
+Arcane Dragon	Null Ovoid	1/10	Spoils roll, any damage
+Arcane Dragon	Summoning Eye	1/17	Spoils roll, any damage
+Arcane Dragon	Superior Dragon Fragment	1/5	Spoils roll, any damage
+Arcane Dragon	Swallowed Pickaxe	1/100	Score 450+
+Arcane Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Arcane Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Arcane Dragon	[Lvl 1] Sheep	1/100	Score 450+
+Atoned Horror	Beheaded Horror	0.5%	Wiki: 1/200
+Atoned Horror	Crypt Cache	0.3%	Wiki: 1/333
+Atoned Horror	Flesh Fang	0.08%	Wiki: 1/1,250
+Atoned Horror	Revenant Catalyst	0.6%	Wiki: 1/167
+Atoned Horror	Revenant Viscera	100%	-
+Atoned Horror	Rose of Lies	0.500001%	Wiki: 1/200
+Atoned Horror	Scythe Blade	0.03%	Wiki: 1/3,333
+Atoned Horror	Shard of the Shredded	0.06%	Wiki: 1/1,667
+Atoned Horror	Undead Catalyst	2%	Wiki: 1/50
+Atoned Horror	Warden Heart	0.005%	Wiki: 1/20,000
+Berserk Dragon	Ancestral Scale	1/15	Score 300+
+Berserk Dragon	Aspect of the Dragons	1/14	Score 450+
+Berserk Dragon	Berserk Dragon Boots	-	25% per piece if armor awarded
+Berserk Dragon	Berserk Dragon Chestplate	-	25% per piece if armor awarded
+Berserk Dragon	Berserk Dragon Fragment	-	Damage based
+Berserk Dragon	Berserk Dragon Helmet	-	25% per piece if armor awarded
+Berserk Dragon	Berserk Dragon Leggings	-	25% per piece if armor awarded
+Berserk Dragon	Berserk Fang	1/25	Score 450+
+Berserk Dragon	Canned Cat Food	1/100	Score 450+
+Berserk Dragon	Crypt Cache	1/300	Top eligible damage
+Berserk Dragon	Crystal Fragment	1/10	Spoils roll, any damage
+Berserk Dragon	Draconic Talisman	1/1,111	Score 450+
+Berserk Dragon	Dragon Claw	1/33	-
+Berserk Dragon	Dragon Scale	1/33	-
+Berserk Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Berserk Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Berserk Dragon	Hot Potato Book	1/20	Score 350+
+Berserk Dragon	Mysterious Handle	1/3,333	Score 450+
+Berserk Dragon	Mythic Carrot	1/2,000	Score 600+
+Berserk Dragon	Null Ovoid	1/10	Spoils roll, any damage
+Berserk Dragon	Summoning Eye	1/17	Spoils roll, any damage
+Berserk Dragon	Superior Dragon Fragment	1/5	Spoils roll, any damage
+Berserk Dragon	Swallowed Pickaxe	1/100	Score 450+
+Berserk Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Berserk Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Berserk Dragon	[Lvl 1] Tiger	1/100	Score 450+
+Chaotic Dragon	Ancestral Scale	1/15	Score 300+
+Chaotic Dragon	Aspect of the Dragons	1/14	Score 450+
+Chaotic Dragon	Chaotic Dragon Boots	-	25% per piece if armor awarded
+Chaotic Dragon	Chaotic Dragon Chestplate	-	25% per piece if armor awarded
+Chaotic Dragon	Chaotic Dragon Fragment	-	Damage based
+Chaotic Dragon	Chaotic Dragon Helmet	-	25% per piece if armor awarded
+Chaotic Dragon	Chaotic Dragon Leggings	-	25% per piece if armor awarded
+Chaotic Dragon	Chaotic Stinger	1/25	Score 450+
+Chaotic Dragon	Crypt Cache	1/300	Top eligible damage
+Chaotic Dragon	Crystal Fragment	1/10	Spoils roll, any damage
+Chaotic Dragon	Draconic Talisman	1/1,111	Score 450+
+Chaotic Dragon	Dragon Claw	1/33	-
+Chaotic Dragon	Dragon Scale	1/33	-
+Chaotic Dragon	Enderman Cortex Rewriter	1/100	Score 450+
+Chaotic Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Chaotic Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Chaotic Dragon	Hot Potato Book	1/20	Score 350+
+Chaotic Dragon	Mysterious Handle	1/3,333	Score 450+
+Chaotic Dragon	Mythic Carrot	1/2,000	Score 600+
+Chaotic Dragon	Null Ovoid	1/10	Spoils roll, any damage
+Chaotic Dragon	Summoning Eye	1/17	Spoils roll, any damage
+Chaotic Dragon	Superior Dragon Fragment	1/5	Spoils roll, any damage
+Chaotic Dragon	Swallowed Pickaxe	1/100	Score 450+
+Chaotic Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Chaotic Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Chaotic Dragon	[Lvl 1] Enderman	1/100	Score 450+
+Crypt Ghoul	Zombie Talisman	1/200	-
+Crypt Ghoul	[Lvl 1] Wolf	1/10,000	-
+Dreadfang Drake	Cystblob	1/3.33	Wiki: Rift 8.75%, Wormhole 13.125%
+Dreadfang Drake	End Sludgestone	1/20	Wiki: Rift 1.25%, Wormhole 1.875%
+Dreadfang Drake	Rift Coagulant	100%	Wiki: Rift 100%, Wormhole 100%
+Dreadfang Drake	Riftspirit	1/3,500	Wiki: Rift 0.27777778%, Wormhole 0.41666667%
+Duskfang Stalker	Cystblob	100%	-
+Duskfang Stalker	Rift Coagulant	100%	-
+Enderman	[Lvl 1] Enderman	1/7,500	-
+Endermauler	Cystblob	1/2.86	Wiki: Rift 8.75%, Wormhole 13.125%
+Endermauler	End Sludgestone	1/6.67	Wiki: Rift 4.5%, Wormhole 6.75%
+Endermauler	Enquickening	1/450	Wiki: Rift 1.25%, Wormhole 1.875%
+Endermauler	Mana Soulstone	1/300	Wiki: Rift 2.5%, Wormhole 3.75%
+Endermauler	Rift Apex	1/7,500	Wiki: Rift 0.5%, Wormhole 0.75%
+Endermauler	Rift Coagulant	100%	Wiki: Rift 100%, Wormhole 100%
+Endermauler	Riftspirit	1/1,000	Wiki: Rift 1%, Wormhole 1.5%
+Endermauler	Rune-etched Blade	1/600	Wiki: Rift 1.75%, Wormhole 2.625%
+Endermauler	Slimy Engraving	1/450	Wiki: Rift 2%, Wormhole 3%
+Endermauler	Soul of the Forgotten	1/2,500	Wiki: Rift 0.05555556%, Wormhole 0.08333333%
+Endermauler	Void Knight Skin	1/10,000	Wiki: Rift 0.07142857%, Wormhole 0.10714286%
+Endermauler	Voidbound Wormhole Cell	1/100	Wiki: Rift 2%, Wormhole 3%
+Endermauler	Voidstalker Carapace	1/1,500	Wiki: Rift 0.175%, Wormhole 0.2625%
+Endermauler	Voidstalker Cell	1/150	Wiki: Rift 1.5%, Wormhole 2.25%
+Endermauler	Worldshard	1/5	Wiki: Rift 10%, Wormhole 15%
+Endstone Protector	Endstone Rose Bush	1/100	-
+Endstone Protector	Giant's Core	1/20,000	-
+Endstone Protector	Hot Potato Book	1/50	-
+Endstone Protector	Livid Dagger	1/1,250	-
+Endstone Protector	Mysterious Handle	1/2,000	-
+Endstone Protector	Precursor Gear	1/5,000	-
+Endstone Protector	Tier Boost Core	1/2,000	-
+Endstone Protector	[Lvl 1] Golem	1/2,000	-
+Golden Dragon	Crypt Cache	1/300	Top eligible damage
+Golden Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Golden Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Golden Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Golden Dragon	Golden Droplet	1/75	Score 450+
+Golden Dragon	Golden Egg	1/3,000	Score 500+
+Golden Dragon	Golden Fragment	-	Damage based
+Golden Dragon	Golden Hot Potato Book	1/30	Score 450+
+Golden Dragon	Midas Jewel	1/50	Score 450+
+Golden Dragon	Recombobulator 3000	1/50	Score 450+
+Golden Ghoul	Golden Ghoul Talisman	1/400	-
+Golden Ghoul	[Lvl 1] Wolf	1/10,000	-
+Goop	Gelatinous Glob	1/33	-
+Goop	Gelatinous Heart	1/100	-
+Goop	Gooey Talisman	1/50	-
+Goop	Goop	100%	-
+Goop	Rift Goo	100%	-
+Goop	[Lvl 1] Goop	1/400	-
+Nihil, the Eclipsed One	Crown of the Eclipsed	1/4,500	Wiki: Rift 0.025%, Wormhole 0.0375%
+Nihil, the Eclipsed One	Cystblob	1/2.22	Wiki: Rift 11.25%, Wormhole 16.875%
+Nihil, the Eclipsed One	Eclipsed Knight Skin	1/12,000	Wiki: Rift 0.07142857%, Wormhole 0.10714286%
+Nihil, the Eclipsed One	Empyrean	1/1,000	Wiki: Rift 2%, Wormhole 3%
+Nihil, the Eclipsed One	End Sludgestone	1/5	Wiki: Rift 5%, Wormhole 7.5%
+Nihil, the Eclipsed One	Enquickening	1/350	Wiki: Rift 2%, Wormhole 3%
+Nihil, the Eclipsed One	Eye of Nihility	1/2,500	Wiki: Rift 0.05555556%, Wormhole 0.08333333%
+Nihil, the Eclipsed One	Mana Soulstone	1/250	Wiki: Rift 3%, Wormhole 4.5%
+Nihil, the Eclipsed One	Peak of the Void	1/5,000	Wiki: Rift 0.625%, Wormhole 0.9375%
+Nihil, the Eclipsed One	Rift Apex	1/6,000	Wiki: Rift 0.5%, Wormhole 0.75%
+Nihil, the Eclipsed One	Rift Coagulant	100%	Wiki: Rift 100%, Wormhole 100%
+Nihil, the Eclipsed One	Riftspirit	1/650	Wiki: Rift 1.5%, Wormhole 2.25%
+Nihil, the Eclipsed One	Rune-etched Blade	1/400	Wiki: Rift 2.5%, Wormhole 3.75%
+Nihil, the Eclipsed One	Singularity Core	1/3,500	Wiki: Rift 0.03846154%, Wormhole 0.05769231%
+Nihil, the Eclipsed One	Slimy Engraving	1/350	Wiki: Rift 2.5%, Wormhole 3.75%
+Nihil, the Eclipsed One	Soul of the Forgotten	1/1,500	-
+Nihil, the Eclipsed One	Void Knight Skin	1/8,000	-
+Nihil, the Eclipsed One	Voidbound Wormhole Cell	1/75	Wiki: Rift 3%, Wormhole 4.5%
+Nihil, the Eclipsed One	Voidstalker Carapace	1/1,200	Wiki: Rift 0.3125%, Wormhole 0.46875%
+Nihil, the Eclipsed One	Voidstalker Cell	1/100	Wiki: Rift 2%, Wormhole 3%
+Nihil, the Eclipsed One	Worldshard	100%	Wiki: Rift 100%, Wormhole 100%
+Obsidian Defender	Combat XP Boost	1/10,000	Epic / +40%
+Obsidian Defender	Combat XP Boost	1/100,000	Legendary / +50%
+Old Dragon	Aspect of the Dragons	1/14	Score 450+
+Old Dragon	Crypt Cache	1/300	Top eligible damage
+Old Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Old Dragon	Dragon Claw	1/33	-
+Old Dragon	Dragon Scale	1/33	-
+Old Dragon	Fierce Feather	1/333	Score 450+
+Old Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Old Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Old Dragon	Hot Potato Book	1/200	Score 350+
+Old Dragon	Mysterious Handle	1/3,333	Score 450+
+Old Dragon	Mythic Carrot	1/2,000	Score 600+
+Old Dragon	Old Dragon Boots	-	25% per piece if armor awarded
+Old Dragon	Old Dragon Chestplate	-	25% per piece if armor awarded
+Old Dragon	Old Dragon Fragment	-	Damage based
+Old Dragon	Old Dragon Helmet	-	25% per piece if armor awarded
+Old Dragon	Old Dragon Leggings	-	25% per piece if armor awarded
+Old Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Old Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Protector Dragon	Aspect of the Dragons	1/14	Score 450+
+Protector Dragon	Crypt Cache	1/300	Top eligible damage
+Protector Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Protector Dragon	Dragon Claw	1/33	-
+Protector Dragon	Dragon Scale	1/33	-
+Protector Dragon	Dwarf Turtle Shelmet	1/1,000	Score 450+
+Protector Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Protector Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Protector Dragon	Hardened Scales	1/250	Score 450+
+Protector Dragon	Hot Potato Book	1/200	Score 350+
+Protector Dragon	Jolly Pink Rock	1/500	Score 600+
+Protector Dragon	Mysterious Handle	1/3,333	Score 450+
+Protector Dragon	Mythic Carrot	1/2,000	Score 600+
+Protector Dragon	Protector Dragon Boots	-	25% per piece if armor awarded
+Protector Dragon	Protector Dragon Chestplate	-	25% per piece if armor awarded
+Protector Dragon	Protector Dragon Fragment	-	Damage based
+Protector Dragon	Protector Dragon Helmet	-	25% per piece if armor awarded
+Protector Dragon	Protector Dragon Leggings	-	25% per piece if armor awarded
+Protector Dragon	Pure Seeds	1/250	Score 450+
+Protector Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Protector Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Revenant Horror I	Revenant Viscera	50%	Wiki: 1/2
+Revenant Horror II	Revenant Catalyst	1.5%	Wiki: 1/67
+Revenant Horror II	Revenant Viscera	100%	-
+Revenant Horror II	Undead Catalyst	1%	Wiki: 1/100
+Revenant Horror III	Beheaded Horror	0.5%	Wiki: 1/200
+Revenant Horror III	Revenant Catalyst	1.5%	Wiki: 1/67
+Revenant Horror III	Revenant Viscera	50%	Wiki: 1/2
+Revenant Horror III	Undead Catalyst	1%	Wiki: 1/100
+Revenant Horror IV	Beheaded Horror	0.3%	Wiki: 1/333
+Revenant Horror IV	Crypt Cache	0.15%	Wiki: 1/667
+Revenant Horror IV	Flesh Fang	0.08%	Wiki: 1/1,250
+Revenant Horror IV	Revenant Catalyst	0.35%	Wiki: 1/286
+Revenant Horror IV	Revenant Viscera	100%	-
+Revenant Horror IV	Scythe Blade	0.020001%	Wiki: 1/5,000
+Revenant Horror IV	Shard of the Shredded	0.03%	Wiki: 1/3,333
+Revenant Horror IV	Undead Catalyst	1.5%	Wiki: 1/67
+Riftborn Seraph	Black Hole Fragment	0.038%	Wiki: 1/2,625
+Riftborn Seraph	Crypt Cache	0.300%	Wiki: 1/333
+Riftborn Seraph	Ender Artifact	0.069%	Wiki: 1/1,458
+Riftborn Seraph	Etherwarp Conduit	0.500%	Wiki: 1/200
+Riftborn Seraph	Flesh Fang	0.114%	Wiki: 1/875
+Riftborn Seraph	Golden Eye	0.800%	Wiki: 1/125
+Riftborn Seraph	High Class Archfiend Dice	0.100%	Wiki: 1/1,000
+Riftborn Seraph	Judgement Core	0.020%	Wiki: 1/5,000
+Riftborn Seraph	Magical Scroll	0.038%	Wiki: 1/2,625
+Riftborn Seraph	Null Atom	100%	-
+Riftborn Seraph	Riftstring	0.171%	Wiki: 1/583
+Riftborn Seraph	Seraph Plating	0.686%	Wiki: 1/146
+Riftborn Seraph	Seraph Quill	0.034%	Wiki: 1/2,917
+Riftborn Seraph	Seraph's Halo	0.043%	Wiki: 1/2,333
+Riftborn Seraph	Seraph's Tally	0.086%	Wiki: 1/1,167
+Riftborn Seraph	Shadow Warp Scroll	0.008%	-
+Riftborn Seraph	Soulflow Pile	0.133%	Wiki: 1/750
+Riftborn Seraph	Streak Anchor	0.143%	Wiki: 1/700
+Riftborn Seraph	Summoning Eye	20.00%	Wiki: 1/5
+Riftborn Seraph	The Art of War	0.023%	Wiki: 1/4,375
+Riftborn Seraph	Transmission Tuner	0.300%	Wiki: 1/333
+Riftborn Seraph	Void Fang	0.080%	Wiki: 1/1,250
+Riftborn Seraph	Void Talisman	1.00%	Wiki: 1/100
+Riftborn Seraph	Void Upgrade Stone	0.050%	Wiki: 1/2,000
+Riftborn Seraph	Voidgloom Fragment	0.500%	-
+Riftborn Seraph	Whetstone	0.171%	Wiki: 1/583
+Special Zealot	Divine Golden Eye	1/1,000	-
+Special Zealot	Golden Eye	100%	-
+Special Zealot	Lustrous Orb	1/1,000	-
+Special Zealot	Rift Pass	1/5	-
+Special Zealot	Warden Catalyst	1/5	-
+Strong Dragon	Aspect of the Dragons	1/14	Score 450+
+Strong Dragon	Crypt Cache	1/300	Top eligible damage
+Strong Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Strong Dragon	Dragon Claw	1/33	-
+Strong Dragon	Dragon Scale	1/33	-
+Strong Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Strong Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Strong Dragon	Iron Claws	1/333	Score 450+
+Strong Dragon	Mysterious Handle	1/3,333	Score 450+
+Strong Dragon	Mythic Carrot	1/2,000	Score 600+
+Strong Dragon	Necron Aegis	1/500	Score 600+
+Strong Dragon	Sharpened Claws	1/200	Score 450+
+Strong Dragon	Strong Dragon Boots	-	25% per piece if armor awarded
+Strong Dragon	Strong Dragon Chestplate	-	25% per piece if armor awarded
+Strong Dragon	Strong Dragon Fragment	-	Damage based
+Strong Dragon	Strong Dragon Helmet	-	25% per piece if armor awarded
+Strong Dragon	Strong Dragon Leggings	-	25% per piece if armor awarded
+Strong Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Strong Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Strong Dragon	[Lvl 1] Tiger	1/50	Score 300+
+Superior Dragon	Aspect of the Dragons	1/14	Score 450+
+Superior Dragon	Crypt Cache	1/300	Top eligible damage
+Superior Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Superior Dragon	Dragon Claw	1/33	-
+Superior Dragon	Dragon Horn	1/20	Score 450+
+Superior Dragon	Dragon Scale	1/33	-
+Superior Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Superior Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Superior Dragon	Golden Gun	1/1,000	Score 450+
+Superior Dragon	Lucky Clover	1/500	Score 450+
+Superior Dragon	Mythic Carrot	1/2,000	Score 600+
+Superior Dragon	Superior Dragon Boots	-	25% per piece if armor awarded
+Superior Dragon	Superior Dragon Chestplate	-	25% per piece if armor awarded
+Superior Dragon	Superior Dragon Fragment	-	Damage based
+Superior Dragon	Superior Dragon Helmet	-	25% per piece if armor awarded
+Superior Dragon	Superior Dragon Leggings	-	25% per piece if armor awarded
+Superior Dragon	[Lvl 1] Black Cat	1/333	Score 450+
+Superior Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Superior Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+The Disturbed	Corrupted Core	1/2,188	-
+The Disturbed	Crypt Cache	1/4	-
+The Disturbed	Gelatinous Membrane	100%	-
+The Disturbed	Goop	1/175	-
+The Disturbed	Heart of the Disturbed	1/1,458	-
+The Disturbed	Implosion Scroll	1/13,125	-
+The Disturbed	Necron's Handle	1/17,500	-
+The Disturbed	Primordial Ooze	1/1,167	-
+The Disturbed	Rift Goo	100%	-
+The Disturbed	Rift Hourglass	1/1,750	-
+The Disturbed	Rift Shard	1/350	-
+The Disturbed	Spicy Wart	1/292	-
+The Disturbed	The Art of War	1/3,500	-
+The Disturbed	Training Weights	1/350	-
+Umbral Wyrmling	Cystblob	1/4	Wiki: Rift 6.25%, Wormhole 9.375%
+Umbral Wyrmling	Rift Coagulant	100%	Wiki: Rift 100%, Wormhole 100%
+Umbral Wyrmling	Riftspirit	1/6,000	Wiki: Rift 0.20833333%, Wormhole 0.3125%
+Unstable Dragon	Aspect of the Dragons	1/14	Score 450+
+Unstable Dragon	Crypt Cache	1/300	Top eligible damage
+Unstable Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Unstable Dragon	Dragon Claw	1/33	-
+Unstable Dragon	Dragon Scale	1/33	-
+Unstable Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Unstable Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Unstable Dragon	Maxor's Wand	1/500	Score 600+
+Unstable Dragon	Mysterious Handle	1/3,333	Score 450+
+Unstable Dragon	Mythic Carrot	1/2,000	Score 600+
+Unstable Dragon	Suspicious Vial	1/200	Score 450+
+Unstable Dragon	Travel Scroll to Dragon Nest	1/7	-
+Unstable Dragon	Unstable Dragon Boots	-	25% per piece if armor awarded
+Unstable Dragon	Unstable Dragon Chestplate	-	25% per piece if armor awarded
+Unstable Dragon	Unstable Dragon Fragment	-	Damage based
+Unstable Dragon	Unstable Dragon Helmet	-	25% per piece if armor awarded
+Unstable Dragon	Unstable Dragon Leggings	-	25% per piece if armor awarded
+Unstable Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Unstable Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Voidgloom Seraph II	Summoning Eye	5.00%	Wiki: 1/20
+Voidgloom Seraph III	Crypt Cache	0.150%	Wiki: 1/667
+Voidgloom Seraph III	Golden Eye	0.300%	Wiki: 1/333
+Voidgloom Seraph III	Null Atom	3.00%	Wiki: 1/33
+Voidgloom Seraph III	Summoning Eye	10.00%	Wiki: 1/10
+Voidgloom Seraph III	Transmission Tuner	0.100%	Wiki: 1/1,000
+Voidgloom Seraph III	Void Talisman	0.500%	Wiki: 1/200
+Voidgloom Seraph IV	Crypt Cache	0.300%	Wiki: 1/333
+Voidgloom Seraph IV	Etherwarp Conduit	0.500%	Wiki: 1/200
+Voidgloom Seraph IV	Golden Eye	0.800%	Wiki: 1/125
+Voidgloom Seraph IV	High Class Archfiend Dice	0.100%	Wiki: 1/1,000
+Voidgloom Seraph IV	Judgement Core	0.020%	Wiki: 1/5,000
+Voidgloom Seraph IV	Null Atom	5.00%	Wiki: 1/20
+Voidgloom Seraph IV	Soulflow Pile	0.133%	Wiki: 1/750
+Voidgloom Seraph IV	Summoning Eye	20.00%	Wiki: 1/5
+Voidgloom Seraph IV	Transmission Tuner	0.300%	Wiki: 1/333
+Voidgloom Seraph IV	Void Fang	0.080%	Wiki: 1/1,250
+Voidgloom Seraph IV	Void Talisman	1.00%	Wiki: 1/100
+Voidgloom Seraph IV	Void Upgrade Stone	0.050%	Wiki: 1/2,000
+Voidling Extremist	Null Atom	1/1,000	-
+Voidling Fanatic	Null Atom	1/1,500	-
+Voidscale Reaper	End Sludgestone	100%	-
+Voidscale Reaper	Rift Coagulant	100%	-
+Warden	Endstone Rose Bush	1/20	-
+Warden	Giant's Core	1/4,000	-
+Warden	Golem Upgrader	1/500	-
+Warden	Hot Potato Book	1/10	-
+Warden	Lament	1/800	-
+Warden	Livid Dagger	1/250	-
+Warden	Mysterious Handle	1/400	-
+Warden	Precursor Gear	1/2,000	-
+Warden	Tier Boost Core	1/400	-
+Warden	Warden Core	1/2,500	-
+Warden	Wither Shield Scroll	1/2,000	-
+Warden	[Lvl 1] Golem	1/400	-
+Warden	[Lvl 1] Warden	1/1,000	-
+Wise Dragon	Aspect of the Dragons	1/14	Score 450+
+Wise Dragon	Crown of Greed	1/200	Score 300+
+Wise Dragon	Crypt Cache	1/300	Top eligible damage
+Wise Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Wise Dragon	Dragon Claw	1/33	-
+Wise Dragon	Dragon Scale	1/33	-
+Wise Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Wise Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Wise Dragon	Heroic Stone	1/1,500	Score 450+
+Wise Dragon	Mysterious Handle	1/3,333	Score 450+
+Wise Dragon	Mythic Carrot	1/2,000	Score 600+
+Wise Dragon	Necromancer's Brooch	1/40	Score 450+
+Wise Dragon	Storm's Wand	1/500	Score 600+
+Wise Dragon	Textbook	1/500	Score 450+
+Wise Dragon	Wise Dragon Boots	-	25% per piece if armor awarded
+Wise Dragon	Wise Dragon Chestplate	-	25% per piece if armor awarded
+Wise Dragon	Wise Dragon Fragment	-	Damage based
+Wise Dragon	Wise Dragon Helmet	-	25% per piece if armor awarded
+Wise Dragon	Wise Dragon Leggings	-	25% per piece if armor awarded
+Wise Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Wise Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Wise Dragon	[Lvl 1] Sheep	1/500	Score 450+
+Young Dragon	Aspect of the Dragons	1/14	Score 450+
+Young Dragon	Crypt Cache	1/300	Top eligible damage
+Young Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Young Dragon	Dragon Claw	1/33	-
+Young Dragon	Dragon Scale	1/33	-
+Young Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Young Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Young Dragon	Mysterious Handle	1/3,333	Score 450+
+Young Dragon	Mythic Carrot	1/2,000	Score 600+
+Young Dragon	Optical Lens	1/333	Score 450+
+Young Dragon	Rapid Cannon	1/250	Score 450+
+Young Dragon	Spirit Stone	1/500	Score 450+
+Young Dragon	Young Dragon Boots	-	25% per piece if armor awarded
+Young Dragon	Young Dragon Chestplate	-	25% per piece if armor awarded
+Young Dragon	Young Dragon Fragment	-	Damage based
+Young Dragon	Young Dragon Helmet	-	25% per piece if armor awarded
+Young Dragon	Young Dragon Leggings	-	25% per piece if armor awarded
+Young Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Young Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Zealot	Crypt Cache	1/2,000	Final blow
+Zealot	InfiniEye	1/100,000	-
+Zealot	Null Ovoid	1/2,000	-
+Zealot	Spicy Wart	1/10,000	-
+Zealot	Warped Stone	1/20,000	-
+Zealot	[Lvl 1] Enderman	1/9,999	-
+Zealot Bruiser	Crypt Cache	1/2,000	Final blow
+Zealot Bruiser	InfiniEye	1/50,000	-
+Zealot Bruiser	Null Ovoid	1/1,250	-
+Zealot Bruiser	Warped Stone	1/12,500	-
+Zealot Bruiser	[Lvl 1] Enderman	1/6,667	-
+Zealot Bruiser	[Lvl 1] Wolf	1/12,500	-

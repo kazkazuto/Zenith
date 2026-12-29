@@ -125,7 +125,7 @@ public final class Looks {
 	}
 
 	private static HttpRequest.Builder request(String path) {
-		return HttpRequest.newBuilder(URI.create(Capes.WORKER + path)).timeout(Duration.ofSeconds(12)).header("User-Agent", "Zenith");
+		return HttpRequest.newBuilder(URI.create(Capes.WORKER + path)).timeout(Duration.ofSeconds(12)).header("User-Agent", dev.zenith.cape.Capes.AGENT);
 	}
 
 	private static String body(HttpRequest request) throws Exception {
@@ -140,8 +140,8 @@ public final class Looks {
 		sent = want.equals("{}") ? "" : want;
 	}
 
-	/** Share the verified cosmetic session, including when friends are turned off. */
-	static synchronized String post(String path, String payload) throws Exception {
+	/** Proof of who you are for Zenith's own servers. Signs in when needed, so never call it on the game thread. */
+	public static synchronized String session() throws Exception {
 		if (token == null || System.currentTimeMillis() > tokenUntil) {
 			var user = Minecraft.getInstance().getUser();
 			String serverId = JsonParser.parseString(body(request("/nonce").GET().build())).getAsJsonObject().get("serverId").getAsString();
@@ -154,6 +154,17 @@ public final class Looks {
 			token = got.get("token").getAsString();
 			tokenUntil = got.get("expires").getAsLong() - 60_000;
 		}
+		return token;
+	}
+
+	/** Drops a session a server turned down. */
+	public static void expired() {
+		token = null;
+	}
+
+	/** Share the verified cosmetic session, including when friends are turned off. */
+	static synchronized String post(String path, String payload) throws Exception {
+		session();
 		return body(request(path).header("content-type", "application/json").header("authorization", "Bearer " + token)
 				.POST(HttpRequest.BodyPublishers.ofString(payload)).build());
 	}

@@ -56,3 +56,12 @@ seconds, so nobody can spam you into a kick.
 - `update/`: the in-game updater
 - `Changelog.java`: the What's New page and the NEW badges
 - `mixin/`: hooks into the game
+
+## Credits
+
+- Price data is from [dsmnet.xyz](https://dsmnet.xyz/), used with permission.
+- Color emoji art is [Twemoji](https://github.com/twitter/twemoji) by Twitter, licensed CC-BY 4.0.
+- First-person hand rendering in Punchy hands mode is by **Punchy Guys Studios** and the Punchy! contributors.
+- Several Emotes dances use Hatsune Miku (Crypton Future Media) songs and visuals, used with Crypton Future Media's permission, credited here.
+- Several Emotes dances are adapted from Fortnite, used with permission from Epic Games and the original choreographers, credited here.
+- Lunar Cloaks are Lunar Client's own cloak art, shown with Lunar's permission.

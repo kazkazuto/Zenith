@@ -39,7 +39,7 @@ public final class ZenithFriendsScreen extends Screen {
 
 	private final List<Hit> hits = new ArrayList<>();
 	private int px, py, pw, ph, mouseX, mouseY;
-	private final TextField addF = new TextField(16), chatF = new TextField(400).emojis();
+	private final TextField addF = new TextField(16), chatF = new TextField(400).emojis().free();
 	private String note = "";
 	private boolean addFocused, chatFocused = true;
 	private float listScroll, chatScroll = 1e9f;
@@ -321,7 +321,7 @@ public final class ZenithFriendsScreen extends Screen {
 		}
 		listContent = ry - start;
 		g.disableScissor();
-		FriendsScreen.scrollbar(g, x + w + 3, listTop, listBottom - listTop, listContent, listScroll);
+		Scrollbar.draw(g, x + w + 3, listTop, listBottom - listTop, listContent, listScroll, v -> listScroll=v);
 	}
 
 	private void right(GuiGraphicsExtractor g, int x, int y, int w, int h) {
@@ -477,7 +477,7 @@ public final class ZenithFriendsScreen extends Screen {
 		}
 		if (bubbles.isEmpty()) Draw.textCentered(g, font, "Say hi", x + w / 2, chatTop + 20, Theme.MUTED);
 		g.disableScissor();
-		FriendsScreen.scrollbar(g, x + w + 3, chatTop, view, total, chatScroll);
+		Scrollbar.draw(g, x + w + 3, chatTop, view, total, chatScroll, v -> chatScroll=v);
 	}
 
 	/** Reflow only when history, width, dates or incoming picture dimensions change. */

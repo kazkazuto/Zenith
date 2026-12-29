@@ -210,8 +210,7 @@ public final class RecipeScreen extends FrostedScreen {
 		}
 		g.disableScissor();
 		if (most > 0) {
-			int thumb = Math.max(14, viewH * viewH / (viewH + most));
-			Draw.rect(g, x + W - 7, viewTop + (viewH - thumb) * offset / most, 2, thumb, 0x80FFFFFF);
+			dev.zenith.ui.Scrollbar.draw(g, x+W-7,viewTop,viewH,viewH+most,offset,v -> scroll=target=v);
 		}
 		if (names.isEmpty()) Draw.text(g, font, "Nothing by that name.", gx, viewTop + 6, Theme.FAINT);
 		String count = names.size() + (names.size() == 1 ? " item" : " items");

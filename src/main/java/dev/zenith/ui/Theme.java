@@ -99,14 +99,67 @@ public final class Theme {
 
 	/** A theme's accent at a spot: its own color, its flowing gradient, or the accent you picked. */
 	public static int accentFor(MenuTheme t, int x, int y) {
+		if (isGlass(t)) return glassAccent(t, y);
 		Integer own = themeAccent(t);
 		if (own != null) return own;
 		if (isAnimated(t)) return animatedAccent(t, x, y);
 		return Config.get().accentColor | 0xFF000000;
 	}
 
+	// ------------------------------------------------------------------ the Friends menu's glass
+
+	/** The Friends palette behind a Glass theme, or null for the other themes. */
+	private static Config.FriendsTheme palette(MenuTheme t) {
+		return switch (t) {
+			case GLASS_SAKURA -> Config.FriendsTheme.SAKURA;
+			case GLASS_RAINBOW -> Config.FriendsTheme.RAINBOW;
+			case GLASS_GALAXY -> Config.FriendsTheme.GALAXY;
+			case GLASS_OCEAN -> Config.FriendsTheme.OCEAN;
+			case GLASS_AURORA -> Config.FriendsTheme.AURORA;
+			case GLASS_EMBER -> Config.FriendsTheme.EMBER;
+			case GLASS_SNOWFALL -> Config.FriendsTheme.SNOWFALL;
+			case GLASS_MIDNIGHT -> Config.FriendsTheme.MIDNIGHT;
+			case GLASS_CUSTOM -> Config.FriendsTheme.CUSTOM;
+			default -> null;
+		};
+	}
+
+	public static boolean isGlass(MenuTheme t) {
+		return palette(t) != null;
+	}
+
+	/** A Glass theme's color at the top or bottom of the menu. */
+	static int glassTone(MenuTheme t, boolean end) {
+		if (t == MenuTheme.GLASS_CUSTOM) return (end ? Config.get().glassBottom : Config.get().glassTop) | 0xFF000000;
+		return FriendsScreen.tone(palette(t), end);
+	}
+
+	static int glassBase(MenuTheme t, boolean end) {
+		return t == MenuTheme.GLASS_CUSTOM && Config.get().glassBlack ? 0xFF000000 : FriendsScreen.base(glassTone(t, end), end);
+	}
+
+	/** Where the glass gradient runs from and how far: the open menu, or with 0 the whole screen (for the HUD). */
+	static int glassTop, glassSpan;
+
+	private static int glassAccent(MenuTheme t, int y) {
+		int span = glassSpan > 0 ? glassSpan : Math.max(1, net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight());
+		return FriendsScreen.bright(Anim.lerpColor(glassTone(t, false), glassTone(t, true), Math.clamp((y - glassTop) / (float) span, 0f, 1f)));
+	}
+
+	/** Solid versions of the glass surfaces, for screens and panels that aren't see-through. */
+	private static void glass(MenuTheme t) {
+		int base = Anim.lerpColor(glassBase(t, false), glassBase(t, true), 0.5f), dark = 0xFF050914, white = 0xFFFFFFFF;
+		set(0x58030712, glassBase(t, false) & 0xFFFFFF | 0xF2000000, Anim.lerpColor(base, dark, 0.35f), Anim.lerpColor(base, dark, 0.27f), Anim.lerpColor(base, white, 0.09f),
+				Anim.lerpColor(base, 0xFF000000, 0.35f), Anim.lerpColor(base, white, 0.16f), Anim.lerpColor(base, white, 0.13f),
+				0xFFECEEF4, 0xFF959CAF, 0xFF6C748A, Anim.lerpColor(base, white, 0.25f), 0xF5090A0F);
+	}
+
 	private static void apply(MenuTheme theme) {
 		Config c = Config.get();
+		if (isGlass(theme)) {
+			glass(theme);
+			return;
+		}
 		switch (theme) {
 			case VALENTINES -> set(0x99000000, 0xF21C0B13, 0xFF13070D, 0xFF2A1220, 0xFF35172A, 0xFF3C1B30, 0xFF4A223B, 0xFF33162A,
 					0xFFFBEFF4, 0xFFD2A9BC, 0xFF8A6577, 0xFF46253A, 0xF50E050A);
@@ -184,6 +237,7 @@ public final class Theme {
 	public static int accent(int x, int y) {
 		if (dev.zenith.feature.RgbEverything.accents()) return dev.zenith.feature.RgbEverything.color(x, y);
 		Config c = Config.get();
+		if (isGlass(current())) return glassAccent(current(), y);
 		if (c.accentMode != Config.AccentMode.RAINBOW) {
 			Integer own = themeAccent(current());
 			if (own != null) return own;
@@ -254,6 +308,7 @@ public final class Theme {
 
 	/** A theme's own two-colour sample, for its swatch in the picker. */
 	public static int[] sample(MenuTheme t) {
+		if (isGlass(t)) return new int[]{glassTone(t, false), glassTone(t, true)};
 		Integer own = themeAccent(t);
 		if (own != null) return new int[]{own, own};
 		if (isAnimated(t)) return new int[]{animatedAccent(t, 0, 0), animatedAccent(t, 160, 0)};

@@ -135,7 +135,7 @@ public final class CacheProfit extends Tracker {
    public void init() {
       super.init();
       Chat.listen(l -> {
-         if (this.enabled()) {
+         if (this.enabled() || DropHistory.active()) {
             for (String raw : l.component().getString().replaceAll("§.", "").split("\\R")) {
                this.line(raw, System.currentTimeMillis());
             }
@@ -162,10 +162,12 @@ public final class CacheProfit extends Tracker {
          this.reading = false;
          if (OPENED.matcher(line).matches()) {
             this.reading = true;
+            SessionRecap.spent(this.cacheCost.get() > 0.0 ? this.cacheCost.get() : ItemValue.of("Crypt Cache", true));
+            if (!enabled()) return;
             this.touch(now);
             this.count("opened", 1);
             this.save();
-         } else if (SET_DOWN.matcher(line).find()) {
+         } else if (enabled() && SET_DOWN.matcher(line).find()) {
             this.touch(now);
          }
       }

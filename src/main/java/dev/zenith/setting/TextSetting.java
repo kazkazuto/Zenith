@@ -14,11 +14,11 @@ public final class TextSetting extends Setting<String> {
 
 	@Override
 	public JsonElement save() {
-		return new JsonPrimitive(value);
+		return new JsonPrimitive(value = dev.zenith.core.Manners.tidy(value));
 	}
 
 	@Override
 	public void load(JsonElement json) {
-		if (json.isJsonPrimitive()) value = json.getAsString();
+		if (json.isJsonPrimitive()) value = dev.zenith.core.Manners.tidy(json.getAsString());
 	}
 }

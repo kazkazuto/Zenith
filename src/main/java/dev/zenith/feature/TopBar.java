@@ -230,12 +230,16 @@ public final class TopBar extends Feature {
       }
 
       ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> {
-         if (this.enabled() && mc.level != null && mc.player != null) {
-            if (this.shown == null || ++this.ticks % 5 == 0) {
-               this.shown = this.remembered(read(mc));
+         if ((this.enabled() || DragonInfo.on()) && mc.level != null && mc.player != null) {
+            if (this.ticks++ % 5 == 0) {
+               var side = read(mc);
+               DragonInfo.update(side == null ? null : side.dragonHp(), side == null ? null : side.dragonDamage());
+               this.shown = this.enabled() ? this.remembered(side) : null;
             }
          } else {
             this.shown = null;
+            this.ticks = 0;
+            DragonInfo.update(null,null);
          }
       });
       HudElementRegistry.attachElementBefore(VanillaHudElements.BOSS_BAR, Identifier.fromNamespaceAndPath("zenith", "top_bar"), (g, delta) -> this.draw(g));
@@ -716,7 +720,7 @@ public final class TopBar extends Feature {
             BarLayout.keep("bar");
          } else {
             this.drawBar(g, mc, s, low, this.style.get() == TopBar.BarStyle.DETAILED);
-            if (this.dragon.on() && s.dragonHp() != null) {
+            if (!DragonInfo.on() && this.dragon.on() && s.dragonHp() != null) {
                this.dragonLine(g, mc.font, s, low);
             }
          }

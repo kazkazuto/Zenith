@@ -45,6 +45,7 @@ public final class Text {
 		if (last == 'k') mul = 1e3;
 		else if (last == 'm') mul = 1e6;
 		else if (last == 'b') mul = 1e9;
+		else if (last == 't') mul = 1e12;
 		if (mul != 1) t = t.substring(0, t.length() - 1);
 		try {
 			return Double.parseDouble(t) * mul;
@@ -53,12 +54,15 @@ public final class Text {
 		}
 	}
 
-	/** 1234567 -> "1.23M". */
+	/** 1234567 -> "1.23M", and so on up to T for trillions and Q for quadrillions. */
 	public static String compact(double n) {
 		double a = Math.abs(n);
-		if (a >= 1e9) return trim(n / 1e9) + "B";
-		if (a >= 1e6) return trim(n / 1e6) + "M";
-		if (a >= 1e3) return trim(n / 1e3) + "k";
+		// What would round to 1000 of one goes on to the next.
+		if (a >= 999.995e12) return trim(n / 1e15) + "Q";
+		if (a >= 999.995e9) return trim(n / 1e12) + "T";
+		if (a >= 999.995e6) return trim(n / 1e9) + "B";
+		if (a >= 999.995e3) return trim(n / 1e6) + "M";
+		if (a >= 999.5) return trim(n / 1e3) + "k";
 		return String.valueOf(Math.round(n));
 	}
 

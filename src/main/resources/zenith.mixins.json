@@ -4,6 +4,11 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "BigHeadMixin",
+    "EmoteMixin",
+    "EmoteWalkMixin",
+    "EmoteStateMixin",
+    "EmoteHandMixin",
+    "JointMixin",
     "CameraMixin",
     "ChestProfitMixin",
     "CapeLayerMixin",

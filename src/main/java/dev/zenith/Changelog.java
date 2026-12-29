@@ -4,8 +4,36 @@ import java.util.List;
 import java.util.Set;
 
 public final class Changelog {
-   public static final String VERSION = "6.7.0";
+   public static final String VERSION = "6.8.0";
    public static final List<Changelog.Release> RELEASES = List.of(
+      new Changelog.Release(
+         "6.8.0",
+         "Collection Log, Clip That, Kill Effects, Achievements and Emotes",
+         List.of(
+            "Collection Log: every notable drop, by source, with found/missing/value/newest filters, search, completion bars and item history@@trackers/Collection Log",
+            "Dry Streaks: a movable panel showing kills since your last drop, your own average and longest drought, with a toast on a first-ever find@@trackers/Dry Streaks",
+            "Your existing drop totals are carried into the Collection Log, marked \"counted before the log\"@@trackers/Collection Log",
+            "/z recap summarizes a play session: time played, profit per hour, best drops, kills by boss, fastest kill, closest miss and new Collection Log entries@@trackers/Session Recap",
+            "Copy your Session Recap as an image or save it to a file, with your name and coin amounts optional@@trackers/Session Recap",
+            "Zenith Clip That instantly saves the last stretch of play as a video when something good happens, or on demand. Off by default@@media/Clip That",
+            "Trim, play, multi-select and share clips from the gallery, with your microphone optional and a Discord-sized export@@media/Clip That",
+            "Kill Effects: pick a look for your slayer, dragon, mini-boss and regular mob kills from 14 original styles@@cosmetics/Kill Effects",
+            "/z achievements: goals across your tracked stats, with secret hints and a point shop for a few cosmetics@@trackers/Achievements",
+            "Emotes: hold your emote key, aim at a dance and release to play it, with live sound and a full 3D animation. Turn on Share emotes to let other Zenith users see it@@cosmetics/Emotes",
+            "Party Finder: /z party finds, lists and joins parties with other Zenith users@@social",
+            "Items missing from the auction house now show their last sold price, or \"0 on auction\" when there's no record at all@@auction",
+            "Wither blades are priced from their crafting cost when nobody's selling one@@auction",
+            "Large coin amounts over a trillion now show as, for example, 1.2T@@general",
+            "Missing Accessories shows your Magical Power, accessory count and multiplier at the top@@inventory",
+            "Net worth is more accurate, and NPC prices are learned when you sell. Sharing them with other Zenith users is optional@@auction",
+            "Sacks have tabs, style and layout choices, and item highlighting@@storage",
+            "A Dragon Info panel shows dragon health and your damage during the fight@@combat",
+            "New Glass menu themes, color emojis and draggable scrollbars@@menutheme",
+            "Support for the Hoardfall mayor event@@dsgeneral",
+            "Set how close a missed roll has to be to count as a close miss@@drops",
+            "The dragon timer now holds up after a disconnect@@combat"
+         )
+      ),
       new Changelog.Release(
          "6.7.0",
          "The Hoard",

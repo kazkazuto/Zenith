@@ -40,6 +40,8 @@ public final class Status {
 		/** Resolve the decoration here so every client sees the same text, including older versions. */
 		public Shown render(String value) {
 			if (value.isBlank()) return null;
+			value = dev.zenith.core.Slurs.clean(value.strip());
+			if (value.isBlank()) return null;
 			String[] ends = FRAMES[Math.clamp(frame, 0, FRAMES.length - 1)];
 			int room = 64 - ends[0].length() - ends[1].length();
 			String line = ends[0] + limit(value.strip(), room) + ends[1];
@@ -71,7 +73,10 @@ public final class Status {
 	public record Shown(String text, int color, int color2, boolean rainbow, boolean bold) {
 		public Shown clean() {
 			if (text == null) return null;
-			String t = text.replaceAll("[§\\p{Cntrl}]", "");
+			String t = text.replaceAll("[§\\p{Cntrl}]", ""), kept = dev.zenith.core.Slurs.clean(t);
+			// A frame with nothing left in it goes too.
+			if (kept != t && kept.codePoints().noneMatch(Character::isLetterOrDigit)) return null;
+			t = kept;
 			return t.isBlank() ? null : new Shown(limit(t, 64), color & 0xFFFFFF, color2 & 0xFFFFFF, rainbow, bold);
 		}
 

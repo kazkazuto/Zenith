@@ -94,12 +94,25 @@ public abstract class Tracker extends Feature implements Hud.PreparedElement {
             ALL.forEach(Tracker::flush);
          }
 
+         dev.zenith.core.LootFeed.clearPending();
          trial = on;
          ALL.forEach(t -> t.swap(on));
       }
    }
 
-   static boolean trial() {
+   static Map<String,Long> previousDrops() {
+      Map<String,Long> counts = new LinkedHashMap<>();
+      for (Tracker tracker : ALL) tracker.previous((item, n) -> {
+         if (item != null && n != null && n > 0) counts.merge(DropBook.name(item), n.longValue(), Long::sum);
+      });
+      return counts;
+   }
+
+   void previous(java.util.function.BiConsumer<String,Integer> add) {
+      total.drops.forEach(add);
+   }
+
+   public static boolean trial() {
       return trial;
    }
 
@@ -183,7 +196,7 @@ public abstract class Tracker extends Feature implements Hud.PreparedElement {
       this.dirty = true;
    }
 
-   static String readSaved(Path file) throws IOException {
+   public static String readSaved(Path file) throws IOException {
       try {
          String text = Files.readString(file);
          JsonParser.parseString(text);
@@ -199,7 +212,7 @@ public abstract class Tracker extends Feature implements Hud.PreparedElement {
       }
    }
 
-   static void writeSaved(Path file, String text) throws IOException {
+   public static void writeSaved(Path file, String text) throws IOException {
       Files.createDirectories(file.getParent());
       Path temp = file.resolveSibling(file.getFileName() + ".tmp");
       Files.writeString(temp, text);
@@ -314,6 +327,7 @@ public abstract class Tracker extends Feature implements Hud.PreparedElement {
    }
 
    final void drop(String item, int count, long now) {
+      if (!enabled() && !trial) return;
       item = canonical(item);
       this.touch(now);
 
@@ -341,6 +355,11 @@ public abstract class Tracker extends Feature implements Hud.PreparedElement {
       return ItemValue.of(item, this.offer.on());
    }
 
+   /** "~" before a price with too few sales behind it. */
+   private String rough(String item) {
+      return IronmanPrices.on() || DropPrices.of(item) >= 0.0 || ItemValue.price(item, this.offer.on()).sure() ? "" : "~";
+   }
+
    record Valuation(double total, List<Row> rows) {}
 
    /** Value each included stack once, so the total and ranking use the same prices. */
@@ -362,7 +381,7 @@ public abstract class Tracker extends Feature implements Hud.PreparedElement {
       for (int i = 0; i < Math.min(this.listed.get(), order.size()); i++) {
          String item = order.get(i).getKey();
          double value = order.get(i).getValue();
-         out.add(new Tracker.Row(item, value > 0.0 ? PriceMath.coins(value) : "?", -10163, item, drops.get(item)));
+         out.add(new Tracker.Row(item, value > 0.0 ? this.rough(item) + PriceMath.coins(value) : "?", -10163, item, drops.get(item)));
       }
 
       return new Valuation(sum, out);

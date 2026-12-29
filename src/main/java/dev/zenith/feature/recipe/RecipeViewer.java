@@ -499,8 +499,7 @@ public final class RecipeViewer extends Feature {
 		}
 		g.disableScissor();
 		if (most > 0) {
-			int thumb = Math.max(12, view * view / (view + most));
-			Draw.rect(g, p.x + width + 1, top + (view - thumb) * offset / most, 2, thumb, 0x80FFFFFF);
+			dev.zenith.ui.Scrollbar.draw(g, p.x+width+1,top,view,view+most,offset,v -> scroll=target=v);
 		}
 		if (names.isEmpty()) Draw.textCentered(g, font, "Nothing found", p.x + width / 2, top + 6, Theme.MUTED);
 

@@ -66,6 +66,7 @@ public final class Outbox {
    }
 
    public static void sendAfter(String line, long delayMs) {
+      line = Manners.outgoing(line);
       if (line != null && !line.isBlank() && !TestMode.blocks(line) && QUEUE.size() < 20) {
          QUEUE.add(new Outbox.Entry(line.replace('§', '&'), Util.getMillis() + Math.max(0L, delayMs)));
       }

@@ -24,11 +24,11 @@ public final class DropPrices {
 		return coins(typed(item));
 	}
 
-	/** "250000", "800k", "2.5m" or "1b" as coins; -1 for anything else. */
+	/** "250000", "800k", "2.5m", "1b" or "1t" as coins; -1 for anything else. */
 	public static double coins(String text) {
 		String t = text.trim().toLowerCase(Locale.ROOT).replace(",", "");
 		if (t.isEmpty()) return -1;
-		int unit = "kmb".indexOf(t.charAt(t.length() - 1));
+		int unit = "kmbt".indexOf(t.charAt(t.length() - 1));
 		if (unit >= 0) t = t.substring(0, t.length() - 1);
 		if (!t.matches("\\d+(?:\\.\\d+)?")) return -1;
 		return Double.parseDouble(t) * Math.pow(1000, unit + 1);

@@ -274,8 +274,7 @@ public final class InventoryButtonScreen extends PickerScreen {
 		}
 		if (maxOffset() > 0) {
 			int track = rows()*21-2;
-			int h = Math.max(8, track * rows() / (maxOffset() + rows()));
-			Draw.round(g, x + room() - 3, y + 158 + offset * (track - h) / maxOffset(), 3, h, 1, 0xAFC1D5FF);
+			Scrollbar.draw(g,x+room()-3,y+158,track,track+maxOffset()*21,offset*21,v -> offset=Math.round(v/21f));
 		}
 	}
 
@@ -312,8 +311,7 @@ public final class InventoryButtonScreen extends PickerScreen {
 		}
 		if (maxOffset() > 0) {
 			int track = presetRows()*20-5;
-			int h = Math.max(8, track * presetRows() / (maxOffset()+presetRows()));
-			Draw.rect(g, x+room()+3, y+99+offset*(track-h)/maxOffset(), 2, h, 0xAFC1D5FF);
+			Scrollbar.draw(g,x+room()+3,y+99,track,track+maxOffset()*20,offset*20,v -> offset=Math.round(v/20f));
 		}
 	}
 

@@ -18,6 +18,7 @@ record SackValue(List<SackValue.Line> lines, double total, int unsold) {
             if (each > 0.0) {
                lines.add(new SackValue.Line(item.getKey(), item.getValue(), each));
             } else {
+               lines.add(new SackValue.Line(item.getKey(), item.getValue(), 0));
                unsold++;
             }
          }

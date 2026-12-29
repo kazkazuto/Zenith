@@ -93,7 +93,7 @@ public final class FriendsScreen extends Screen {
 
 	static int tone(FriendsTheme t, boolean end) {
 		return switch (t) {
-			case MENU -> Theme.accent(end ? 270 : 0, 0) | 0xFF000000;
+			case MENU -> Theme.isGlass(Theme.current()) ? Theme.glassTone(Theme.current(), end) : Theme.accent(end ? 270 : 0, 0) | 0xFF000000;
 			case SAKURA -> end ? 0xFFAE8AFF : 0xFFFF93B8;
 			case RAINBOW -> end ? 0xFF67E9F3 : 0xFFFF78C5;
 			case GALAXY -> end ? 0xFF5DA7FF : 0xFFAF77FF;
@@ -108,7 +108,11 @@ public final class FriendsScreen extends Screen {
 
 	public static int accent(int x, int y) {
 		var t = Config.get().friendsTheme;
-		int color = Anim.lerpColor(tone(t, false), tone(t, true), Math.clamp((y - top) / (float) span, 0f, 1f));
+		return bright(Anim.lerpColor(tone(t, false), tone(t, true), Math.clamp((y - top) / (float) span, 0f, 1f)));
+	}
+
+	/** Light enough to read on the dark panel. */
+	static int bright(int color) {
 		int light = ((color >> 16 & 255) * 3 + (color >> 8 & 255) * 6 + (color & 255)) / 10;
 		return Anim.lerpColor(color, 0xFFFFFFFF, Math.max(0, 165 - light) / (float) (256 - light));
 	}
@@ -119,17 +123,22 @@ public final class FriendsScreen extends Screen {
 		return base(false);
 	}
 
-	static int base(boolean end) {
+	public static int base(boolean end) {
 		Config c = Config.get();
 		if (c.friendsTheme == FriendsTheme.CUSTOM && c.friendsBlack) return 0xFF000000;
-		return Anim.lerpColor(0xFF080B14, tone(c.friendsTheme, end), end ? 0.16f : 0.23f);
+		return base(tone(c.friendsTheme, end), end);
 	}
 
-	static int cardColor() {
+	/** The panel's color for a palette's, at its top or bottom. */
+	static int base(int tone, boolean end) {
+		return Anim.lerpColor(0xFF080B14, tone, end ? 0.16f : 0.23f);
+	}
+
+	public static int cardColor() {
 		return Anim.lerpColor(base(true), 0xFF070A13, 0.45f);
 	}
 
-	static void gradient(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int a, int b) {
+	public static void gradient(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int a, int b) {
 		r = Math.min(r, Math.min(w, h) / 2);
 		for (int i = 0; i < r; i++) {
 			int d = Draw.corner(r, i);
@@ -139,13 +148,6 @@ public final class FriendsScreen extends Screen {
 		if (h > 2 * r) g.fillGradient(x, y + r, x + w, y + h - r, Anim.lerpColor(a, b, r / (float) h), Anim.lerpColor(b, a, r / (float) h));
 	}
 
-	static void scrollbar(GuiGraphicsExtractor g, int x, int y, int h, int total, float offset) {
-		if (total <= h) return;
-		int thumb = Math.max(10, h * h / total);
-		int dy = Math.round((h - thumb) * Math.clamp(offset / (total - h), 0f, 1f));
-		Draw.round(g, x, y, 2, h, 1, 0x16FFFFFF);
-		Draw.round(g, x, y + dy, 2, thumb, 1, 0x8CFFFFFF);
-	}
 
 	static void avatar(GuiGraphicsExtractor g, String name, boolean online, int x, int y, int size) {
 		Draw.round(g, x - 2, y - 2, size + 4, size + 4, 4, 0x32FFFFFF);
@@ -163,7 +165,7 @@ public final class FriendsScreen extends Screen {
 	private static int blurWas = -1;
 
 	/** A friends panel's background: solid, or glass with everything drawn before it blurred behind. */
-	static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+	public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		Config c = Config.get();
 		panel(g, x, y, w, h, base(false), base(true), frosted(), frosted() ? c.friendsGlass / 100f : 1f);
 		Draw.rect(g, x + 10, y + 30, w - 20, 1, 0x21FFFFFF);
@@ -470,7 +472,7 @@ public final class FriendsScreen extends Screen {
 			Draw.textCentered(g, font, note, x + body / 2, viewTop + 20, Theme.MUTED);
 		}
 		g.disableScissor();
-		scrollbar(g, x + body + 3, viewTop, viewBottom - viewTop, contentHeight, scrollShown);
+		Scrollbar.draw(g, x + body + 3, viewTop, viewBottom - viewTop, contentHeight, scrollShown, v -> {scroll=scrollShown=v; anim.set("scroll",v);});
 		if (tooltip != null) MenuTooltip.panel(g, font, tooltip, mx, my, width, height);
 	}
 

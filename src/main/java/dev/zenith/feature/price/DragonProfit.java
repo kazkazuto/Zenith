@@ -40,8 +40,9 @@ public class DragonProfit extends BossProfit {
    void line(String line, long now) {
       Matcher placed = PLACED.matcher(line);
       if (placed.find()) {
-         this.touch(now);
          this.eyesThisDragon++;
+         if (!enabled()) return;
+         this.touch(now);
          this.count(placed.group(1).equals("Golden Eye") ? "goldenEyes" : "eyes", 1);
          this.save();
       } else {
@@ -99,7 +100,7 @@ public class DragonProfit extends BossProfit {
    public void init() {
       super.init();
       GroundLoot.listen(found -> {
-         if (this.enabled() && !ZenithChannel.bossDrops()) {
+         if ((this.enabled() || DropHistory.active()) && !ZenithChannel.bossDrops()) {
             this.take(BossTally.Told.GROUND, found.drop().item(), found.drop().count(), System.currentTimeMillis());
          }
       });

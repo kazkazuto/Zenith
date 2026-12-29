@@ -39,6 +39,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Capes {
 	public static final String WORKER = "https://zenith.limmyxo1.workers.dev";
+	/** Tells the Zenith server which version is asking, as it can turn old ones away. */
+	public static final String AGENT = "Zenith/" + dev.zenith.Changelog.VERSION;
 	private static volatile String DATA = "https://raw.githubusercontent.com/kazkazuto/zenith-data/main/capes/";
 	public static final int PREVIEW_ID = -4242;
 	/** For recording previews: a fixed clock (ms) for the menu preview's cape instead of the real one (-1 for real time). */
@@ -183,6 +185,7 @@ public final class Capes {
 
 	/** The pictures for an id, or null while they're still loading (or if they can't be). Armour capes need the wearer's pieces. */
 	static CapeSource source(String id, AvatarRenderState state) {
+		if ("local_event_horizon".equals(id)) return HorizonCape.get();
 		if (LunarCapes.is(id)) return LunarCapes.source(id);
 		if (id.equals("armor") || id.equals("armorfull")) {
 			if (state == null) return ArmorSource.of(new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE), new ItemStack(net.minecraft.world.item.Items.GOLDEN_LEGGINGS), new ItemStack(net.minecraft.world.item.Items.NETHERITE_BOOTS), id.equals("armorfull"));
@@ -247,7 +250,8 @@ public final class Capes {
 		if (mc.level == null) return null;
 		Entity e = mc.level.getEntity(state.id);
 		if (!(e instanceof Player p)) return null;
-		if (mc.player != null && p.getUUID().equals(mc.player.getUUID())) return mine();
+		if (mc.player != null && p.getUUID().equals(mc.player.getUUID()))
+			return dev.zenith.feature.price.Achievements.wearing(dev.zenith.feature.price.Achievements.Reward.CAPE) ? "local_event_horizon" : mine();
 		if (!Config.get().seeOtherCapes) return null;
 		return OTHERS.get(p.getUUID().toString().replace("-", ""));
 	}
@@ -352,7 +356,7 @@ public final class Capes {
 		try {
 			Minecraft mc = Minecraft.getInstance();
 			var user = mc.getUser();
-			HttpResponse<String> n = HTTP.send(HttpRequest.newBuilder(URI.create(WORKER + "/nonce")).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith").GET().build(),
+			HttpResponse<String> n = HTTP.send(HttpRequest.newBuilder(URI.create(WORKER + "/nonce")).timeout(Duration.ofSeconds(10)).header("User-Agent", AGENT).GET().build(),
 					HttpResponse.BodyHandlers.ofString());
 			if (n.statusCode() != 200) return fail(stage, "the server answered " + n.statusCode() + brief(n.body()));
 			String serverId;
@@ -369,7 +373,7 @@ public final class Capes {
 			body.addProperty("serverId", serverId);
 			body.addProperty("cape", cape);
 			if (target != null) body.addProperty("target", target);
-			HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(WORKER + "/cape")).timeout(Duration.ofSeconds(15)).header("User-Agent", "Zenith")
+			HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(WORKER + "/cape")).timeout(Duration.ofSeconds(15)).header("User-Agent", AGENT)
 					.header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
 			if (r.statusCode() == 200) {
 				if (target == null) dev.zenith.share.Sent.put("cape", cape);

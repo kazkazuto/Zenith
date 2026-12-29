@@ -228,6 +228,10 @@ public final class Zenith implements ClientModInitializer {
    public static final KeyMapping MENU_KEY = key("menu", 345);
    public static final KeyMapping SEETHROUGH_KEY = key("seethrough", -1);
    public static final KeyMapping AFK_KEY = key("afk", InputConstants.UNKNOWN.getValue());
+   public static final KeyMapping RECAP_KEY = key("recap", InputConstants.UNKNOWN.getValue());
+   public static final KeyMapping PARTY_KEY = key("party", InputConstants.UNKNOWN.getValue());
+   public static final KeyMapping CLIP_KEY = key("clip", InputConstants.UNKNOWN.getValue());
+   public static final KeyMapping LISTEN_KEY = key("clipListen", InputConstants.UNKNOWN.getValue());
    public static final KeyMapping UPGRADES_KEY = key("upgrades", org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL);
    public static final KeyMapping RECIPE_KEY = key("recipe", 82);
    public static final KeyMapping USES_KEY = key("recipeUses", 85);
@@ -240,6 +244,7 @@ public final class Zenith implements ClientModInitializer {
    public static final KeyMapping MEDIA_TOGGLE_KEY = key("media_toggle", InputConstants.UNKNOWN.getValue());
    public static final KeyMapping MEDIA_NEXT_KEY = key("media_next", InputConstants.UNKNOWN.getValue());
    public static final KeyMapping MEDIA_PREV_KEY = key("media_prev", InputConstants.UNKNOWN.getValue());
+   public static final KeyMapping EMOTE_KEY = key("emoteWheel", 71);
    public static final KeyMapping HIGH_FIVE_KEY = key("highFive", 72);
    public static final KeyMapping WORMHOLE_MAP_KEY = key("wormholeMap", 77);
    public static final KeyMapping ATTACK_KEY = key("attack", InputConstants.UNKNOWN.getValue());
@@ -257,6 +262,8 @@ public final class Zenith implements ClientModInitializer {
       {"/fake <message>", "A fake chat line only you see (& color codes)"},
       {"/fake", "The fake message editor and templates"},
       {"/fake template <name>", "Show a saved template"},
+      {"/z clip", "Save the last moments as a video (Zenith Clip That)"},
+      {"/z clips", "Your saved clips"},
       {"/z hud, /z gui", "Move the HUD elements"},
       {"/z update", "Install the newest Zenith (when there is one)"},
       {"/z waypoint <name>", "Save a waypoint where you stand (it stays until you remove it)"},
@@ -265,11 +272,14 @@ public final class Zenith implements ClientModInitializer {
       {"/z waypoints clear", "Remove every waypoint"},
       {"/z afk", "Start or stop DragSim AFK mode"},
       {"/zv <player>", "Open a DragSim profile, even when /zp is turned off"},
+      {"/z emote [name]", "Preview, play, join or stop an emote"},
+      {"/z achievements", "View achievements and spend points in the shop"},
       {"/gradient", "Preview and save your rank and name colors"},
       {"/zp <player>", "A player's DragSim profile: stats, inventory, storage, pets"},
       {"/z gamble", "Drop Gamble: a prize wheel for Wormhole Cores, and a wheel, reel, slots or cards for each boss"},
       {"/z leaderboard", "Who has found a pirate token, and how many times"},
       {"/z effects", "Lists the particles and sounds near you for 5 seconds, with a button to hide each"},
+      {"/zpf or /z party", "Open the party finder. Add a saved setup's name to host it at once"},
       {"/f list", "Open your friends list (the menu, when it's on)"},
       {"/zf or /z friends", "Open Zenith friends: chat and requests"}
    };
@@ -286,7 +296,10 @@ public final class Zenith implements ClientModInitializer {
    }
 
    public void onInitializeClient() {
+      dev.zenith.core.Gate.init();
+      dev.zenith.ui.Scrollbar.init();
       Config.load();
+      dev.zenith.core.Manners.init();
       Changelog.check();
       Features.register(new Gamble());
       Features.register(new DropAlerts());
@@ -318,6 +331,10 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new IronmanPrices());
       Features.register(new ItemPrices());
       Features.register(new AuctionSell());
+      Features.register(new dev.zenith.feature.price.DropHistory());
+      Features.register(new dev.zenith.feature.price.DryStreaks());
+      Features.register(new dev.zenith.feature.price.SessionRecap());
+      Features.register(new dev.zenith.feature.price.Achievements());
       Features.register(new SlayerProfit());
       Features.register(new ZealotProfit());
       Features.register(new CacheProfit());
@@ -332,6 +349,10 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new AuctionSearch());
       Features.register(new SignKeys());
       Features.register(new Screenshots());
+      Features.register(new dev.zenith.feature.party.PartyFinder());
+      Features.register(new dev.zenith.feature.party.PartyPanel());
+      Features.register(new dev.zenith.feature.clip.ClipThat());
+      Features.register(new dev.zenith.feature.clip.ClipVoice());
       Features.register(new StatBars());
       Features.register(new MagicFind());
       Features.register(new SkillXp());
@@ -352,6 +373,7 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new SlayerBoss());
       Features.register(new FadedSouls());
       Features.register(new DragonTimer());
+      Features.register(new dev.zenith.feature.DragonInfo());
       Features.register(new EyeProtection());
       Features.register(new DragonMath());
       Features.register(new EndNodes());
@@ -381,6 +403,8 @@ public final class Zenith implements ClientModInitializer {
       SlotLock.lockKey = key("lock_slot", 76);
       Features.register(new CameraOptions());
       Features.register(new HideSpawnPlayers());
+      Features.register(new dev.zenith.feature.fx.KillEffects());
+      Features.register(new dev.zenith.feature.emote.Emotes());
       Features.register(new RgbFilter());
       Features.register(new ModelScale());
       Features.register(new NoFog());
@@ -499,6 +523,7 @@ public final class Zenith implements ClientModInitializer {
             dispatcher.getRoot().getChildren().forEach(n -> {
                if (!before.contains(n.getName())) {
                   CommandFix.ownRoot(n.getName());
+                  dev.zenith.core.Gate.guard(n);
                }
             });
          }
@@ -543,7 +568,38 @@ public final class Zenith implements ClientModInitializer {
          channelCommands(dispatcher, name);
       }
 
+      dispatcher.register(partyCommand("zpf"));
       for (String name : new String[]{"z", "zenith"}) {
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(partyCommand("party")));
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("emote")
+            .executes(c -> { Minecraft.getInstance().schedule(dev.zenith.ui.EmoteScreen::open); return 1; })
+            .then(ClientCommands.argument("move", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+               .suggests((c,b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(dev.zenith.feature.emote.Emotes.names(), b))
+               .executes(c -> {
+                  String move=c.getArgument("move",String.class);
+                  Minecraft.getInstance().schedule(() -> dev.zenith.feature.emote.Emotes.command(move));
+                  return 1;
+               }))));
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("achievements").executes(c -> {
+            Minecraft.getInstance().schedule(dev.zenith.ui.AchievementScreen::open);
+            return 1;
+         })));
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("recap").executes(c -> {
+            Minecraft.getInstance().schedule(dev.zenith.ui.RecapScreen::open);
+            return 1;
+         })));
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("clip").executes(c -> {
+            dev.zenith.feature.clip.ClipThat.ask("Command");
+            return 1;
+         })));
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("clips").executes(c -> {
+            Minecraft.getInstance().schedule(dev.zenith.feature.clip.ClipGallery::open);
+            return 1;
+         })));
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(((LiteralArgumentBuilder)ClientCommands.literal("cliptest").requires(src -> Owner.is())).executes(c -> {
+            Minecraft.getInstance().schedule(dev.zenith.feature.clip.ClipTestScreen::open);
+            return 1;
+         })));
          dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("recipes").executes(c -> {
             Minecraft.getInstance().schedule(RecipeViewer::browse);
             return 1;
@@ -901,6 +957,21 @@ public final class Zenith implements ClientModInitializer {
       );
    }
 
+   private static LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> partyCommand(String name) {
+      return ClientCommands.literal(name).executes(c -> {
+         Minecraft.getInstance().schedule(dev.zenith.feature.party.PartyScreen::open);
+         return 1;
+      }).then(ClientCommands.argument("setup", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).suggests((c, b) -> {
+         String typed = b.getRemaining().toLowerCase(Locale.ROOT);
+         for (var l : dev.zenith.feature.party.PartyBook.get().presets) if (l.name().toLowerCase(Locale.ROOT).startsWith(typed)) b.suggest(l.name());
+         return b.buildFuture();
+      }).executes(c -> {
+         String words = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "setup");
+         Minecraft.getInstance().schedule(() -> dev.zenith.feature.party.PartyFinder.quick(words));
+         return 1;
+      }));
+   }
+
    private static boolean owner() {
       Minecraft mc = Minecraft.getInstance();
       return mc.getUser() != null && mc.getUser().getName().equalsIgnoreCase("DragSim");
@@ -908,6 +979,10 @@ public final class Zenith implements ClientModInitializer {
 
    public static void runMenuCommand(String args) {
       String a = args.trim().toLowerCase(Locale.ROOT);
+      if (dev.zenith.core.Gate.locked() && !a.startsWith("update")) {
+         dev.zenith.core.Gate.tell();
+         return;
+      }
       if (a.isEmpty()) {
          openMenu = true;
       } else if (a.equals("help")) {
@@ -1062,6 +1137,18 @@ public final class Zenith implements ClientModInitializer {
 
       while (AFK_KEY.consumeClick()) {
          Afk.toggle();
+      }
+
+      while (CLIP_KEY.consumeClick()) {
+         dev.zenith.feature.clip.ClipThat.ask("Key");
+      }
+
+      while (PARTY_KEY.consumeClick()) {
+         if (mc.screen == null) dev.zenith.feature.party.PartyScreen.open();
+      }
+
+      while (RECAP_KEY.consumeClick()) {
+         if (mc.screen == null) dev.zenith.ui.RecapScreen.open();
       }
 
       SeeThrough.tick(mc);

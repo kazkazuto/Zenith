@@ -18,10 +18,17 @@ public final class LootFeed {
    public static final String ORDINARY = "NONE";
    private static final List<LootFeed.Listener> LISTENERS = new ArrayList<>();
    private static final List<Listener> PRESENTERS = new ArrayList<>();
+   private static final List<Listener> CONFIRMED = new ArrayList<>();
+   public static void confirmed(Listener listener) { CONFIRMED.add(listener); }
    private static final NihilRewards NIHIL = new NihilRewards();
    private static final LootMerge MERGE = new LootMerge();
 
    private LootFeed() {
+   }
+
+   public static void clearPending() {
+      MERGE.clear();
+      NIHIL.clear();
    }
 
    public static void init() {
@@ -84,6 +91,7 @@ public final class LootFeed {
 
    static void verbose(String text) {
       NIHIL.chat(text,System.currentTimeMillis());
+      dev.zenith.feature.price.DropHistory.debug(text);
    }
 
    public static void present(Listener listener) {
@@ -92,6 +100,7 @@ public final class LootFeed {
 
    static void line(String line, String legacy, long now) {
       NIHIL.chat(line,now);
+      dev.zenith.feature.price.DropHistory.debug(line);
       Drops.Drop d = Drops.parse(line);
       if (d != null) {
          DropColours.learn(legacy, d.item());
@@ -128,6 +137,8 @@ public final class LootFeed {
    private static void tell(LootFeed.Loot loot) {
       Loot shown = NIHIL.confirm(loot);
       if (shown != null) dispatch(PRESENTERS,shown);
+      // Only confirmed rewards belong in history. NIHIL.due is a visual hint without a stack size.
+      dispatch(CONFIRMED, shown == null ? loot : shown);
       dispatch(LISTENERS,loot);
    }
 

@@ -42,6 +42,20 @@ public final class GlowPicture {
 		Glow glow = new Glow(fx, time, 0.5, right, up, into, true);
 		if (Effects.cape(style.id()) && Config.get().fxWavy) glow.cloth = dev.zenith.cape.WaveyCloth.breeze(22, time, Config.get().fxWave);
 		Effects.draw(style, fx, glow, 1.62);
+		put(g, glow, x, y, w, h, middle, blocks, p);
+	}
+
+	/** Whatever {@code draw} makes, standing on the ground, with {@code middle} blocks up in the center and {@code blocks} fitting across. */
+	public static void draw(GuiGraphicsExtractor g, Config.Fx fx, int x, int y, int w, int h, double time, double detail, double yaw, double middle, double blocks, java.util.function.Consumer<Glow> draw) {
+		double a = Math.toRadians(yaw), p = Math.toRadians(12), sin = Math.sin(a), cos = Math.cos(a);
+		Glow glow = new Glow(fx, time, detail, new Vector3f((float) -cos, 0, (float) sin), new Vector3f((float) (-sin * Math.sin(p)), (float) Math.cos(p), (float) (-cos * Math.sin(p))),
+				new Vector3f((float) (sin * Math.cos(p)), (float) Math.sin(p), (float) (cos * Math.cos(p))), true);
+		glow.toward = true;
+		draw.accept(glow);
+		put(g, glow, x, y, w, h, middle, blocks, p);
+	}
+
+	private static void put(GuiGraphicsExtractor g, Glow glow, int x, int y, int w, int h, double middle, double blocks, double p) {
 		if (glow.count() == 0) return;
 		int[] colors = new int[glow.count() * 4];
 		double scale = Math.min(w, h) / blocks;

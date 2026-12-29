@@ -29,11 +29,11 @@ public final class GlowAtlas extends AbstractTexture {
 		GLOW, ORB, SPARK, STAR, HEART, NOTE, NOTES, SNOW, FLAME, GEM, RUNE1, RUNE2, RUNE3, RUNE4, RUNE5, RUNE6, PUFF, DISC, RING,
 		PETAL, LEAF, BUBBLE, SKULL, EYE, NEBULA,
 		/** One of a dragon's scales, its tip upward. */
-		SCALE
+		SCALE, PLANET, CLOUDS, WINK, LED_STAR, STAR_FRAME, DIAL, DIAMOND_FRAME
 	}
 
 	static final Identifier ID = Identifier.fromNamespaceAndPath(Zenith.ID, "glow_atlas");
-	private static final int CELL = 128, ACROSS = 8, DOWN = 4, LEVELS = 5;
+	private static final int CELL = 128, ACROSS = 8, DOWN = (Shape.values().length + ACROSS - 1) / ACROSS, LEVELS = 5;
 	private static GlowAtlas instance;
 
 	private GlowAtlas() {
@@ -173,6 +173,12 @@ public final class GlowAtlas extends AbstractTexture {
 			case LINE -> alpha = Math.clamp((0.62 - Math.abs(x)) * 4, 0, 1) + 0.25 * Math.max(0, 1 - Math.abs(x));
 			case HAZE -> alpha = Math.pow(Math.cos(Math.min(1, Math.abs(x)) * Math.PI / 2), 2.4);
 			case GLOW -> alpha = glow(r, 0.95) * rim;
+			case PLANET, CLOUDS -> {
+				double z = Math.sqrt(Math.max(0, .81 - r*r));
+				double bands = s==Shape.PLANET ? Math.sin(16*y + 2*z) : Math.sin(11*x+4*Math.sin(y*8))*Math.cos(10*y-z);
+				light = .32 + .24*z + .15*y - .09*x + .11*bands + .57*Math.pow(Math.min(1,r/.9),8);
+				alpha = soft(r - .9);
+			}
 			case ORB -> {
 				// A small ball of light: solid middle with a highlight, and its own glow.
 				double ball = soft(r - 0.42);
@@ -184,7 +190,24 @@ public final class GlowAtlas extends AbstractTexture {
 				double points = Math.pow(ax, 0.52) + Math.pow(ay, 0.52) - 0.93;
 				alpha = Math.max(Math.clamp(-points * 7, 0, 1), glow(r, 0.42) * 0.55 * rim);
 			}
-			case STAR -> {
+			case WINK -> {
+				double eye = Math.hypot((x+.46)*1.35,y-.23)-.15;
+				double lid = segment(x,Math.abs(y-.25),.2,0,.63,.17,.05);
+				double mouth = Math.max(Math.hypot(x,y+.25)-.31,y+.16);
+				double d = Math.min(Math.min(eye,lid),mouth);
+				light = Math.max(.78+.18*Math.cos(134*y),soft(-d-.027));
+				alpha = Math.max(soft(d),.55*glow(d,.075));
+			}
+			case DIAL -> {
+				double a = Math.atan2(x,y);
+				double tick = Math.abs(Math.sin(32*a));
+				alpha = soft(Math.abs(r-.89)-.025)*soft((tick-.57)*.14);
+			}
+			case DIAMOND_FRAME -> {
+				double d = Math.abs(x)+Math.abs(y);
+				alpha = Math.max(soft(Math.abs(d-.83)-.026),.65*soft(Math.abs(d-.65)-.018));
+			}
+			case STAR, LED_STAR, STAR_FRAME -> {
 				double a = Math.atan2(x, y), step = Math.PI * 2 / 5, k = Math.abs(a - Math.round(a / step) * step) / (step / 2);
 				// A straight edge from each tip to the notch beside it.
 				double tip = 0.8, notch = 0.36, half = Math.PI / 5;
@@ -192,7 +215,13 @@ public final class GlowAtlas extends AbstractTexture {
 				double side = a - Math.round(a / step) * step;
 				light = (side > 0 ? 0.8 : 1) - 0.1 * r;
 				double d = (r - edge) * 0.8;
-				alpha = Math.max(soft(d - 0.02), glow(d, 0.24) * 0.4 * rim);
+				if (s==Shape.LED_STAR) {
+					double pixel = Math.hypot(Math.IEEEremainder(x,.071),Math.IEEEremainder(y,.071));
+					alpha = soft(d)*soft(pixel-.026);
+					light = 1;
+				} else if (s==Shape.STAR_FRAME) {
+					alpha = Math.max(soft(Math.abs(d)-.064),.42*glow(d,.18)*rim);
+				} else alpha = Math.max(soft(d - 0.02), glow(d, 0.24) * 0.4 * rim);
 			}
 			case HEART -> {
 				double d = heart(x, y);

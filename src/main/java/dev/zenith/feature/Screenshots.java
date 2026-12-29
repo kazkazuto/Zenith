@@ -130,6 +130,8 @@ public final class Screenshots extends Feature {
 		}
 	}
 
+	private static volatile Throwable awtProblem;
+
 	private static boolean awtWrite(File file) {
 		try {
 			var image = javax.imageio.ImageIO.read(file);
@@ -152,8 +154,9 @@ public final class Screenshots extends Feature {
 				}
 			}, null);
 			return true;
-		} catch (Exception | java.awt.AWTError e) {
-			Zenith.LOG.debug("Couldn't put the picture on the clipboard", e);
+		} catch (Exception | java.awt.AWTError | LinkageError e) {
+			// Some launchers run the game with a Java that can't do this, or tell it not to.
+			awtProblem = e;
 			return false;
 		}
 	}
@@ -177,11 +180,82 @@ public final class Screenshots extends Feature {
 		return false;
 	}
 
+	/** Puts a picture on the clipboard and says whether it worked. Not for the game thread. */
+	public static boolean toClipboard(File file) {
+		return run(file.getAbsoluteFile());
+	}
+
+	/** Puts the file itself on the clipboard, for pasting into a chat or a folder. Not for the game thread. */
+	public static boolean fileToClipboard(File file) {
+		return filesToClipboard(List.of(file));
+	}
+
+	/** Files as Explorer copies them, so they can be pasted into a folder or a chat. Off the game thread. */
+	public static boolean filesToClipboard(List<File> several) {
+		File file = several.getFirst();
+		List<File> wholes = several.stream().map(File::getAbsoluteFile).filter(File::isFile).toList();
+		String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+		File whole = file.getAbsoluteFile();
+		if (!whole.isFile()) return false;
+		if (os.startsWith("windows")) {
+			try {
+				java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.Transferable() {
+					private final java.awt.datatransfer.DataFlavor files = java.awt.datatransfer.DataFlavor.javaFileListFlavor;
+
+					@Override
+					public java.awt.datatransfer.DataFlavor[] getTransferDataFlavors() {
+						return new java.awt.datatransfer.DataFlavor[]{files};
+					}
+
+					@Override
+					public boolean isDataFlavorSupported(java.awt.datatransfer.DataFlavor flavor) {
+						return files.equals(flavor);
+					}
+
+					@Override
+					public Object getTransferData(java.awt.datatransfer.DataFlavor flavor) throws java.awt.datatransfer.UnsupportedFlavorException {
+						if (!isDataFlavorSupported(flavor)) throw new java.awt.datatransfer.UnsupportedFlavorException(flavor);
+						return wholes;
+					}
+				}, null);
+				return true;
+			} catch (Exception | java.awt.AWTError e) {
+				Zenith.LOG.debug("Couldn't put the file on the clipboard", e);
+				return false;
+			}
+		}
+		if (os.startsWith("mac")) return attempt(List.of(new ProcessBuilder("osascript", "-e", "on run argv", "-e", "set the clipboard to (POSIX file (item 1 of argv))", "-e", "end run", whole.getPath())));
+		try {
+			File list = File.createTempFile("zenith-clip", ".txt");
+			try {
+				java.nio.file.Files.writeString(list.toPath(), whole.toURI().toASCIIString().replaceFirst("^file:/+", "file:///") + "\n");
+				return attempt(List.of(new ProcessBuilder("wl-copy", "--type", "text/uri-list").redirectInput(list),
+						new ProcessBuilder("xclip", "-selection", "clipboard", "-t", "text/uri-list", "-i", list.getPath())));
+			} finally {
+				list.delete();
+			}
+		} catch (java.io.IOException e) {
+			return false;
+		}
+	}
+
 	private static boolean run(File file) {
 		String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT), path = file.getPath();
 		List<ProcessBuilder> tries = new ArrayList<>();
 		if (os.startsWith("windows")) {
-			return awtWrite(file);
+			for (int i = 0; i < 4; i++) {
+				if (awtWrite(file)) return true;
+				if (WindowsClipboard.write(file)) return true;
+				// Another program may be holding the clipboard, usually only for a moment.
+				try {
+					Thread.sleep(150L << i);
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					return false;
+				}
+			}
+			Zenith.LOG.warn("Couldn't copy the screenshot; clipboard: {}, headless: {}", WindowsClipboard.problem, System.getProperty("java.awt.headless"), awtProblem);
+			return false;
 		} else if (os.startsWith("mac")) {
 			tries.add(new ProcessBuilder("osascript", "-e", "on run argv", "-e",
 					"set the clipboard to (read (POSIX file (item 1 of argv)) as \u00abclass PNGf\u00bb)", "-e", "end run", path));

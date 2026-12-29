@@ -36,9 +36,32 @@ public final class PriceMath {
 		return Math.round(kept.getLast().price);
 	}
 
-	/** 1,234 as "1.23K", and so on up to billions. */
+	/** The middle sale of each stretch of days as a row of bars, oldest first; "" when sales fall in one stretch only. */
+	public static String graph(List<Sale> sales, long now, int days) {
+		int bars = Math.min(days, 10);
+		double span = days * 86_400_000d / bars, low = Double.MAX_VALUE, high = 0;
+		double[] at = new double[bars];
+		int filled = 0;
+		double usual = value(sales, now);
+		for (int i = 0; i < bars; i++) {
+			int bar = i;
+			double[] in = sales.stream().filter(s -> s.price >= usual / OUTLIER && s.price <= usual * OUTLIER && bars - 1 - (int) ((now - s.at) / span) == bar)
+					.mapToDouble(Sale::price).sorted().toArray();
+			if (in.length == 0) continue;
+			at[i] = in[in.length / 2];
+			low = Math.min(low, at[i]);
+			high = Math.max(high, at[i]);
+			filled++;
+		}
+		if (filled < 2) return "";
+		StringBuilder out = new StringBuilder();
+		for (double v : at) out.append(v == 0 ? '·' : high == low ? '▅' : "▁▂▃▅▆▇".charAt((int) Math.round((v - low) / (high - low) * 5)));
+		return out + " §8" + coins(low) + (high == low ? "" : " to " + coins(high));
+	}
+
+	/** 1,234 as "1.23K", and so on up to quadrillions. */
 	public static String coins(double v) {
-		String[] units = {"", "K", "M", "B"};
+		String[] units = {"", "K", "M", "B", "T", "Q"};
 		int u = 0;
 		while (Math.abs(v) >= 999.5 && u < units.length - 1) {
 			v /= 1_000;

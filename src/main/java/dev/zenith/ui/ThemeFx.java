@@ -27,7 +27,7 @@ public final class ThemeFx {
 
 	/** Whether the theme has a backdrop that the cards and sidebar should let show through. */
 	public static boolean hasBackdrop(MenuTheme t) {
-		return Config.get().themeDecorations && t != MenuTheme.DEFAULT && t != MenuTheme.MIDNIGHT && t != MenuTheme.CUSTOM;
+		return Config.get().themeDecorations && t != MenuTheme.DEFAULT && t != MenuTheme.MIDNIGHT && t != MenuTheme.CUSTOM && !Theme.isGlass(t);
 	}
 
 	public static void backdrop(GuiGraphicsExtractor g, int px, int py, int pw, int ph) {

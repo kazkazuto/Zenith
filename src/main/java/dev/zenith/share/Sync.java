@@ -85,7 +85,7 @@ public final class Sync {
 
 	private static HttpResponse<String> get(String path) throws Exception {
 		return HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + path)).timeout(Duration.ofSeconds(10))
-				.header("User-Agent", "Zenith").GET().build(), HttpResponse.BodyHandlers.ofString());
+				.header("User-Agent", dev.zenith.cape.Capes.AGENT).GET().build(), HttpResponse.BodyHandlers.ofString());
 	}
 
 	private static JsonObject list(String path) throws Exception {

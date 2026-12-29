@@ -7,7 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
 
-/** Friends and Screenshots buttons beside the pause menu's main column; Friends carries the unread count. */
+/** Friends, Screenshots and Clips buttons beside the pause menu's main column; Friends carries the unread count. */
 public final class PauseButtons {
 	private PauseButtons() {
 	}
@@ -23,6 +23,8 @@ public final class PauseButtons {
 					.bounds(left, top, 82, 20).build());
 			Screens.getWidgets(screen).add(Button.builder(Component.literal("Screenshots"), b -> mc.setScreen(new ScreenshotGallery(screen)))
 					.bounds(left, top + 24, 82, 20).build());
+			Screens.getWidgets(screen).add(Button.builder(Component.literal("Clips"), b -> dev.zenith.feature.clip.ClipGallery.open())
+					.bounds(left, top + 48, 82, 20).build());
 			ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> {
 				int unread = ZenithFriends.unreadTotal();
 				if (unread == 0) return;

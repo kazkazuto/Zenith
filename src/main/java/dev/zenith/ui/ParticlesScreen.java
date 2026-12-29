@@ -324,14 +324,9 @@ public final class ParticlesScreen extends FrostedScreen {
 			press(cx, from, cw, to - from, () -> wear(s));
 		}
 		g.disableScissor();
-		bar(g, x + w + 2, y, h, gridScroll, gridMost);
+		Scrollbar.draw(g, x + w + 2, y, h, h+gridMost, gridScroll, v -> gridScroll=v);
 	}
 
-	private static void bar(GuiGraphicsExtractor g, int x, int y, int h, float at, int most) {
-		if (most <= 0) return;
-		int size = Math.max(16, h * h / (h + most));
-		Draw.round(g, x, y + Math.round((h - size) * at / most), 3, size, 1, Theme.FAINT);
-	}
 
 	/** You, in your own skin and cape, wearing all of it. */
 	private void stage(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
@@ -417,7 +412,7 @@ public final class ParticlesScreen extends FrostedScreen {
 		g.disableScissor();
 		sideMost = Math.max(0, yy - from + 14 - h);
 		sideScroll = Math.clamp(sideScroll, 0, sideMost);
-		bar(g, x + w - 5, y + 6, h - 12, sideScroll, sideMost);
+		Scrollbar.draw(g, x + w - 5, y + 6, h - 12, h - 12+sideMost, sideScroll, v -> sideScroll=v);
 		clipTop = Integer.MIN_VALUE;
 		clipBottom = Integer.MAX_VALUE;
 	}

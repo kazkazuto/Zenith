@@ -43,7 +43,7 @@ public final class DisturbedProfit extends Tracker {
          }
       });
       Chat.listen(l -> {
-         if (this.enabled()) {
+         if (this.enabled() || DropHistory.active() || dev.zenith.feature.fx.KillEffects.on()) {
             for (String raw : l.component().getString().replaceAll("§.", "").split("\\R")) {
                this.line(raw, System.currentTimeMillis());
             }
@@ -91,6 +91,7 @@ public final class DisturbedProfit extends Tracker {
                   return;
                }
 
+               if (!enabled()) return;
                this.touch(now);
                this.count("goop", 1);
                this.save();
@@ -98,13 +99,15 @@ public final class DisturbedProfit extends Tracker {
                this.wokeAt = now;
             } else if (DAMAGE.matcher(line).find() && now - this.wokeAt < 600000L) {
                this.wokeAt = 0L;
+               DropHistory.summary("The Disturbed", now);
+               if (!enabled()) return;
                this.touch(now);
                this.count("fights", 1);
                this.save();
             }
          } else {
             this.reading = true;
-            this.touch(now);
+            if (enabled()) this.touch(now);
          }
       }
    }

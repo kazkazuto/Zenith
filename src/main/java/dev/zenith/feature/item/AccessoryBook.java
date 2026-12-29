@@ -230,21 +230,24 @@ final class AccessoryBook {
 	}
 
 	record Quote(double cost, int unknown, Long bin, boolean listed) {}
-	record Offer(String market, double each, boolean listed) {
+	/** @param sold nobody sells one right now, so this is what it last went for */
+	record Offer(String market, double each, boolean listed, boolean sold) {
 		String price(long count) {
-			if (each <= 0) return listed ? "AH · Bids only" : "No live price";
-			return market + " " + Text.compact(each*count);
+			if (each <= 0) return listed ? "AH · Bids only" : "No known price";
+			return (sold ? "Sold" : market) + " " + Text.compact(each*count);
 		}
 	}
 
 	Offer offer(String name) {
-		if (name.equals("Forge fee")) return new Offer("Fee",1,false);
+		if (name.equals("Forge fee")) return new Offer("Fee",1,false,false);
 		String id = id(name);
 		var bz = Market.bazaar(id);
 		Long bin = Market.lowestBin(id);
 		boolean listed = bin != null || Market.onAuction(id);
-		if (bz != null && bz.buy() > 0 && (bin == null || bz.buy() <= bin)) return new Offer("BZ",bz.buy(),listed);
-		return new Offer("AH",bin == null ? 0 : bin,listed);
+		if (bz != null && bz.buy() > 0 && (bin == null || bz.buy() <= bin)) return new Offer("BZ",bz.buy(),listed,false);
+		if (bin != null) return new Offer("AH",bin,listed,false);
+		double last = Market.last(id);
+		return new Offer("AH",last,listed,last > 0);
 	}
 
 	Quote quote(String name) {

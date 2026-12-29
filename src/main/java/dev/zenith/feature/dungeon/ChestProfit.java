@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.regex.Pattern;
 
 public final class ChestProfit extends Feature {
+    public static java.util.List<String> rewards() { return ChestRoll.names(); }
     private final BoolSetting animation = add(new BoolSetting("roll", "Chest opening animation",
             "Roll through dungeon loot and stop on the highest valued item. Click or press Esc to skip.", true));
     private final BoolSetting skip = add(new BoolSetting("skipEssence", "Skip essence only",

@@ -64,6 +64,10 @@ public final class StatusScreen extends Screen {
 	}
 
 	private void save() {
+		for (Preset p : drafts) {
+			p.name = dev.zenith.core.Manners.tidyStatus(p.name);
+			p.text = dev.zenith.core.Manners.tidyStatus(p.text);
+		}
 		Config c = Config.get();
 		c.statuses = drafts;
 		c.statusPicked = selected;
@@ -153,7 +157,7 @@ public final class StatusScreen extends Screen {
 		g.enableScissor(rx, editTop, right, bottom);
 		contentHeight = (style ? style(g, rx, start, rw) : message(g, rx, start, rw)) - start;
 		g.disableScissor();
-		FriendsScreen.scrollbar(g, right + 3, editTop, bottom - editTop, contentHeight, editTop - start);
+		Scrollbar.draw(g, right + 3, editTop, bottom - editTop, contentHeight, editTop - start, v -> {editScroll=v; anim.set("editor",v);});
 		if (picker != null) picker.drawEditable(g, font);
 		else if (tooltip != null) MenuTooltip.panel(g, font, tooltip, mx, my, width, height);
 	}
@@ -198,7 +202,7 @@ public final class StatusScreen extends Screen {
 		}
 		g.disableScissor();
 		clip(0, height);
-		FriendsScreen.scrollbar(g, bx + bw + 3, listTop, view, total, offset);
+		Scrollbar.draw(g, bx + bw + 3, listTop, view, total, offset, v -> {listScroll=v; anim.set("presets",v);});
 		if (drafts.size() < LIMIT) {
 			button(g, bx, bottom - 40, bw, "+ New", false, () -> {
 				drafts.add(new Preset("Custom", "Hello!", 0x67E8F9, 0xA78BFA));
@@ -269,6 +273,11 @@ public final class StatusScreen extends Screen {
 		field(g, bx, by, bw, "Preset name", name);
 		field(g, bx, by + 38, bw, "Status text", words);
 		Draw.textRight(g, font, words.text().length() + "/80", bx + bw - 2, by + 40, Theme.MUTED);
+		for (String line : Draw.wrap(font, dev.zenith.core.Manners.WARNING, bw - 2)) {
+			Draw.text(g, font, line, bx + 1, by + 75, 0xFFFF99AB);
+			by += 10;
+		}
+		by += 1;
 		Draw.text(g, font, "Live values", bx + 1, by + 79, Theme.MUTED);
 		int cols = bw >= 244 ? 4 : 3;
 		for (int i = 0; i < Status.TOKENS.length; i++) {

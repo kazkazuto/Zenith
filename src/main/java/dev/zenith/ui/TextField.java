@@ -18,6 +18,16 @@ public final class TextField {
 	private int scroll;
 	private boolean emoji;
 
+	/** When it last changed, until its text has been looked at. */
+	private long changed;
+	/** Private messages: whatever is typed stays. */
+	private boolean free;
+
+	TextField free() {
+		free = true;
+		return this;
+	}
+
 	TextField emojis() {
 		emoji = true;
 		return this;
@@ -125,7 +135,19 @@ public final class TextField {
 				caret = anchor = prefix.length();
 			}
 		}
+		// Once a word is finished, not while "spicy" is still four letters long.
+		if (s.isBlank() || s.length() > 2) tidy();
+		else changed = net.minecraft.util.Util.getMillis();
 		scroll = Math.min(scroll, caret);
+	}
+
+	private void tidy() {
+		changed = 0;
+		if (free) return;
+		String kept = dev.zenith.core.Slurs.clean(text);
+		if (kept == text) return;
+		set(kept);
+		Toasts.show("Slurs can get you blacklisted from Zenith", false);
 	}
 
 	/** Handles an editing key; false when it isn't one (Enter, Escape and the like are the screen's). */
@@ -200,6 +222,7 @@ public final class TextField {
 		int a = from();
 		text = text.substring(0, a) + text.substring(to());
 		caret = anchor = a;
+		changed = net.minecraft.util.Util.getMillis();
 	}
 
 	private void move(int to, boolean keepAnchor) {
@@ -235,6 +258,7 @@ public final class TextField {
 
 	/** The box's text with its selection and blinking cursor. Call with the box's inside width, 6 pixels in from x. */
 	public void draw(net.minecraft.client.gui.GuiGraphicsExtractor g, Font font, int x, int y, int boxW, int color, boolean focused) {
+		if (changed != 0 && (!focused || net.minecraft.util.Util.getMillis() - changed > 600)) tidy();
 		if (caret < scroll) scroll = caret;
 		while (scroll < caret && width(font, text.substring(scroll, caret)) > boxW - 14) scroll = next(scroll);
 		int end = visibleEnd(font, boxW);

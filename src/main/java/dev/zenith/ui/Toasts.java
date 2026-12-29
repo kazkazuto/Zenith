@@ -7,7 +7,7 @@ import net.minecraft.util.Util;
 
 /** A short pill at the top of the screen when something is switched on or off. */
 public final class Toasts {
-	private static final long SHOW_MS = 1600, IN_MS = 180, OUT_MS = 260;
+	private static final long SHOW_MS = 2650, IN_MS = 230, OUT_MS = 310;
 	private static String text;
 	private static int dot = Theme.GOOD;
 	private static long shownAt;
@@ -102,14 +102,33 @@ public final class Toasts {
 		}
 		float t = age < IN_MS ? Anim.out(age / (float) IN_MS) : age > SHOW_MS ? 1f - (age - SHOW_MS) / (float) OUT_MS : 1f;
 		Font font = Minecraft.getInstance().font;
-		int w = font.width(text) + 22, h = 16;
-		int x = (g.guiWidth() - w) / 2, y = Math.round(6 - (1f - t) * 10) + (dev.zenith.feature.TopBar.atTop() ? dev.zenith.feature.TopBar.height() : 0);
+		int room = Math.max(32, g.guiWidth() - 62);
+		float scale = Math.clamp((float)room / Math.max(1,font.width(text)), 1f, 1.4f);
+		var lines = Draw.wrap(font,text,(int)(room/scale));
+		int widest = 0;
+		for (String line : lines) widest = Math.max(widest, font.width(line));
+		int lineH = Math.round(11*scale);
+		int w = Math.max(110, Math.round(widest*scale)+47), h = 17 + lines.size()*lineH;
+		int x = (g.guiWidth()-w)/2;
+		int y = Math.round(10-(1-t)*19) + (dev.zenith.feature.TopBar.atTop()?dev.zenith.feature.TopBar.height():0);
 		float before = Draw.alpha;
-		Draw.alpha = t;
-		Draw.round(g, x, y, w, h, 8, 0xE6111319);
-		Draw.roundOutline(g, x, y, w, h, 8, 0x40FFFFFF);
-		Draw.circle(g, x + 9, y + 8, 3, dot);
-		Draw.text(g, font, text, x + 16, y + 4, Theme.TEXT);
+		Draw.alpha = before*t;
+		Draw.round(g,x-2,y+2,w+4,h+2,11,0x50020510);
+		int tint = Anim.lerpColor(0xFF171B2B,dot,.17f);
+		FriendsScreen.gradient(g,x,y,w,h,9,tint,0xF3121522);
+		Draw.roundOutline(g,x,y,w,h,9,Anim.withAlpha(dot,.52f));
+		int cx=x+17, cy=y+h/2;
+		Draw.circle(g,cx,cy,10,Anim.withAlpha(dot,.18f));
+		Draw.circle(g,cx,cy,6,Anim.withAlpha(dot,.26f));
+		Draw.circle(g,cx,cy,4,dot);
+		Draw.circle(g,cx-1,cy-1,1,0xBCFFFFFF);
+		int ty=y+9;
+		for (String line : lines) {
+			Draw.textScaled(g,font,line,x+33,ty,scale,0xFFF8FAFF);
+			ty+=lineH;
+		}
+		int left = Math.round((w-24)*(1f-Math.min(1f,age/(float)SHOW_MS)));
+		if(left>0) Draw.round(g,x+12,y+h-4,left,2,1,dot);
 		Draw.alpha = before;
 	}
 }

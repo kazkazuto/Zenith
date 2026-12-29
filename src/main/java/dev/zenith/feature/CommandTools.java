@@ -77,7 +77,8 @@ public final class CommandTools {
 	public static void run(String line) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.getConnection() == null || line == null || line.isBlank()) return;
-		String l = line.trim();
+		String l = dev.zenith.core.Manners.outgoing(line.trim());
+		if (l.isBlank()) return;
 		expanding = true;
 		try {
 			if (l.startsWith("/")) mc.getConnection().sendCommand(l.substring(1));

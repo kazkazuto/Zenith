@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.zenith.api.Ext;
 import dev.zenith.core.DragSimOnly;
+import dev.zenith.core.Manners;
 import dev.zenith.feature.DamageNumbers;
 import dev.zenith.feature.Status;
 import dev.zenith.feature.WitherSound;
@@ -70,6 +71,9 @@ public final class Config {
    public boolean fxOthers = true;
    /** How each cosmetic was last set up, by its id, so it comes back the same way. */
    public Map<String, Config.Fx> fxSaved = new java.util.HashMap<>();
+   /** The effect on each kind of kill, by {@link dev.zenith.feature.fx.KillEffects.Kind}, and every other one's own setup. */
+   public Map<String, Config.KillLook> killLooks = new java.util.HashMap<>();
+   public Map<String, Config.Fx> killSaved = new java.util.HashMap<>();
    public int fxMenuDim = 20;
    public int fxMenuPanel = 80;
    public boolean fxMenuSpin = true;
@@ -328,6 +332,13 @@ public final class Config {
    public int galleryGap = 8;
    public int galleryDim = 90;
    public boolean galleryFill = true;
+   /** Zenith Clip That: where clips go (empty for the game folder), the player's own FFmpeg, their microphone, and their yes to listening. */
+   public String clipFolder = "";
+   public String clipFfmpeg = "";
+   public String clipMic = "";
+   public boolean clipVoiceAgreed = false;
+   /** The one-time note about sharing NPC prices has been shown. */
+   public boolean npcShareAsked = false;
    public boolean galleryDates = false;
    public boolean galleryOldest = false;
    public boolean galleryDetails = true;
@@ -348,6 +359,9 @@ public final class Config {
    public Set<String> zenithUsers = new LinkedHashSet<>();
    public boolean arrayList = false;
    public Set<String> arrayModules = new LinkedHashSet<>(List.of("freecam", "clickleft", "clickright", "esp", "vanish", "fly", "offhand", "autogg"));
+   public Map<String,String> sackLocations = new LinkedHashMap<>();
+   public int sackWidth = 236, sackHeight = 282, sackX, sackY, sackView = 1;
+   public boolean sackFolded, sackGlass = true;
    public int accessoryPanelX;
    public int accessoryPanelY;
    public int accessoryWidth = 252;
@@ -413,6 +427,13 @@ public final class Config {
    public boolean menuFrosted = false;
    public int menuFrost = 6;
    public int menuGlass = 45;
+   /** The Glass themes' own look, so the other themes keep theirs. */
+   public boolean glassFrosted = true;
+   public int glassFrost = 6;
+   public int glassTint = 45;
+   public int glassTop = -8622864;
+   public int glassBottom = 0xFF63D9E9;
+   public boolean glassBlack = false;
    public int menuClipBright = 80;
    public boolean menuRgbText;
    public boolean onlyDragSim;
@@ -568,6 +589,28 @@ public final class Config {
          worn.style = style.id();
          worn.clean();
       }
+   }
+
+   public Config.KillLook kill(dev.zenith.feature.fx.KillEffects.Kind kind) {
+      return this.killLooks.computeIfAbsent(kind.name(), k -> {
+         Config.KillLook look = new Config.KillLook();
+         look.style = kind.first;
+         look.fx = dev.zenith.feature.fx.KillStyles.look(dev.zenith.feature.fx.KillStyles.byId(kind.first));
+         return look;
+      });
+   }
+
+   /** Picks an effect ("" for none, or random), remembering how the one before it was set up. */
+   public void chooseKill(dev.zenith.feature.fx.KillEffects.Kind kind, String style) {
+      Config.KillLook look = this.kill(kind);
+      Config.Fx kept = new Config.Fx();
+      kept.copy(look.fx);
+      if (!look.style.isEmpty()) this.killSaved.put(kind.name() + "/" + look.style, kept);
+      look.style = style;
+      Config.Fx saved = this.killSaved.get(kind.name() + "/" + style);
+      dev.zenith.feature.fx.KillStyles.Style now = dev.zenith.feature.fx.KillStyles.byId(style);
+      if (saved != null) look.fx.copy(saved);
+      else if (now != null) look.fx.copy(dev.zenith.feature.fx.KillStyles.look(now));
    }
 
    public Config.Fx fx(Effects.Slot slot) {
@@ -855,6 +898,8 @@ public final class Config {
 
       this.menuBlur = Math.max(0, Math.min(10, this.menuBlur));
       this.menuDim = Math.clamp((long)this.menuDim, 0, 95);
+      this.glassFrost = Math.clamp(this.glassFrost, 1, 10);
+      this.glassTint = Math.clamp(this.glassTint, 10, 90);
       if (this.menuThemeDim == null) {
          this.menuThemeDim = new HashMap<>();
       }
@@ -993,6 +1038,12 @@ public final class Config {
 
       this.fxSaved.values().removeIf(java.util.Objects::isNull);
       this.fxSaved.values().forEach(Config.Fx::clean);
+      if (this.killLooks == null) this.killLooks = new java.util.HashMap<>();
+      if (this.killSaved == null) this.killSaved = new java.util.HashMap<>();
+      this.killLooks.values().removeIf(java.util.Objects::isNull);
+      this.killLooks.values().forEach(Config.KillLook::clean);
+      this.killSaved.values().removeIf(java.util.Objects::isNull);
+      this.killSaved.values().forEach(Config.Fx::clean);
       this.fxMenuDim = Math.clamp((long)this.fxMenuDim, 0, 100);
       this.fxMenuPanel = Math.clamp((long)this.fxMenuPanel, 10, 100);
       this.fxHead.clean();
@@ -1003,6 +1054,30 @@ public final class Config {
       }
 
       this.statuses.removeIf(sx -> sx == null || sx.name == null || sx.text == null);
+      for (Status.Preset p : this.statuses) {
+         p.name = Manners.tidyStatus(p.name);
+         p.text = Manners.tidyStatus(p.text);
+      }
+      for (Config.CommandBind b : this.commandBinds) b.command = Manners.outgoing(b.command);
+      if (this.petBinds == null) this.petBinds = new ArrayList<>();
+      for (Config.CommandBind b : this.petBinds) b.command = Manners.outgoing(b.command);
+      for (Config.Alias a : this.aliases) a.to = Manners.outgoing(a.to);
+      for (Config.CustomCommand c : this.customCommands) {
+         c.name = Manners.tidy(c.name);
+         c.reply = Manners.tidy(c.reply);
+      }
+      for (Config.FakeTemplate t : this.fakeTemplates) {
+         t.name = Manners.tidy(t.name);
+         t.text = Manners.tidy(t.text);
+      }
+      this.autoWMessage = Manners.tidy(this.autoWMessage);
+      this.autoWRandomMessages.replaceAll(Manners::tidy);
+      this.rpcLine1 = Manners.tidy(this.rpcLine1);
+      this.rpcLine2 = Manners.tidy(this.rpcLine2);
+      this.rpcTitle = Manners.tidy(this.rpcTitle);
+      this.rpcLargeText = Manners.tidy(this.rpcLargeText);
+      this.rpcButton1 = Manners.tidy(this.rpcButton1);
+      this.rpcButton2 = Manners.tidy(this.rpcButton2);
       if (this.statuses.isEmpty()) {
          this.statuses = Status.defaults();
       }
@@ -1267,6 +1342,45 @@ public final class Config {
          this.arrayAdded = 714;
          this.arrayModules.add("f.rgbFilter");
       }
+      if (this.arrayAdded < 715) {
+         this.arrayAdded = 715;
+         this.arrayModules.add("f.collectionLog");
+         this.arrayModules.add("f.dryStreaks");
+      }
+      if (this.arrayAdded < 716) {
+         this.arrayAdded = 716;
+         this.arrayModules.add("f.sessionRecap");
+      }
+      if (this.arrayAdded < 717) {
+         this.arrayAdded = 717;
+         this.arrayModules.add("f.clipThat");
+         this.arrayModules.add("f.clipVoice");
+      }
+      if (this.arrayAdded < 718) {
+         this.arrayAdded = 718;
+         this.arrayModules.add("f.partyFinder");
+         this.arrayModules.add("f.partyPanel");
+      }
+      if (this.arrayAdded < 719) {
+         this.arrayAdded = 719;
+         this.arrayModules.add("f.killEffects");
+      }
+      if (sackLocations == null) sackLocations = new LinkedHashMap<>();
+      if (this.arrayAdded < 720) {
+         this.arrayAdded = 720;
+         this.arrayModules.add("f.dragonInfo");
+      }
+      if (this.arrayAdded < 721) {
+         this.arrayAdded = 721;
+         this.arrayModules.add("f.achievements");
+      }
+      if (this.arrayAdded < 722) {
+         this.arrayAdded = 722;
+         this.arrayModules.add("f.emotes");
+      }
+      if (this.clipFolder == null) this.clipFolder = "";
+      if (this.clipFfmpeg == null) this.clipFfmpeg = "";
+      if (this.clipMic == null) this.clipMic = "";
       if (this.inventoryButtons == null) this.inventoryButtons = new LinkedHashMap<>();
       if (this.buttonPresets == null) this.buttonPresets = new LinkedHashMap<>();
 
@@ -1503,6 +1617,23 @@ public final class Config {
       }
    }
 
+   public static final class KillLook {
+      /** An effect's id, "random", or empty for none. */
+      public String style = "";
+      public Config.Fx fx = new Config.Fx();
+      /** A game sound's id; empty for the effect's own, "-" for none. */
+      public String sound = "";
+      public int volume = 100;
+
+      void clean() {
+         if (this.fx == null) this.fx = new Config.Fx();
+         this.fx.clean();
+         if (this.style == null || dev.zenith.feature.fx.KillStyles.byId(this.style) == null && !this.style.equals("random")) this.style = "";
+         this.sound = dev.zenith.feature.fx.KillEffects.SOUNDS[dev.zenith.feature.fx.KillEffects.soundIndex(this.sound == null ? "" : this.sound)][1];
+         this.volume = Math.clamp((long)this.volume, 0, 100);
+      }
+   }
+
    public static final class HudLook {
       public boolean box = true;
       public boolean shadow = true;
@@ -1557,7 +1688,16 @@ public final class Config {
       EMBER,
       RAINBOW,
       FIRESTARTER,
-      ELYSIA;
+      ELYSIA,
+      GLASS_SAKURA,
+      GLASS_RAINBOW,
+      GLASS_GALAXY,
+      GLASS_OCEAN,
+      GLASS_AURORA,
+      GLASS_EMBER,
+      GLASS_SNOWFALL,
+      GLASS_MIDNIGHT,
+      GLASS_CUSTOM;
    }
 
    public static enum PlayerSize {

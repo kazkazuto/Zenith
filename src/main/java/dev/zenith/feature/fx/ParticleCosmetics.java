@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.zenith.Config;
+import dev.zenith.feature.emote.Move;
 import dev.zenith.cape.WaveyCloth;
 import dev.zenith.share.Looks;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -67,6 +68,14 @@ public final class ParticleCosmetics {
 	private ParticleCosmetics() {
 	}
 
+	private static long saluteUntil;
+	public static void salute() { saluteUntil=Util.getMillis()+3200; }
+	private static final Config.Fx POLAR=polar();
+	private static Config.Fx polar() {
+		var fx=Config.Fx.of(Effects.byId("stars"));
+		fx.color=0x63EDFF; fx.color2=0xC284FF;
+		return fx;
+	}
 	public static void init() {
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entity, renderer, helper, context) -> {
 			if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new Layer(avatar));
@@ -118,7 +127,7 @@ public final class ParticleCosmetics {
 		return fx != null && Effects.hidesCape(fx.style);
 	}
 
-	private static RenderType type() {
+	static RenderType type() {
 		GlowAtlas.get();
 		// The game's own glowing-eyes drawing: full brightness, see-through, and shader packs know it.
 		if (type == null) type = RenderType.create("zenith_cosmetics", RenderSetup.builder(RenderPipelines.EYES)
@@ -130,7 +139,7 @@ public final class ParticleCosmetics {
 	 * What's solid in a cosmetic is drawn with the solid world first, so portals, floating text and other see-through
 	 * things behind it stay behind it. Null with a shader pack mod, which wouldn't know this way of drawing.
 	 */
-	private static RenderType solid() {
+	static RenderType solid() {
 		if (SHADERS) return null;
 		if (solid == null) solid = RenderType.create("zenith_cosmetics_solid", RenderSetup.builder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
 				.withLocation(Identifier.fromNamespaceAndPath("zenith", "pipeline/cosmetics_solid")).withVertexShader("core/entity").withFragmentShader("core/entity")
@@ -148,6 +157,21 @@ public final class ParticleCosmetics {
 		@Override
 		public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot) {
 			if (state.isInvisible || state.isSpectator) return;
+			Move.Frame frame=Move.frame(state);
+			if (frame!=null && frame.move().effects() && (state instanceof Move.Preview preview ? !preview.thumbnail : !onMenu)) {
+				// Undo the dancer's root displacement so the orbits stay centered during steps.
+				float[] p=frame.pose();
+				pose.pushPose();
+				pose.translate(0,1.501f,0);
+				pose.mulPose(com.mojang.math.Axis.YP.rotation(-p[2]));
+				pose.translate(-p[0]/16f,-1.501f-p[1]/16f,0);
+				Looking look=looking(pose,state,state instanceof Move.Preview);
+				pose.popPose();
+				double detail=look.flat?1:Math.clamp(8/Math.max(1,look.eye.length()),.35,1);
+				var glow=new Glow(POLAR,frame.age()*.001,detail,look.right,look.up,look.eye,look.flat);
+				DanceEffects.draw(glow,frame);
+				draw(look,collector,glow);
+			}
 			if (state instanceof PreviewState preview) {
 				Looking look = looking(pose, state, true);
 				for (Config.Fx fx : preview.worn) {
@@ -165,8 +189,19 @@ public final class ParticleCosmetics {
 			Looking look = null;
 			float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 			double time = (mc.level.getGameTime() % 1_000_000 + partial) / 20.0 + (p.getUUID().hashCode() & 255) / 40.0;
+			if (me && Util.getMillis()<saluteUntil) {
+				look=looking(pose,state,false);
+				double t=1-(saluteUntil-Util.getMillis())/3200.0;
+				Glow glow=new Glow(POLAR,t,1,look.right,look.up,look.eye,false);
+				for(int i=0;i<12;i++) {
+					double a=i*Math.PI/6+2*t,r=(.45+.18*(i%2))*Math.sin(t*Math.PI);
+					glow.shine(Math.cos(a)*r,2.05+t+.18*Math.sin(3*a),Math.sin(a)*r,.28,glow.c(i%2,Math.sin(t*Math.PI)));
+				}
+				draw(look,collector,glow);
+			}
 			for (Effects.Slot slot : Effects.Slot.values()) {
-				Config.Fx fx = me ? Config.get().fx(slot) : Looks.fx(p.getUUID(), slot);
+				Config.Fx fx = me && slot==Effects.Slot.HEAD && dev.zenith.feature.price.Achievements.wearing(dev.zenith.feature.price.Achievements.Reward.STARS)
+						? POLAR : me ? Config.get().fx(slot) : Looks.fx(p.getUUID(), slot);
 				Effects.Style style = fx == null || fx.style.isEmpty() ? null : Effects.byId(slot, fx.style);
 				if (style == null) continue;
 				if (look == null) look = looking(pose, state, false);

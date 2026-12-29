@@ -22,6 +22,8 @@ public final class CosmeticPrices {
       {"item_skin_applied", "skinId"}, {"item_skin", "skinId"}, {"item_dye", "dyeId"}, {"pet_data", "skinOverride"}
    };
    private static final Map<String, Double> KNOWN = read();
+   /** Prices that stand whatever the market says. */
+   private static final Map<String, Double> SET = Map.of("true_warden", 6.0E10);
 
    private CosmeticPrices() {
    }
@@ -49,11 +51,23 @@ public final class CosmeticPrices {
    public static double of(String id) {
       String key = id.toLowerCase(Locale.ROOT);
       if (KNOWN.containsKey(key) && !IronmanPrices.on()) {
+         if (SET.containsKey(key)) return SET.get(key);
+         Dsm.ask(KNOWN.keySet());
+         Dsm.Price dsm = Dsm.of(key);
+         if (dsm != null && dsm.value() > 0) return dsm.value();
          Market.History sold = Market.everSold(key);
          return value(sold == null ? List.of() : sold.sales().stream().map(Market.Sold::sale).toList(), KNOWN.get(key), Market.listed(key));
       } else {
          return 0.0;
       }
+   }
+
+   /** Any cosmetic or other item a player's networth needs, once DSM has been asked. */
+   public static double any(String id) {
+      String key = id.toLowerCase(Locale.ROOT);
+      if (SET.containsKey(key)) return SET.get(key);
+      Dsm.Price dsm = Dsm.of(key);
+      return dsm != null && dsm.value() > 0 ? dsm.value() : KNOWN.getOrDefault(key, 0.0);
    }
 
    static double value(List<PriceMath.Sale> sales, double recorded, Long asking) {

@@ -110,6 +110,8 @@ public final class AnimatedInventory extends Feature {
 		String path = id.getPath();
 		// Whatever is in the file, only menus and the HUD.
 		if (!path.startsWith("textures/gui/") && !path.startsWith("optifine/anim/")) return false;
+		// The shade over the game behind an open menu stays your own pack's: several looks lay gray or solid white there.
+		if (path.startsWith("textures/gui/") && path.endsWith("menu_background.png") || path.endsWith("menu_list_background.png")) return false;
 		if (instance.whole.on()) return true;
 		return path.startsWith("optifine/anim/") || path.startsWith("textures/gui/container/inventory.") || path.startsWith("textures/gui/container/creative_inventory/")
 				|| path.startsWith("textures/gui/sprites/container/creative_inventory/");

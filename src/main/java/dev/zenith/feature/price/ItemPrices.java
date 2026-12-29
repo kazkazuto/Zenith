@@ -62,8 +62,25 @@ public final class ItemPrices extends Feature {
       new BoolSetting("upgrades", "Upgrade breakdown", "Show the total with upgrades. Hold the Show upgrades key for individual prices.", true)
    );
 
+   private final BoolSetting graph = this.add(
+      new BoolSetting("graph", "Sales and graph", "What clean ones really sold for lately, and how that moved day by day.", true)
+   );
+   private final BoolSetting shareNpc = this.add(
+      new BoolSetting("shareNpc", "Share NPC prices", "When you sell to an NPC, the item's name and price are sent to Zenith to keep everyone's NPC prices right. Nobody is shown who sent it.", false)
+   );
+   private final dev.zenith.setting.ActionSetting credit = this.add(
+      new dev.zenith.setting.ActionSetting("dsm", "Bazaar trades from DSM", "What bazaar items really trade for comes from dsmnet.xyz. A ~ marks a price with little behind it.", "Open",
+         () -> net.minecraft.util.Util.getPlatform().openUri("https://dsmnet.xyz"))
+   );
+
    public static List<String> itemNames() {
       return Market.names();
+   }
+
+   private static ItemPrices instance;
+
+   static boolean sharesNpc() {
+      return instance != null && instance.shareNpc.on();
    }
 
    public ItemPrices() {
@@ -72,10 +89,18 @@ public final class ItemPrices extends Feature {
 
    @Override
    public void init() {
+      instance = this;
+      NpcBook.init();
       ItemTooltipCallback.EVENT.register((ItemTooltipCallback)(stack, context, type, lines) -> {
+         if (!this.enabled() && dev.zenith.feature.ItemDesign.on()) return;
+         var tags = ItemData.data(stack);
+         if (!dev.zenith.feature.ItemDesign.on() && !lines.isEmpty()) {
+            if (tags != null && tags.get("item_modifiers") instanceof JsonObject mods && dev.zenith.profile.ItemData.recombobulated(mods))
+               lines.add(1, dev.zenith.feature.ItemDesign.recombLabel());
+         }
          if (this.enabled()) {
             int first = lines.size();
-            this.add(stack, lines);
+            this.add(stack, lines, tags);
             shiftHint(stack, lines, first);
          }
       });
@@ -89,14 +114,14 @@ public final class ItemPrices extends Feature {
       }
    }
 
-   private void add(ItemStack stack, List<Component> lines) {
-      JsonObject data = ItemData.data(stack);
+   private void add(ItemStack stack, List<Component> lines, JsonObject data) {
       String id = ItemData.stampedId(stack);
       if (!id.isEmpty()) {
          int count = Minecraft.getInstance().hasShiftDown() ? Math.max(1, stack.getCount()) : 1;
          long now = System.currentTimeMillis();
          String name = ItemValue.name(id);
-         double base = CosmeticPrices.known(id) ? CosmeticPrices.of(id) : ItemValue.of(name, true);
+         Market.Price worth = CosmeticPrices.known(id) ? new Market.Price(CosmeticPrices.of(id), "Recent sales", true) : ItemValue.price(name, true);
+         double base = worth.value();
          Double crafted = ItemValue.craft(name, true);
          if (!IronmanPrices.on()) {
             Market.Orders orders = Market.bazaar(id);
@@ -114,11 +139,11 @@ public final class ItemPrices extends Feature {
          }
 
          if (crafted != null) {
-            line(lines, "Raw craft", crafted * count, IronmanPrices.on() ? "NPC ingredients" : "raw ingredients");
+            line(lines, "Raw craft", crafted * count, IronmanPrices.on() ? "NPC ingredients" : CraftPrice.blade(id) ? "cheapest parts" : "raw ingredients");
          }
 
          if (base > 0.0) {
-            line(lines, "Base item value", base * count, "");
+            lines.add(Component.literal("§7Base item value: §6" + (worth.sure() ? "" : "~") + PriceMath.coins(base * count) + " §8(" + worth.source().toLowerCase(Locale.ROOT).replace("npc", "NPC").replace("bin", "BIN") + ")"));
          } else {
             lines.add(Component.literal("§7Base item value: §8unavailable"));
          }
@@ -127,7 +152,9 @@ public final class ItemPrices extends Feature {
             breakdown(lines, data, Market.Upgrades.of(data), base, count, now);
          }
 
-         long shop = ItemData.npcSell(stack) > 0L ? ItemData.npcSell(stack) : Catalog.npcSell(id);
+         // Tags on items made before the shop prices changed still carry the old number.
+         long listed = NpcPrices.of(name);
+         long shop = listed > 0L ? listed : ItemData.npcSell(stack) > 0L ? ItemData.npcSell(stack) : Catalog.npcSell(id);
          if (this.npc.on() && shop > 0L) {
             line(lines, "NPC", (double)shop * count, "");
          }
@@ -150,6 +177,12 @@ public final class ItemPrices extends Feature {
             line(lines, "Auction", (double)value * count, plain.size() + " sales, " + window);
          } else if (value > 0L) {
             line(lines, "Auction", (double)value * count, "only " + plain.size() + (plain.size() == 1 ? " sale, " : " sales, ") + window);
+         }
+
+         if (this.graph.on() && plain.size() >= 3) {
+            if (asking != null) line(lines, "Recent sales", (double)value * count, plain.size() + " sales, " + window);
+            String bars = PriceMath.graph(plain, now, history.days());
+            if (!bars.isEmpty()) lines.add(Component.literal("§7Last " + history.days() + " days: §b" + bars));
          }
 
          if (!mine.equals(Market.Upgrades.NONE)) {

@@ -66,6 +66,10 @@ public final class DragSimOnly {
       "hudClock",
       "hudSession"
    };
+   /** Also off while Zenith itself is locked. */
+   private static final String[] LOCKED = new String[]{
+      "autoReconnect", "quickJoinButton", "discordPresence", "rainbowRank", "seeThrough", "eggPlatform", "dopamineMax", "accessoryGrid", "storageCapture"
+   };
    private static final Map<String, Object> held = new HashMap<>();
    private static final List<Feature> heldFeatures = new ArrayList<>();
    private static boolean holding;
@@ -119,7 +123,7 @@ public final class DragSimOnly {
    private static void update(Minecraft mc) {
       boolean ownScreen = mc.screen != null && mc.screen.getClass().getName().startsWith("dev.zenith.");
       ServerData server = mc.getCurrentServer();
-      boolean want = Config.get().onlyDragSim && mc.level != null && !ownScreen && !TestMode.running() && !isDragSim(server == null ? null : server.ip);
+      boolean want = Gate.locked() || Config.get().onlyDragSim && mc.level != null && !ownScreen && !TestMode.running() && !isDragSim(server == null ? null : server.ip);
       if (!want) {
          release();
       } else {
@@ -137,6 +141,12 @@ public final class DragSimOnly {
 
       for (String name : SWITCHES) {
          set(c, name, false, first);
+      }
+
+      if (Gate.locked()) {
+         for (String name : LOCKED) {
+            set(c, name, false, !held.containsKey(name));
+         }
       }
 
       for (DragSimOnly.Extra e : extras) {
@@ -187,7 +197,7 @@ public final class DragSimOnly {
       }
    }
 
-   private static void release() {
+   static void release() {
       if (holding) {
          holding = false;
          Config c = Config.get();

@@ -125,6 +125,7 @@ public final class DiscordScreen extends PickerScreen {
 			bx += 84;
 		}
 		button(g, rx + 92, y + H - 17, 88, "Done", false, mouseX, mouseY, this::onClose);
+		Draw.textRight(g, font, "Slurs aren't allowed and can get you blacklisted", rx + 180, y + 10, 0xFFFF99AB);
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
 	}
 }

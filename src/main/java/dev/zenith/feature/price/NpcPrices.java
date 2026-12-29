@@ -11,6 +11,8 @@ import java.util.Map;
  */
 public final class NpcPrices {
 	private static final Map<String, Long> BY_NAME = new HashMap<>();
+	/** When this list was last checked against the server. Anything seen in play since then wins over it. */
+	private static final long CHECKED = java.time.Instant.parse("2026-12-28T05:00:00Z").toEpochMilli();
 
 	private NpcPrices() {
 	}
@@ -20,6 +22,7 @@ public final class NpcPrices {
 	}
 
 	static {
+		put("Precursor Gear", 1_000_000_000L);
 		put("Dragon Horn", 50_000_000L);
 		put("Necromancer's Brooch", 50_000_000L);
 		put("Heroic Stone", 35_000_000L);
@@ -106,10 +109,12 @@ public final class NpcPrices {
 		put("Scarf's Studies", 20_100_000L);
 	}
 
-	/** The NPC price for an item of this name, or -1 when the update didn't change it. */
+	/** The NPC price for an item of this name: as last seen in play, else from the update; -1 when neither knows it. */
 	public static long of(String name) {
 		if (name == null) return -1;
-		Long v = BY_NAME.get(Text.itemKey(name));
-		return v == null ? -1 : v;
+		String key = Text.itemKey(name);
+		Long v = BY_NAME.get(key);
+		long seen = NpcBook.of(key, v == null ? 0 : CHECKED);
+		return seen > 0 ? seen : v == null ? -1 : v;
 	}
 }

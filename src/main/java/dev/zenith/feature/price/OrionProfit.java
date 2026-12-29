@@ -72,7 +72,7 @@ public final class OrionProfit extends Tracker {
    public void init() {
       super.init();
       Chat.listen(line -> {
-         if (this.enabled()) {
+         if (this.enabled() || DropHistory.active()) {
             this.line(line.text(), System.currentTimeMillis());
          }
       });
@@ -84,7 +84,7 @@ public final class OrionProfit extends Tracker {
       });
       ZenithChannel.listen("sack", sack -> {
          String material = MATERIALS.get(sack.text("item"));
-         if (this.enabled() && !ZenithChannel.bossDrops() && material != null && sack.text("source").equals("loot_drop")) {
+         if ((this.enabled() || DropHistory.active()) && !ZenithChannel.bossDrops() && material != null && sack.text("source").equals("loot_drop")) {
             this.take(BossTally.Told.CHANNEL, material, sack.count("count"), System.currentTimeMillis());
          }
       });
@@ -105,7 +105,7 @@ public final class OrionProfit extends Tracker {
    void line(String text, long now) {
       Matcher m = STAR.matcher(text);
       boolean star = m.matches();
-      if (star || FALLEN.matcher(text).find()) {
+      if (enabled() && (star || FALLEN.matcher(text).find())) {
          this.touch(now);
          this.count("stars", 1);
       }
@@ -136,6 +136,7 @@ public final class OrionProfit extends Tracker {
       this.told = now;
       int more = this.tally.add(by, item, count);
       if (more > 0) {
+         DropHistory.fallback("Orion", item, more, now);
          this.drop(item, more, now);
       }
    }

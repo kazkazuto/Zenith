@@ -32,7 +32,12 @@ public final class Http {
 
 	/** The parsed body of {@code SITE + path}; fails on anything but a 200. */
 	public static CompletableFuture<JsonElement> json(String path) {
-		HttpRequest request = HttpRequest.newBuilder(URI.create(SITE + path))
+		return get(SITE + path);
+	}
+
+	/** The parsed body of a whole address; fails on anything but a 200. */
+	public static CompletableFuture<JsonElement> get(String path) {
+		HttpRequest request = HttpRequest.newBuilder(URI.create(path))
 				.timeout(Duration.ofSeconds(30))
 				.header("User-Agent", AGENT)
 				.header("Accept", "application/json")

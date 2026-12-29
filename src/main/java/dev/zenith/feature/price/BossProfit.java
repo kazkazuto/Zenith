@@ -17,6 +17,7 @@ public abstract class BossProfit extends Tracker {
    private final List<String> loot;
    private final List<BossProfit.Early> early = new ArrayList<>();
    private final BossTally tally = new BossTally();
+   private String defeated = "";
    private long titled;
    private long open;
 
@@ -31,7 +32,7 @@ public abstract class BossProfit extends Tracker {
    public void init() {
       super.init();
       Chat.listen(l -> {
-         if (this.enabled()) {
+         if (this.enabled() || DropHistory.active() || dev.zenith.feature.fx.KillEffects.on()) {
             for (String raw : l.component().getString().replaceAll("§.", "").split("\\R")) {
                this.line(raw.strip(), System.currentTimeMillis());
             }
@@ -71,6 +72,7 @@ public abstract class BossProfit extends Tracker {
       } else {
          int more = this.tally.add(by, canonical(item), count);
          if (more > 0) {
+            if (this instanceof DragonProfit) DropHistory.fallback(defeated, item, more, now);
             this.reward(item, more, now);
          }
       }
@@ -79,15 +81,20 @@ public abstract class BossProfit extends Tracker {
    void line(String line, long now) {
       if (this.down.matcher(line).find()) {
          this.titled = now;
+         defeated = this instanceof DragonProfit ? line.replaceFirst("^\\W*", "").split(" DOWN!")[0]
+            : this instanceof WardenProfit ? "Warden" : "Endstone Protector";
       } else {
          Matcher m = DAMAGE.matcher(line);
          if (m.find()) {
             if (this.titled != 0L && now - this.titled < 2000L && this.qualifies(m.group(1))) {
                this.open = now + 30000L;
                this.tally.clear();
-               this.touch(now);
-               this.completed(now);
-               this.save();
+               DropHistory.summary(defeated, now);
+               if (enabled()) {
+                  this.touch(now);
+                  this.completed(now);
+                  this.save();
+               }
                List<BossProfit.Early> waiting = List.copyOf(this.early);
                this.early.clear();
 

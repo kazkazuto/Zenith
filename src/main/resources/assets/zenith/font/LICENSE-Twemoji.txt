@@ -1,0 +1,4 @@
+textures/font/emoji.png is made from Twemoji (as packed in Twemoji Mozilla 0.4.0).
+Copyright Twitter, Inc and other contributors. Graphics licensed under CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+Changes: drawn at 32x32 pixels and put into one picture. https://github.com/twitter/twemoji

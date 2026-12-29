@@ -20,6 +20,9 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.lwjgl.glfw.GLFW;
 
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.minecraft.resources.Identifier;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -65,6 +68,8 @@ public final class Emojis {
 			if (!(s instanceof ChatScreen chat)) return;
 			screen = chat;
 			matches = List.of();
+			EditBox box = input();
+			if (box != null) box.addFormatter((text, at) -> EmojiArt.typed(text));
 			ScreenEvents.afterTick(s).register(x -> tick());
 			ScreenEvents.afterExtract(s).register((x, g, mx, my, delta) -> draw(g, mx, my));
 			ScreenKeyboardEvents.allowKeyPress(s).register((x, key) -> !key(key.key()));
@@ -76,6 +81,10 @@ public final class Emojis {
 		// Emojis typed or picked are sent as their names, as the server expects.
 		ClientSendMessageEvents.MODIFY_CHAT.register(Emojis::toNames);
 		ClientSendMessageEvents.MODIFY_COMMAND.register(Emojis::toNames);
+		// Last, once everything else has read and changed the line.
+		Identifier last = Identifier.fromNamespaceAndPath(Zenith.ID, "emojis");
+		ClientReceiveMessageEvents.MODIFY_GAME.addPhaseOrdering(Event.DEFAULT_PHASE, last);
+		ClientReceiveMessageEvents.MODIFY_GAME.register(last, (line, overlay) -> overlay ? line : EmojiArt.chat(line));
 	}
 
 	public static String lookup(String name) { return BY_NAME.get(name); }
@@ -255,7 +264,7 @@ public final class Emojis {
 			boolean hover = Draw.inside(mx, my, x, ry, WIDTH, ROW);
 			if (sel || hover) Draw.round(g, x + 2, ry, WIDTH - 4, ROW, 3, sel ? Anim.withAlpha(Theme.accent(x, ry), 0.35f) : 0x22FFFFFF);
 			String name = matches.get(index);
-			Draw.text(g, font, BY_NAME.get(name), x + 6, ry + 2, 0xFFFFFFFF);
+			EmojiArt.draw(g, font, BY_NAME.get(name), x + 6, ry + 2);
 			Draw.text(g, font, Draw.fit(font, ":" + name + ":", WIDTH - 30), x + 20, ry + 2, sel ? Theme.TEXT : Theme.MUTED);
 		}
 		if (matches.size() > SHOW) Draw.textRight(g, font, (selected + 1) + "/" + matches.size(), x + WIDTH - 5, y - 10, Theme.FAINT);

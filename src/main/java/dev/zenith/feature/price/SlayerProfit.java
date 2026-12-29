@@ -87,9 +87,11 @@ public final class SlayerProfit extends Tracker {
       this.load();
       super.init();
       Chat.listen(l -> {
-         if (this.enabled()) {
+         if (this.enabled() || DropHistory.active() || dev.zenith.feature.fx.KillEffects.on()) {
             for (String raw : l.text().split("\\R")) {
-               this.line(raw.trim(), System.currentTimeMillis());
+               if (raw.contains("SLAYER BOSS SLAIN") && !Chat.fromPlayer(raw.strip()))
+                  DropHistory.slayerSlain(System.currentTimeMillis());
+               if (enabled()) this.line(raw.trim(), System.currentTimeMillis());
             }
          }
       });
@@ -284,6 +286,16 @@ public final class SlayerProfit extends Tracker {
       return this.byTier.on() ? this.of(session ? this.mineTier : this.everTier) : of(session ? this.mine : this.ever, this.slayer);
    }
 
+   long historicalBosses() {
+      return ever.values().stream().mapToLong(q -> q.bosses).sum();
+   }
+
+   @Override
+   void previous(java.util.function.BiConsumer<String,Integer> add) {
+      // everTier is a breakdown of the same totals.
+      ever.values().forEach(q -> q.drops.forEach(add));
+   }
+
    private void load() {
       try {
          if (!Files.exists(FILE)) {
@@ -374,6 +386,14 @@ public final class SlayerProfit extends Tracker {
    @Override
    public String name() {
       return "Slayer profit";
+   }
+
+   static String questBoss(String type, int tier) {
+      Slayer group = Slayer.of(type);
+      if (group == null || tier < 1 || tier > 5) return "";
+      List<String> tiers = tiersOf(group.label);
+      int index = tiers.size() + tier - 6;
+      return index < 0 ? "" : tiers.get(index);
    }
 
    private static List<String> tiersOf(String group) {

@@ -1,5 +1,6 @@
 package dev.zenith.ui;
 
+import dev.zenith.feature.EmojiArt;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -58,11 +59,12 @@ final class SocialEmoji {
 			i += Character.charCount(cp);
 			if (cp < 0x2000) continue;
 			Integer icon = IDS.get(cp);
-			if (icon == null) continue;
+			if (icon == null && !EmojiArt.has(cp)) continue;
 			String run = text.substring(start, at);
 			if (g != null && !run.isEmpty()) Draw.text(g, font, run, pos, y, color);
 			pos += font.width(run);
-			if (g != null) icon(g, icon, pos, y - 1, 10);
+			if (g != null && icon != null) icon(g, icon, pos, y - 1, 10);
+			else if (g != null) EmojiArt.draw(g, font, Character.toString(cp), pos + 1, y);
 			pos += 11;
 			if (i < text.length() && text.charAt(i) == '\uFE0F') i++;
 			start = i;
@@ -77,7 +79,7 @@ final class SocialEmoji {
 		while (end < text.length()) {
 			int cp = text.codePointAt(end);
 			int next = end + Character.charCount(cp);
-			if (IDS.containsKey(cp)) {
+			if (IDS.containsKey(cp) || cp >= 0x2000 && EmojiArt.has(cp)) {
 				room -= 11;
 				if (next < text.length() && text.charAt(next) == '\uFE0F') next++;
 			} else room -= font.width(text.substring(end, next));

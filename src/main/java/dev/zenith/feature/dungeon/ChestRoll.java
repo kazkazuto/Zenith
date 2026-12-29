@@ -34,41 +34,52 @@ final class ChestRoll {
         winner = chest.items().getFirst();
         List<Card> pool = new ArrayList<>();
         for (var r : chest.items()) pool.add(new Card(r.name(), r.icon(), ChestPanel.tint(r.icon())));
-        add(pool, "Undead Essence", Items.ROTTEN_FLESH, 0xFFC58AFF);
-        add(pool, "Wither Essence", Items.WITHER_SKELETON_SKULL, 0xFFC58AFF);
-        add(pool, "Hot Potato Book", Items.BOOK, 0xFFC58AFF);
-        add(pool, "Fuming Potato Book", Items.ENCHANTED_BOOK, 0xFFC58AFF);
-        add(pool, "Recombobulator 3000", Items.REDSTONE_BLOCK, 0xFFFFB847);
-        switch (floor) {
-            case 1 -> {
-                add(pool, "Bonzo's Staff", Items.BLAZE_ROD, 0xFF7EA6FF);
-                add(pool, "Bonzo's Mask", Items.PLAYER_HEAD, 0xFF7EA6FF);
-            }
-            case 2 -> {
-                add(pool, "Adaptive Blade", Items.STONE_SWORD, GOLD);
-                add(pool, "Scarf's Studies", Items.BOOK, 0xFF7EA6FF);
-                add(pool, "Red Scarf", Items.RED_DYE, 0xFF7EA6FF);
-            }
-            case 3 -> {
-                add(pool, "Adaptive Chestplate", Items.LEATHER_CHESTPLATE, 0xFFC58AFF);
-                add(pool, "Adaptive Helmet", Items.LEATHER_HELMET, 0xFFC58AFF);
-            }
-            case 4 -> add(pool, "Colossus Core", Items.HEAVY_CORE, GOLD);
-            case 7 -> {
-                add(pool, "Wither Catalyst", Items.WITHER_SKELETON_SKULL, 0xFF7EA6FF);
-                add(pool, "Wither Chestplate", Items.IRON_CHESTPLATE, GOLD);
-                if (tier.equals("Bedrock")) {
-                    add(pool, "Necron's Handle", Items.STICK, 0xFFFF74E5);
-                    add(pool, "Implosion Scroll", Items.PAPER, 0xFFFF74E5);
-                }
-            }
-        }
+        rewards(floor, tier, (name, item, color) -> add(pool, name, item, color));
         var random = ThreadLocalRandom.current();
         for (int i = 0; i < strip.length; i++) {
             Card card;
             do card = pool.get(random.nextInt(pool.size()));
             while (i > 0 && card == strip[i - 1] || Math.abs(i - STOP) == 1 && card == pool.getFirst());
             strip[i] = i == STOP ? pool.getFirst() : card;
+        }
+    }
+
+    @FunctionalInterface
+    private interface RewardList { void add(String name, Item icon, int color); }
+    static List<String> names() {
+        var names = new java.util.LinkedHashSet<String>();
+        for (int floor = 1; floor <= 7; floor++) rewards(floor, "Bedrock", (name, icon, color) -> names.add(name));
+        return List.copyOf(names);
+    }
+    private static void rewards(int floor, String tier, RewardList list) {
+        list.add("Undead Essence", Items.ROTTEN_FLESH, 0xFFC58AFF);
+        list.add("Wither Essence", Items.WITHER_SKELETON_SKULL, 0xFFC58AFF);
+        list.add("Hot Potato Book", Items.BOOK, 0xFFC58AFF);
+        list.add("Fuming Potato Book", Items.ENCHANTED_BOOK, 0xFFC58AFF);
+        list.add("Recombobulator 3000", Items.REDSTONE_BLOCK, 0xFFFFB847);
+        switch (floor) {
+            case 1 -> {
+                list.add("Bonzo's Staff", Items.BLAZE_ROD, 0xFF7EA6FF);
+                list.add("Bonzo's Mask", Items.PLAYER_HEAD, 0xFF7EA6FF);
+            }
+            case 2 -> {
+                list.add("Adaptive Blade", Items.STONE_SWORD, GOLD);
+                list.add("Scarf's Studies", Items.BOOK, 0xFF7EA6FF);
+                list.add("Red Scarf", Items.RED_DYE, 0xFF7EA6FF);
+            }
+            case 3 -> {
+                list.add("Adaptive Chestplate", Items.LEATHER_CHESTPLATE, 0xFFC58AFF);
+                list.add("Adaptive Helmet", Items.LEATHER_HELMET, 0xFFC58AFF);
+            }
+            case 4 -> list.add("Colossus Core", Items.HEAVY_CORE, GOLD);
+            case 7 -> {
+                list.add("Wither Catalyst", Items.WITHER_SKELETON_SKULL, 0xFF7EA6FF);
+                list.add("Wither Chestplate", Items.IRON_CHESTPLATE, GOLD);
+                if (tier.equals("Bedrock")) {
+                    list.add("Necron's Handle", Items.STICK, 0xFFFF74E5);
+                    list.add("Implosion Scroll", Items.PAPER, 0xFFFF74E5);
+                }
+            }
         }
     }
 

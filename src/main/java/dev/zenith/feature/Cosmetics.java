@@ -189,7 +189,7 @@ public final class Cosmetics {
 		try {
 			Minecraft mc = Minecraft.getInstance();
 			var user = mc.getUser();
-			HttpResponse<String> n = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/nonce")).timeout(Duration.ofSeconds(10)).header("User-Agent", "Zenith").GET().build(),
+			HttpResponse<String> n = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/nonce")).timeout(Duration.ofSeconds(10)).header("User-Agent", dev.zenith.cape.Capes.AGENT).GET().build(),
 					HttpResponse.BodyHandlers.ofString());
 			if (n.statusCode() != 200) {
 				RETRY.failed();
@@ -206,7 +206,7 @@ public final class Cosmetics {
 			JsonArray on = new JsonArray();
 			for (Item i : ITEMS) if (on(i.key)) on.add(i.key);
 			body.add("on", on);
-			HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/cosmetics")).timeout(Duration.ofSeconds(15)).header("User-Agent", "Zenith")
+			HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/cosmetics")).timeout(Duration.ofSeconds(15)).header("User-Agent", dev.zenith.cape.Capes.AGENT)
 					.header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
 			if (r.statusCode() == 200) {
 				dev.zenith.share.Sent.put("cosmetics", want);

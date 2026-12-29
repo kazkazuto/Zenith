@@ -22,6 +22,7 @@ final class Loot {
 			count = number(m.group(1));
 			item = m.group(2);
 		}
+		DropHistory.fallback(to instanceof CacheProfit ? "Crypt Cache" : "The Disturbed", item, count, now);
 		to.drop(item.replaceFirst("^\\[Lvl \\d+]\\s*", ""), count, now);
 	}
 

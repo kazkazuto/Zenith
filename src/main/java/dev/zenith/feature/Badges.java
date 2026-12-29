@@ -272,13 +272,13 @@ public final class Badges {
 			body.addProperty("badge", choice);
 			if ("staff".equals(choice) || "owner".equals(choice)) {
 				var nonce = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/nonce")).timeout(Duration.ofSeconds(10))
-						.header("User-Agent", "Zenith").GET().build(), HttpResponse.BodyHandlers.ofString());
+						.header("User-Agent", dev.zenith.cape.Capes.AGENT).GET().build(), HttpResponse.BodyHandlers.ofString());
 				String code = dev.zenith.core.SignInCode.check(JsonParser.parseString(nonce.body()).getAsJsonObject().get("serverId").getAsString());
 				Minecraft.getInstance().services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), code);
 				body.addProperty("serverId", code);
 			}
 			var response = HTTP.send(HttpRequest.newBuilder(URI.create(Capes.WORKER + "/hello")).timeout(Duration.ofSeconds(10))
-					.header("User-Agent", "Zenith").header("Content-Type", "application/json")
+					.header("User-Agent", dev.zenith.cape.Capes.AGENT).header("Content-Type", "application/json")
 					.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
 			if (response.statusCode() != 200) throw new java.io.IOException("Badge check-in: " + response.statusCode());
 			var result = JsonParser.parseString(response.body()).getAsJsonObject();
