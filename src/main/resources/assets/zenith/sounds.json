@@ -32,77 +32,77 @@
   },
   "emote_motion": {
     "sounds": [
-      "zenith:emotes/motion"
+      { "name": "zenith:emotes/motion", "stream": true }
     ]
   },
   "emote_planetary_vibe": {
     "sounds": [
-      "zenith:emotes/planetary_vibe"
+      { "name": "zenith:emotes/planetary_vibe", "stream": true }
     ]
   },
   "emote_poki": {
     "sounds": [
-      "zenith:emotes/poki"
+      { "name": "zenith:emotes/poki", "stream": true }
     ]
   },
   "emote_drake": {
     "sounds": [
-      "zenith:emotes/drake"
+      { "name": "zenith:emotes/drake", "stream": true }
     ]
   },
   "emote_switchway": {
     "sounds": [
-      "zenith:emotes/switchway"
+      { "name": "zenith:emotes/switchway", "stream": true }
     ]
   },
   "emote_imakittykitty": {
     "sounds": [
-      "zenith:emotes/imakittykitty"
+      { "name": "zenith:emotes/imakittykitty", "stream": true }
     ]
   },
   "emote_billybounce": {
     "sounds": [
-      "zenith:emotes/billybounce"
+      { "name": "zenith:emotes/billybounce", "stream": true }
     ]
   },
   "emote_truelove": {
     "sounds": [
-      "zenith:emotes/truelove"
+      { "name": "zenith:emotes/truelove", "stream": true }
     ]
   },
   "emote_cryforme": {
     "sounds": [
-      "zenith:emotes/cryforme"
+      { "name": "zenith:emotes/cryforme", "stream": true }
     ]
   },
   "emote_mystery": {
     "sounds": [
-      "zenith:emotes/mystery"
+      { "name": "zenith:emotes/mystery", "stream": true }
     ]
   },
   "emote_mine": {
     "sounds": [
-      "zenith:emotes/mine"
+      { "name": "zenith:emotes/mine", "stream": true }
     ]
   },
   "emote_mikubeam": {
     "sounds": [
-      "zenith:emotes/mikubeam"
+      { "name": "zenith:emotes/mikubeam", "stream": true }
     ]
   },
   "emote_snowmix": {
     "sounds": [
-      "zenith:emotes/snowmix"
+      { "name": "zenith:emotes/snowmix", "stream": true }
     ]
   },
   "emote_mikumiku": {
     "sounds": [
-      "zenith:emotes/mikumiku"
+      { "name": "zenith:emotes/mikumiku", "stream": true }
     ]
   },
   "emote_sixseven": {
     "sounds": [
-      "zenith:emotes/sixseven"
+      { "name": "zenith:emotes/sixseven", "stream": true }
     ]
   }
 }

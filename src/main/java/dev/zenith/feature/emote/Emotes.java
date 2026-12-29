@@ -9,21 +9,21 @@ import dev.zenith.setting.*;
 import dev.zenith.testmode.TestMode;
 import dev.zenith.ui.Toasts;
 import java.util.*;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.AbstractSoundInstance;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Player;
 
 public final class Emotes extends Feature {
     private static Emotes instance;
     private final BoolSetting camera=add(new BoolSetting("camera","Third person","Face the camera during your emote and restore your view afterward.",true));
-    private final BoolSetting share=add(new BoolSetting("share","Share emotes","Use Zenith Friends sign-in to share moves in your DragSim area. No coordinates.",false));
+    private final BoolSetting share=add(new BoolSetting("share","Share emotes","Use Zenith Friends sign-in to share moves in your DragSim area. No coordinates.",true));
     private final BoolSetting see=add(new BoolSetting("see","Show others","See other players while sharing.",true));
     private final BoolSetting friends=add(new BoolSetting("friends","Friends only","Only show and hear your Zenith friends.",false));
     private final IntSetting range=add(new IntSetting("range","Distance","How far away to show moves.",32,4,80," blocks"));
@@ -49,9 +49,15 @@ public final class Emotes extends Feature {
         own.preview(()->cue(own.get()));
         other.preview(()->cue(other.get()));
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(Zenith.ID,"emote_join"),(g,d)->{
+            var mc=Minecraft.getInstance();
+            Playing p=aimed(mc);
+            if(p!=null) JoinPrompt.draw(g,mc,p.player,p.move);
+        });
     }
     private void cue(int volume) {
-        if(enabled() && !mute.on() && volume>0) new Tone(null,null,volume);
+        if(enabled() && !mute.on() && volume>0) Minecraft.getInstance().getSoundManager().play(
+            SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.note_block.pling")),1f,volume*.01f));
     }
     public static boolean on() { return instance!=null && instance.enabled(); }
     public static List<String> names() {
@@ -86,11 +92,29 @@ public final class Emotes extends Feature {
         if(m==null) Toasts.show("Choose an available dance in /z emote",false);
         else instance.start(m,null);
     }
+    private Playing aimed(Minecraft mc) {
+        if(active.isEmpty() || mc.screen!=null || mc.player==null || mc.level!=level
+            || mc.options.hideGui || Zenith.EMOTE_KEY.isUnbound() || !enabled()) return null;
+        var camera=mc.gameRenderer.getMainCamera();
+        var eye=camera.position();
+        var forward=camera.forwardVector();
+        var end=eye.add(forward.x()*(range.get()+5),forward.y()*(range.get()+5),forward.z()*(range.get()+5));
+        Playing best=null;
+        double nearest=Double.POSITIVE_INFINITY;
+        for(Playing p:active.values()) {
+            if(p==mine || p.beat<=0 || !p.move.available() || p.finished() || !p.player.isAlive()
+                || (mine!=null && mine.move==p.move && mine.synced(p))) continue;
+            double hit=JoinPrompt.hit(mc,p.player,eye,end);
+            if(hit<nearest && allowed(p.player)) { nearest=hit; best=p; }
+        }
+        return best;
+    }
+
     private Playing closest() {
         Player me=Minecraft.getInstance().player;
         if(me==null || !link.online()) return null;
         Playing best=null;
-        for(Playing p:active.values()) if(p!=mine && p.beat>0 && p.move.available() && allowed(p.player) &&
+        for(Playing p:active.values()) if(p!=mine && p.beat>0 && !p.finished() && p.move.available() && allowed(p.player) &&
             (best==null || me.distanceToSqr(p.player)<me.distanceToSqr(best.player))) best=p;
         return best;
     }
@@ -116,7 +140,8 @@ public final class Emotes extends Feature {
         }
         mine=new Playing(me,move,group==null?Util.getMillis():group.start);
         active.put(me.getId(),mine);
-        if(group==null && !mute.on()) mine.audio(own.get());
+        if(group!=null) mine.beat=group.beat;
+        if(!mute.on()) mine.audio(own.get(),range.get());
         if(canShare(mc)) link.start(move,group==null?null:uuid(group.player));
     }
     private void stop() {
@@ -137,19 +162,27 @@ public final class Emotes extends Feature {
         for(Player player:mc.level.players()) {
             if(!uuid(player).equals(uuid)) continue;
             if(player==mc.player) {
-                if(mine!=null && mine.move==move) { mine.beat=beat; if(Math.abs(Util.getMillis()-age-mine.start)>90) mine.start=Util.getMillis()-age; }
+                if(mine!=null && mine.move==move) mine.beat=beat;
                 return;
             }
-            Playing old=active.remove(player.getId());
-            if(old!=null) old.silence();
-            if(move!=null && Move.allowed(move.id(),player.getUUID()) && age<move.duration() && allowed(player)) {
-                Playing p=new Playing(player,move,Util.getMillis()-age);
-                p.beat=beat;
-                active.put(player.getId(),p);
-            }
+            updateRemote(player,move,beat,age);
             return;
         }
     }
+    // Remote plays only enter through received() and are cleared when sharing disconnects.
+    void updateRemote(Player player,Move move,long beat,long age) {
+        Playing old=active.get(player.getId());
+        boolean show=move!=null && Move.allowed(move.id(),player.getUUID()) && age<move.duration() && allowed(player);
+        long start=Util.getMillis()-age;
+        if(show && old!=null && old.player==player && old.renew(move,beat,start)) return;
+        if(old!=null) { active.remove(player.getId()); old.silence(); }
+        if(show) {
+            Playing p=new Playing(player,move,start);
+            p.beat=beat;
+            active.put(player.getId(),p);
+        }
+    }
+
     private static String area(Minecraft mc) {
         if(mc.level==null) return null;
         var key=mc.level.dimension().identifier();
@@ -180,9 +213,6 @@ public final class Emotes extends Feature {
             muted=mute.on(); heard=hear.on();
             if(!muted) cue(heard?other.get():own.get());
         }
-        while(Zenith.EMOTE_KEY.consumeClick()) if(mc.screen==null && Keys.allows(Zenith.EMOTE_KEY)) {
-            link.wake(); mc.setScreen(new dev.zenith.ui.EmoteWheel());
-        }
         if(canShare(mc)) {
             if(!canConnect) link.wake();
             canConnect=true;
@@ -190,6 +220,12 @@ public final class Emotes extends Feature {
         } else {
             canConnect=false;
             link.close();
+        }
+        while(Zenith.EMOTE_KEY.consumeClick()) if(mc.screen==null && Keys.allows(Zenith.EMOTE_KEY)) {
+            link.wake();
+            Playing target=aimed(mc);
+            if(target==null) mc.setScreen(new dev.zenith.ui.EmoteWheel());
+            else { start(target.move,target); break; }
         }
         if(active.isEmpty()) return;
         var me=mc.player;
@@ -201,24 +237,22 @@ public final class Emotes extends Feature {
         if(mine!=null && mine.finished()) {
             // Renew the existing time-limited broadcast. Peers still expire stale plays.
             mine.start+=((Util.getMillis()-mine.start)/mine.move.duration())*mine.move.duration();
-            mine.silence();
-            mine.started=false;
             if(canShare(mc)) link.start(mine.move,null);
         }
         int partners=0;
         for(var it=active.values().iterator();it.hasNext();) {
             Playing p=it.next();
-            if(p!=mine && (!allowed(p.player) || p.finished() || !p.player.isAlive())) {
+            if(p!=mine && (!allowed(p.player) || p.expired() || !p.player.isAlive())) {
                 p.silence(); it.remove(); continue;
             }
-            if(p!=mine && mine!=null && p.move==mine.move && p.beat>0 && p.beat==mine.beat) partners++;
+            if(p!=mine && mine!=null && p.move==mine.move && p.beat>0 && p.synced(mine)) partners++;
             int volume=mute.on()?0:p==mine?own.get():hear.on()?other.get():0;
             if(volume>0 && active.size()>1) for(Playing q:active.values()) {
-                if(q==p || q.move!=p.move || q.tone==null || (q.beat!=p.beat && Math.abs(p.start-q.start)>=100)) continue;
-                if(p==mine && p.tone!=null) q.silence();
+                if(q==p || q.move!=p.move || q.tone==null || !q.synced(p)) continue;
+                if(p==mine) q.silence();
                 else { volume=0; break; }
             }
-            p.audio(volume);
+            p.audio(volume,range.get());
         }
         if(partners>0) Achievements.dancers(partners);
     }
@@ -231,35 +265,43 @@ public final class Emotes extends Feature {
         if(p==null) return null;
         return new Move.Frame(p.move,Util.getMillis()-p.start);
     }
-    private static final class Playing {
+    static final class Playing {
         final Player player;
         final Move move;
         final double x,y,z;
         long start,beat;
-        boolean started;
-        Tone tone;
+        long retry;
+        EmoteSound tone;
         Playing(Player p,Move m,long start) {
             player=p; move=m; this.start=start;
             x=p.getX(); y=p.getY(); z=p.getZ();
         }
         boolean finished() { return Util.getMillis()-start >= move.duration(); }
-        void silence() { if(tone!=null) { tone.stop(); tone=null; } }
-        void audio(int volume) {
+        // Wait briefly for the next broadcast. Explicit stops and disconnects still silence immediately.
+        boolean expired() { return Util.getMillis()-start >= move.duration()+900L; }
+        boolean renew(Move next,long nextBeat,long nextStart) {
+            if(move!=next) return false;
+            if(beat==nextBeat) return true;
+            long delta=nextBeat-beat-move.duration();
+            if(Math.abs(delta)>900) return false;
+            start+=move.duration();
+            if(Math.abs(start-nextStart)>180) start=nextStart;
+            beat=nextBeat;
+            return true;
+        }
+        boolean synced(Playing other) {
+            if(beat!=0 && beat==other.beat) return true;
+            return Math.abs(Math.IEEEremainder(start-other.start,move.duration()))<120;
+        }
+        void silence() { if(tone!=null) { tone.silence(); tone=null; } }
+        void audio(int volume,int range) {
             if(volume<=0) { silence(); return; }
-            if(started || Util.getMillis()-start>220) return;
-            started=true;
-            tone=new Tone(player,move,volume);
+            if(tone!=null && !tone.isStopped()) { tone.gain(volume); return; }
+            long now=Util.getMillis();
+            if(now<retry) return;
+            var sound=new EmoteSound(player,move,start,volume,range);
+            if(Minecraft.getInstance().getSoundManager().play(sound)==SoundEngine.PlayResult.NOT_STARTED) retry=now+1000;
+            else tone=sound;
         }
-    }
-    private static final class Tone extends AbstractSoundInstance {
-        Tone(Player p,Move move,int vol) {
-            super(SoundEvent.createVariableRangeEvent(p==null?Identifier.withDefaultNamespace("block.note_block.pling"):
-                Identifier.fromNamespaceAndPath("zenith","emote_"+move.id())),SoundSource.PLAYERS,RandomSource.create());
-            relative=p==null || p==Minecraft.getInstance().player;
-            if(!relative) { x=p.getX(); y=p.getEyeY(); z=p.getZ(); }
-            volume=vol*.01f;
-            Minecraft.getInstance().getSoundManager().play(this);
-        }
-        void stop() { Minecraft.getInstance().getSoundManager().stop(this); }
     }
 }

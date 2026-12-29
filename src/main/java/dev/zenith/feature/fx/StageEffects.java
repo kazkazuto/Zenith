@@ -11,11 +11,11 @@ final class StageEffects {
     static void draw(Glow g,Move.Frame frame,double t) {
         switch(frame.move().id()) {
             case "mine" -> kiss(g,frame,t);
-            case "mystery" -> magic(g,frame,t*60%438);
+            case "mystery" -> Mystery.draw(g,frame,438*frame.move().phase(frame.age()));
             case "snowmix" -> snow(g,frame,t);
             case "mikubeam" -> beam(g,frame,t%10);
             case "mikumiku" -> stage(g,t%12);
-            case "sixseven" -> numbers(g,t*60%334);
+            case "sixseven" -> numbers(g,150*frame.move().phase(frame.age()));
         }
     }
     private static double gate(double t,double start,double end,double fade) {
@@ -45,39 +45,6 @@ final class StageEffects {
         },u->.057*(1-u),u->g.own(rgb,(1-u)*alpha,.42));
         var v=points[0];
         sparkle(g,v.x,v.y,v.z+.085,.24,rgb,alpha);
-    }
-    private static void magic(Glow g,Move.Frame f,double k) {
-        double hand=gate(k,5,106,7)+gate(k,298,425,9);
-        trail(g,f,true,175,hand,BLUE);
-        trail(g,f,false,210,gate(k,42,99,6)+gate(k,180,227,5)+gate(k,348,414,6),BLUE);
-        if(k>35 && k<101) {
-            var wrist=Move.wrist(f.pose(),k<52);
-            double a=gate(k,35,101,10);
-            g.dot(ORB,wrist.x,wrist.y,wrist.z+.14,.18,g.own(0xA4FEFF,a,.82));
-            g.shine(wrist.x,wrist.y,wrist.z+.14,.48,g.own(BLUE,a,0));
-            g.dot(RING,wrist.x,wrist.y,wrist.z+.14,.26+.065*sin(k*.3),g.own(AQUA,.68*a,0));
-        }
-        double waist=gate(k,111,201,9)+gate(k,247,286,6);
-        double legs=gate(k,137,155,6)+gate(k,159,188,7)+gate(k,219,247,7)+gate(k,274,297,5);
-        double x=-f.pose()[0]*.0586;
-        for(int i=0;i<3;i++) {
-            double h=.94+.13*sin(.18*k+i*.68);
-            ring(g,x,h,0,.48-i*.04,.12*sin(.16*k),.017,BLUE,waist*(1-i*.22));
-            for(int s=-1;s<=1;s+=2) {
-                if(k>210 && s>0) continue;
-                ring(g,x+s*(k<205?.36:.25),.43+.13*sin(.18*k)+i*.102,0,.178,.21*s,.017,BLUE,legs*(1-.28*i));
-            }
-        }
-        double arc=gate(k,181,223,6)+gate(k,294,347,8);
-        if(arc>0) {
-            for(int i=0;i<12;i++) {
-                double a=(k-i*.62)*.108;
-                double px=k<230?-.57+.39*cos(a):.32+.34*cos(a);
-                sparkle(g,px,1.81+.32*sin(a),.46,.15-i*.008,BLUE,arc*(1-i*.07));
-            }
-        }
-        double flash=gate(k,330,351,10);
-        if(flash>0) sparkle(g,.58,1.87,.43,.68,BLUE,flash);
     }
     private static void kiss(Glow g,Move.Frame f,double t) {
         double k=t*60;
@@ -162,13 +129,13 @@ final class StageEffects {
         }
     }
     private static void numbers(Glow g,double k) {
-        double alpha=gate(k,8,172,15);
+        double alpha=gate(k,0,150,10);
         if(alpha<=0) return;
         for(int s=-1;s<=1;s+=2) {
             double pop=1+.13*exp(-pow((k-24)/7,2));
             double y=2.01+s*.051*sin(k*.166);
             digit(g,s>0?6:7,.55*s,y,pop*alpha,alpha,true);
-            double flash=exp(-pow((k-15)/6,2))+exp(-pow((k-163)/6,2));
+            double flash=exp(-pow((k-15)/6,2))+exp(-pow((k-143)/6,2));
             g.shine(.55*s,y,.08,.98,g.own(0xFFF5DD,flash,.5));
             for(int i=0;i<8;i++) sparkle(g,.55*s+.35*cos(i*5),y+.32*sin(i*5),.09,.115,
                 0xFFCC33,flash+alpha*.51*max(0,cos(k*.17+i)));

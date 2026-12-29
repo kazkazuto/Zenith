@@ -4,8 +4,20 @@ import java.util.List;
 import java.util.Set;
 
 public final class Changelog {
-   public static final String VERSION = "6.8.1";
+   public static final String VERSION = "6.8.2";
    public static final List<Changelog.Release> RELEASES = List.of(
+      new Changelog.Release(
+         "6.8.2",
+         "Join a dance, smoother emotes and Rift trackers",
+         List.of(
+            "Look at a dancer and press your emote wheel key (G by default) to join in sync. Hold it elsewhere to open the wheel@@cosmetics/Emotes",
+            "Share emotes and Show others turn on by default, including once when you update. Turn either off in the Sharing tab@@cosmetics/Emotes",
+            "Audio follows moving players. Fixed missing audio when watching Cry For Me and low pitch on Scenario, True Love and other dances@@cosmetics/Emotes",
+            "Loops play without the restart pause. Six Seven repeats right after “highway”@@cosmetics/Emotes",
+            "Mystery has smoother arm movements, glowing hand trails, waist and leg rings, and a spiral that bursts into sparks@@cosmetics/Emotes",
+            "Endstone Protector and Warden profit trackers now appear in the Rift after a kill or drop@@trackers"
+         )
+      ),
       new Changelog.Release(
          "6.8.1",
          "Chat trigger fixes",

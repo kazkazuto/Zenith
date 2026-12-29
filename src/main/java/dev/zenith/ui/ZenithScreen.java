@@ -1514,7 +1514,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				y=pageTabs(g,x,y,w,emoteTab,id->emoteTab=id,"Playback","Sharing","Keys");
 			}
 			if (f.id.equals("emotes") && (!studio || emoteTab==2)) {
-				y=keyRow(g,x,y,w,"emoteWheel","Emote wheel","Aim to choose. Scroll for pages. Release to dance.",Zenith.EMOTE_KEY,!f.enabled());
+				y=keyRow(g,x,y,w,"emoteWheel","Emote wheel","Look at a dancer and press to join. Hold elsewhere to open the wheel.",Zenith.EMOTE_KEY,!f.enabled());
 			}
 			if (f instanceof dev.zenith.feature.ModelScale scale) return modelScaleRows(g, x, y, w, scale);
 			for (Setting<?> s : f.settings()) {

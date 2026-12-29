@@ -138,7 +138,9 @@ public abstract class BossProfit extends Tracker {
 
    @Override
    boolean active() {
-      return Area.inEnd() && this.recent();
+      if (!this.recent()) return false;
+      return Area.inEnd() || (Area.place() == Area.Place.RIFT
+         && (this instanceof ProtectorProfit || this instanceof WardenProfit));
    }
 
    @Override

@@ -48,6 +48,7 @@ public final class Features {
 		if (!Files.exists(file)) return;
 		try (Reader r = Files.newBufferedReader(file)) {
 			JsonObject root = JsonParser.parseReader(r).getAsJsonObject();
+			if (root.get("emotes") instanceof JsonObject emotes) migrateEmotes(emotes);
 			loaded = root;
 			// The Protector's alert and waypoint were settings of its tracker; keep what was chosen.
 			if (root.has("protectorStatus") && root.get("protectorStatus").isJsonObject()) {
@@ -73,6 +74,14 @@ public final class Features {
 		}
 	}
 
+	// Apply the multiplayer defaults once. Later opt-outs must survive a restart.
+	static void migrateEmotes(JsonObject emotes) {
+		if (emotes.has("sharingDefaultsApplied")) return;
+		emotes.addProperty("share", true);
+		emotes.addProperty("see", true);
+		emotes.addProperty("sharingDefaultsApplied", true);
+	}
+
 	static void restore(Feature f, Setting<?> s) {
 		if (!loaded.has(f.id) || !loaded.get(f.id).isJsonObject()) return;
 		JsonElement e = loaded.getAsJsonObject(f.id).get(s.key);
@@ -89,6 +98,7 @@ public final class Features {
 		for (Feature f : ALL) {
 			JsonObject o = new JsonObject();
 			o.add("enabled", f.enabledSetting().save());
+			if (f.id.equals("emotes")) o.addProperty("sharingDefaultsApplied", true);
 			for (Setting<?> s : f.settings()) {
 				JsonElement e = s.save();
 				if (e != null && !e.isJsonNull()) o.add(s.key, e);

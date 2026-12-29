@@ -39,8 +39,45 @@ public final class Move {
     public static List<Move> page(int index) { return all().stream().filter(m->m.page()==index).toList(); }
     private final String id,label;
     private final float[] frames;
+    private final Vector3f[] hands;
     private Move(String id,String label,float[] frames) {
         this.id=id; this.label=label; this.frames=frames;
+        hands=id.equals("mystery")?prepareMystery(frames):null;
+    }
+
+    // Correct the short reaches in the capture before caching both wrist paths.
+    // The trail renderer can then sample subframes without rebuilding whole poses.
+    private static Vector3f[] prepareMystery(float[] frames) {
+        var points=new Vector3f[438*2];
+        var p=new float[SIZE];
+        for(int k=0;k<438;k++) {
+            int offset=(438+k)*SIZE;
+            System.arraycopy(frames,offset,p,0,SIZE);
+            reach(p,19,k,60,11,-.54f,1.4f,.47f);
+            reach(p,19,k,209,14,-.91f,1.52f,.34f);
+            reach(p,11,k,333,23,.54f,1.65f,.46f);
+            reach(p,19,k,333,22,.40f,1.58f,.51f);
+            System.arraycopy(p,0,frames,offset,SIZE);
+            points[2*k]=wrist(p,true);
+            points[2*k+1]=wrist(p,false);
+        }
+        return points;
+    }
+    private static void reach(float[] p,int i,int k,int peak,int width,float x,float y,float z) {
+        if(Math.abs(k-peak)>=width) return;
+        float w=.46f*(1+(float)Math.cos(Math.PI*(k-peak)/width));
+        var shoulder=rotation(p,3).transform(new Vector3f(i==11?-5:5,-10-raise(p,i),0));
+        var target=new Vector3f(x,y,z).mul(-16/.9375f).sub(p[0],p[1]-12,0).rotateY(-p[2]).sub(shoulder);
+        var arm=rotation(p,i);
+        var direction=arm.transform(rotation(p,i+4).transform(new Vector3f(0,6,0)).add(0,4,0));
+        var correction=new Quaternionf().rotationTo(direction,target);
+        var q=new Quaternionf().slerp(correction,w).mul(arm).normalize();
+        p[i]=q.x; p[i+1]=q.y; p[i+2]=q.z; p[i+3]=q.w;
+    }
+    public Vector3f mysteryHand(double frame,boolean right) {
+        int k=(int)Math.floor(frame);
+        int i=Math.floorMod(k,438)*2+(right?0:1);
+        return new Vector3f(hands[i]).lerp(hands[(i+2)%hands.length],(float)(frame-k));
     }
 
     static void load() {
@@ -79,6 +116,13 @@ public final class Move {
                 if(!Float.isFinite(data[i])) throw new IOException("Invalid pose");
             }
             if(in.read()!=-1) throw new IOException("Unexpected clip size");
+            if(id.equals("sixseven")) {
+                // Last 14 frames ease back into the hand lift before the next phrase.
+                for(int i=489;i<=503;i++) {
+                    float u=(i-489)/14f;
+                    interpolate(data,i*SIZE,(i-150)*SIZE,u*u*(3-2*u),data,i*SIZE);
+                }
+            }
             return new Move(id,label,data);
         } catch(IOException e) {
             System.getLogger("Zenith").log(System.Logger.Level.ERROR,"Loading "+label,e);
@@ -99,22 +143,36 @@ public final class Move {
     static Move remote(String id) { return network.get(id); }
     public int duration() { return frames.length/SIZE*1000/60; }
 
+    // Fit complete phrases inside the existing multiplayer renewal interval.
+    int repeats() { return switch(id) { case "sixseven" -> 12; case "mystery" -> 4; default -> 1; }; }
+    public double phase(long age) {
+        int period=duration();
+        return Math.floorMod(age*repeats(),period)/(double)period;
+    }
+
     public void sample(long age,float[] out) {
         float frame=Math.clamp(age,0,duration()-1)*.06f;
+        // Use interior takes to avoid the idle stance at the start of the recording.
+        if(id.equals("mystery")) frame=(float)(438+438*phase(age));
+        if(id.equals("sixseven")) frame=(float)(334+19+150*phase(age));
         int a=(int)frame*SIZE,b=Math.min(a+SIZE,frames.length-SIZE);
-        float t=frame-(int)frame;
-        for(int i=0;i<2;i++) out[i]=frames[a+i]+t*(frames[b+i]-frames[a+i]);
-        out[2]=frames[a+2]+t*(float)Math.IEEEremainder(frames[b+2]-frames[a+2],2*Math.PI);
+        interpolate(frames,a,b,frame-(int)frame,out,0);
+    }
+
+    private static void interpolate(float[] frames,int a,int b,float t,float[] out,int offset) {
+        for(int i=0;i<2;i++) out[offset+i]=frames[a+i]+t*(frames[b+i]-frames[a+i]);
+        out[offset+2]=frames[a+2]+t*(float)Math.IEEEremainder(frames[b+2]-frames[a+2],2*Math.PI);
         for(int i=3;i<SIZE;i+=4) {
             float dot=0,len=0;
             for(int k=i;k<i+4;k++) dot+=frames[a+k]*frames[b+k];
             float sign=dot<0?-1:1;
             for(int k=i;k<i+4;k++) {
-                out[k]=(1-t)*frames[a+k]+sign*t*frames[b+k];
-                len+=out[k]*out[k];
+                float v=(1-t)*frames[a+k]+sign*t*frames[b+k];
+                out[offset+k]=v;
+                len+=v*v;
             }
             float inv=1/(float)Math.sqrt(len);
-            for(int k=i;k<i+4;k++) out[k]*=inv;
+            for(int k=i;k<i+4;k++) out[offset+k]*=inv;
         }
     }
     // The renderer submits and draws at different times. Sample once for all layers.
@@ -195,6 +253,15 @@ public final class Move {
         var v=rotation(p,3).transform(new Vector3f(right?-5:5,-10-raise(p,i),0));
         v.add(upper.transform(new Vector3f(0,4,0)));
         v.add(upper.mul(rotation(p,i+4)).transform(new Vector3f(0,6,0)));
+        return v.rotateY(p[2]).add(p[0],p[1]-12,0).mul(-.9375f/16);
+    }
+    /** Point along the articulated leg, measured from the hip in model pixels. */
+    public static Vector3f leg(float[] p,boolean right,float distance) {
+        int i=right?27:35;
+        var upper=rotation(p,i);
+        var v=upper.transform(new Vector3f(0,Math.min(6,distance),0));
+        if(distance>6) v.add(upper.mul(rotation(p,i+4)).transform(new Vector3f(0,distance-6,0)));
+        v.x+=right?-1.9f:1.9f;
         return v.rotateY(p[2]).add(p[0],p[1]-12,0).mul(-.9375f/16);
     }
     public static void hand(AvatarRenderState state,boolean right,PoseStack stack) {
