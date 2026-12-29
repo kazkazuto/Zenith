@@ -101,7 +101,7 @@ public final class LootLines {
 			if (bareMiss(label) && chance >= 100) chance = Double.NaN;
 			return outcome(label, number(classic.group(1)), chance, Double.NaN, null);
 		}
-		if (followUp(text) || Chat.speaker(text) != null) return null;
+		if (followUp(text) || Chat.said(text)) return null;
 		Matcher prefix = PREFIX.matcher(text);
 		boolean debug = prefix.find();
 		if (debug) text = text.substring(prefix.end());

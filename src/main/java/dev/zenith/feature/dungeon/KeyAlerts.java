@@ -114,7 +114,7 @@ public final class KeyAlerts extends Feature {
 	public void init() {
 		Dungeon.init();
 		Chat.listen(l -> {
-			if (!enabled() || !Area.inDungeon()) return;
+			if (!enabled() || !Area.inDungeon() || Chat.said(l.text())) return;
 			String line = l.text();
 			Minecraft mc = Minecraft.getInstance();
 			Matcher m = OBTAINED.matcher(line);

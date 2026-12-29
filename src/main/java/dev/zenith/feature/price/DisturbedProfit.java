@@ -95,7 +95,7 @@ public final class DisturbedProfit extends Tracker {
                this.touch(now);
                this.count("goop", 1);
                this.save();
-            } else if (line.contains("has woken something under the altar")) {
+            } else if (line.contains("has woken something under the altar") && !Chat.said(line)) {
                this.wokeAt = now;
             } else if (DAMAGE.matcher(line).find() && now - this.wokeAt < 600000L) {
                this.wokeAt = 0L;

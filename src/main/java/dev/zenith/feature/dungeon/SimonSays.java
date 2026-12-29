@@ -78,7 +78,7 @@ public final class SimonSays extends Feature {
 		});
 		// The device says so when a press was wrong: the run starts again from nothing.
 		Chat.listen(l -> {
-			if (board.isEmpty()) return;
+			if (board.isEmpty() || Chat.said(l.text())) return;
 			String line = l.text().toLowerCase(Locale.ROOT);
 			if (line.contains("starts over") || line.contains("wrong button")) steps.clear();
 		});

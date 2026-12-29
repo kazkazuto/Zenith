@@ -26,7 +26,6 @@ public final class DragonTimer extends Panel {
    private static final Pattern SPAWNED = Pattern.compile("The (\\w+ Dragon) has spawned!");
    private static final Pattern DESPAWNED = Pattern.compile("The (\\w+ Dragon) has de-spawned\\.");
    private static final Pattern WAIT = Pattern.compile("(?:The )?Dragon Egg is respawning in (\\d+) (seconds?|minutes?)\\.", 2);
-   private static final Pattern PLAYER_SAID = Pattern.compile("^(?:[\\w ]+> )?(?:\\[[^\\]]+] )?\\w{1,16}: ");
    private final BoolSetting who = this.add(new BoolSetting("who", "Who placed eyes", "Lists everyone who placed an eye this time, and how many.", true));
    private final BoolSetting oneLine = this.add(
       new BoolSetting("oneLine", "One line while a dragon is up", "Drops the \"Dragon Timer\" title while a dragon is alive, leaving its name and time.", false)
@@ -68,7 +67,7 @@ public final class DragonTimer extends Panel {
    }
 
    void line(String line) {
-      if (!PLAYER_SAID.matcher(line).find()) {
+      if (!Chat.said(line)) {
          Matcher m;
          if ((m = EYE.matcher(line)).find()) {
             int index = Integer.parseInt(m.group(3));

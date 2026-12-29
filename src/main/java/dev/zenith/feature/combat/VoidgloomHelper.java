@@ -65,6 +65,7 @@ public final class VoidgloomHelper extends Panel {
 		super.init();
 		Chat.listen(l -> {
 			String line = l.text();
+			if (Chat.said(line)) return;
 			if (line.contains("SLAYER BOSS SPAWNING")) {
 				fighting = true;
 				boss = null;

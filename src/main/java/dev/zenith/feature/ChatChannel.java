@@ -70,7 +70,7 @@ public final class ChatChannel {
 
 	static void read(String text) {
 		Matcher m = NOW_IN.matcher(text);
-		if (m.find() && text.length() < 80) set(m.group(1));
+		if (m.find() && text.length() < 80 && !Chat.said(text)) set(m.group(1));
 		// The channel a line of your own appeared in is the channel you are talking in.
 		ChatCommands.Channel own = ChatCommands.channelOfOwn(text);
 		if (own != null && own != ChatCommands.Channel.PRIVATE) current = own;

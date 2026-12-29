@@ -622,6 +622,7 @@ public final class Advent {
 
    private static void chat(String text) {
       String t = text.trim();
+      if (Chat.said(t)) return;
       Matcher done = QUEST_DONE.matcher(t);
       if (done.find() && Config.get().adventTracker) {
          String quest = done.group(1).trim();

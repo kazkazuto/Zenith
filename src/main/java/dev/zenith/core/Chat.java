@@ -152,6 +152,18 @@ public final class Chat {
       return !m.matches() ? null : new Chat.Speaker(m.group(3), m.group(2) == null ? "" : m.group(2), m.group(4), m.group(1) != null);
    }
 
+   /** A channel's own opening, or a name (with any rank, level or badges) and a colon. */
+   private static final Pattern SAID = Pattern.compile("^(?:(?:Party|Guild|Instance|Staff) > |(?:From|To) [^:]{1,48}: |\\[Spy [^\\]]*] "
+         + "|(?:\\[(?!(?i:NPC|BOSS|STATUE|DEBUG|ZENITH)\\])[^\\]]{1,24}]\\s*)*(?:[^\\w\\s\\[]{1,3}\\s*)?\\w{1,16}(?: \\[[^\\]]{1,16}]| [^\\w\\s:]{1,3})*: )");
+
+   /**
+    * Whether a player is talking on this line. Anything that reacts to the server's own words must not react to this,
+    * or a player could set it off by repeating them.
+    */
+   public static boolean said(String text) {
+      return SAID.matcher(text.replaceAll("§.", "").strip()).find();
+   }
+
    public static boolean fromPlayer(String text) {
       return text.indexOf(58) >= 0;
    }

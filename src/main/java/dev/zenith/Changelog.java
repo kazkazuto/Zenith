@@ -4,8 +4,16 @@ import java.util.List;
 import java.util.Set;
 
 public final class Changelog {
-   public static final String VERSION = "6.8.0";
+   public static final String VERSION = "6.8.1";
    public static final List<Changelog.Release> RELEASES = List.of(
+      new Changelog.Release(
+         "6.8.1",
+         "Chat trigger fixes",
+         List.of(
+            "Golden Dragon Math only answers the dragon itself, so players copying its question can't set it off@@combat",
+            "Players repeating the game's messages in chat can no longer set off other alerts, timers, solvers or trackers@@combat"
+         )
+      ),
       new Changelog.Release(
          "6.8.0",
          "Collection Log, Clip That, Kill Effects, Achievements and Emotes",

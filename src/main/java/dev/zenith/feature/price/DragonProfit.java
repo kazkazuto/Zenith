@@ -53,7 +53,7 @@ public class DragonProfit extends BossProfit {
          }
 
          if (ZenithChannel.bossDrops() || !this.read(line, now)) {
-            if (Chat.speaker(line) == null) {
+            if (!Chat.said(line)) {
                super.line(line, now);
                if (this.awaitingDamage && line.startsWith("Your Damage:") || line.contains("Dragon Egg has respawned") || line.contains("The Egg has Spawned")) {
                   this.awaitingDamage = false;

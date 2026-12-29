@@ -78,6 +78,7 @@ public final class AbilityCooldowns extends Panel {
 		});
 		Chat.listen(l -> {
 			if (!enabled() || last == null || System.currentTimeMillis() - lastAt > 1_500) return;
+			if (Chat.said(l.text())) return;
 			Matcher m = WAIT.matcher(l.text());
 			Timer t = timers.get(last);
 			if (t == null) return;
