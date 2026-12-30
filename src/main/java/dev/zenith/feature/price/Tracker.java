@@ -292,6 +292,7 @@ public abstract class Tracker extends Feature implements Hud.PreparedElement {
    }
 
    public boolean counted(String item) {
+      item = PetRarity.base(item);
       Boolean chosen = Config.get().trackerDrops.getOrDefault(this.id, Map.of()).get(item.toLowerCase(Locale.ROOT));
       return chosen != null ? chosen : this.countsUnknown() || this.listedDrop(item);
    }

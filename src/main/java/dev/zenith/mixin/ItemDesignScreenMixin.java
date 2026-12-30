@@ -32,7 +32,7 @@ abstract class ItemDesignScreenMixin {
 
 	@Inject(method = "extractTooltip", at = @At("HEAD"), cancellable = true, require = 0)
 	private void zenith$design(GuiGraphicsExtractor g, int mouseX, int mouseY, CallbackInfo ci) {
-		if (!ItemDesign.on() || hoveredSlot == null || !hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return;
+		if (hoveredSlot == null || !hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return;
 		ItemStack stack = hoveredSlot.getItem();
 		if (ItemDesign.show(g, Minecraft.getInstance().font, stack, getTooltipFromContainerItem(stack), mouseX, mouseY)) ci.cancel();
 	}

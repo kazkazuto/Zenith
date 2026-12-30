@@ -22,7 +22,7 @@ abstract class HiddenEntityMixin {
       require = 0
    )
    private <E extends Entity> void zenith$hidden(E entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
-      if (HideSpawnPlayers.hidden(entity) || ScytheEffects.entityHidden(entity) || GroundLoot.unread(entity) || DropScenes.hides(entity.getId()) || Gamble.hides(entity.getId())) {
+      if (HideSpawnPlayers.hidden(entity) || ScytheEffects.entityHidden(entity) || GroundLoot.unread(entity) || DropScenes.hides(entity.getId()) || Gamble.hides(entity.getId()) || dev.zenith.feature.starfall.Starfall.hides(entity)) {
          cir.setReturnValue(false);
       }
    }

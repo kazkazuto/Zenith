@@ -21,6 +21,7 @@ public final class Market {
    private static final long HISTORY_EVERY = 600000L;
    private static final Map<String, Market.History> HISTORY = new ConcurrentHashMap<>();
    private static final String EVER = "#ever";
+   private static final String MONTH = "#month";
    private static final Set<String> FETCHING = ConcurrentHashMap.newKeySet();
    private static final Map<String, String> HEADS = new ConcurrentHashMap<>();
    private static volatile Map<String, Market.Orders> bazaar = Map.of();
@@ -246,6 +247,20 @@ public final class Market {
       }
    }
 
+   /** A month of sales, the measure of an inflated price. Null until it has arrived. */
+   static Market.History month(String id) {
+      if (IronmanPrices.on()) {
+         return null;
+      }
+
+      Market.History h = HISTORY.get(id + MONTH);
+      if ((h == null || System.currentTimeMillis() - h.fetched > HISTORY_EVERY) && FETCHING.size() < 4) {
+         fetch(id, -30);
+      }
+
+      return h;
+   }
+
    static Market.History everSold(String id) {
       if (IronmanPrices.on()) {
          return null;
@@ -339,9 +354,11 @@ public final class Market {
 
    private static void fetch(String id, int days) {
       if (!IronmanPrices.on()) {
-         String key = days == 0 ? id + "#ever" : id;
+         // Below zero: that many days, kept apart from the short history.
+         String key = days < 0 ? id + MONTH : days == 0 ? id + "#ever" : id;
+         int asked = Math.abs(days);
          if (FETCHING.add(key)) {
-            Http.json("/api/market/item/" + Http.encode(id) + "?days=" + days).whenComplete((json, error) -> {
+            Http.json("/api/market/item/" + Http.encode(id) + "?days=" + asked).whenComplete((json, error) -> {
                List<Market.Sold> sales = new ArrayList<>();
 
                try {

@@ -142,7 +142,7 @@ public final class Hud {
 		return null;
 	}
 
-	static boolean editing() {
+	public static boolean editing() {
 		return net.minecraft.client.Minecraft.getInstance().screen instanceof HudEditorScreen;
 	}
 

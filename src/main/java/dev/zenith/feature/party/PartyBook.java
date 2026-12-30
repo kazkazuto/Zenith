@@ -20,6 +20,8 @@ public final class PartyBook {
 	public Set<String> hidden = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 	/** What the host page was last filled in with. */
 	public Listing draft;
+	/** Set once the Orion setup has been offered, so it comes to older saves once and stays gone if deleted. */
+	public boolean orionAdded;
 
 	public static PartyBook get() {
 		if (book == null) book = read(file);
@@ -44,6 +46,11 @@ public final class PartyBook {
 		}
 		if (b.presets == null) b.presets = new ArrayList<>();
 		b.presets.removeIf(Objects::isNull);
+		if (!b.orionAdded) {
+			if (b.presets.stream().noneMatch(p -> p != null && p.type == PartyType.ORION))
+				b.presets.addAll(starters().stream().filter(p -> p.type == PartyType.ORION).toList());
+			b.orionAdded = true;
+		}
 		b.presets.forEach(Listing::clean);
 		if (b.tags == null) b.tags = new ArrayList<>();
 		b.tags.removeIf(t -> !PartyTags.valid(t));
@@ -64,7 +71,8 @@ public final class PartyBook {
 			{PartyType.WARDEN, "Rift Wardens", "Killing wardens in the Rift.", 50, "dps,defender_killer,warden_heart,own_drops"},
 			{PartyType.DISTURBED, "Disturbed", "", 45, "dps,mob_clearer,handle_hunt"},
 			{PartyType.WORMHOLE, "Wormhole Mining", "Mining until it closes.", 30, "miner,mining,stay_together,chill"},
-			{PartyType.CORE, "Core Rush", "We mine for the wormhole, warp in, break the core and leave.", 30, "pleader,miner,core_rush,everyone_leaves_after"}};
+			{PartyType.CORE, "Core Rush", "We mine for the wormhole, warp in, break the core and leave.", 30, "pleader,miner,core_rush,everyone_leaves_after"},
+			{PartyType.ORION, "Ophion", "Legendary Ladon or better to hit Ophion.", 50, "need_legendary_ladon,ophion,ophion_hunter"}};
 		for (Object[] m : made) {
 			Listing l = Listing.of((PartyType) m[0]);
 			l.title = (String) m[1];

@@ -164,6 +164,7 @@ public final class PetBinds {
 	}
 
 	private static void click(Minecraft mc, AbstractContainerScreen<?> menu, Slot slot) {
+		ActivePet.clicked(menu, slot);
 		mc.gameMode.handleContainerInput(menu.getMenu().containerId, slot.index, 0, ContainerInput.PICKUP, mc.player);
 	}
 

@@ -381,6 +381,7 @@ public final class Config {
    public String activePet = "";
    public String activePetColor = "";
    public int activePetLevel;
+   public String activePetSkin = "";
    public boolean goopOut;
    public int goopLevel;
    public boolean lootDefaults;
@@ -508,6 +509,10 @@ public final class Config {
    public boolean statusHud = true;
    public Config.MenuTheme menuTheme = Config.MenuTheme.DEFAULT;
    public Config.MenuTheme hudTheme = Config.MenuTheme.DEFAULT;
+   public boolean topPopups = true;
+   public boolean orionPhases = true;
+   public LinkedHashMap<String, Boolean> pinnedRecipes = new LinkedHashMap<>();
+   public boolean recipesMinimized;
    public Set<String> hiddenToasts = new LinkedHashSet<>();
    public int customHue = 265;
    public int customSat = 45;
@@ -1290,6 +1295,10 @@ public final class Config {
          this.barOrder = new HashMap<>();
       }
 
+      if (this.activePetSkin == null) {
+         this.activePetSkin = "";
+      }
+
       if (this.activePetColor == null) {
          this.activePetColor = "";
       }
@@ -1377,6 +1386,24 @@ public final class Config {
       if (this.arrayAdded < 722) {
          this.arrayAdded = 722;
          this.arrayModules.add("f.emotes");
+      }
+      if (this.arrayAdded < 723) {
+         this.arrayAdded = 723;
+         this.arrayModules.add("f.starfall");
+         this.arrayModules.add("f.orionSpam");
+      }
+      if (this.arrayAdded < 724) {
+         this.arrayAdded = 724;
+         this.arrayModules.add("f.rngHighlight");
+         this.arrayModules.add("f.orionHealth");
+      }
+      if (this.arrayAdded < 725) {
+         this.arrayAdded = 725;
+         this.arrayModules.add("f.popupScanner");
+      }
+      if (this.arrayAdded < 726) {
+         this.arrayAdded = 726;
+         this.arrayModules.add("topPopups");
       }
       if (this.clipFolder == null) this.clipFolder = "";
       if (this.clipFfmpeg == null) this.clipFfmpeg = "";

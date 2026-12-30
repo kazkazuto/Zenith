@@ -21,18 +21,10 @@ abstract class TextTagPopMixin {
 		var position = new net.minecraft.world.phys.Vec3(state.x, state.y, state.z);
 		double distance = eye.distanceTo(position);
 		if (distance > 0.2 && state.renderState != null) {
-			double front = distance;
-			var ray = new net.minecraft.world.phys.AABB(eye, position).inflate(0.5);
-			for (var mob : mc.level.getEntities(tag, ray, entity -> entity != mc.getCameraEntity() && entity instanceof net.minecraft.world.entity.LivingEntity
-					&& !(entity instanceof net.minecraft.world.entity.decoration.ArmorStand))) {
-				var box = mob.getBoundingBox().inflate(0.15);
-				if (box.contains(eye)) front = Math.min(front, 0.2);
-				else {
-					var hit = box.clip(eye, position);
-					if (hit.isPresent()) front = Math.min(front, Math.max(0.2, eye.distanceTo(hit.get()) - 0.15));
-				}
-			}
-			float ratio = (float) (front / distance);
+			// A ravager's head, horns and other overhanging parts extend beyond its collision box.
+			// Once the block ray has passed, project into a narrow foreground band in distance order.
+			// Scale the display's local offsets as well so the text stays at the original screen position.
+			float ratio = (float) (.16 / distance + .004);
 			if (ratio < 1) {
 				var shifted = eye.add(position.subtract(eye).scale(ratio));
 				state.x = shifted.x;

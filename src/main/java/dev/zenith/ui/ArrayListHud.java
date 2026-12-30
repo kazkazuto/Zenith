@@ -66,6 +66,7 @@ public final class ArrayListHud implements Hud.PreparedElement {
             () -> AutoClicker.RIGHT.cps() + " CPS"
          )
       );
+      out.add(new ArrayListHud.Module("topPopups", "Top Pop-ups", false, () -> c.topPopups, () -> ""));
       out.add(new ArrayListHud.Module("offhand", "Off-hand Off", false, () -> c.offhandBlock, () -> ""));
       out.add(new ArrayListHud.Module("autow", "Auto W", false, () -> c.autoWEnabled, () -> c.autoWRandom ? "Random" : ""));
       out.add(new ArrayListHud.Module("chatcmds", "Chat Commands", false, () -> c.chatCommandsEnabled, () -> ""));

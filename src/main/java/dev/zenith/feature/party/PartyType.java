@@ -10,7 +10,8 @@ public enum PartyType {
 	WARDEN("Warden", "Warden", 0xFF2FD6C8, 4, "The Rift", "skill:combat", Items.SCULK_CATALYST),
 	DISTURBED("The Disturbed", "Disturbed", 0xFFFF5C8A, 4, "The End", "skill:combat", Items.WITHER_SKELETON_SKULL),
 	WORMHOLE("Wormhole", "Wormhole", 0xFF6C8CFF, 3, "The Rift", "skill:mining", Items.ENDER_EYE),
-	CORE("Wormhole Core", "WH Core", 0xFFE36CFF, 3, "The Rift", "skill:mining", Items.NETHER_STAR);
+	CORE("Wormhole Core", "WH Core", 0xFFE36CFF, 3, "The Rift", "skill:mining", Items.NETHER_STAR),
+	ORION("Orion's Starfall", "Orion", 0xFF7FA8FF, 4, "The End", "skill:combat", Items.SPYGLASS);
 
 	public final String label, tab, region, need;
 	public final int color, size;

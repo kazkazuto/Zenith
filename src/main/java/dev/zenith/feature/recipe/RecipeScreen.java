@@ -1,5 +1,7 @@
 package dev.zenith.feature.recipe;
 
+import dev.zenith.feature.recipe.RecipeViewer.Kind;
+import dev.zenith.feature.recipe.RecipeViewer.Type;
 import dev.zenith.ui.FrostedScreen;
 import dev.zenith.ui.Draw;
 import dev.zenith.ui.MenuTooltip;
@@ -20,9 +22,15 @@ import java.util.List;
 
 /** One item's recipes and uses, with a way back through the ones you came from; with no item, a searchable list. */
 public final class RecipeScreen extends FrostedScreen {
-	private static final int W = 248, H = 240, SLOT = 22;
+	private static final int W = 248, H = 256, SLOT = 22;
 
-	private record View(String item, boolean uses, int page) {
+	/** The recipe tabs: how it is made, what it goes into, and everything it takes from the bottom up. */
+	private static final int RECIPE = 0, USES = 1, BASE = 2;
+
+	private record View(String item, int tab, int page) {
+		boolean uses() {
+			return tab == USES;
+		}
 	}
 
 	private record Area(int x, int y, int w, int h, String item, Runnable press) {
@@ -35,6 +43,11 @@ public final class RecipeScreen extends FrostedScreen {
 	private EditBox search;
 	private String query = "";
 	private String over;
+	private long overCount;
+	/** How far down the base items list is, in rows. */
+	private int baseRow;
+	private static final Type[] TYPES = Type.values();
+	private Type type = Type.ALL;
 	/** The list's glide, in pixels, and the slayers whose recipes are folded open. */
 	private float scroll, target;
 	private long frame;
@@ -44,7 +57,13 @@ public final class RecipeScreen extends FrostedScreen {
 	RecipeScreen(Screen parent, String item, boolean uses) {
 		super(Component.literal("Recipes"));
 		this.parent = parent;
-		view = item == null ? new View(null, false, 0) : first(item, uses);
+		view = item == null ? new View(null, RECIPE, 0) : first(item, uses);
+	}
+
+	/** Turns to one particular craft of the item being shown, such as the one a pin is for. */
+	void craft(Recipes.Recipe r) {
+		int page = Recipes.making(view.item, RecipeViewer.get().forge.on()).indexOf(r);
+		if (page > 0 && view.tab == RECIPE) go(new View(view.item, RECIPE, page));
 	}
 
 	/** Recipes if there are any and they were asked for, else whichever side has something. */
@@ -52,7 +71,7 @@ public final class RecipeScreen extends FrostedScreen {
 		boolean forge = RecipeViewer.get().forge.on();
 		if (uses && Recipes.using(item, forge).isEmpty()) uses = false;
 		else if (!uses && Recipes.making(item, forge).isEmpty()) uses = true;
-		return new View(item, uses, 0);
+		return new View(item, uses ? USES : RECIPE, 0);
 	}
 
 	void show(String item, boolean uses) {
@@ -64,11 +83,16 @@ public final class RecipeScreen extends FrostedScreen {
 
 	private void go(View next) {
 		view = next;
+		baseRow = 0;
 		rebuildWidgets();
 	}
 
 	private int left() {
-		return (width - W) / 2;
+		return (width - W + (view.item == null ? rail() + 6 : 0)) / 2;
+	}
+
+	private int rail() {
+		return width >= W + 140 ? 120 : 30;
 	}
 
 	private int top() {
@@ -85,7 +109,8 @@ public final class RecipeScreen extends FrostedScreen {
 		search.setHint(Component.literal("Search..."));
 		search.setResponder(text -> {
 			query = text;
-			view = new View(null, false, 0);
+			scroll = target = 0;
+			view = new View(null, RECIPE, 0);
 		});
 		addRenderableWidget(search);
 		setInitialFocus(search);
@@ -95,12 +120,14 @@ public final class RecipeScreen extends FrostedScreen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		areas.clear();
 		over = null;
+		overCount = 1;
 		int x = left(), y = top();
-		glassPanel(g, x, y, W, H);
+		int extra = view.item == null ? rail() + 6 : 0;
+		glassPanel(g, x - extra, y, W + extra, H);
 		if (view.item == null) list(g, mouseX, mouseY);
 		else recipe(g, mouseX, mouseY);
 		super.extractRenderState(g, mouseX, mouseY, delta);
-		if (over != null) RecipeViewer.get().tooltip(g, over, mouseX, mouseY);
+		if (over != null) RecipeViewer.get().tooltip(g, over, overCount, mouseX, mouseY);
 	}
 
 	/** An item in a box: hovered it names itself, clicked it shows its recipe (right-clicked, its uses). */
@@ -115,7 +142,10 @@ public final class RecipeScreen extends FrostedScreen {
 			g.nextStratum();
 			Draw.text(g, font, n, x + SLOT - 1 - font.width(n), y + SLOT - 9, 0xFFFFFFFF);
 		}
-		if (hover) over = item;
+		if (hover) {
+			over = item;
+			overCount = count;
+		}
 		areas.add(new Area(x, y, SLOT, SLOT, item, null));
 	}
 
@@ -127,10 +157,40 @@ public final class RecipeScreen extends FrostedScreen {
 		areas.add(new Area(x, y, w, 14, null, press));
 	}
 
+	private String types(GuiGraphicsExtractor g, int mx, int my, List<String> results) {
+		int w = rail(), x = left() - w - 6, y = top();
+		Draw.rect(g, x + w + 2, y + 8, 1, H - 16, Theme.LINE);
+		if (w > 30) Draw.text(g, font, "Item type", x + 10, y + 9, Theme.MUTED);
+		String hint = null;
+		int[] counts = new int[TYPES.length];
+		for (String name : results) counts[RecipeViewer.get().type(name).ordinal()]++;
+		counts[Type.ALL.ordinal()] = results.size();
+		for (int i = 0; i < TYPES.length; i++) {
+			Type k = TYPES[i];
+			int by = y + 22 + i * 21;
+			int n = counts[k.ordinal()];
+			boolean hover = Draw.inside(mx, my, x + 4, by, w - 8, 20);
+			if (type == k || hover) Draw.round(g, x + 4, by, w - 8, 20, 5, type == k
+					? dev.zenith.ui.Anim.withAlpha(Theme.accent(), .3f) : Theme.CARD_HOVER);
+			if (type == k) Draw.round(g, x + 4, by + 4, 2, 12, 1, Theme.accent());
+			g.item(k.icon, x + 7, by + 2);
+			if (w > 30) {
+				Draw.text(g, font, k.label, x + 26, by + 6, n == 0 ? Theme.FAINT : Theme.TEXT);
+				Draw.textRight(g, font, String.valueOf(n), x + w - 8, by + 6, type == k ? Theme.accent() : Theme.MUTED);
+			}
+			if (hover) hint = k.label + " · " + n;
+			areas.add(new Area(x + 4, by, w - 8, 20, null, () -> {
+				type = type == k ? Type.ALL : k;
+				scroll = target = 0;
+			}));
+		}
+		return hint;
+	}
+
 	private void list(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		var viewer = RecipeViewer.get();
 		int x = left(), y = top(), cols = 10;
-		Draw.text(g, font, "Recipes", x + 10, y + 9, Theme.TEXT);
+		Draw.text(g, font, RecipeViewer.screenKind == Kind.ALL ? "Recipes" : "Recipes · " + RecipeViewer.screenKind.label, x + 10, y + 9, Theme.TEXT);
 		button(g, x + W - 24, y + 5, 16, "\u00d7", false, mouseX, mouseY, this::onClose);
 
 		// The buttons: one for each sort of item, the same as beside your inventory.
@@ -156,12 +216,15 @@ public final class RecipeScreen extends FrostedScreen {
 		// What goes in the list: a plain grid, or for slayers a fold for each.
 		record Block(String head, String key, List<String> items) {
 		}
-		List<String> names = viewer.matching(query).stream().filter(n -> viewer.inKind(n, RecipeViewer.screenKind)).toList();
+		List<String> results = viewer.matching(query).stream().filter(n -> viewer.inKind(n, RecipeViewer.screenKind)).toList();
+		String typeHint = types(g, mouseX, mouseY, results);
+		if (typeHint != null) hint = typeHint;
+		List<String> names = type == Type.ALL ? results : results.stream().filter(n -> viewer.type(n) == type).toList();
 		List<Block> blocks = new ArrayList<>();
 		if (RecipeViewer.screenKind == RecipeViewer.Kind.SLAYER) {
 			Recipes.slayers().forEach((slayer, items) -> {
-				List<String> mine = items.stream().filter(names::contains).toList();
-				if (!mine.isEmpty() || query.isEmpty()) blocks.add(new Block(slayer, slayer, mine));
+				List<String> mine = items.stream().filter(names::contains).sorted(Recipes.BY_RARITY).toList();
+				if (!mine.isEmpty()) blocks.add(new Block(slayer, slayer, mine));
 			});
 		} else blocks.add(new Block(null, "", names));
 
@@ -212,7 +275,7 @@ public final class RecipeScreen extends FrostedScreen {
 		if (most > 0) {
 			dev.zenith.ui.Scrollbar.draw(g, x+W-7,viewTop,viewH,viewH+most,offset,v -> scroll=target=v);
 		}
-		if (names.isEmpty()) Draw.text(g, font, "Nothing by that name.", gx, viewTop + 6, Theme.FAINT);
+		if (names.isEmpty()) Draw.text(g, font, "No matching items.", gx, viewTop + 6, Theme.FAINT);
 		String count = names.size() + (names.size() == 1 ? " item" : " items");
 		Draw.text(g, font, count, x + (W - font.width(count)) / 2, y + H - 16, Theme.MUTED);
 		if (hint != null) MenuTooltip.panel(g, font, hint, mouseX, mouseY, width, height);
@@ -223,8 +286,8 @@ public final class RecipeScreen extends FrostedScreen {
 		String at = (page + 1) + " / " + pages;
 		Draw.text(g, font, at, x + (W - font.width(at)) / 2, y + 3, Theme.MUTED);
 		if (pages < 2) return;
-		button(g, x + W / 2 - 46, y, 18, "‹", false, mouseX, mouseY, () -> view = new View(view.item, view.uses, page - 1));
-		button(g, x + W / 2 + 28, y, 18, "›", false, mouseX, mouseY, () -> view = new View(view.item, view.uses, page + 1));
+		button(g, x + W / 2 - 46, y, 18, "‹", false, mouseX, mouseY, () -> view = new View(view.item, view.tab, page - 1));
+		button(g, x + W / 2 + 28, y, 18, "›", false, mouseX, mouseY, () -> view = new View(view.item, view.tab, page + 1));
 	}
 
 	private void recipe(GuiGraphicsExtractor g, int mouseX, int mouseY) {
@@ -232,7 +295,7 @@ public final class RecipeScreen extends FrostedScreen {
 		boolean forge = RecipeViewer.get().forge.on();
 		var making = Recipes.making(view.item, forge);
 		var using = Recipes.using(view.item, forge);
-		var shown = view.uses ? using : making;
+		var shown = view.uses() ? using : making;
 		int pages = Math.max(1, shown.size()), page = Math.floorMod(view.page, pages);
 
 		g.item(RecipeViewer.get().icon(view.item), x + 8, y + 6);
@@ -240,14 +303,19 @@ public final class RecipeScreen extends FrostedScreen {
 		button(g, x + W - 24, y + 7, 16, "×", false, mouseX, mouseY, this::onClose);
 		if (!back.isEmpty()) button(g, x + W - 44, y + 7, 16, "←", false, mouseX, mouseY, () -> go(back.pop()));
 
-		button(g, x + 10, y + 27, 112, "Recipe (" + making.size() + ")", !view.uses, mouseX, mouseY, () -> {
-			if (!making.isEmpty()) view = new View(view.item, false, 0);
+		button(g, x + 10, y + 27, 74, "Recipe (" + making.size() + ")", view.tab == RECIPE, mouseX, mouseY, () -> {
+			if (!making.isEmpty()) view = new View(view.item, RECIPE, 0);
 		});
-		button(g, x + 126, y + 27, 112, "Used in (" + using.size() + ")", view.uses, mouseX, mouseY, () -> {
-			if (!using.isEmpty()) view = new View(view.item, true, 0);
+		button(g, x + 87, y + 27, 74, "Used in (" + using.size() + ")", view.tab == USES, mouseX, mouseY, () -> {
+			if (!using.isEmpty()) view = new View(view.item, USES, 0);
+		});
+		button(g, x + 164, y + 27, 74, "Base items", view.tab == BASE, mouseX, mouseY, () -> {
+			if (!making.isEmpty()) view = new View(view.item, BASE, view.page);
 		});
 		if (shown.isEmpty()) return;
 		Recipes.Recipe r = shown.get(page);
+		boolean pinned = RecipePins.pinned(r);
+		button(g, x + W - 59, y + H - 18, 49, pinned ? "Unpin" : "Pin", pinned, mouseX, mouseY, () -> RecipePins.toggle(r));
 
 		String how = r.forge() ? r.process() + " at the forge · " + r.time() : "Crafting";
 		Draw.text(g, font, how, x + 10, y + 46, Theme.MUTED);
@@ -256,6 +324,13 @@ public final class RecipeScreen extends FrostedScreen {
 			if (line == 2) break;
 			g.text(font, part, x + 10, y + 56 + line++ * 9, Theme.FAINT);
 		}
+
+		if (view.tab == BASE) {
+			materials(g, "Everything it takes, from the bottom up", Recipes.base(r, forge), x, y + 76, mouseX, mouseY);
+			pager(g, y + H - 18, page, pages, mouseX, mouseY);
+			return;
+		}
+		if (!r.forge()) button(g, x + 10, y + H - 18, 62, "DragSim ↗", false, mouseX, mouseY, () -> ServerRecipe.open(r.result().name()));
 
 		int gy = y + 76;
 		if (r.forge() || r.ingredientsOnly()) {
@@ -272,17 +347,50 @@ public final class RecipeScreen extends FrostedScreen {
 		Draw.text(g, font, "→", x + 138, gy + SLOT + 7, Theme.MUTED);
 		slot(g, x + 168, gy + SLOT, r.result().name(), r.result().count(), mouseX, mouseY);
 
-		// Only worth a row when something in the recipe is itself made.
-		if (RecipeViewer.get().totals.on() && r.parts().stream().anyMatch(p -> p != null && !Recipes.making(p.name(), forge).isEmpty())) {
-			Draw.text(g, font, "Base materials", x + 10, gy + 3 * SLOT + 6, Theme.MUTED);
-			int i = 0;
-			for (var e : Recipes.base(r, forge).entrySet()) {
-				if (i >= 20) break;
-				slot(g, x + 10 + i % 10 * (SLOT + 1), gy + 3 * SLOT + 17 + i / 10 * (SLOT + 1), e.getKey(), e.getValue(), mouseX, mouseY);
-				i++;
-			}
+		if (RecipeViewer.get().totals.on()) {
+			var direct = new java.util.LinkedHashMap<String, Long>();
+			for (var p : r.parts()) if (p != null) direct.merge(p.name(), (long) p.count(), Long::sum);
+			materials(g, dev.zenith.feature.price.SackPrices.countsKnown() ? "Materials · you have / need"
+					: "Materials · sacks need /zenith on", direct, x, gy + 3 * SLOT + 6, mouseX, mouseY);
 		}
 		pager(g, y + H - 18, page, pages, mouseX, mouseY);
+	}
+
+	/** What a craft takes and how much of it you have, one to a row, or two to a row when there are many. */
+	private void materials(GuiGraphicsExtractor g, String heading, java.util.Map<String, Long> need, int x, int y,
+			int mouseX, int mouseY) {
+		Draw.text(g, font, heading, x + 10, y, Theme.MUTED);
+		// Under a grid there are five rows: past that they pair up. The base items have the room and scroll instead.
+		int rows = (top() + H - 19 - (y + 11)) / 15;
+		int cols = view.tab != BASE && need.size() > rows ? 2 : 1, each = (W - 20 - (cols - 1) * 4) / cols, i = 0;
+		var entries = new ArrayList<>(need.entrySet());
+		int skip = view.tab == BASE ? baseRow = Math.clamp(baseRow, 0, Math.max(0, entries.size() - rows)) : 0;
+		for (var e : entries.subList(skip, entries.size())) {
+			if (i >= rows * cols) break;
+			int rx = x + 10 + i % cols * (each + 4), ry = y + 11 + i / cols * 15;
+			boolean hover = Draw.inside(mouseX, mouseY, rx, ry, each, 14);
+			Draw.round(g, rx, ry, each, 14, 3, hover ? Theme.CARD_HOVER : Theme.CARD);
+			g.pose().pushMatrix();
+			g.pose().translate(rx + 2, ry + 1);
+			g.pose().scale(.75f, .75f);
+			g.item(RecipeViewer.get().icon(e.getKey()), 0, 0);
+			g.pose().popMatrix();
+			long have = Holdings.of(e.getKey());
+			String count = (cols == 1 ? Long.toString(have) : brief(have)) + "/" + (cols == 1 ? Long.toString(e.getValue()) : brief(e.getValue()));
+			Draw.text(g, font, Draw.fit(font, e.getKey().replaceFirst("^\\[Lvl \\d+]\\s*", ""), each - 24 - font.width(count)), rx + 17, ry + 3, Theme.TEXT);
+			Draw.textRight(g, font, count, rx + each - 4, ry + 3, have >= e.getValue() ? 0xFF60EDAC : 0xFFFF687C);
+			if (hover) {
+				over = e.getKey();
+				overCount = e.getValue();
+			}
+			areas.add(new Area(rx, ry, each, 14, e.getKey(), null));
+			i++;
+		}
+		if (skip + i < entries.size()) Draw.textRight(g, font, "+" + (entries.size() - skip - i) + (view.tab == BASE ? " · scroll" : " more"), x + W - 10, y, Theme.FAINT);
+	}
+
+	static String brief(long n) {
+		return n >= 1_000_000 ? String.format(java.util.Locale.ROOT, "%.1fM", n / 1e6) : n >= 10_000 ? n / 1000 + "k" : Long.toString(n);
 	}
 
 	@Override
@@ -304,7 +412,8 @@ public final class RecipeScreen extends FrostedScreen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double across, double down) {
 		if (view.item == null) target -= (float) down * SLOT * 2;
-		else if (down != 0) view = new View(view.item, view.uses, view.page + (down < 0 ? 1 : -1));
+		else if (view.tab == BASE) baseRow = Math.max(0, baseRow - (int) Math.signum(down));
+		else if (down != 0) view = new View(view.item, view.tab, view.page + (down < 0 ? 1 : -1));
 		return true;
 	}
 

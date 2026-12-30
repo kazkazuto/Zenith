@@ -68,7 +68,7 @@ public final class RecipeViewer extends Feature {
 	private final IntSetting columns = add(new IntSetting("columns", "Items across", "How wide the side panel is. It narrows itself where there isn't room.", 6, 3, 10, ""));
 	private final IntSetting height = add(new IntSetting("rows", "Rows of items", "How tall the side panel is. It stops at what fits your screen.", 40, 2, 40, ""));
 	final BoolSetting forge = add(new BoolSetting("forge", "Forge recipes", "Include what the forge refines and makes.", true));
-	final BoolSetting totals = add(new BoolSetting("totals", "Show base materials", "Under a recipe, everything it needs once the parts that are crafted are broken down.", true));
+	final BoolSetting totals = add(new BoolSetting("totals", "Show materials", "Under a recipe, what it takes and how much of it you have in your inventory, storage and sacks.", true));
 
 	/** Whether the list is slid open; its arrow changes this, so it stays how you left it. */
 	private final BoolSetting open = add(new BoolSetting("open", "Panel open", "The arrow beside the list opens and closes it.", true));
@@ -78,7 +78,7 @@ public final class RecipeViewer extends Feature {
 		ALL("All items", Items.COMPASS), WEAPONS("Weapons", Items.IRON_SWORD), ARMOR("Armor", Items.IRON_CHESTPLATE),
 		TOOLS("Tools", Items.IRON_AXE), FISHING("Fishing", Items.FISHING_ROD), MINING("Mining", Items.IRON_PICKAXE), ACCESSORIES("Accessories", Items.EMERALD),
 		PETS("Pets and pet items", Items.BONE), DUNGEONS("Dungeons", Items.WITHER_SKELETON_SKULL),
-		MATERIALS("Materials you can't craft", Items.AMETHYST_SHARD), SLAYER("Slayer", Items.ENDER_EYE), OTHER("Other", Items.CHEST);
+		MATERIALS("Materials you can't craft", Items.AMETHYST_SHARD), SLAYER("Slayer", Items.ENDER_EYE), ORION("Orion", Items.NETHER_STAR), OTHER("Other", Items.CHEST);
 
 		final String label;
 		final Item icon;
@@ -89,6 +89,35 @@ public final class RecipeViewer extends Feature {
 		}
 	}
 
+
+	/** A single equipment or ingredient type, independent of the source tabs above the grid. */
+	enum Type {
+		ALL("All items", Items.COMPASS), ARMOR("Armor", Items.IRON_CHESTPLATE), WEAPONS("Weapons", Items.IRON_SWORD),
+		PETS("Pets", Items.BONE), PET_ITEMS("Pet items", Items.NAME_TAG), ACCESSORIES("Accessories", Items.EMERALD),
+		TOOLS("Tools", Items.IRON_PICKAXE), REFORGES("Reforges", Items.ANVIL),
+		MATERIALS("Materials", Items.AMETHYST_SHARD), OTHER("Other", Items.CHEST);
+		final String label;
+		final ItemStack icon;
+		Type(String label, Item item) { this.label = label; this.icon = new ItemStack(item); }
+	}
+
+	private final Map<String, Type> types = new HashMap<>();
+	Type type(String name) {
+		if (!types.containsKey(name)) kinds(name);
+		return types.get(name);
+	}
+
+	private static Type type(String name, String tag, java.util.Set<Kind> groups) {
+		if (groups.contains(Kind.ARMOR)) return Type.ARMOR;
+		if (tag.contains("PET ITEM")) return Type.PET_ITEMS;
+		if (groups.contains(Kind.PETS)) return Type.PETS;
+		if (groups.contains(Kind.ACCESSORIES)) return Type.ACCESSORIES;
+		if (tag.contains("REFORGE STONE")) return Type.REFORGES;
+		if (groups.contains(Kind.WEAPONS) && !tag.contains("UPGRADE")) return Type.WEAPONS;
+		if (groups.contains(Kind.TOOLS) || tag.matches(".*\\b(PICKAXE|DRILL|GAUNTLET|ROD)\\b.*")) return Type.TOOLS;
+		if (groups.contains(Kind.MATERIALS) || !Recipes.using(name, true).isEmpty()) return Type.MATERIALS;
+		return Type.OTHER;
+	}
 
 	private final Map<String, java.util.Set<Kind>> kinds = new HashMap<>();
 	private String query = "";
@@ -128,8 +157,31 @@ public final class RecipeViewer extends Feature {
 		g.setTooltipForNextFrame(Minecraft.getInstance().font, viewStack(name), mouseX, mouseY);
 	}
 
-	/** The item as the game drew it, or its look with the name and lore the scan read, in the colours it had. */
+	/** The same tooltip for a stack of them, so holding Shift prices the whole stack. */
+	void tooltip(GuiGraphicsExtractor g, String name, long count, int mouseX, int mouseY) {
+		ItemStack stack = viewStack(name);
+		if (count > 1) {
+			stack = stack.copy();
+			stack.setCount((int) Math.min(count, Integer.MAX_VALUE));
+		}
+		g.setTooltipForNextFrame(Minecraft.getInstance().font, stack, mouseX, mouseY);
+	}
+
+	private static final Map<String, ItemStack> VIEWED = new HashMap<>();
+	private static long viewedSince;
+
+	/** The stack a tooltip is made from, kept for a moment: building its name and lore each frame is costly. */
 	private static ItemStack viewStack(String name) {
+		long now = System.currentTimeMillis();
+		if (now - viewedSince > 2000) {
+			VIEWED.clear();
+			viewedSince = now;
+		}
+		return VIEWED.computeIfAbsent(name, RecipeViewer::built);
+	}
+
+	/** The item as the game drew it, or its look with the name and lore the scan read, in the colours it had. */
+	private static ItemStack built(String name) {
 		ItemStack stack = look(name);
 		if (stack == null) stack = new ItemStack(Items.PAPER);
 		// What the scan read wins over a stack seen somewhere else (an auction, a menu with its own hints in the lore).
@@ -147,15 +199,27 @@ public final class RecipeViewer extends Feature {
 				case "MYTHIC" -> ChatFormatting.LIGHT_PURPLE;
 				case "DIVINE" -> ChatFormatting.AQUA;
 				case "SPECIAL" -> ChatFormatting.RED;
+				case "SUPREME" -> ChatFormatting.DARK_RED;
 				default -> ChatFormatting.WHITE;
 			};
 		}
 		String title = Recipes.title(name);
 		stack.set(DataComponents.CUSTOM_NAME, title != null ? legacy(title, ChatFormatting.WHITE) : Component.literal(name).withStyle(colour));
 		List<Component> out = new ArrayList<>();
-		for (String line : lines) out.add(legacy(line, ChatFormatting.GRAY));
+		boolean hasFont = Minecraft.getInstance().getResourceManager().getResource(TOOLTIP_FONT).isPresent();
+		for (String line : lines) out.add(legacy(hasFont ? line : fallbackLore(line), ChatFormatting.GRAY));
 		stack.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(out));
 		return stack;
+	}
+
+	// Without DragSim's pack the decorative borders become hundreds of missing glyphs.
+	private static final net.minecraft.resources.Identifier TOOLTIP_FONT =
+			net.minecraft.resources.Identifier.fromNamespaceAndPath("dragsim", "font/tooltip.json");
+	private static final Pattern FONT_MARKS = Pattern.compile("\u00a7\\[dragsim:tooltip(?:_label|_value)?]");
+	private static final Pattern DECORATION = Pattern.compile("(?:(?:\u00a7r\u00a7.)?[\ue000-\uf8ff]++)+");
+
+	static String fallbackLore(String line) {
+		return DECORATION.matcher(FONT_MARKS.matcher(line).replaceAll("")).replaceAll(" ").strip();
 	}
 
 	/** The text without its colour codes and font marks. */
@@ -209,24 +273,35 @@ public final class RecipeViewer extends Feature {
 
 	/** A recipe is for the item as it comes: as it was seen in a menu or shipped, and never one the catalog makes up. */
 	private static ItemStack look(String name) {
-		return dev.zenith.profile.ProfileItems.plainIcon(name.replaceFirst("^\\s*\\[Lvl \\d+]\\s*", ""));
+		String base = Recipes.baseOf(name);
+		return dev.zenith.profile.ProfileItems.plainIcon((base == null ? name : base).replaceFirst("^\\s*\\[Lvl \\d+]\\s*", ""));
 	}
+
+	private String matchedFor;
+	private List<String> matched = List.of();
 
 	/** The item list's names, narrowed by the search: only what the recipe scan found. */
 	List<String> matching(String search) {
 		String wanted = Recipes.key(search);
+		// The list asks every frame; searching and sorting every name is only needed when the question changes.
+		String question = forge.on() + "|" + wanted;
+		if (question.equals(matchedFor)) return matched;
 		List<String> out = new ArrayList<>();
 		Recipes.names().forEach((key, name) -> {
 			if (!key.contains(wanted)) return;
 			// With the forge off, what only the forge knows drops out.
 			if (forge.on() || !Recipes.using(name, false).isEmpty() || !Recipes.making(name, false).isEmpty()) out.add(name);
 		});
-		return out;
+		out.sort(Recipes.BY_RARITY);
+		matchedFor = question;
+		matched = java.util.Collections.unmodifiableList(out);
+		return matched;
 	}
 
 	/** Whether an item goes under this button. */
 	boolean inKind(String name, Kind k) {
 		if (k == Kind.ALL) return true;
+		if (k == Kind.ORION) return Recipes.orion(name);
 		if (k == Kind.SLAYER) return Recipes.slayers().values().stream().anyMatch(l -> l.contains(name));
 		return kinds(name).contains(k);
 	}
@@ -260,6 +335,8 @@ public final class RecipeViewer extends Feature {
 			if (plain.contains("Fishing Speed") || plain.contains("Sea Creature Chance")) fishing = true;
 		}
 		made = sort(tag, mining, fishing);
+		if (name.startsWith("[Lvl ") || Recipes.baseOf(name) != null) made.add(Kind.PETS);
+		if (made.isEmpty() && Recipes.orion(name) && !Recipes.making(name, true).isEmpty()) made.add(Kind.OTHER);
 		String key = Recipes.key(name);
 		Kind placed = PLACED.get(key);
 		if (placed != null) made.add(placed);
@@ -268,11 +345,12 @@ public final class RecipeViewer extends Feature {
 			else if (NOT_MINING.contains(key)) made.add(Kind.OTHER);
 			else made.add(Kind.MINING);
 		}
+		types.put(name, type(name, tag, made));
 		kinds.put(name, made);
 		return made;
 	}
 
-	private static final Pattern RARITY = Pattern.compile("\\b(COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL)\\b");
+	private static final Pattern RARITY = Pattern.compile("\\b(COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SUPREME|SPECIAL)\\b");
 
 	/** By what the rarity line calls it: every button it belongs under. */
 	static java.util.Set<Kind> sort(String tag, boolean mining, boolean fishing) {
@@ -281,12 +359,12 @@ public final class RecipeViewer extends Feature {
 		if (type.contains("dungeon")) out.add(Kind.DUNGEONS);
 		if (type.contains("pet")) out.add(Kind.PETS);
 		if (type.contains("accessory")) out.add(Kind.ACCESSORIES);
-		boolean armor = type.matches(".*\\b(helmet|chestplate|leggings|boots)\\b.*");
+		boolean armor = type.matches(".*\\b(helmet|chestplate|leggings|boots|armor)\\b.*");
 		if (armor) out.add(Kind.ARMOR);
 		if (!armor && (type.matches(".*\\b(pickaxe|drill|gauntlet)\\b.*") || mining && !type.contains("accessory"))) out.add(Kind.MINING);
 		if (type.contains("fishing") || fishing && type.matches(".*\\b(rod|tool)\\b.*")) out.add(Kind.FISHING);
-		if (type.matches(".*\\b(hoe|shovel|axe|tool)\\b.*") && !type.contains("battle")) out.add(Kind.TOOLS);
-		if (type.matches(".*\\b(sword|longsword|bow|wand|dagger|scythe|weapon|axe)\\b.*") && !out.contains(Kind.TOOLS) && !out.contains(Kind.MINING)) out.add(Kind.WEAPONS);
+		if (type.matches(".*\\b(hoe|shovel|axe|tool|pickaxe|drill|gauntlet|rod)\\b.*") && !type.contains("battle")) out.add(Kind.TOOLS);
+		if (!type.contains("upgrade") && type.matches(".*\\b(sword|longsword|bow|wand|dagger|scythe|weapon|axe)\\b.*") && !out.contains(Kind.TOOLS) && !out.contains(Kind.MINING)) out.add(Kind.WEAPONS);
 		return out;
 	}
 
@@ -366,7 +444,13 @@ public final class RecipeViewer extends Feature {
 		return new int[]{x, screen.height / 2 - 20, TAB, 40};
 	}
 
+	private int pinOffset(AbstractContainerScreen<?> screen) {
+		Panel p = panel(screen);
+		return side.get() == Side.LEFT && p != null ? (open.on() ? p.x + p.width() + PAD : 0) + TAB : 0;
+	}
+
 	private void attach(AbstractContainerScreen<?> screen) {
+		new RecipePins(screen, () -> pinOffset(screen));
 		var font = Minecraft.getInstance().font;
 		Panel first = panel(screen);
 		EditBox box = new EditBox(font, 0, 0, 10, 16, Component.literal("Search items"));
@@ -545,7 +629,18 @@ public final class RecipeViewer extends Feature {
 	static String name(ItemStack stack) {
 		String id = ItemData.stampedId(stack);
 		Catalog.Item known = id == null || id.isEmpty() || !Catalog.loaded() ? null : Catalog.item(id);
-		return Recipes.resolve(known != null ? known.name() : stack.getHoverName().getString());
+		String found = Recipes.resolve(known != null ? known.name() : stack.getHoverName().getString());
+		String base = Recipes.baseOf(found);
+		if (base == null) return found;
+		// A pet that comes in several rarities: the stack's own rarity line says which this one is.
+		var lore = stack.get(DataComponents.LORE);
+		if (lore != null) for (Component line : lore.lines().reversed()) {
+			var m = RARITY.matcher(line.getString());
+			if (!m.find()) continue;
+			for (String variant : Recipes.variants(base)) if (variant.toUpperCase(Locale.ROOT).startsWith(m.group(1) + " ")) return variant;
+			break;
+		}
+		return found;
 	}
 
 	/** Opens the viewer if this key is one of its two and there's an item under the mouse. */
@@ -567,6 +662,11 @@ public final class RecipeViewer extends Feature {
 	}
 
 	/** Opens the whole list, for the command. */
+	public static void browseOrion() {
+		screenKind = Kind.ORION;
+		browse();
+	}
+
 	public static void browse() {
 		for (Feature f : Features.all()) if (f instanceof RecipeViewer v && v.enabled()) Minecraft.getInstance().setScreen(new RecipeScreen(null, null, false));
 	}

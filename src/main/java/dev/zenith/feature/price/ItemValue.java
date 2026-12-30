@@ -12,6 +12,11 @@ public final class ItemValue {
    }
 
    public static String id(String item) {
+      String pet = PetRarity.id(item);
+      if (pet != null) {
+         return pet;
+      }
+
       String name = item.equalsIgnoreCase("Porier's Present") ? "Crypt Cache" : item.equalsIgnoreCase("Necron Aegis") ? "Necron's Aegis" : item;
       String id = Catalog.id(name);
       if (id == null && name.equals("Crypt Cache")) {
@@ -65,6 +70,45 @@ public final class ItemValue {
 
    /** What one is worth and what says so. */
    public static Market.Price price(String item, boolean buy) {
+      Market.Price found = unchecked(item, buy);
+      String id = id(item);
+      if (IronmanPrices.on() || found.value() <= 0 || found.source().equals("Set price") || found.source().equals("NPC")
+            || id != null && (Market.bazaar(id) != null || CosmeticPrices.known(id) || CraftPrice.blade(id))) {
+         return found;
+      }
+
+      // The catalog misses some items; the market still knows them by name.
+      if (id == null) {
+         id = guess(item);
+         if (id.length() < 3) return found;
+      }
+
+      double usual = usual(id);
+      if (!PriceMath.inflated(found.value(), usual)) {
+         return found;
+      }
+
+      double npc = npc(item);
+      return npc > 0 ? new Market.Price(npc, "NPC, market price inflated", true) : new Market.Price(usual, "Usual sale, market price inflated", false);
+   }
+
+   /** What it has really been selling for: the past month, or all time for what rarely sells. */
+   private static double usual(String id) {
+      Market.History month = Market.month(id);
+      if (month == null) {
+         return 0;
+      }
+
+      double usual = PriceMath.usual(month.with(Market.Upgrades.NONE));
+      if (usual > 0) {
+         return usual;
+      }
+
+      Market.History ever = Market.everSold(id);
+      return ever == null ? 0 : PriceMath.usual(ever.with(Market.Upgrades.NONE));
+   }
+
+   private static Market.Price unchecked(String item, boolean buy) {
       if (CraftPrice.handle(item)) {
          return new Market.Price(1.0E11, "Set price", true);
       } else if (!IronmanPrices.on() && CraftPrice.egg(item)) {
@@ -93,9 +137,13 @@ public final class ItemValue {
       return value > npc ? new Market.Price(value, source, sure) : new Market.Price(npc, "NPC", true);
    }
 
+   private static String guess(String item) {
+      return item.replaceAll("§.", "").toLowerCase(Locale.ROOT).replace("'", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+   }
+
    /** The catalog misses some items, whose ids are simply their names. Only looked up where that costs nothing. */
    private static Market.Price unlisted(String item, double npc, boolean buy) {
-      String guess = item.replaceAll("§.", "").toLowerCase(Locale.ROOT).replace("'", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+      String guess = guess(item);
       if (guess.length() < 3) return npc > 0 ? new Market.Price(npc, "NPC", true) : Market.Price.NONE;
       Market.Price now = Market.trade(guess, buy);
       if (now == null || now.value() <= 0) now = Market.auction(guess);

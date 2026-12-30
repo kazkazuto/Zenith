@@ -14,7 +14,7 @@ import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** DragSim's crafting and forge recipes, shipped with Zenith (the recipe lists come from Endsight). */
+/** Crafting grids from DragSim's All Recipes menu and the separate forge list from Endsight. */
 public final class Recipes {
 	/** So many of an item; a crafting grid's empty cell is null. */
 	public record Part(String name, int count) {
@@ -33,6 +33,7 @@ public final class Recipes {
 
 	private static final Pattern PART = Pattern.compile("^(\\d+)\\*(.+)$");
 	private static List<Recipe> all;
+	private static final java.util.Set<String> ORION = new java.util.HashSet<>();
 	private static final Map<String, List<Recipe>> MAKING = new java.util.HashMap<>(), USING = new java.util.HashMap<>();
 	/** Every item a recipe makes or takes, by its key, in name order. */
 	private static final Map<String, String> NAMES = new TreeMap<>();
@@ -41,7 +42,20 @@ public final class Recipes {
 	}
 
 	/** What a name is looked up by: chat, menus and the recipe lists don't agree on case, pet levels or the ™. */
+	/** Asked for thousands of times a frame by the recipe menu, so each name is only cleaned once. */
+	private static final Map<String, String> KEYS = new java.util.concurrent.ConcurrentHashMap<>();
+
 	static String key(String name) {
+		String known = KEYS.get(name);
+		if (known != null) return known;
+		String made = clean(name);
+		// Names read off items are endless in principle: start over rather than grow without end.
+		if (KEYS.size() > 20_000) KEYS.clear();
+		KEYS.put(name, made);
+		return made;
+	}
+
+	private static String clean(String name) {
 		return name.replaceAll("§.", "").replaceFirst("^\\s*\\[Lvl \\d+]\\s*", "").replace("™", "").strip().toLowerCase(Locale.ROOT);
 	}
 
@@ -60,7 +74,8 @@ public final class Recipes {
 				continue;
 			}
 			for (int i = 2; i < 11; i++) cells.add(i < p.length ? part(p[i]) : null);
-			add(new Recipe(new Part(p[0], Integer.parseInt(p[1])), cells, null, null, ""));
+			String note = p.length > 11 ? p[11] : "";
+			add(variant(new Recipe(new Part(p[0], Integer.parseInt(p[1])), cells, null, null, note)));
 		}
 		for (String[] p : lines("/assets/zenith/forge_recipes.txt")) {
 			if (p.length < 4) continue;
@@ -75,6 +90,66 @@ public final class Recipes {
 		}
 	}
 
+	/**
+	 * Pets that are crafted up through the rarities share one name in the menu ("[Lvl 1] Ladon"). Each rarity is its own
+	 * item here ("Mythic Ladon"), so it can be listed, and the pet it is made from is the rarity below.
+	 */
+	private static Recipe variant(Recipe r) {
+		String name = r.result().name();
+		if (!name.startsWith("[Lvl ")) return r;
+		String base = name.substring(name.indexOf(']') + 1).strip();
+		Matcher m = UPGRADE.matcher(r.requirement().strip());
+		if (!m.matches() || !m.group(3).equalsIgnoreCase(base)) return r;
+		String made = rarity(m.group(2), base), from = m.group(1) == null ? null : rarity(m.group(1), base);
+		VARIANTS.put(key(made), base);
+		List<String> all = BASES.computeIfAbsent(key(base), k -> new ArrayList<>());
+		if (!all.contains(made)) all.add(made);
+		List<Part> parts = new ArrayList<>(r.parts());
+		if (from != null) parts.replaceAll(p -> p != null && key(p.name()).equals(key(base)) ? new Part(from, p.count()) : p);
+		return new Recipe(new Part(made, r.result().count()), parts, r.process(), r.time(), r.requirement());
+	}
+
+	private static String rarity(String tier, String base) {
+		return tier.charAt(0) + tier.substring(1).toLowerCase(Locale.ROOT) + " " + base;
+	}
+
+	private static final Pattern UPGRADE = Pattern.compile("^(?:([A-Z]+) \u2192 )?([A-Z]+) (.+)$");
+	/** A rarity's own name to the pet it is, and the pet to its rarities, lowest first. */
+	private static final Map<String, String> VARIANTS = new java.util.HashMap<>();
+	private static final Map<String, List<String>> BASES = new java.util.HashMap<>();
+
+	/** "Ladon" for "Mythic Ladon", or null for an item that comes in one rarity. */
+	public static String baseOf(String name) {
+		load();
+		return VARIANTS.get(key(name));
+	}
+
+	/** The rarities a pet is listed under, lowest first; empty for any other item. */
+	public static List<String> variants(String name) {
+		load();
+		return BASES.getOrDefault(key(name), List.of());
+	}
+
+	private static final List<String> RANKS = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "DIVINE", "SUPREME", "SPECIAL");
+	private static final Pattern RANK = Pattern.compile("\\b(" + String.join("|", RANKS) + ")\\b");
+	private static final Map<String, Integer> RANKED = new java.util.HashMap<>();
+
+	/** How rare the item's own rarity line says it is, from 0; an item nothing is known about counts as common. */
+	public static int rank(String name) {
+		return RANKED.computeIfAbsent(key(name), k -> {
+			int rank = 0;
+			for (String line : lore(name)) {
+				Matcher m = RANK.matcher(line.replaceAll("\u00a7\\[[^\\]]*]|\u00a7.|[\ue000-\uf8ff]", " "));
+				if (m.find()) rank = RANKS.indexOf(m.group(1));
+			}
+			return rank;
+		});
+	}
+
+	/** Lowest rarity first, then by name. */
+	public static final java.util.Comparator<String> BY_RARITY = java.util.Comparator.<String>comparingInt(Recipes::rank)
+			.thenComparing(n -> key(baseOf(n) == null ? n : baseOf(n)));
+
 	private static Part part(String cell) {
 		Matcher m = PART.matcher(cell.strip());
 		return m.matches() ? new Part(m.group(2), Integer.parseInt(m.group(1))) : null;
@@ -82,8 +157,17 @@ public final class Recipes {
 
 	private static void add(Recipe r) {
 		all.add(r);
+		if (!r.forge()) for (Part part : r.parts()) {
+			if (part != null && dev.zenith.feature.price.OrionProfit.ingredient(part.name())) {
+				ORION.add(key(part.name()));
+				ORION.add(key(r.result().name()));
+			}
+		}
 		MAKING.computeIfAbsent(key(r.result().name()), k -> new ArrayList<>()).add(r);
 		NAMES.putIfAbsent(key(r.result().name()), r.result().name());
+		// Asked for by the pet's plain name, every rarity's recipe answers.
+		String base = VARIANTS.get(key(r.result().name()));
+		if (base != null) MAKING.computeIfAbsent(key(base), k -> new ArrayList<>()).add(r);
 		r.parts().stream().filter(java.util.Objects::nonNull).map(Part::name).distinct().forEach(name -> {
 			USING.computeIfAbsent(key(name), k -> new ArrayList<>()).add(r);
 			NAMES.putIfAbsent(key(name), name);
@@ -183,6 +267,11 @@ public final class Recipes {
 		return slayers;
 	}
 
+	static boolean orion(String name) {
+		load();
+		return ORION.contains(key(name));
+	}
+
 	public static Map<String, String> names() {
 		load();
 		return NAMES;
@@ -198,6 +287,8 @@ public final class Recipes {
 		for (String rest = name; !rest.isEmpty(); ) {
 			String found = NAMES.get(key(rest));
 			if (found != null) return found;
+			var rarities = BASES.get(key(rest));
+			if (rarities != null) return rarities.getFirst();
 			int space = rest.indexOf(' ');
 			rest = space < 0 ? "" : rest.substring(space + 1);
 		}

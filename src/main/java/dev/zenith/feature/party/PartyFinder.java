@@ -449,6 +449,7 @@ public final class PartyFinder extends Feature {
 			{"J3o8", PartyType.WORMHOLE, "Slayers in wormhole", "", 3, 1, "slayer:enderman", 7, "slayers,stay_together,chill,Goop hunting#4ade80", 9},
 			{"Defungus", PartyType.DRAGONS, "Superior hunt", "Placing 4 eyes each.", 3, 3, "skill:combat", 45, "stacker,superior,bring_own_eyes,ready_now", 14},
 			{"Arav05", PartyType.DISTURBED, "Disturbed", "Handle or nothing.", 4, 3, "skill:combat", 60, "handle_hunt,mob_clearer,experienced,voice_chat", 21},
+			{"Kaz_Star", PartyType.ORION, "Ophion hunt", "Legendary Ladon or better.", 4, 2, "", 0, "need_legendary_ladon,ophion,share_hoard_spawns", 3},
 			{"Finnzius", PartyType.ANCIENT, "Ancient drags", "First time is fine, I'll show you how it goes.", 3, 1, "", 0, "beginners_welcome,teaching,relaxed", 33}};
 		for (Object[] m : made) {
 			Listing l = Listing.of((PartyType) m[1]);

@@ -36,6 +36,35 @@ public final class PriceMath {
 		return Math.round(kept.getLast().price);
 	}
 
+	/** A price this many times what one has really been selling for is inflated. */
+	private static final double INFLATED = 3;
+
+	/** This many of the latest sales agreeing, the dearest at most {@link #AGREE} times the cheapest, is a new going price. */
+	private static final int LATEST = 4;
+	private static final double AGREE = 2;
+
+	/**
+	 * What one has been selling for, or 0 with too few sales to go by: the middle of them all, unless the latest ones
+	 * agree with each other. An item that got rarer (or commoner) then counts at what it sells for now.
+	 */
+	public static double usual(List<Sale> sales) {
+		if (sales.size() < ENOUGH) return 0;
+		if (sales.size() >= LATEST) {
+			double[] latest = sales.stream().sorted(Comparator.comparingLong(Sale::at).reversed()).limit(LATEST).mapToDouble(Sale::price).sorted().toArray();
+			if (latest[LATEST - 1] <= latest[0] * AGREE) return middle(latest);
+		}
+		return middle(sales.stream().mapToDouble(Sale::price).sorted().toArray());
+	}
+
+	private static double middle(double[] sorted) {
+		return (sorted[(sorted.length - 1) / 2] + sorted[sorted.length / 2]) / 2;
+	}
+
+	/** Whether {@code price} is far above what people pay; never without sales to say so. */
+	public static boolean inflated(double price, double usual) {
+		return usual > 0 && price > usual * INFLATED;
+	}
+
 	/** The middle sale of each stretch of days as a row of bars, oldest first; "" when sales fall in one stretch only. */
 	public static String graph(List<Sale> sales, long now, int days) {
 		int bars = Math.min(days, 10);

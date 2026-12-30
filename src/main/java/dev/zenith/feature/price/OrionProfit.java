@@ -2,12 +2,15 @@ package dev.zenith.feature.price;
 
 import dev.zenith.channel.ZenithChannel;
 import dev.zenith.core.Area;
+import dev.zenith.feature.DropAlerts;
+import dev.zenith.feature.starfall.OrionMob;
 import dev.zenith.core.Chat;
+import dev.zenith.core.Drops;
+import dev.zenith.feature.starfall.StarfallBook;
 import dev.zenith.core.LootFeed;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,22 +26,7 @@ public final class OrionProfit extends Tracker {
       "^(?:STARFALL DROP!|CRAZY RARE DROP!|OPHION DROP!|RARE DYE!) (.+?)(?: \\((?:guaranteed|\\+.*Magic Find)\\))?$"
    );
    private static final Pattern FALLEN = Pattern.compile("^✦ (?:The star cracks open: |.+ erupts from the star!)");
-   private static final Set<String> MOBS = Set.of(
-      "Spartoi Hoplite",
-      "Hound of Orion",
-      "Khalkotauros",
-      "Gegenes Earthborn",
-      "Talos, the Bronze Sentinel",
-      "The Nemean Lion",
-      "Asterion, the Starborn Minotaur",
-      "Scorpius, Bane of Orion",
-      "The Lernaean Hydra",
-      "The Chimera",
-      "Python of Delphi",
-      "Typhon, Father of Monsters",
-      "Draco, the Starbound Wyrm",
-      "Ophion, the World Serpent"
-   );
+   public static final List<String> MOBS = dev.zenith.feature.starfall.OrionMob.ALL.stream().map(m -> m.name()).toList();
    private static final Map<String, String> MATERIALS = Map.ofEntries(
       Map.entry("dragons_tooth", "Dragon's Tooth"),
       Map.entry("starhound_fang", "Starhound Fang"),
@@ -58,6 +46,23 @@ public final class OrionProfit extends Tracker {
    private final BossTally tally = new BossTally();
    private long told;
 
+   private static OrionProfit instance;
+
+   /** The Starfall materials and rare drops a recipe can consume. */
+   public static boolean ingredient(String name) {
+      return MATERIALS.containsValue(name) || name.equals("Fallen Star") || name.equals("Starbreaker Pick")
+            || Drops.ORION_REWARDS.contains(name);
+   }
+
+   public static OrionProfit get() {
+      return instance;
+   }
+
+   /** What this session or all time has dropped, for the Starfall journal. */
+   public Map<String, Integer> journalDrops(boolean all) {
+      return java.util.Collections.unmodifiableMap((all ? this.total : this.session).drops);
+   }
+
    public OrionProfit() {
       super(
          "orionProfit",
@@ -66,13 +71,14 @@ public final class OrionProfit extends Tracker {
          "orion-profit.json"
       );
       this.resets(() -> {});
+      instance = this;
    }
 
    @Override
    public void init() {
       super.init();
       Chat.listen(line -> {
-         if (this.enabled() || DropHistory.active()) {
+         if (this.enabled() || DropHistory.active() || DropAlerts.active()) {
             this.line(line.text(), System.currentTimeMillis());
          }
       });
@@ -84,7 +90,7 @@ public final class OrionProfit extends Tracker {
       });
       ZenithChannel.listen("sack", sack -> {
          String material = MATERIALS.get(sack.text("item"));
-         if ((this.enabled() || DropHistory.active()) && !ZenithChannel.bossDrops() && material != null && sack.text("source").equals("loot_drop")) {
+         if ((this.enabled() || DropHistory.active() || DropAlerts.active()) && !ZenithChannel.bossDrops() && material != null && sack.text("source").equals("loot_drop")) {
             this.take(BossTally.Told.CHANNEL, material, sack.count("count"), System.currentTimeMillis());
          }
       });
@@ -103,6 +109,7 @@ public final class OrionProfit extends Tracker {
    }
 
    void line(String text, long now) {
+      text = StarfallBook.unstack(text);
       Matcher m = STAR.matcher(text);
       boolean star = m.matches();
       if (enabled() && (star || FALLEN.matcher(text).find())) {
@@ -136,6 +143,9 @@ public final class OrionProfit extends Tracker {
       this.told = now;
       int more = this.tally.add(by, item, count);
       if (more > 0) {
+         if (OrionMob.COMMON.contains(item) && DropAlerts.active()) {
+            DropAlerts.replay(new LootFeed.Loot(new Drops.Drop(item, more), "starfall_material", now, LootFeed.ORDINARY), true);
+         }
          DropHistory.fallback("Orion", item, more, now);
          this.drop(item, more, now);
       }
@@ -144,24 +154,8 @@ public final class OrionProfit extends Tracker {
    @Override
    List<String> known() {
       List<String> out = new ArrayList<>(MATERIALS.values());
-      out.addAll(
-         List.of(
-            "Fallen Star",
-            "Aspis of the Sown",
-            "Sirius Collar",
-            "Colchian Ember",
-            "Gegenes Bracer",
-            "Talos' Nail",
-            "Nemean Claw",
-            "Daedalus Blade",
-            "Antares",
-            "Immortal Head",
-            "Chimera I",
-            "Ultimate Wise I",
-            "Eye of Typhon",
-            "Hesperian Apple"
-         )
-      );
+      out.add("Fallen Star");
+      out.addAll(Drops.ORION_REWARDS);
       return out;
    }
 

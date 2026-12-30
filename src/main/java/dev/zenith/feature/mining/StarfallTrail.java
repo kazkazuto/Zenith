@@ -5,7 +5,11 @@ import dev.zenith.core.Category;
 import dev.zenith.core.Entities;
 import dev.zenith.core.Feature;
 import dev.zenith.core.World;
-import dev.zenith.feature.Waypoints;
+import dev.zenith.feature.starfall.Starfall;
+import dev.zenith.ui.Anim;
+import dev.zenith.ui.Hud;
+import dev.zenith.ui.Draw;
+import net.minecraft.world.phys.AABB;
 import dev.zenith.feature.dungeon.TrailFinder;
 import dev.zenith.setting.BoolSetting;
 import dev.zenith.setting.ColorSetting;
@@ -25,9 +29,9 @@ public final class StarfallTrail extends Feature {
    private static final double LABEL_ABOVE = 2.2;
    private static final int BAND = 24;
    private static final int BUDGET = 4000;
-   private final BoolSetting mark = this.add(new BoolSetting("mark", "Star waypoint", "A box, a beam and the distance on your next fallen star.", true));
+   private final BoolSetting mark = this.add(new BoolSetting("mark", "Star waypoint", "Glowing corners and a beacon mark the next star on your path.", true));
    private final BoolSetting path = this.add(new BoolSetting("path", "Path", "A line along the ground to the star, round what's in the way.", true));
-   private final BoolSetting tracer = this.add(new BoolSetting("tracer", "Tracer", "A straight line from your crosshair to the star.", false));
+   private final BoolSetting direction = this.add(new BoolSetting("direction", "Star direction", "A rotating arrow and the shortest turn to the next star. Move it in Edit HUD.", true));
    private final ColorSetting colour = this.add(new ColorSetting("colour", "Color", "The color of the waypoint and its lines.", -10133));
    private Vec3 star;
    private String which = "";
@@ -44,23 +48,15 @@ public final class StarfallTrail extends Feature {
    public void init() {
       ClientTickEvents.END_CLIENT_TICK.register(this::tick);
       World.paint(this::paint);
+      Hud.register(new Bearing());
    }
 
    private void tick(Minecraft mc) {
       if (this.enabled() && mc.level != null && mc.player != null && Area.inEnd()) {
+         boolean tagging = Starfall.tagging();
+         if (tagging) this.star = Starfall.get().waypoint();
          if (++this.ticks % 5 == 0) {
-            this.star = null;
-
-            for (Entity entity : mc.level.entitiesForRendering()) {
-               if (entity instanceof TextDisplay) {
-                  Matcher label = STAR.matcher(Entities.name(entity));
-                  if (label.find()) {
-                     this.star = entity.position().add(0.0, -2.2, 0.0);
-                     this.which = label.group(1);
-                     break;
-                  }
-               }
-            }
+            if (!tagging) this.star = findStar(mc);
 
             if (this.star != null && this.path.on()) {
                this.walk(mc);
@@ -69,6 +65,19 @@ public final class StarfallTrail extends Feature {
       } else {
          this.star = null;
       }
+   }
+
+   // Keep the waypoint usable when the separate Starfall panel or its tags are switched off.
+   private Vec3 findStar(Minecraft mc) {
+      for (Entity entity : mc.level.entitiesForRendering()) {
+         if (!(entity instanceof TextDisplay)) continue;
+         Matcher label = STAR.matcher(Entities.name(entity));
+         if (label.find()) {
+            this.which = label.group(1);
+            return entity.position().add(0, -LABEL_ABOVE, 0);
+         }
+      }
+      return null;
    }
 
    private void walk(Minecraft mc) {
@@ -90,27 +99,122 @@ public final class StarfallTrail extends Feature {
       }
    }
 
+   private static void beacon(Vec3 star, int color) {
+      float pulse = .5f + .5f * (float) Math.sin(System.currentTimeMillis() % 1800 * Math.PI / 900);
+      World.tint(new AABB(star.x - .51, star.y, star.z - .51, star.x + .51, star.y + 1.01, star.z + .51),
+            Anim.withAlpha(color, .09f + .06f * pulse), true);
+      for (int dx = -1; dx <= 1; dx += 2) {
+         for (int dz = -1; dz <= 1; dz += 2) {
+            Vec3 corner = star.add(dx * .55, 1.04, dz * .55);
+            World.line(corner, corner.add(-dx * .31, 0, 0), color, 3, true);
+            World.line(corner, corner.add(0, 0, -dz * .31), color, 3, true);
+            World.line(corner, corner.add(0, -.34, 0), color, 3, true);
+         }
+      }
+      Vec3 base = star.add(0, 1, 0), top = star.add(0, 2.15, 0);
+      World.line(base, top, Anim.withAlpha(color, .22f), 8, true);
+      World.line(base, top, color, 2, true);
+      World.line(top, star.add(0, 12, 0), Anim.withAlpha(color, .5f), 1.5f, true);
+      World.line(star.add(0, 12, 0), star.add(0, 60, 0), Anim.withAlpha(color, .22f), 1, true);
+   }
+
+   public static double turn(Vec3 delta, float yaw) {
+      return net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(-delta.x, delta.z)) - yaw);
+   }
+
+   private final class Bearing implements Hud.PreparedElement {
+      public String id() { return "starDirection"; }
+      public String name() { return "Star Direction"; }
+      public float defaultX() { return .5f; }
+      public float defaultY() { return .36f; }
+      public boolean centered() { return true; }
+      public boolean switchedOn() { return enabled() && direction.on(); }
+
+      public Hud.Layout prepare(boolean sample) {
+         if (!sample && (!switchedOn() || star == null)) return null;
+         var mc = Minecraft.getInstance();
+         var camera = mc.gameRenderer.getMainCamera();
+         Vec3 delta = sample ? new Vec3(6, -2, -12) : star.add(0, .5, 0).subtract(camera.position());
+         boolean vertical = delta.horizontalDistance() < .8;
+         double angle = vertical ? 0 : turn(delta, sample ? 0 : camera.yRot());
+         long degrees = Math.round(Math.abs(angle));
+         String side = angle < 0 ? "Left" : "Right";
+         String aim = vertical ? (delta.y < 0 ? "Look down" : "Look up")
+               : degrees <= 5 ? "Ahead" : (degrees >= 120 ? "Behind · " : "") + side + " " + degrees + "°";
+         String distance = "Next star · " + Math.round(delta.length()) + "m";
+         int w = 34 + Math.max(mc.font.width(aim), mc.font.width(distance));
+         int color = colour.argb();
+         return new Hud.Layout(new int[]{w, 28}, (g, x, y) -> {
+            if (Hud.boxed()) {
+               Draw.round(g, x, y, w, 28, 9, Anim.withAlpha(0xFF121322, .88f * Hud.opacity(this)));
+               Draw.roundOutline(g, x, y, w, 28, 9, Anim.withAlpha(color, .48f * Hud.opacity(this)));
+            }
+            var pose = g.pose();
+            pose.pushMatrix();
+            pose.translate(x + 14, y + 14);
+            pose.rotate((float) Math.toRadians(vertical && delta.y < 0 ? 180 : angle));
+            pointer(g, color);
+            pose.popMatrix();
+            Draw.text(g, mc.font, aim, x + 27, y + 5, color);
+            Draw.text(g, mc.font, distance, x + 27, y + 16, 0xFFEBE8F7);
+         });
+      }
+   }
+
+   /** An arrow pointing up, about 22 tall around the origin: swept barbs, a shaft, a white tip and a dark edge. */
+   private static void pointer(net.minecraft.client.gui.GuiGraphicsExtractor g, int color) {
+      var pose = g.pose();
+      pose.pushMatrix();
+      // Drawn at half size from twice the rows, so the slopes stay smooth at any angle.
+      pose.scale(.5f, .5f);
+      var quads = new dev.zenith.ui.Quads(512);
+      int edge = 0xE6101018;
+      for (int dx = -2; dx <= 2; dx += 2)
+         for (int dy = -2; dy <= 2; dy += 2)
+            if (dx != 0 || dy != 0) shape(quads, dx, dy, edge, edge, edge);
+      shape(quads, 0, 0, color, 0xFFFFFFFF, edge);
+      quads.draw(g);
+      pose.popMatrix();
+   }
+
+   private static void shape(dev.zenith.ui.Quads q, int dx, int dy, int body, int tip, int band) {
+      for (int y = -22; y <= 21; y++) {
+         int argb = y < -11 ? tip : y < -9 ? band : body;
+         int wide = y <= 1 ? Math.round((y + 23) * .66f) : 4;
+         // Past the barbs' back edge only the two barbs and the shaft are left.
+         int gap = y > -7 && y <= 1 ? 4 + Math.round((y + 7) * 1.5f) : 0;
+         if (gap > 4 && gap < wide) {
+            q.add(dx - wide, dy + y, dx - gap, dy + y + 1, argb).add(dx + gap, dy + y, dx + wide, dy + y + 1, argb);
+            q.add(dx - 4, dy + y, dx + 4, dy + y + 1, argb);
+         } else if (gap >= wide && gap > 4) {
+            q.add(dx - 4, dy + y, dx + 4, dy + y + 1, argb);
+         } else {
+            q.add(dx - wide, dy + y, dx + wide, dy + y + 1, argb);
+         }
+      }
+   }
+
    private void paint() {
       Minecraft mc = Minecraft.getInstance();
       if (this.enabled() && this.star != null && mc.player != null) {
          int argb = this.colour.argb();
          if (this.mark.on()) {
-            Waypoints.mark(mc, this.star, "Star " + this.which, argb);
-         }
-
-         if (this.tracer.on()) {
-            World.tracer(this.star.add(0.0, 0.5, 0.0), argb);
+            beacon(this.star, argb);
+            if (!Starfall.tagging()) {
+               long distance = Math.round(mc.player.position().distanceTo(this.star));
+               World.text(this.star.add(0, LABEL_ABOVE, 0), "Star " + this.which + " §7" + distance + "m", 0xFFFFFFFF);
+            }
          }
 
          if (this.path.on()) {
             Vec3 from = mc.player.position().add(0.0, 0.3, 0.0);
 
             for (int i = 1; i < this.way.size(); i++) {
-               World.ribbon(from, this.way.get(i), argb, 0.25, true);
+               World.ribbon(from, this.way.get(i), argb, 0.14, true);
                from = this.way.get(i);
             }
 
-            World.ribbon(from, this.star.add(0.0, 1.0, 0.0), argb, 0.25, true);
+            World.ribbon(from, this.star.add(0.0, 1.0, 0.0), argb, 0.14, true);
          }
       }
    }

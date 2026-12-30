@@ -27,15 +27,17 @@ public final class SackPrices extends Feature {
     private final Map<String,Integer> sacks = new TreeMap<>();
     private final List<Hit> hits = new ArrayList<>();
     private final Set<String> indexed = new HashSet<>();
+    private static SackPrices instance;
     private final List<String> tabs = new ArrayList<>();
     private record Hit(int x,int y,int w,int h,Runnable action) {}
     private int unpriced;
     private record Entry(String id,String name,String count,String coins,String each,String where) {}
     private final List<Entry> entries = new ArrayList<>();
     private String tab = "All", total = "—", subtotal = "—";
-    private boolean told, settings, dragging, sizing;
+    private boolean told, settings, dragging, sizing, picking;
+    private final Map<String,Double> worth = new HashMap<>();
     private float scale=1;
-    private int x,y,w,h,mx,my,gx,gy,scroll,maxScroll,firstTab;
+    private int x,y,w,h,mx,my,gx,gy,scroll,maxScroll,pickScroll;
     private long refresh;
     private Font font;
     private MenuTooltip tip;
@@ -43,6 +45,7 @@ public final class SackPrices extends Feature {
 
     public SackPrices() {
         super("sackPrices","Sack Value","Browse sack values and click an item to find its slot.",Category.INVENTORY,true);
+        instance=this;
     }
 
     @Override public void init() {
@@ -72,24 +75,24 @@ public final class SackPrices extends Feature {
             route.changed();
             if (route.target == null) {
                 tab=title.equals(SackRoute.ROOT) ? "All" : title;
-                firstTab=scroll=0;
-                settings=false;
+                scroll=0;
+                settings=picking=false;
             }
             refresh=0;
             ScreenEvents.remove(screen).register(s -> {
                 if (current == menu) { current=null; route.changed(); FriendsScreen.unfrost(); }
             });
             ScreenEvents.afterTick(screen).register(s -> {
-                if (!enabled() || current != menu) return;
+                if (!enabled() || current != menu || !sackPage(menu)) return;
                 ZenithChannel.request("sacks");
                 if (route.tick(menu,title,sacks.keySet()) || System.currentTimeMillis() >= refresh) update();
                 if (route.completed!=null) { indexed.add(route.completed); route.completed=null; }
             });
             ScreenEvents.afterExtract(screen).register((s,g,a,b,d) -> {
-                if (enabled() && current == menu) draw(g,menu,a,b,sw,sh);
+                if (enabled() && current == menu && sackPage(menu)) draw(g,menu,a,b,sw,sh);
             });
             ScreenMouseEvents.allowMouseClick(screen).register((s,e) -> {
-                if (!enabled()) return true;
+                if (!enabled() || !sackPage(menu)) return true;
                 if (!Draw.inside(e.x()/scale,e.y()/scale,x,y,w,h)) { route.stop(); return true; }
                 if (e.button()==0) for (Hit hit : hits.reversed()) {
                     if (Draw.inside(e.x()/scale,e.y()/scale,hit.x,hit.y,hit.w,hit.h)) { hit.action.run(); break; }
@@ -103,13 +106,41 @@ public final class SackPrices extends Feature {
                 return false;
             });
             ScreenMouseEvents.allowMouseScroll(screen).register((s,a,b,dx,dy) -> {
-                if (!enabled() || !Draw.inside(a/scale,b/scale,x,y,w,h)) return true;
-                if (b/scale>=y+27 && b/scale<y+48) firstTab=Math.clamp(firstTab-(int)Math.signum(dy),0,Math.max(0,tabs.size()-1));
+                if (!enabled() || !sackPage(menu) || !Draw.inside(a/scale,b/scale,x,y,w,h)) return true;
+                if (picking) pickScroll=Math.max(0,pickScroll-(int)Math.signum(dy));
                 else scroll=Math.clamp(scroll-(int)Math.signum(dy)*2,0,maxScroll);
                 return false;
             });
         });
     }
+
+    /**
+     * A sack's recipe page is titled like the sack itself, so the title isn't enough: its buttons give it away. Nothing
+     * counts as a sack until the server has sent something to look at.
+     */
+    private static boolean sackPage(AbstractContainerScreen<?> menu) {
+        var player = Minecraft.getInstance().player;
+        boolean any = false;
+        for (var slot : menu.getMenu().slots) {
+            if (player != null && slot.container == player.getInventory() || !slot.hasItem()) continue;
+            if (recipeButton(dev.zenith.profile.ItemData.name(slot.getItem()))) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    static boolean recipeButton(String name) {
+        String n = name.strip();
+        return n.equals("Item Sources") || n.equals("Material Breakdown") || n.equals("Crafting Table");
+    }
+
+    /** What the sacks hold, by item name, as the server last told. */
+    public static Map<String,Integer> counts() {
+        var out=new HashMap<String,Integer>();
+        if(instance!=null) instance.sacks.forEach((id,n) -> out.merge(name(id),n,Integer::sum));
+        return out;
+    }
+    public static boolean countsKnown() { return instance!=null && instance.told; }
 
     private double price(String id) {
         return switch (market.get()) {
@@ -129,11 +160,13 @@ public final class SackPrices extends Feature {
         tabs.clear();
         tabs.addAll(route.tabs);
         entries.clear();
+        worth.clear();
         double sum=0;
         int missing=0;
         for (var line : all.lines()) {
             String where=route.location(line.id());
             if (where!=null && !tabs.contains(where)) tabs.add(where);
+            if (where!=null) worth.merge(where,(double)line.total(),Double::sum);
             if (!tab.equals("All") && !tab.equals(where)) continue;
             sum+=line.total();
             if (line.each()<=0) missing++;
@@ -148,7 +181,7 @@ public final class SackPrices extends Feature {
         refresh=System.currentTimeMillis()+1500;
     }
     private void select(String name) {
-        route.stop(); tab=name; scroll=0; settings=false; update();
+        route.stop(); tab=name; scroll=0; settings=picking=false; update();
         if (!name.equals("All") && !indexed.contains(name)) route.browse(name);
     }
 
@@ -232,20 +265,46 @@ public final class SackPrices extends Feature {
             Draw.text(g,font,s,x+9,at,MUTED); at+=11;
         }
     }
+    /** Which sack is on show: its whole name, with arrows either side and a list of them all behind it. */
+    private void picker(GuiGraphicsExtractor g,int top) {
+        List<String> all=new ArrayList<>();
+        all.add("All");
+        all.addAll(tabs);
+        int at=Math.max(0,all.indexOf(tab));
+        button(g,x+8,top,16,"‹",false,() -> select(all.get(Math.floorMod(at-1,all.size()))));
+        button(g,x+w-24,top,16,"›",false,() -> select(all.get((at+1)%all.size())));
+        button(g,x+28,top,w-56,(tab.equals("All")?"All sacks":tab)+(picking?"  ▴":"  ▾"),picking,() -> { picking=!picking; pickScroll=0; });
+    }
+
+    /** Every sack on its own row, with what it holds is worth. */
+    private void sackList(GuiGraphicsExtractor g,int top) {
+        List<String> all=new ArrayList<>();
+        all.add("All");
+        all.addAll(tabs);
+        int visible=Math.max(1,(y+h-28-top)/19);
+        pickScroll=Math.clamp(pickScroll,0,Math.max(0,all.size()-visible));
+        for(int i=0;i<visible && i+pickScroll<all.size();i++) {
+            String name=all.get(i+pickScroll);
+            int at=top+i*19;
+            boolean on=name.equals(tab), hover=Draw.inside(mx,my,x+8,at,w-16,17);
+            Draw.round(g,x+8,at,w-16,17,5,on ? Anim.withAlpha(FriendsScreen.accent(x,at),.38f) : hover ? 0x37FFFFFF : 0x54060B17);
+            String value=name.equals("All") ? total : worth.containsKey(name) ? PriceMath.coins(worth.get(name)) : "open once";
+            Draw.text(g,font,Draw.fit(font,name.equals("All")?"All sacks":name,w-36-font.width(value)),x+14,at+5,on||hover ? TEXT : MUTED);
+            Draw.textRight(g,font,value,x+w-14,at+5,worth.containsKey(name)||name.equals("All") ? GOLD : MUTED);
+            hits.add(new Hit(x+8,at,w-16,17,() -> select(name)));
+        }
+        if(tabs.isEmpty()) Draw.text(g,font,"Open a sack to list it here",x+10,top+24,MUTED);
+        Draw.rect(g,x+8,y+h-23,w-16,1,0x2BFFFFFF);
+        Draw.text(g,font,tabs.size()+(tabs.size()==1?" sack":" sacks"),x+9,y+h-15,MUTED);
+    }
+
     private void list(GuiGraphicsExtractor g) {
         int top=y+31, part=(w-24)/3;
-        button(g,x+8,top,31,"All",tab.equals("All"),() -> select("All"));
-        int n=Math.max(1,(w-86)/65);
-        int end=Math.max(0,tabs.size()-n);
-        firstTab=Math.clamp(firstTab,0,end);
-        button(g,x+42,top,15,"‹",false,() -> firstTab=Math.max(0,firstTab-1));
-        button(g,x+w-23,top,15,"›",false,() -> firstTab=Math.min(end,firstTab+1));
-        int width=(w-84)/n;
-        for(int i=0;i<n && i+firstTab<tabs.size();i++) {
-            String name=tabs.get(i+firstTab);
-            button(g,x+60+i*width,top,width-3,name.replace(" Sack",""),name.equals(tab),() -> select(name));
+        picker(g,top);
+        if(picking) {
+            sackList(g,y+52);
+            return;
         }
-        if(tabs.isEmpty()) Draw.text(g,font,"Open a sack",x+64,top+4,MUTED);
         for(Shop s:Shop.values()) button(g,x+8+s.ordinal()*(part+4),y+52,part,s.name(),market.get()==s,() -> {
             while(market.get()!=s) market.cycle(1);
             Features.save(); scroll=0; update();

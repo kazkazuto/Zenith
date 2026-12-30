@@ -63,6 +63,7 @@ public final class LootFeed {
       String mob = line.text("mob");
       String tier = line.text("drop").replaceFirst("_DROP$", "").replace("DYE", "RNGESUS").replace('_', ' ');
       if (!name.isEmpty() && line.count("count") > 0) {
+         tier = Drops.channelTier(mob, name, tier);
          if (!tier.equals("NONE")) {
             MERGE.told(name, now);
          }
@@ -98,10 +99,26 @@ public final class LootFeed {
       PRESENTERS.add(listener);
    }
 
+   private static String lastItem = "";
+   private static boolean lastNamed;
+   private static long lastAt;
+
+   private static boolean twice(String item, boolean named, long now) {
+      boolean same = named != lastNamed && item.equalsIgnoreCase(lastItem) && now - lastAt < 3000;
+      lastItem = same ? "" : item;
+      lastNamed = named;
+      lastAt = now;
+      return same;
+   }
+
    static void line(String line, String legacy, long now) {
       NIHIL.chat(line,now);
       dev.zenith.feature.price.DropHistory.debug(line);
       Drops.Drop d = Drops.parse(line);
+      // Your own drop can arrive both as your line and as the server's announcement of it: that is one drop.
+      if (d != null && d.source() == Drops.Source.ANNOUNCEMENT && twice(d.item(), Drops.broadcast(line), now)) {
+         d = null;
+      }
       if (d != null) {
          DropColours.learn(legacy, d.item());
          LootFeed.Loot loot = new LootFeed.Loot(d, null, now, d.source() == Drops.Source.ADVENT ? advent(d) : Drops.tier(line));

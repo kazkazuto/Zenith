@@ -273,7 +273,10 @@ public final class DropAlerts extends Feature {
             if (neverAlerts(drop.item())) {
                this.server.claim(drop.item(), Util.getMillis());
             } else {
-               int colour = colour(DropColours.of(drop.item()));
+               boolean orion = loot.mob() != null && loot.mob().startsWith("starfall_");
+               int colour = (orion || loot.mob() == null) && Drops.ORION_REWARDS.contains(drop.item()) ? 0xFFFF55FF
+                  : orion && dev.zenith.feature.starfall.OrionMob.COMMON.contains(drop.item()) ? 0xFFFFFFFF
+                  : colour(DropColours.of(drop.item()));
                boolean big = Drops.tierRank(tier) == Drops.tierRank("RNGESUS");
                boolean named = Boolean.TRUE.equals(pick(drop.item())) || named(drop.item(), this.names.get());
                boolean alerts = this.forced || named || tiered(tier, this.from.get());
@@ -302,6 +305,10 @@ public final class DropAlerts extends Feature {
          DropScenes.suspense(item, this::sceneItem, entities);
          this.presented(item);
       }
+   }
+
+   public static boolean active() {
+      return instance != null && instance.enabled();
    }
 
    public static void replay(LootFeed.Loot loot, boolean popUp) {
@@ -482,6 +489,8 @@ public final class DropAlerts extends Feature {
          this.popCount = drop.count();
          ItemStack stack = this.shownStack(drop.item());
          if (stack.isEmpty()) stack = this.server.model(drop.item());
+         if (stack.isEmpty() && Drops.ORION_REWARDS.contains(drop.item()))
+            stack = new ItemStack(net.minecraft.world.item.Items.NETHER_STAR);
          if (!stack.isEmpty()) {
             this.landing.cancel();
             this.totem(stack);

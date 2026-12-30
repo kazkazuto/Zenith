@@ -54,9 +54,9 @@ public final class ChatBadges {
 	}
 
 	public static Component decorate(Component message) {
-		if (!Config.get().badges) return message;
 		String raw = message.getString();
-		if (raw.indexOf(':') < 0) return message;
+		if (raw.indexOf(':') < 0) return dev.zenith.feature.chat.RngHighlight.decorate(message, raw);
+		if (!Config.get().badges) return message;
 		String text = raw.indexOf('§') < 0 ? raw : raw.replaceAll("§.", "");
 		var header = HEADER.matcher(text);
 		if (!header.find() || header.group(2).contains(Badges.GLYPHS.get("staff"))) return message;

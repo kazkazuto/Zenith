@@ -100,6 +100,7 @@ import dev.zenith.feature.chat.DebugMessages;
 import dev.zenith.feature.chat.HideDrops;
 import dev.zenith.feature.chat.MessageAlert;
 import dev.zenith.feature.chat.NameMention;
+import dev.zenith.feature.chat.RngHighlight;
 import dev.zenith.feature.combat.BossScan;
 import dev.zenith.feature.combat.CryptZombies;
 import dev.zenith.feature.combat.DragonAlerts;
@@ -315,6 +316,7 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new ArrowAlign());
       Features.register(new CopyChat());
       Features.register(new NameMention());
+      Features.register(new RngHighlight());
       Features.register(new MessageAlert());
       Features.register(new ChatStack());
       Features.register(new BossSpam());
@@ -324,7 +326,10 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new CorpseWaypoints());
       Features.register(new WormholeWaypoint());
       Features.register(new WormholeExplorer());
+      Features.register(new dev.zenith.feature.starfall.Starfall());
       Features.register(new StarfallTrail());
+      Features.register(new dev.zenith.feature.starfall.OrionSpam());
+      Features.register(new dev.zenith.feature.starfall.OrionHealth());
       Features.register(new ChatTabs());
       Features.register(new PuzzleSolvers());
       Features.register(new ChatWindows());
@@ -380,6 +385,7 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new GoopTimers());
       Features.register(new DragonAlerts());
       Features.register(new NametagPopout());
+      Features.register(new dev.zenith.feature.PopupEditor());
       Features.register(new ThirdPersonCrosshair());
       Features.register(new AnvilSound());
       Features.register(new CryptZombies());
@@ -484,6 +490,7 @@ public final class Zenith implements ClientModInitializer {
       CommandTools.init();
       Hud.register(new StatusHud());
       Hud.register(new ArrayListHud());
+      Hud.register(Toasts.HUD);
       InfoHuds.init();
       Capes.init();
       ZenithFriends.init();
@@ -538,7 +545,7 @@ public final class Zenith implements ClientModInitializer {
 
          Gamble.paint(g);
          TestMode.banner(g);
-         Toasts.draw(g);
+         if ((storage || DragSimOnly.hidden()) && !Hud.editing()) Hud.draw(g, Toasts.HUD, false);
          MessageToasts.drawHud(g);
          Social.drawConfetti(g);
          ScreenshotPreview.drawHud(g);
@@ -584,6 +591,14 @@ public final class Zenith implements ClientModInitializer {
             Minecraft.getInstance().schedule(dev.zenith.ui.AchievementScreen::open);
             return 1;
          })));
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("popups").executes(c -> {
+            Minecraft.getInstance().schedule(dev.zenith.ui.PopupScreen::open);
+            return 1;
+         })));
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("starfall").executes(c -> {
+            Minecraft.getInstance().schedule(dev.zenith.ui.StarfallScreen::open);
+            return 1;
+         })));
          dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("recap").executes(c -> {
             Minecraft.getInstance().schedule(dev.zenith.ui.RecapScreen::open);
             return 1;
@@ -600,7 +615,10 @@ public final class Zenith implements ClientModInitializer {
             Minecraft.getInstance().schedule(dev.zenith.feature.clip.ClipTestScreen::open);
             return 1;
          })));
-         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("recipes").executes(c -> {
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("recipes").then(ClientCommands.literal("orion").executes(c -> {
+            Minecraft.getInstance().schedule(RecipeViewer::browseOrion);
+            return 1;
+         })).executes(c -> {
             Minecraft.getInstance().schedule(RecipeViewer::browse);
             return 1;
          })));

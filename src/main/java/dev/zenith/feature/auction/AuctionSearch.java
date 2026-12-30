@@ -62,6 +62,11 @@ public final class AuctionSearch extends Feature {
 		ClientTickEvents.END_CLIENT_TICK.register(this::run);
 	}
 
+	/** The room the recent searches take left of this menu, so other panels can stop short of them. */
+	public static int reserved(AbstractContainerScreen<?> menu) {
+		return instance != null && instance.enabled() && instance.panel.on() && auction(menu) ? WIDTH + 6 : 0;
+	}
+
 	private static boolean auction(AbstractContainerScreen<?> menu) {
 		if (Text.plain(menu.getTitle()).toLowerCase(Locale.ROOT).contains("auction")) return true;
 		return find(menu, stack -> stack.is(Items.GOLD_BLOCK) && name(stack).contains("auction")) >= 0;

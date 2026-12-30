@@ -1,5 +1,7 @@
 package dev.zenith.feature.price;
 
+import dev.zenith.core.LootFeed;
+import dev.zenith.core.DropColours;
 import dev.zenith.channel.ZenithChannel;
 import dev.zenith.core.Chat;
 import dev.zenith.core.Drops;
@@ -96,8 +98,59 @@ public class DragonProfit extends BossProfit {
       }
    }
 
+   /** The rarity of the pet you were just told about, and a pet counted before that line arrived. */
+   private String petColour;
+   private long petColourAt, unnamedAt;
+   private boolean summaryShown;
+
+   /** Reads the colour of the pet's name off your own reward lines. */
+   private void rarity(String legacy, long now) {
+      String plain = legacy.replaceAll("§.", "").strip();
+      if (plain.equals("Here is your loot from the last dragon:")) {
+         this.summaryShown = true;
+         return;
+      }
+
+      Matcher obtained = OBTAINED.matcher(plain);
+      boolean listed = this.summaryShown && plain.startsWith("- ");
+      this.summaryShown = listed;
+      if (!listed && !(obtained.matches() && this.personalReward(obtained.group(1)))) return;
+      String colour = DropColours.colourOf(legacy, "Ender Dragon");
+      if (colour == null) return;
+      this.petColour = colour;
+      this.petColourAt = now;
+      if (now - this.unnamedAt < 10_000L) {
+         this.unnamedAt = 0L;
+         String named = PetRarity.named("Ender Dragon", colour);
+         if (!named.equals("Ender Dragon")) {
+            for (Tracker.Stats s : this.both()) {
+               if (s.drops.getOrDefault("Ender Dragon", 0) > 0) {
+                  s.drops.merge("Ender Dragon", -1, (a, b) -> a + b == 0 ? null : a + b);
+                  s.drops.merge(named, 1, Integer::sum);
+               }
+            }
+
+            this.save();
+         }
+      }
+   }
+
+   @Override
+   void reward(String item, int count, long now) {
+      if (item.equalsIgnoreCase("Ender Dragon") || item.endsWith("] Ender Dragon")) {
+         item = "Ender Dragon";
+         if (now - this.petColourAt < 10_000L) item = PetRarity.named(item, this.petColour);
+         else this.unnamedAt = now;
+      }
+
+      super.reward(item, count, now);
+   }
+
    @Override
    public void init() {
+      Chat.listen(l -> {
+         if (this.enabled() && !Chat.said(l.text())) this.rarity(LootFeed.legacy(l.component()), System.currentTimeMillis());
+      });
       super.init();
       GroundLoot.listen(found -> {
          if ((this.enabled() || DropHistory.active()) && !ZenithChannel.bossDrops()) {

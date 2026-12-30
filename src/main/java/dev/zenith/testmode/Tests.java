@@ -566,6 +566,27 @@ final class Tests {
             .drop("starfall_asterion", "Daedalus Blade", 1, "RNGESUS_DROP")
       );
       add(
+         "starfall",
+         "Orion",
+         "Starfall panel, cue and journal",
+         "A full constellation: the panel fills star by star, Dragonfall counts down and the sky ready banner plays. Then open /z starfall.",
+         s -> s.use("starfall").at(Area.Place.END)
+            .chat("\u00a7d\u2726 \u00a77You read the night sky. A constellation of 4 stars falls around you.")
+            .pause(1500)
+            .chat("\u00a7d\u2726 \u00a7d\u00a7lDRAGONFALL! \u00a77The dragon's star shatters over the island: \u00a7b+25 \u272f Magic Find\u00a77 on Starfall drops for 5 minutes.")
+            .pause(1500)
+            .chat("\u00a7d\u2726 \u00a77The star held \u00a763x \u00a76Talos Ichor \u00a77and \u00a7612x Stardust\u00a77.")
+            .pause(1500)
+            .chat("\u00a7d\u2726 \u00a77The star cracks open: \u00a7cSpartoi Hoplite\u00a77!")
+            .pause(1500)
+            .chat("\u00a7d\u2726 \u00a7cTalos, the Bronze Sentinel \u00a77erupts from the star!")
+            .pause(2500)
+            .chat("\u00a7d\u2726 \u00a77The star held \u00a761x \u00a76Talos Ichor \u00a77and \u00a769x Stardust\u00a77.")
+            .pause(1500)
+            .chat("\u00a7d\u2726 \u00a77You defeated \u00a7cTalos, the Bronze Sentinel\u00a77!")
+            .lasts(8000)
+      );
+      add(
          "stars",
          "Orion",
          "Star waypoint and path",

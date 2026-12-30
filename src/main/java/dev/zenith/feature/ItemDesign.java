@@ -61,7 +61,16 @@ public final class ItemDesign {
 
 	/** Shows the item's tooltip in the chosen design. False leaves it to the game. */
 	public static boolean show(GuiGraphicsExtractor g, Font font, ItemStack stack, List<Component> lines, int mouseX, int mouseY) {
-		if (!on() || stack.isEmpty() || lines.isEmpty() || stack.getTooltipImage().isPresent()) return false;
+		if (stack.isEmpty() || lines.isEmpty()) return false;
+		int badge = RarityMarks.badge(lines.subList(1, lines.size()));
+		if (!on()) {
+			if (badge == 0) return false;
+			// Keep the server text, wrapping, image and placement. Only replace the frame.
+			g.setTooltipForNextFrame(font, lines, stack.getTooltipImage(), mouseX, mouseY,
+					Identifier.fromNamespaceAndPath("zenith-rarity", Integer.toHexString(badge)));
+			return true;
+		}
+		if (stack.getTooltipImage().isPresent()) return false;
 		JsonObject data = ItemData.data(stack);
 		JsonObject item = data != null && data.get("item_data") instanceof JsonObject o ? o : null;
 		List<Line> body = new ArrayList<>();
@@ -87,7 +96,7 @@ public final class ItemDesign {
 			if (type.equals("NONE")) type = "";
 		}
 		boolean recombobulated = data != null && data.get("item_modifiers") instanceof JsonObject mods && ItemData.recombobulated(mods);
-		int rgb = color(rarity);
+		int rgb = badge != 0 ? badge : color(rarity);
 		boolean cards = Config.get().itemDesign == Config.ItemDesign.CARDS;
 		List<ClientTooltipComponent> out = cards
 				? cards(stack, lines.get(0), body, rarity, type, rgb, recombobulated)
@@ -100,7 +109,7 @@ public final class ItemDesign {
 
 	/** The same, for places that only have the stack. */
 	public static boolean show(GuiGraphicsExtractor g, Font font, ItemStack stack, int mouseX, int mouseY) {
-		if (!on() || stack.isEmpty()) return false;
+		if (stack.isEmpty()) return false;
 		return show(g, font, stack, Screen.getTooltipFromItem(Minecraft.getInstance(), stack), mouseX, mouseY);
 	}
 
@@ -118,6 +127,17 @@ public final class ItemDesign {
 
 	/** Draws the Cards frame round the text area. False for any other tooltip. */
 	public static boolean frame(GuiGraphicsExtractor g, int x, int y, int width, int height, Identifier style) {
+		if (style != null && style.getNamespace().equals("zenith-rarity")) {
+			int rgb = Integer.parseInt(style.getPath(), 16);
+			int l = x - 4, t = y - 4, r = x + width + 4, b = y + height + 4;
+			int edge = argb(rgb, 0xDF);
+			g.fill(l, t, r, b, argb(mix(0, rgb, .16f), 0xED));
+			g.fill(l, t, r, t + 1, edge);
+			g.fill(l, b - 1, r, b, edge);
+			g.fill(l, t + 1, l + 1, b - 1, edge);
+			g.fill(r - 1, t + 1, r, b - 1, edge);
+			return true;
+		}
 		if (style == null || !style.getNamespace().equals(FRAME)) return false;
 		int rgb = Integer.parseInt(style.getPath(), 16);
 		int left = x - 7, top = y - 8, right = x + width + 7, bottom = y + height + 9;

@@ -33,9 +33,15 @@ public final class NametagPopout extends Feature {
 		Vec3 at = tag.getPosition(partialTick).add(0, 0.2 - AntiRift.riderDrop(tag), 0);
 		Vec3 eye = mc.gameRenderer.getMainCamera().position();
 		if (eye.distanceToSqr(at) > 48 * 48) return false;
-		boolean byMob = tag.getVehicle() != null ? isMob(tag.getVehicle())
-				: !mc.level.getEntities(tag, tag.getBoundingBox().inflate(0.75, 3, 0.75), NametagPopout::isMob).isEmpty();
-		return byMob && pops(eye, at);
+		// Some servers attach the text to an intermediate marker rather than the creature itself.
+		for (Entity mount = tag.getVehicle(); mount != null; mount = mount.getVehicle()) {
+			if (mount instanceof Player) return false;
+			if (isMob(mount)) return pops(eye, at);
+		}
+		String name = dev.zenith.core.Entities.name(tag);
+		boolean health = name.indexOf('❤') >= 0 || name.contains("♥");
+		return (health || !mc.level.getEntities(tag, tag.getBoundingBox().inflate(1.5, 5, 1.5), NametagPopout::isMob).isEmpty())
+				&& pops(eye, at);
 	}
 
 	private static boolean isMob(Entity e) {

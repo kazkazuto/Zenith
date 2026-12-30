@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class SlotClickMixin {
 	@Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true, require = 0)
 	private void zenith$lockedSlot(Slot slot, int slotId, int button, ContainerInput input, CallbackInfo ci) {
+		dev.zenith.feature.ActivePet.clicked((AbstractContainerScreen<?>) (Object) this, slot);
 		if (SlotLock.clicked((AbstractContainerScreen<?>) (Object) this, slot, button, input)) ci.cancel();
 	}
 

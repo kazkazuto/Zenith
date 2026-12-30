@@ -23,6 +23,9 @@ import dev.zenith.feature.Emojis;
 import dev.zenith.feature.QuickJoin;
 import dev.zenith.feature.ChatCommands;
 import dev.zenith.feature.DropAlerts;
+import dev.zenith.feature.PopupEditor;
+import dev.zenith.feature.starfall.OrionMob;
+import dev.zenith.core.LootPreferences;
 import dev.zenith.feature.Dopamine;
 import dev.zenith.feature.DopamineBass;
 import dev.zenith.setting.ActionSetting;
@@ -87,6 +90,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		HIDEDROPS("hidedrops", "Hide Drops", "Keeps the drops you don't care about out of chat.", Group.SKYBLOCK),
 		DUNGEONS("dungeons", "Dungeons", "The dungeon map, trails to the rooms still to do, room glow, alerts for keys, and help with terminals, devices and puzzles.", Group.SKYBLOCK),
 		MINING("mining", "Mining", "Waypoints for corpses, wormhole cores and the return portal, and the wormhole map.", Group.SKYBLOCK),
+		ORION("orion", "Orion", "Orion's Starfall: the constellation panel and star tags, the journal, waypoints, profit and a filter for its chat spam.", Group.SKYBLOCK),
 		ADVENT("advent", "Advent Calendar", "Tracks your advent calendar quests on screen. Open the calendar once to read them; Zenith counts your kills until you open it again.", Group.SKYBLOCK),
 		ITEMS("items", "General", "Item prices under the lore, your own item looks, and rarity marks on item slots.", Group.LOOT),
 		INVENTORY("inventory", "Inventory", "Slot locking and binds, armor swap guard, animated and glass inventory, and your missing accessories.", Group.LOOT),
@@ -801,7 +805,8 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			case AUCTION -> c.firesaleAuto || on(Category.UTILITY, f -> AUCTIONS.contains(f.id));
 			case VGENERAL -> c.hideArmor != Config.ArmorHide.OFF || c.fullbright;
 			case CHAT -> c.chatCommandsEnabled;
-			case MINING -> Features.in(Category.MINING).stream().anyMatch(Feature::enabled);
+			case MINING -> Features.in(Category.MINING).stream().anyMatch(f -> !ORION_IDS.contains(f.id) && f.enabled());
+			case ORION -> listed(ORION_IDS);
 			case COMBAT -> listed(END_IDS) || on(Category.RIFT, f -> true);
 			case HIDEDROPS -> listed(java.util.List.of("hideDrops", "closeMisses", "debugMessages"));
 			case INVENTORY -> on(Category.INVENTORY, f -> !f.id.equals("auctionTotal") && !f.id.equals("recipeViewer"));
@@ -1023,6 +1028,12 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			}
 			case HIDEDROPS -> listedPage(g, x, y, w, java.util.List.of("hideDrops", "closeMisses", "debugMessages"));
 			case MINING -> miningPage(g, x, y, w);
+			// Orion Profit is a tracker too, so a search, which already finds it there, leaves it out here.
+			case ORION -> {
+				int yy = listedPage(g, x, y, w, ORION_IDS);
+				yy = orionAlerts(g, x, yy, w);
+				yield searching() ? yy : listedPage(g, x, yy, w, List.of("orionProfit"));
+			}
 			case COMBAT -> featurePage(g, x, divider(g, x, listedPage(g, x, y, w, END_IDS), w, "Rift"), w, Category.RIFT);
 			case INVENTORY -> featurePage(g, x, y, w, Category.INVENTORY, f -> !f.id.equals("auctionTotal") && !f.id.equals("recipeViewer"));
 			case RECIPES -> listedPage(g, x, y, w, java.util.List.of("recipeViewer"));
@@ -1455,6 +1466,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			SOLVER_IDS = java.util.Set.of("terminals", "terminalHighlight", "arrowAlign", "lights", "simonSays", "puzzleSolvers");
 	private static final java.util.List<String> DS_GENERAL = java.util.List.of("activePet", "fadedSouls"),
 			SLAYER_IDS = java.util.List.of("slayerBoss", "cryptZombies", "voidgloomHelper", "slayerSwap", "slayerSpawn", "killTimes"),
+			ORION_IDS = java.util.List.of("starfall", "starfallTrail", "orionHealth", "orionSpam"),
 			END_IDS = java.util.List.of("dragonTimer", "dragonInfo", "dragonAlerts", "dragonMath", "goopTimers", "endNodes", "eyeProtection", "protectorStatus", "protectorAlert", "protectorWaypoint");
 
 	private static boolean on(Category category, java.util.function.Predicate<Feature> here) {
@@ -1967,6 +1979,49 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		return y+((i+cols-1)/cols)*29;
 	}
 
+	private int orionAlerts(GuiGraphicsExtractor g, int x, int y, int w) {
+		sectionDescs.put("orion/Spawn banners", "Choose which Orion creatures and bosses get a spawn banner. Edit their wording in /z popups.");
+		sectionDescs.put("orion/Orion drop alerts", "Choose individual drops from common materials to mythic rewards.");
+		y = section(g, x, y, "Spawn banners");
+		var editor = PopupEditor.get();
+		var config = Config.get();
+		y = toggleRow(g, x, y, w, "orion.phases", "Boss phases", "Show ability titles during the fight.",
+				config.orionPhases, on -> { config.orionPhases = on; Config.save(); });
+		for (var mob : OrionMob.ALL) {
+			y = toggleRow(g, x, y, w, "orion.spawn." + mob.title(), mob.name(), mob.tier().label,
+					editor.rule(mob.title()).mode() != PopupEditor.Mode.HIDDEN, on -> editor.showSpawn(mob, on));
+		}
+		y = section(g, x, y, "Orion drop alerts");
+		for (var f : Features.all()) if (f instanceof DropAlerts) {
+			y = toggleRow(g, x, y, w, "orion.dropAlerts", "Drop alerts", "Shared switch for alerts from all activities.", f.enabled(), f::setEnabled);
+		}
+		if (!folded() && !searching() && !favMode) {
+			y = noteRow(g, x, y, w, "Click to cycle between automatic, always (green) and never (red).");
+			y = orionPills(g, x, y, w, "Common", 0xFFFFFFFF, OrionMob.COMMON);
+			y = orionPills(g, x, y, w, "Mythic", 0xFFFF55FF, dev.zenith.core.Drops.ORION_REWARDS);
+		}
+		sectionFolded = false;
+		sectionKey = null;
+		sectionLabel = null;
+		return y;
+	}
+
+	private int orionPills(GuiGraphicsExtractor g, int x, int y, int w, String title, int color, List<String> items) {
+		Draw.text(g, font, title, x + 4, y + 4, color);
+		return chips(g, x, y + 18, w, java.util.Map.of("", items), (group, item) -> {
+			var pick = DropAlerts.pick(item);
+			return pick == null ? GRAY : pick ? GREEN : RED;
+		}, (group, item) -> {
+			var r = LootPreferences.get(item);
+			if (r.alertChoice() == LootPreferences.Choice.DEFAULT) DropAlerts.cyclePick(item);
+			else {
+				var next = r.alertChoice() == LootPreferences.Choice.SHOW ? LootPreferences.Choice.HIDE
+						: r.preset() == LootPreferences.Preset.ROUTINE ? LootPreferences.Choice.SHOW : LootPreferences.Choice.DEFAULT;
+				LootPreferences.set(item, new LootPreferences.Rule(r.preset(), r.chat(), r.debug(), next, r.gamble()));
+			}
+		}, false) + GAP;
+	}
+
 	private int dropPricesSection(GuiGraphicsExtractor g, int x, int y, int w) {
 		y = section(g, x, y, "Drop prices");
 		if (folded() || searching() || favMode) return y;
@@ -2400,6 +2455,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	private int popUpRows(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
 		y = section(g, x, y, "Top pop-ups");
+		y = toggleRow(g, x, y, w, "topPopups", "All top pop-ups", "Mute all top pills without losing your source choices. Scroll over Top pop-ups in Edit HUD to resize.", c.topPopups, v -> c.topPopups = v);
 		for (Toasts.Source s : Toasts.Source.values()) {
 			if (s.staff && !Staff.is()) continue;
 			y = toggleRow(g, x, y, w, "pop" + s.name(), s.label, "The pill at the top of the screen for " + s.label.toLowerCase(java.util.Locale.ROOT) + ".",
@@ -3196,7 +3252,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	}
 
 	/** What the array list picker keeps apart: chat and cosmetic things, not something you have running. */
-	private static final java.util.Set<String> ARRAY_EXTRAS = java.util.Set.of("chatcmds", "autoboop", "highfive", "autogg", "autow", "emojis", "names", "chatfilter", "gradnames", "rainbowrank", "nametag", "badges", "playersize", "headpet", "pet", "dopamine", "meowmere", "meowmode", "jumpscares", "scythe", "withersound", "growlsound", "pirate", "discord", "f.copyChat", "f.nameMention", "f.messageAlert", "f.chatStack", "f.bossSpam", "f.rgbEverything", "f.itemCustomizer", "f.auctionSearch", "f.auctionSell", "f.signKeys", "f.zealotTracker", "f.cacheTracker", "f.disturbedTracker", "f.activePet");
+	private static final java.util.Set<String> ARRAY_EXTRAS = java.util.Set.of("chatcmds", "autoboop", "highfive", "autogg", "autow", "emojis", "names", "chatfilter", "gradnames", "rainbowrank", "nametag", "badges", "playersize", "headpet", "pet", "dopamine", "meowmere", "meowmode", "jumpscares", "scythe", "withersound", "growlsound", "pirate", "discord", "f.copyChat", "f.rngHighlight", "f.nameMention", "f.messageAlert", "f.chatStack", "f.bossSpam", "f.rgbEverything", "f.itemCustomizer", "f.auctionSearch", "f.auctionSell", "f.signKeys", "f.zealotTracker", "f.cacheTracker", "f.disturbedTracker", "f.activePet");
 
 	private int arrayListPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
@@ -3939,7 +3995,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 
 	private int miningPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
-		y = featurePage(g, x, y, w, Category.MINING);
+		y = featurePage(g, x, y, w, Category.MINING, f -> !ORION_IDS.contains(f.id));
 		y = section(g, x, y, "Return portal");
 		nextNew = pageFresh;
 		y = toggleRow(g, x, y, w, "portalwp", "Auto waypoint for Return Portal (Wormholes)", "Marks the wormholes' return portal with a waypoint as soon as its floating label is in sight, and keeps it while you're there.",

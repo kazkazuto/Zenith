@@ -30,12 +30,28 @@ import java.util.regex.Pattern;
 
 /**
  * Walks /recipe for you: opens each item of the list in turn, writes down what its recipe menu holds, goes back, and
- * turns the page, into config/zenith/recipe-scan.json. Only items in the list's middle are clicked, and only the back
- * arrow in a recipe. Closing the menu stops it, and the next run carries on where it left off.
+ * turns the page, into config/zenith/recipe-scan.json. Opens All Recipes from the category book before scanning. Closing the menu stops it, and the next run carries on where it left off.
  */
 public final class RecipeScan {
-	/** "Recipes (1/6)". */
-	private static final Pattern LIST = Pattern.compile("(?i)recipe.*?(\\d+)\\s*/\\s*(\\d+)");
+	/** Accept the full list or the old direct list, never a numbered category. */
+	private static final Pattern LIST = Pattern.compile("(?i)^\\((\\d+)/(\\d+)\\) All Recipes$");
+	private static final Pattern LEGACY_LIST = Pattern.compile("(?i)^(?:all recipes|recipes|recipe book)\\s*\\(?(\\d+)\\s*/\\s*(\\d+)\\)?$");
+
+	static Matcher listTitle(String title) {
+		Matcher match = LIST.matcher(title);
+		if (match.matches()) return match;
+		match = LEGACY_LIST.matcher(title);
+		return match.matches() ? match : null;
+	}
+
+	static boolean recipeSlot(int index) {
+		return index >= 9 && index < 45 && index % 9 >= 1 && index % 9 <= 7;
+	}
+
+	static boolean pageArrow(int index, String name, boolean forward) {
+		return forward ? index == 53 && name.equalsIgnoreCase("Next page")
+				: index == 45 && name.equalsIgnoreCase("Previous page");
+	}
 
 	/** An item in a recipe menu. The coloured name and lore, the skin, model and dye are there to build icons and tooltips from. */
 	private record Entry(int slot, String name, int count, String item, List<String> lore, String coloredName, List<String> coloredLore,
@@ -45,7 +61,11 @@ public final class RecipeScan {
 	private record Seen(String listName, int page, int slot, String title, List<Entry> slots) {
 	}
 
-	private enum Step {LIST, DETAIL, BACK}
+	private enum Step {LIST, OPENING, DETAIL, BACK}
+
+	static boolean allRecipes(String title, String item, String name) {
+		return title.equalsIgnoreCase("Recipe Book") && item.equals("bookshelf") && name.equalsIgnoreCase("All Recipes");
+	}
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	/** Ticks a menu has to hold still before it's read, and ticks to wait for one before giving up on it. */
@@ -54,7 +74,7 @@ public final class RecipeScan {
 	private static Map<String, Seen> found = new LinkedHashMap<>();
 	private static boolean active, hooked;
 	private static Step step;
-	private static int page, slot, waited, still, added, failures;
+	private static int page, slot, waited, still, added, failures, turningFrom;
 	private static String contents = "", clicked = "";
 
 	private RecipeScan() {
@@ -78,7 +98,7 @@ public final class RecipeScan {
 		step = Step.LIST;
 		page = 1;
 		slot = 0;
-		added = failures = waited = still = 0;
+		added = failures = waited = still = turningFrom = 0;
 		contents = "";
 		tell("Scanning every recipe. Leave the menu alone; press Esc to stop." + (found.isEmpty() ? "" : " " + found.size() + " already saved."));
 		var connection = Minecraft.getInstance().getConnection();
@@ -110,25 +130,44 @@ public final class RecipeScan {
 				stop("The menu stopped answering, scan stopped");
 				return;
 			}
-			if (step != Step.LIST) slot++;
+			if (step == Step.DETAIL || step == Step.BACK) slot++;
+			turningFrom = 0;
 			step = Step.LIST;
 			waited = still = 0;
 			if (mc.getConnection() != null) mc.getConnection().sendCommand("recipe");
 			return;
 		}
 		if (still < SETTLE || entries.isEmpty()) return;
-		Matcher list = LIST.matcher(title);
-		boolean onList = list.find();
+		// A back arrow or retry can return to the book instead of the previous list page.
+		// Wait for the new screen after one click, even if the server keeps the book open for a while.
+		if (title.equalsIgnoreCase("Recipe Book")) {
+			if (step == Step.LIST || step == Step.BACK) {
+				Entry all = entries.stream().filter(e -> allRecipes(title, e.item(), e.name())).findFirst().orElse(null);
+				if (all == null) return;
+				if (step == Step.BACK) slot++;
+				click(screen, all.slot());
+				step = Step.OPENING;
+				waited = still = turningFrom = 0;
+			}
+			return;
+		}
+		Matcher list = listTitle(title);
+		boolean onList = list != null;
 		switch (step) {
-			case LIST -> {
+			case LIST, OPENING -> {
 				if (!onList) return;
 				int showing = Integer.parseInt(list.group(1));
+				step = Step.LIST;
+				if (showing == turningFrom) return;
+				if (turningFrom != 0) waited = 0;
+				turningFrom = 0;
 				if (showing != page) {
-					turn(screen, entries, showing < page ? "next" : "prev|previous|back");
+					turningFrom = showing;
+					turn(screen, entries, showing < page);
 					return;
 				}
 				// The list's items: columns 2 to 8 of the middle four rows.
-				Entry next = entries.stream().filter(e -> e.slot() >= slot && e.slot() >= 9 && e.slot() < 45 && e.slot() % 9 >= 1 && e.slot() % 9 <= 7
+				Entry next = entries.stream().filter(e -> e.slot() >= slot && recipeSlot(e.slot())
 						&& !done(key(page, e))).findFirst().orElse(null);
 				if (next != null) {
 					slot = next.slot();
@@ -149,14 +188,16 @@ public final class RecipeScan {
 				tell("Page " + (page - 1) + " done, " + found.size() + " recipes so far.");
 			}
 			case DETAIL -> {
-				if (onList) return;
+				if (onList || entries.stream().noneMatch(e -> e.slot() == 25 && e.name().equals(clicked))) return;
+				// Inserting a new recipe can move every later entry by a slot.
+				found.values().removeIf(old -> old.page() == page && old.slot() == slot);
 				found.put(page + ":" + slot + ":" + clicked, new Seen(clicked, page, slot, title, entries));
 				added++;
 				failures = 0;
 				save();
 				step = Step.BACK;
 				waited = still = 0;
-				Entry back = entries.stream().filter(e -> e.name().matches("(?i).*(go back|back|return).*")).findFirst().orElse(null);
+				Entry back = entries.stream().filter(e -> e.slot() >= 45 && e.name().matches("(?i).*(go back|back|return).*")).findFirst().orElse(null);
 				if (back != null) click(screen, back.slot());
 				else if (mc.getConnection() != null) mc.getConnection().sendCommand("recipe");
 			}
@@ -181,8 +222,8 @@ public final class RecipeScan {
 		return page + ":" + e.slot() + ":" + e.name();
 	}
 
-	private static void turn(AbstractContainerScreen<?> screen, List<Entry> entries, String words) {
-		Entry arrow = entries.stream().filter(e -> (e.slot() >= 45 || e.slot() < 9) && e.name().matches("(?i).*\\b(" + words + ")\\b.*")).findFirst().orElse(null);
+	private static void turn(AbstractContainerScreen<?> screen, List<Entry> entries, boolean forward) {
+		Entry arrow = entries.stream().filter(e -> pageArrow(e.slot(), e.name(), forward)).findFirst().orElse(null);
 		if (arrow == null) {
 			stop("Couldn't find the page arrow, scan stopped");
 			return;

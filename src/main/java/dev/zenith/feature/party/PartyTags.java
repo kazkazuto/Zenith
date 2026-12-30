@@ -29,7 +29,8 @@ public final class PartyTags {
 	private static final PartyType[] ANY = {}, DRAGS = {PartyType.DRAGONS, PartyType.GOLDEN, PartyType.ANCIENT},
 		FIGHTS = {PartyType.DRAGONS, PartyType.GOLDEN, PartyType.ANCIENT, PartyType.WARDEN, PartyType.DISTURBED},
 		HOLES = {PartyType.WORMHOLE, PartyType.CORE}, HOLE = {PartyType.WORMHOLE}, CORE = {PartyType.CORE},
-		WARDEN = {PartyType.WARDEN}, DISTURBED = {PartyType.DISTURBED}, DRAGON = {PartyType.DRAGONS}, GOLD = {PartyType.GOLDEN};
+		WARDEN = {PartyType.WARDEN}, DISTURBED = {PartyType.DISTURBED}, DRAGON = {PartyType.DRAGONS}, GOLD = {PartyType.GOLDEN},
+		ORION = {PartyType.ORION};
 
 	private static void tag(Kind kind, int color, PartyType[] types, String... labels) {
 		for (String label : labels) {
@@ -48,6 +49,7 @@ public final class PartyTags {
 		tag(Kind.ROLE, 0xFF6FA5, DISTURBED, "Goop Placer", "Mob Clearer");
 		tag(Kind.ROLE, 0x7AA2FF, HOLES, "Pleader", "Miner", "Warper", "Navigator");
 		tag(Kind.ROLE, 0xE58CFF, CORE, "Core Breaker", "Portal Holder");
+		tag(Kind.ROLE, 0x7FA8FF, ORION, "Star Reader", "Boss Caller", "Ophion Hunter");
 		tag(Kind.ROLE, 0x9FB4D8, ANY, "Leechers OK", "Extra Hands");
 
 		tag(Kind.GOAL, 0xFFD24D, ANY, "Profit", "XP", "Bestiary", "RNG Drop", "Quest", "Magic Find");
@@ -59,11 +61,22 @@ public final class PartyTags {
 		tag(Kind.GOAL, 0x6C8CFF, HOLE, "Mining", "Slayers", "Corpses", "Treasure Maps", "Rift Powder", "Gemstones", "Obsidian", "End Stone", "Exploring", "Soul of the Void");
 		tag(Kind.GOAL, 0xE36CFF, CORE, "Core Rush", "Core Only", "Wormhole Residue", "Split Cores");
 
+		tag(Kind.GOAL, 0x7FA8FF, ORION, "Ophion", "Draco", "Typhon", "Chimera", "Hydra", "Python", "Scorpius", "Minotaur", "Nemean Lion", "Talos",
+			"Constellations", "Dragonfall", "Eye of Typhon", "Heart of Draco", "Storm Core", "Ladon Materials");
+
+		// Ophion can't be hurt below a Legendary Ladon; the rest are what a host might ask for.
+		tag(Kind.GEAR, 0xFFFF62E6, ORION, "Need Mythic Ladon");
+		tag(Kind.GEAR, 0xFFFFBB49, ORION, "Need Legendary Ladon");
+		tag(Kind.GEAR, 0xFFD97AFF, ORION, "Need Epic Ladon");
+		tag(Kind.GEAR, 0xFF6C8CFF, ORION, "Need Rare Ladon");
+		tag(Kind.GEAR, 0xFF6BE58A, ORION, "Need Uncommon Ladon");
+		tag(Kind.GEAR, 0xFFE8E8F0, ORION, "Need Common Ladon", "Any Ladon");
 		tag(Kind.GEAR, 0x5BD3FF, ANY, "Max Gear", "Mid Gear", "Any Gear", "Booster Active", "Zenith User");
 		tag(Kind.GEAR, 0x4DB8FF, FIGHTS, "Terminator", "Hyperion", "Golden Dragon Pet");
 		tag(Kind.GEAR, 0x59C2A8, HOLES, "Wormhole Drill", "Wormhole Opener", "High Fortune", "Mining Speed", "Mining Spread", "Mole Pet");
 
 		tag(Kind.RULE, 0xFFB347, ANY, "FFA Loot", "Split Loot", "Leader Keeps Loot", "Own Drops", "No Leechers", "No AFK", "Listen to Leader", "Know the Fight", "Must Be Warped", "Ready Now", "Staff Party", "Ironman");
+		tag(Kind.RULE, 0x9CC4FF, ORION, "Share Hoard Spawns", "Caller Keeps Star", "Warp To Stars");
 		tag(Kind.RULE, 0xFF9F5C, DRAGS, "Eyes Split", "Bring Own Eyes", "Eyes Provided", "Host Buys Eyes");
 		tag(Kind.RULE, 0xFFA8E0, CORE, "Everyone Leaves After", "Stay Close", "One Core Each", "Host Gets Core", "Core Sold");
 		tag(Kind.RULE, 0xA8B8FF, HOLE, "Stay Together", "Free Roam", "Share the Map");

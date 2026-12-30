@@ -53,6 +53,12 @@ public final class ActivePet extends Feature implements Hud.Element {
 	private final ColorSetting textColor = add(new ColorSetting("textColor", "Level color", "The level in front of the pet's name. The name keeps its rarity color.", 0xFFAAAAAA));
 	private final BoolSetting rgb = add(new BoolSetting("rgb", "RGB text", "Flowing rainbow text instead.", false));
 
+	/** The pet last clicked in the menu: two of one kind can wear different skins, and only the click says which. */
+	private String pickedName = "", pickedSkin = "";
+	private int pickedLevel;
+	private long pickedUntil;
+	private static ActivePet instance;
+
 	/** The head as the pet floating beside you wears it, which shows its skin. */
 	private ItemStack worn;
 	private int ticks;
@@ -66,6 +72,7 @@ public final class ActivePet extends Feature implements Hud.Element {
 
 	@Override
 	public void init() {
+		instance = this;
 		Hud.register(this);
 		Chat.listen(l -> {
 			if (!enabled() && !TopBar.showing()) return;
@@ -87,12 +94,49 @@ public final class ActivePet extends Feature implements Hud.Element {
 		});
 	}
 
+	/** A click in a menu, before the server hears of it. */
+	public static void clicked(AbstractContainerScreen<?> menu, Slot slot) {
+		if (instance != null && slot != null && MENU.matcher(Text.plain(menu.getTitle()).strip()).matches()) instance.pick(slot.getItem());
+	}
+
+	private void pick(ItemStack stack) {
+		Matcher m = PET.matcher(Items.name(stack).strip());
+		if (!m.matches() || PetBinds.summoned(PetBinds.lore(stack))) return;
+		pickedName = m.group(2);
+		pickedLevel = Integer.parseInt(m.group(1));
+		pickedSkin = texture(stack);
+		pickedUntil = System.currentTimeMillis() + 5_000;
+	}
+
+	/** The server has summoned a pet: wear the skin of the one that was clicked. */
+	private void summoned(String name) {
+		if (!name.equals(pickedName) || System.currentTimeMillis() > pickedUntil) return;
+		pickedUntil = 0;
+		Config c = Config.get();
+		if (!name.equals(c.activePet)) return;
+		c.activePetSkin = pickedSkin;
+		c.activePetLevel = pickedLevel;
+		worn = null;
+		Config.save();
+	}
+
 	private void line(String line, String legacy) {
 		if (Chat.fromPlayer(line)) return;
 		Matcher m;
-		if ((m = AUTOPET.matcher(line)).find()) set(m.group(2), Integer.parseInt(m.group(1)), DropColours.colourOf(legacy, m.group(2)));
-		else if ((m = ACTIVATED.matcher(line)).matches()) set(m.group(2), Integer.parseInt(m.group(1)), DropColours.colourOf(legacy, m.group(2)));
-		else if ((m = SUMMON.matcher(line)).matches()) set(m.group(1), 0, DropColours.colourOf(legacy, m.group(1)));
+		if ((m = AUTOPET.matcher(line)).find()) {
+			// An autopet rule doesn't say which skin, so the one remembered from a click no longer counts.
+			Config.get().activePetSkin = "";
+			worn = null;
+			set(m.group(2), Integer.parseInt(m.group(1)), DropColours.colourOf(legacy, m.group(2)));
+		}
+		else if ((m = ACTIVATED.matcher(line)).matches()) {
+			set(m.group(2), Integer.parseInt(m.group(1)), DropColours.colourOf(legacy, m.group(2)));
+			summoned(m.group(2));
+		}
+		else if ((m = SUMMON.matcher(line)).matches()) {
+			set(m.group(1), 0, DropColours.colourOf(legacy, m.group(1)));
+			summoned(m.group(1));
+		}
 		else if ((m = DESPAWN.matcher(line)).matches() || (m = DEACTIVATED.matcher(line)).matches()) gone(m.group(1));
 		else if ((m = LEVELLED.matcher(line)).find() && m.group(1).equals(Config.get().activePet)) set(m.group(1), Integer.parseInt(m.group(2)), DropColours.colourOf(legacy, m.group(1)));
 	}
@@ -148,7 +192,10 @@ public final class ActivePet extends Feature implements Hud.Element {
 		if (same && level == 0) level = c.activePetLevel;
 		c.activePet = name;
 		c.activePetLevel = level;
-		if (!same) worn = null;
+		if (!same) {
+			worn = null;
+			c.activePetSkin = "";
+		}
 		Config.save();
 	}
 
@@ -179,7 +226,7 @@ public final class ActivePet extends Feature implements Hud.Element {
 			String name = m.group(2), texture = texture(stack);
 			int level = Integer.parseInt(m.group(1));
 			boolean isOut = PetBinds.summoned(PetBinds.lore(stack));
-			if (isOut) out.add(new Object[]{name, level, DropColours.colourOf(LootFeed.legacy(stack.getHoverName()), name)});
+			if (isOut) out.add(new Object[]{name, level, DropColours.colourOf(LootFeed.legacy(stack.getHoverName()), name), texture});
 			if (texture.isEmpty()) continue;
 			changed |= !texture.equals(skins.put(name + "|" + level, texture));
 			// Two pets of one kind: the one that's out, else the higher level, stands for the name.
@@ -189,7 +236,16 @@ public final class ActivePet extends Feature implements Hud.Element {
 			}
 		}
 		out.sort(java.util.Comparator.comparing(p -> GOOP.equals(p[0])));
-		for (Object[] p : out) set((String) p[0], (Integer) p[1], (String) p[2]);
+		for (Object[] p : out) {
+			set((String) p[0], (Integer) p[1], (String) p[2]);
+			Config c = Config.get();
+			// The menu marks the one that's out, so its skin is the right one.
+			if (p[0].equals(c.activePet) && !p[3].equals("") && !p[3].equals(c.activePetSkin)) {
+				c.activePetSkin = (String) p[3];
+				worn = null;
+				changed = true;
+			}
+		}
 		if (changed) Config.save();
 	}
 
@@ -263,7 +319,7 @@ public final class ActivePet extends Feature implements Hud.Element {
 	private ItemStack head(String pet) {
 		if (worn != null) return worn;
 		Config c = Config.get();
-		String texture = c.petSkins.get(pet + "|" + c.activePetLevel);
+		String texture = pet.equals(c.activePet) && !c.activePetSkin.isEmpty() ? c.activePetSkin : c.petSkins.get(pet + "|" + c.activePetLevel);
 		if (texture == null) texture = c.petSkins.get(pet);
 		if (texture == null) return ProfileItems.icon(pet);
 		if (!texture.equals(madeFrom)) {

@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 
-import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.regex.Matcher;
@@ -22,7 +21,7 @@ import java.util.regex.Pattern;
 public final class RarityMarks {
 	public enum Where {HOTBAR, SCREENS, STORAGE, PREVIEW}
 
-	private static final Pattern RARITY = Pattern.compile("\\b(VERY SPECIAL|SPECIAL|DIVINE|MYTHIC|LEGENDARY|EPIC|RARE|UNCOMMON|COMMON)\\b");
+	private static final Pattern RARITY = Pattern.compile("\\b(VERY SPECIAL|SPECIAL|SUPREME|DIVINE|MYTHIC|LEGENDARY|EPIC|RARE|UNCOMMON|COMMON)\\b");
 	private static final int NONE = 0;
 	private static final Map<ItemStack, Integer> COLOURS = new WeakHashMap<>();
 	private static final float[] GLOW = {0.30f, 0.20f, 0.13f, 0.08f, 0.04f, 0.02f};
@@ -93,13 +92,8 @@ public final class RarityMarks {
 	private static int read(ItemStack stack) {
 		ItemLore lore = stack.get(DataComponents.LORE);
 		if (lore != null) {
-			var lines = lore.lines();
-			for (int i = lines.size() - 1; i >= 0; i--) {
-				String line = lines.get(i).getString().trim();
-				if (!line.equals(line.toUpperCase(Locale.ROOT))) continue;
-				Matcher m = RARITY.matcher(line);
-				if (m.find()) return tier(m.group(1));
-			}
+			int rgb = badge(lore.lines());
+			if (rgb != NONE) return rgb;
 		}
 		// No rarity line: the color the item's name is written in, if it's one of the rarity colors.
 		Component name = stack.getHoverName();
@@ -107,9 +101,33 @@ public final class RarityMarks {
 				: java.util.Optional.of(style.getColor().getValue() & 0xFFFFFF), net.minecraft.network.chat.Style.EMPTY).orElse(null);
 		if (c == null) return NONE;
 		return switch (c) {
-			case 0x55FF55, 0x5555FF, 0xAA00AA, 0xFFAA00, 0xFF55FF, 0x55FFFF, 0xFF5555 -> c;
+			case 0xAA0000, 0x55FF55, 0x5555FF, 0xAA00AA, 0xFFAA00, 0xFF55FF, 0x55FFFF, 0xFF5555 -> c;
 			default -> NONE;
 		};
+	}
+
+	/** Use the color at the first letter of the rarity, ignoring borders, stars and other badge glyphs. */
+	public static int badge(java.util.List<Component> lines) {
+		for (int i = lines.size() - 1; i >= 0; i--) {
+			// A recombobulated item's rarity sits between scrambled characters: they aren't part of what it says.
+			var line = net.minecraft.network.chat.Component.empty();
+			lines.get(i).visit((style, part) -> {
+				if (!style.isObfuscated()) line.append(Component.literal(part).withStyle(style));
+				return java.util.Optional.empty();
+			}, net.minecraft.network.chat.Style.EMPTY);
+			String raw = line.getString();
+			Matcher match = RARITY.matcher(raw);
+			if (!match.find() || raw.substring(0, match.start()).codePoints().anyMatch(Character::isLetterOrDigit)) continue;
+			// Skip announcements and descriptions that happen to start with a rarity.
+			if (raw.substring(match.end()).codePoints().anyMatch(c -> Character.isLowerCase(c) || c == '!' || c == ':')) continue;
+			int[] at = {match.start()};
+			return line.visit((style, part) -> {
+				at[0] -= part.length();
+				if (at[0] >= 0) return java.util.Optional.<Integer>empty();
+				return java.util.Optional.of(style.getColor() == null ? tier(match.group(1)) : style.getColor().getValue() & 0xFFFFFF);
+			}, net.minecraft.network.chat.Style.EMPTY).orElse(NONE);
+		}
+		return NONE;
 	}
 
 	private static int tier(String rarity) {
@@ -120,6 +138,7 @@ public final class RarityMarks {
 			case "EPIC" -> 0xAA00AA;
 			case "LEGENDARY" -> 0xFFAA00;
 			case "MYTHIC" -> 0xFF55FF;
+			case "SUPREME" -> 0xAA0000;
 			case "DIVINE" -> 0x55FFFF;
 			case "SPECIAL", "VERY SPECIAL" -> 0xFF5555;
 			default -> NONE;
