@@ -137,8 +137,13 @@ public final class ItemValue {
       return value > npc ? new Market.Price(value, source, sure) : new Market.Price(npc, "NPC", true);
    }
 
+   private static final java.util.regex.Pattern CODES = java.util.regex.Pattern.compile("§.");
+   private static final java.util.regex.Pattern OTHERS = java.util.regex.Pattern.compile("[^a-z0-9]+");
+   private static final java.util.regex.Pattern EDGES = java.util.regex.Pattern.compile("^_|_$");
+
    private static String guess(String item) {
-      return item.replaceAll("§.", "").toLowerCase(Locale.ROOT).replace("'", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+      String lower = CODES.matcher(item).replaceAll("").toLowerCase(Locale.ROOT).replace("'", "");
+      return EDGES.matcher(OTHERS.matcher(lower).replaceAll("_")).replaceAll("");
    }
 
    /** The catalog misses some items, whose ids are simply their names. Only looked up where that costs nothing. */

@@ -63,7 +63,7 @@ public final class LividHighlight extends Panel {
 
 	/** Whether this is a fake Livid, or a fake's name tag, to leave off the screen. */
 	public static boolean hidden(Entity e) {
-		return instance != null && instance.enabled() && instance.hide.on() && instance.fakes.contains(e.getId());
+		return instance != null && instance.enabled() && !instance.fakes.isEmpty() && instance.hide.on() && instance.fakes.contains(e.getId());
 	}
 
 	@Override

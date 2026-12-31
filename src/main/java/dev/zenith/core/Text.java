@@ -7,14 +7,26 @@ import java.util.regex.Pattern;
 
 /** String helpers for reading server text. */
 public final class Text {
-	private static final Pattern CODES = Pattern.compile("§.");
-
 	private Text() {
 	}
 
 	/** Plain text with colour codes removed and whitespace trimmed. */
 	public static String plain(String s) {
-		return s == null ? "" : (s.indexOf('§') < 0 ? s : CODES.matcher(s).replaceAll("")).trim();
+		return s == null ? "" : strip(s).trim();
+	}
+
+	/** Color codes removed. Done by hand: this runs for every name on screen, many times a second. */
+	private static String strip(String s) {
+		int at = s.indexOf('§');
+		if (at < 0) return s;
+		StringBuilder out = new StringBuilder(s.length());
+		int from = 0, length = s.length();
+		while (at >= 0 && at + 1 < length) {
+			out.append(s, from, at);
+			from = at + 2;
+			at = s.indexOf('§', from);
+		}
+		return out.append(s, from, length).toString();
 	}
 
 	public static String plain(Component c) {

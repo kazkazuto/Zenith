@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
  * or the mana line, so it works even with the server's cooldown messages hidden.
  */
 public final class AbilityCooldowns extends Panel {
-	private static final Pattern COOLDOWN = Pattern.compile("^Cooldown: ([\\d.]+)s");
+	private static final Pattern COOLDOWN = Pattern.compile("^Cooldown: ([\\d.]+)\\s*(?:s\\b|sec)");
 	private static final Pattern ABILITY = Pattern.compile("^(?:Item )?Ability: (.+?)(?:\\s+(?:RIGHT|SNEAK|LEFT)[ A-Z]*)?$");
 	private static final Pattern MANA = Pattern.compile("-[\\d,]+ Mana \\((.+?)\\)");
 	private static final Pattern WAIT = Pattern.compile("on cooldown for ([\\d.]+)s");
@@ -103,7 +103,8 @@ public final class AbilityCooldowns extends Panel {
 				right = line.contains("RIGHT");
 			}
 			Matcher cd = COOLDOWN.matcher(line);
-			if (cd.find() && right) length = Math.round(Double.parseDouble(cd.group(1)) * 1000);
+			// Ghost Whistle and items like it name their ability without an "Ability: ... RIGHT CLICK" line.
+			if (cd.find() && (right || ability == null)) length = Math.round(Double.parseDouble(cd.group(1)) * 1000);
 		}
 		if (length <= 0) return;
 		String name = Items.name(stack);

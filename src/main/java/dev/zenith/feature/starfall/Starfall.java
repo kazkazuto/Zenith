@@ -253,9 +253,17 @@ public final class Starfall extends Feature implements Hud.Element {
 	public static boolean hides(Entity entity) {
 		Starfall it = instance;
 		if (it == null || !(entity instanceof TextDisplay) || !it.showsTags()) return false;
-		String name = Entities.name(entity);
-		return LABEL.matcher(name).find() || INSTRUCTION.matcher(name).find();
+		// Asked for every text display on every frame, so each label is only matched once.
+		var label = ((TextDisplay) entity).getText();
+		Boolean hidden = LABELS.get(label);
+		if (hidden == null) {
+			String name = Entities.name(entity);
+			LABELS.put(label, hidden = LABEL.matcher(name).find() || INSTRUCTION.matcher(name).find());
+		}
+		return hidden;
 	}
+
+	private static final java.util.Map<net.minecraft.network.chat.Component, Boolean> LABELS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
 	/** Whether stars are being tagged, so the waypoint leaves its own words off. */
 	public static boolean tagging() {

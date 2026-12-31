@@ -73,7 +73,7 @@ public final class WormholeExplorer extends Feature implements Hud.Element {
          return true;
       } else {
          for (String line : Area.sidebar()) {
-            String area = line.toLowerCase(Locale.ROOT).replaceAll("^[^a-z]+", "");
+            String area = BEFORE_WORDS.matcher(line.toLowerCase(Locale.ROOT)).replaceFirst("");
             if (area.startsWith("wormhole") && area.indexOf(58) < 0) {
                return true;
             }
@@ -135,6 +135,8 @@ public final class WormholeExplorer extends Feature implements Hud.Element {
       }
    }
 
+   private static final java.util.regex.Pattern BEFORE_WORDS = java.util.regex.Pattern.compile("^[^a-z]+");
+
    private boolean active() {
       if (!this.enabled()) {
          return false;
@@ -142,7 +144,7 @@ public final class WormholeExplorer extends Feature implements Hud.Element {
          return true;
       } else {
          for (String line : Area.sidebar()) {
-            String area = line.toLowerCase(Locale.ROOT).replaceAll("^[^a-z]+", "");
+            String area = BEFORE_WORDS.matcher(line.toLowerCase(Locale.ROOT)).replaceFirst("");
             if (area.startsWith("wormhole") && area.indexOf(58) < 0) {
                return true;
             }

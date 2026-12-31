@@ -4,8 +4,16 @@ import java.util.List;
 import java.util.Set;
 
 public final class Changelog {
-   public static final String VERSION = "6.9.0";
+   public static final String VERSION = "6.9.1";
    public static final List<Changelog.Release> RELEASES = List.of(
+      new Changelog.Release(
+         "6.9.1",
+         "Smoother FPS and a Ghost Whistle fix",
+         List.of(
+            "Better FPS in busy places like the End: HUD panels, name tags and Starfall labels do much less work every frame@@fix",
+            "Ghost Whistle, and items worded like it, now show on Ability Cooldowns@@fix"
+         )
+      ),
       new Changelog.Release(
          "6.9.0",
          "Orion's Starfall and a bigger recipe menu",

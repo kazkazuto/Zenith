@@ -1,5 +1,6 @@
 package dev.zenith.core;
 
+import com.google.common.collect.MapMaker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Display;
@@ -8,6 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Map;
 import java.util.function.Predicate;
 
 /** Finding Dragsim mobs by their name tags. */
@@ -15,11 +17,16 @@ public final class Entities {
 	private Entities() {
 	}
 
+	/** Names already read, by the very component: the server sends a new one when a name changes. */
+	private static final Map<Component, String> NAMES = new MapMaker().weakKeys().makeMap();
+
 	/** An entity's shown name: its custom name, or a text display's text. Plain text. */
 	public static String name(Entity e) {
-		if (e instanceof Display.TextDisplay td) return Text.plain(td.getText());
-		Component c = e.getCustomName();
-		return c == null ? "" : Text.plain(c);
+		Component c = e instanceof Display.TextDisplay td ? td.getText() : e.getCustomName();
+		if (c == null) return "";
+		String name = NAMES.get(c);
+		if (name == null) NAMES.put(c, name = Text.plain(c));
+		return name;
 	}
 
 	/**

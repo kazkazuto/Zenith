@@ -52,8 +52,20 @@ public abstract class Panel extends Feature implements Hud.Element {
 		return y;
 	}
 
+	private List<Row> cached = List.of();
+	private long cachedAt;
+
 	private List<Row> current(boolean sample) {
-		if (!sample) return enabled() && Minecraft.getInstance().player != null ? rows(false) : List.of();
+		if (!sample) {
+			if (!enabled() || Minecraft.getInstance().player == null) return List.of();
+			// Measuring and drawing ask several times a frame, and working the rows out can mean pricing every drop.
+			long now = System.nanoTime();
+			if (cachedAt == 0 || now - cachedAt > 50_000_000L) {
+				cached = rows(false);
+				cachedAt = now;
+			}
+			return cached;
+		}
 		List<Row> live = rows(false);
 		return live.isEmpty() ? rows(true) : live;
 	}
