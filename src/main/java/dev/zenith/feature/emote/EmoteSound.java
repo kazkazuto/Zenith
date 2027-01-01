@@ -74,16 +74,16 @@ final class EmoteSound extends AbstractTickableSoundInstance implements FabricSo
         private int cursor;
 
         Loop(AudioFormat input,ByteBuffer data,Move move,long start) throws IOException {
-            this(input,phrase(input,data,move),move.duration()/(double)move.repeats(),start);
+            this(input,phrase(input,data,move),move.soundPeriod(),start);
         }
 
         private static ByteBuffer phrase(AudioFormat format,ByteBuffer data,Move move) throws IOException {
             if(move.repeats()==1) return data;
-            // Six Seven ends on "highway". Mystery has a full musical bar slightly
-            // longer than its 438-frame motion capture. Include the seam crossfade.
+            // Six Seven ends on "highway". Mystery plays its whole song and joins on the
+            // beat, from the first note to the same note four phrases later. Include the seam crossfade.
             boolean six=move.id().equals("sixseven");
-            int first=Math.round(format.getSampleRate()*(six?.32f:0));
-            int count=Math.round(format.getSampleRate()*(six?2.501333f:7.333333f));
+            int first=Math.round(format.getSampleRate()*(six?.32f:.0326f));
+            int count=(int)Math.round(format.getSampleRate()*(six?2.501333:move.duration()/1000.));
             int bytes=format.getFrameSize();
             count+=Math.round(format.getSampleRate()*.008f);
             if((first+count)*bytes>data.remaining()) throw new IOException("Incomplete emote phrase");

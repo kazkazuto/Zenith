@@ -48,6 +48,9 @@ public final class Config {
    public List<Config.SavedWaypoint> savedWaypoints = new ArrayList<>();
    public boolean portalWaypoint = true;
    public boolean afkGoHub = true;
+   public boolean afkCommand = false;
+   public boolean afkPerformance = false;
+   public boolean afkCredits = true;
    public boolean autoReconnect = true;
    public boolean reconnectKeepTrying = true;
    public boolean reconnectOnlyAfk = false;
@@ -383,6 +386,10 @@ public final class Config {
    public int activePetLevel;
    public String activePetSkin = "";
    public boolean goopOut;
+   /** Running Community Shop upgrades and when they finish; below 0 once you've been told. */
+   public boolean hudChatDrag = true;
+   public dev.zenith.feature.mining.WormholeRuns.Totals wormholeRuns = new dev.zenith.feature.mining.WormholeRuns.Totals();
+   public HashMap<String, Long> communityUpgrades = new HashMap<>();
    public int goopLevel;
    public boolean lootDefaults;
    public HashMap<String, dev.zenith.core.LootPreferences.Rule> lootRules = new HashMap<>();
@@ -1405,6 +1412,28 @@ public final class Config {
          this.arrayAdded = 726;
          this.arrayModules.add("topPopups");
       }
+      if (this.arrayAdded < 727) {
+         this.arrayAdded = 727;
+         this.arrayModules.addAll(List.of("f.goopPetAlert", "f.hideBlockBits", "f.communityUpgrades"));
+      }
+      if (this.arrayAdded < 728) {
+         this.arrayAdded = 728;
+         this.arrayModules.add("f.armorDisplay");
+      }
+      if (this.arrayAdded < 729) {
+         this.arrayAdded = 729;
+         this.arrayModules.addAll(List.of("f.powderTracker", "f.powderChestAlert", "f.wormholeRuns", "f.satchelLoot", "f.coreLoot"));
+      }
+      if (this.arrayAdded < 730) {
+         this.arrayAdded = 730;
+         this.arrayModules.addAll(List.of("f.stashAlert", "f.stashValue"));
+      }
+      if (this.arrayAdded < 731) {
+         this.arrayAdded = 731;
+         this.arrayModules.add("f.ophionTracker");
+      }
+      if (this.wormholeRuns == null) this.wormholeRuns = new dev.zenith.feature.mining.WormholeRuns.Totals();
+      if (this.communityUpgrades == null) this.communityUpgrades = new HashMap<>();
       if (this.clipFolder == null) this.clipFolder = "";
       if (this.clipFfmpeg == null) this.clipFfmpeg = "";
       if (this.clipMic == null) this.clipMic = "";

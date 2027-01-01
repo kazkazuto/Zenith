@@ -8,6 +8,7 @@ import dev.zenith.core.DragSimOnly;
 import dev.zenith.core.Entities;
 import dev.zenith.core.Feature;
 import dev.zenith.feature.price.DropTable;
+import dev.zenith.feature.rune.KillRunes;
 import dev.zenith.setting.ActionSetting;
 import dev.zenith.setting.BoolSetting;
 import dev.zenith.setting.IntSetting;
@@ -128,21 +129,26 @@ public final class KillEffects extends Feature {
 		return it != null && it.enabled() && !DragSimOnly.hidden();
 	}
 
+	/** Whether kills are followed: for an effect of these, or for the rune on the weapon in your hand. */
+	private static boolean following() {
+		return on() || it != null && !DragSimOnly.hidden() && KillRunes.wanted();
+	}
+
 	@Override
 	public void init() {
 		ZenithChannel.listen("slayer_boss", line -> slayer = line.text("mob"));
 		ZenithChannel.listen("kill", line -> {
-			if (!on()) return;
+			if (!following()) return;
 			String mob = line.text("mob"), name = line.text("name");
 			killed(!slayer.isEmpty() && mob.equals(slayer) ? Kind.SLAYER : kind(mob, name), plain(name.isBlank() ? mob : name));
 		});
 		AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-			if (on() && world.isClientSide() && entity instanceof LivingEntity) hits.put(entity.getId(), Util.getMillis());
+			if (following() && world.isClientSide() && entity instanceof LivingEntity) hits.put(entity.getId(), Util.getMillis());
 			return InteractionResult.PASS;
 		});
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
 			// Some mobs are simply gone when they die, without falling over first.
-			if (on() && world == level && entity.getRemovalReason() != Entity.RemovalReason.UNLOADED_TO_CHUNK) fell(entity);
+			if (following() && world == level && entity.getRemovalReason() != Entity.RemovalReason.UNLOADED_TO_CHUNK) fell(entity);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		LevelRenderEvents.COLLECT_SUBMITS.register(this::render);
@@ -150,12 +156,12 @@ public final class KillEffects extends Feature {
 
 	/** A boss whose summary said you did damage; its kill line often came just before. */
 	public static void boss(String name) {
-		if (on()) it.killed(kind("", name), plain(name));
+		if (following()) it.killed(kind("", name), plain(name));
 	}
 
 	/** Your slayer boss is down, for when the server's own data is off. */
 	public static void slain() {
-		if (on()) it.killed(Kind.SLAYER, "");
+		if (following()) it.killed(Kind.SLAYER, "");
 	}
 
 	/** Which look a mob gets, from the names the server gives it. */
@@ -180,7 +186,7 @@ public final class KillEffects extends Feature {
 		return kind==Kind.SLAYER && dev.zenith.feature.price.Achievements.wearing(dev.zenith.feature.price.Achievements.Reward.NOVA);
 	}
 	private void killed(Kind kind, String name) {
-		if (TestMode.running() || !nova(kind) && Config.get().kill(kind).style.isEmpty()) return;
+		if (TestMode.running() || !KillRunes.wanted() && (!on() || !nova(kind) && Config.get().kill(kind).style.isEmpty())) return;
 		long now = Util.getMillis();
 		if (kind != Kind.MOB) {
 			// A boss can be told twice, by its kill line and by its summary.
@@ -224,7 +230,7 @@ public final class KillEffects extends Feature {
 			level = mc.level;
 			clear();
 		}
-		if (!on() || mc.level == null || mc.player == null) {
+		if (!following() || mc.level == null || mc.player == null) {
 			if (!fallen.isEmpty() || !waiting.isEmpty() || !dying.isEmpty() || !hits.isEmpty()) forget();
 			return;
 		}
@@ -236,7 +242,8 @@ public final class KillEffects extends Feature {
 			Fallen found = match(kill, mc.player.getEyePosition(), mc.player.getViewVector(1), now);
 			if (found != null) {
 				fallen.remove(found);
-				play(kill.kind, found.at, scale(kill.kind, found.tall));
+				if (on()) play(kill.kind, found.at, scale(kill.kind, found.tall));
+				KillRunes.died(found.at, found.tall);
 				each.remove();
 			} else if (now - kill.when > (kill.kind == Kind.MOB ? WAIT : BOSS_WAIT)) each.remove();
 		}

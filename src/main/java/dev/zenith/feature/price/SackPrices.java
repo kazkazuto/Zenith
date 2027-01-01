@@ -152,8 +152,8 @@ public final class SackPrices extends Feature {
     static String name(String id) {
         var item=Catalog.item(id);
         if (item!=null && !item.name().isBlank()) return item.name();
-        return Arrays.stream(id.split("_")).filter(s -> !s.isBlank()).map(s -> Character.toUpperCase(s.charAt(0))+s.substring(1))
-            .collect(java.util.stream.Collectors.joining(" "));
+        return dev.zenith.feature.recipe.Recipes.proper(Arrays.stream(id.split("_")).filter(s -> !s.isBlank()).map(s -> Character.toUpperCase(s.charAt(0))+s.substring(1))
+            .collect(java.util.stream.Collectors.joining(" ")));
     }
     private void update() {
         var all=SackValue.of(sacks,this::price);

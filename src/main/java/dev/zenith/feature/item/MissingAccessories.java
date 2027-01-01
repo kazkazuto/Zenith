@@ -80,6 +80,11 @@ public final class MissingAccessories extends Feature {
 		}));
 	}
 
+	/** Every accessory on the bag pages seen so far, so recipes can count the ones already in the bag. */
+	public static List<String> bag() {
+		return instance == null ? List.of() : instance.pages.values().stream().flatMap(List::stream).toList();
+	}
+
 	public static boolean active(AbstractContainerScreen<?> menu) {
 		return instance != null && instance.enabled() && instance.panel == menu;
 	}

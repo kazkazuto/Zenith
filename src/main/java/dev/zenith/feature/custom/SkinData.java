@@ -29,6 +29,78 @@ final class SkinData {
 	record Dye(String id, String name, int[] colors) {
 	}
 
+	/** The frames of the head skins that move: by the skin's own id, and by any texture among them. */
+	private record Moving(List<String> textures, int ticks) {
+	}
+
+	private static Map<String, Moving> moving;
+
+	private static Map<String, Moving> moving() {
+		if (moving != null) return moving;
+		moving = new java.util.HashMap<>();
+		Map<String, Moving> byTexture = new java.util.HashMap<>();
+		for (var e : read("skull_frames.json").entrySet()) {
+			JsonObject o = e.getValue().getAsJsonObject();
+			List<String> frames = new ArrayList<>();
+			for (JsonElement f : o.getAsJsonArray("frames")) frames.add(texture(f.getAsString()));
+			Moving m = new Moving(frames, o.get("ticks").getAsInt());
+			moving.put(e.getKey(), m);
+			for (JsonElement f : o.getAsJsonArray("frames")) byTexture.putIfAbsent(f.getAsString(), m);
+		}
+		moving.putAll(byTexture);
+		return moving;
+	}
+
+	static String texture(String hash) {
+		String url = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + hash + "\"}}}";
+		return Base64.getEncoder().encodeToString(url.getBytes(StandardCharsets.UTF_8));
+	}
+
+	private static final java.util.regex.Pattern HASH = java.util.regex.Pattern.compile("/texture/([0-9a-f]+)");
+	private static final Map<String, String> HASHES = new java.util.HashMap<>();
+
+	/** Which picture a head's texture value points at; the values themselves are written in different ways. */
+	static String hash(String texture) {
+		return HASHES.computeIfAbsent(texture, t -> {
+			try {
+				var m = HASH.matcher(new String(Base64.getDecoder().decode(t), StandardCharsets.UTF_8));
+				return m.find() ? m.group(1) : t;
+			} catch (IllegalArgumentException e) {
+				return t;
+			}
+		});
+	}
+
+	/** A skin known by one texture, with the rest of its frames when it's one that moves. */
+	private static Head still(String id, String catalogId, String name, String applies, String texture) {
+		Moving m = moving().get(catalogId.toUpperCase(java.util.Locale.ROOT));
+		if (m == null || m.textures.stream().noneMatch(t -> hash(t).equals(hash(texture)))) m = moving().get(hash(texture));
+		return m == null ? new Head(id, name, applies, List.of(texture), 1) : new Head(id, name, applies, m.textures, m.ticks);
+	}
+
+	/**
+	 * The heads without the ones that would look the same as another in the list: same frames, one still of a skin that is
+	 * also there moving, or a skin the server's pack has under the same name. {@code keep} is never dropped.
+	 * A color of its own, like "(Cactus)", stays: some moving skins run through all the colors there are.
+	 */
+	static List<Head> distinct(List<Head> all, List<Colorway> pack, String keep) {
+		java.util.Set<String> packed = new java.util.HashSet<>(), seen = new java.util.HashSet<>(), moves = new java.util.HashSet<>();
+		for (Colorway c : pack) packed.add(plain(c.name()));
+		for (Head h : all) if (h.textures().size() > 1) for (String t : h.textures()) moves.add(hash(t));
+		List<Head> out = new ArrayList<>();
+		for (Head h : all) {
+			java.util.Set<String> frames = new java.util.TreeSet<>();
+			for (String t : h.textures()) frames.add(hash(t));
+			boolean twin = !seen.add(String.join(",", frames)) || frames.size() == 1 && !h.name().endsWith(")") && moves.contains(frames.iterator().next()) || packed.contains(plain(h.name()));
+			if (!twin || h.id().equals(keep)) out.add(h);
+		}
+		return out;
+	}
+
+	private static String plain(String name) {
+		return name.toLowerCase(java.util.Locale.ROOT).replace("(furfsky)", "").replaceAll("\\bskin\\b|[^a-z0-9]", "");
+	}
+
 	private static Map<String, Head> heads;
 	private static Map<String, Dye> dyes;
 	private static JsonObject colorways;
@@ -36,7 +108,7 @@ final class SkinData {
 	private SkinData() {
 	}
 
-	private static JsonObject read(String file) {
+	static JsonObject read(String file) {
 		try (InputStream in = SkinData.class.getResourceAsStream("/assets/zenith_skins/" + file)) {
 			return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
 		} catch (Exception e) {
@@ -55,10 +127,7 @@ final class SkinData {
 			for (JsonElement v : skin.getAsJsonArray("variants")) {
 				JsonObject o = v.getAsJsonObject();
 				List<String> frames = new ArrayList<>();
-				for (JsonElement f : o.getAsJsonArray("frames")) {
-					String url = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + f.getAsString() + "\"}}}";
-					frames.add(Base64.getEncoder().encodeToString(url.getBytes(StandardCharsets.UTF_8)));
-				}
+				for (JsonElement f : o.getAsJsonArray("frames")) frames.add(texture(f.getAsString()));
 				String id = e.getKey() + ":" + o.get("name").getAsString();
 				heads.put(id, new Head(id, title + " (" + o.get("name").getAsString() + ")", "", frames, Math.max(1, o.get("ticks").getAsInt())));
 			}
@@ -68,7 +137,7 @@ final class SkinData {
 			JsonObject o = e.getAsJsonObject();
 			String id = o.get("id").getAsString();
 			String applies = o.has("applies") && !o.get("applies").isJsonNull() ? o.get("applies").getAsString() : "";
-			heads.put(id, new Head(id, o.get("name").getAsString(), applies, List.of(o.get("texture").getAsString()), 1));
+			heads.put(id, still(id, id, o.get("name").getAsString(), applies, o.get("texture").getAsString()));
 		}
 		return heads;
 	}
@@ -87,17 +156,26 @@ final class SkinData {
 			// Each dragon has its own Baby and Shimmer skin under the same name.
 			String name = item.name().equals("Baby Skin") || item.name().equals("Shimmer Skin")
 					? applies.replaceFirst(" Dragon Helmet.*", " ") + item.name() : item.name();
-			out.add(new Head("ds:" + item.id(), name, applies, List.of(item.skin()), 1));
+			out.add(still("ds:" + item.id(), item.id(), name, applies, item.skin()));
 		}
 		out.sort(java.util.Comparator.comparing(Head::name));
 		return out;
 	}
 
+	private static Map<String, Head> dragsim = Map.of();
+	private static int dragsimOf = -1;
+
 	/** A head skin by its id, DragSim's or one of the SkyBlock ones; null when there is none. */
 	static Head head(String id) {
 		if (!id.startsWith("ds:")) return heads().get(id);
-		for (Head h : dragsim()) if (h.id().equals(id)) return h;
-		return null;
+		// Asked for every frame while one is worn, so the catalog is only read again after it changed.
+		var catalog = dev.zenith.profile.Catalog.all();
+		if (catalog.size() != dragsimOf) {
+			dragsimOf = catalog.size();
+			dragsim = new java.util.HashMap<>();
+			for (Head h : dragsim()) dragsim.put(h.id(), h);
+		}
+		return dragsim.get(id);
 	}
 
 	/** The weapon and armor skins drawn by the server's resource pack, while it's loaded. */

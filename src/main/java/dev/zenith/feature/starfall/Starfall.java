@@ -291,19 +291,25 @@ public final class Starfall extends Feature implements Hud.Element {
 		return next == null ? null : next.at.add(0, -LABEL_ABOVE, 0);
 	}
 
+	/** Where a place in the world is on the screen, or null when it's behind you or out of view. */
+	static float[] onScreen(GuiGraphicsExtractor g, Vec3 at) {
+		var game = Minecraft.getInstance().gameRenderer;
+		var forward = game.getMainCamera().forwardVector();
+		Vec3 to = at.subtract(game.getMainCamera().position());
+		if (to.x * forward.x() + to.y * forward.y() + to.z * forward.z() <= 0) return null;
+		Vec3 screen = game.projectPointToScreen(at);
+		if (Math.abs(screen.x) > 1.1 || Math.abs(screen.y) > 1.1) return null;
+		return new float[]{(float) ((screen.x + 1) / 2 * g.guiWidth()), (float) ((1 - screen.y) / 2 * g.guiHeight())};
+	}
+
 	private void drawTags(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (stars.isEmpty() || mc.player == null || mc.options.hideGui || !showsTags()) return;
-		var camera = mc.gameRenderer.getMainCamera();
-		Vec3 from = camera.position();
-		var forward = camera.forwardVector();
 		Tag target = target();
 		for (Tag tag : stars) {
-			Vec3 to = tag.at.subtract(from);
-			if (to.x * forward.x() + to.y * forward.y() + to.z * forward.z() <= 0) continue;
-			Vec3 screen = mc.gameRenderer.projectPointToScreen(tag.at);
-			if (Math.abs(screen.x) > 1.1 || Math.abs(screen.y) > 1.1) continue;
-			float x = (float) ((screen.x + 1) / 2 * g.guiWidth()), y = (float) ((1 - screen.y) / 2 * g.guiHeight());
+			float[] at = onScreen(g, tag.at);
+			if (at == null) continue;
+			float x = at[0], y = at[1];
 			double away = mc.player.position().distanceTo(tag.at.add(0, -LABEL_ABOVE, 0));
 			boolean next = tag == target;
 			StarfallArt.tag(g, mc.font, x, y, tag.number, tag.of, away, next, tagSize.get() / 100f);

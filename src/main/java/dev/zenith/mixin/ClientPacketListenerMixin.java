@@ -160,6 +160,19 @@ abstract class ClientPacketListenerMixin {
    }
 
    @Inject(
+      method = {"handleParticleEvent"},
+      at = {@At("HEAD")},
+      cancellable = true,
+      require = 0
+   )
+   private void zenith$bowRune(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
+      if (Minecraft.getInstance().isSameThread()
+         && dev.zenith.feature.rune.Runes.replaces(packet.getParticle(), new net.minecraft.world.phys.Vec3(packet.getX(), packet.getY(), packet.getZ()))) {
+         ci.cancel();
+      }
+   }
+
+   @Inject(
       method = {"handleSetTime"},
       at = {@At("TAIL")}
    )

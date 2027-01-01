@@ -112,6 +112,14 @@ public final class Hud {
 	}
 
 	private static final List<Element> ELEMENTS = new ArrayList<>();
+	/** Each element's {x, y, w, h}, in the order they were drawn last frame. */
+	private static final java.util.Map<Element, int[]> DRAWN = new java.util.LinkedHashMap<>();
+	private static long drawnAt;
+
+	/** What's on screen now and where; empty while the HUD is hidden and nothing draws it. */
+	public static java.util.Map<Element, int[]> drawn() {
+		return net.minecraft.util.Util.getMillis() - drawnAt < 1000 ? DRAWN : java.util.Map.of();
+	}
 	/** The element being drawn, whose look the box and text take; null between them. */
 	private static Element drawing;
 
@@ -196,7 +204,11 @@ public final class Hud {
 	/** Puts an element where it was dragged to, on screen. */
 	public static void move(Element e, int x, int y, int screenW, int screenH) {
 		int[] s = e.size(true);
-		int w = s == null ? 0 : Math.round(s[0] * scale(e)), h = s == null ? 0 : Math.round(s[1] * scale(e));
+		move(e, x, y, s == null ? 0 : Math.round(s[0] * scale(e)), s == null ? 0 : Math.round(s[1] * scale(e)), screenW, screenH);
+	}
+
+	/** The same, for one that's this big on screen now. */
+	static void move(Element e, int x, int y, int w, int h, int screenW, int screenH) {
 		if (e.centered()) x += w / 2;
 		// Kept as where it would be with no bar.
 		int bar = dev.zenith.feature.TopBar.height();
@@ -293,6 +305,11 @@ public final class Hud {
 	public static void drawAll(GuiGraphicsExtractor g) {
 		// The editor draws its own samples.
 		if (editing()) return;
-		for (Element e : ELEMENTS) draw(g, e, false);
+		DRAWN.clear();
+		drawnAt = net.minecraft.util.Util.getMillis();
+		for (Element e : ELEMENTS) {
+			int[] b = draw(g, e, false);
+			if (b != null) DRAWN.put(e, b);
+		}
 	}
 }

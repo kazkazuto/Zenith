@@ -4,6 +4,8 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "BigHeadMixin",
+    "BlockBitsMixin",
+    "DisconnectedScreenAccess",
     "EmoteMixin",
     "EmoteWalkMixin",
     "EmoteStateMixin",
@@ -48,6 +50,8 @@
     "GameRendererMixin",
     "GuiMixin",
     "AfkCloseMixin",
+    "AfkQuietMixin",
+    "AfkFramesMixin",
     "ClientCommandsMixin",
     "HideArmorMixin",
     "HideHeadItemMixin",
@@ -103,7 +107,8 @@
     "InventoryEffectsMixin",
     "SoulRendererMixin",
     "SoulTagMixin",
-    "SoulTextMixin"
+    "SoulTextMixin",
+    "AvatarPoseAccess"
   ],
   "injectors": {
     "defaultRequire": 1

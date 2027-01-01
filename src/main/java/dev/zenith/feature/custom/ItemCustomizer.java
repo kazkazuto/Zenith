@@ -8,27 +8,49 @@ import dev.zenith.core.Category;
 import dev.zenith.core.Feature;
 import dev.zenith.mixin.ContainerScreenAccess;
 import dev.zenith.profile.ItemData;
-import dev.zenith.profile.ProfileItems;
+import dev.zenith.feature.rune.Rune;
+import dev.zenith.feature.rune.Runes;
 import dev.zenith.setting.ActionSetting;
+import dev.zenith.setting.IntSetting;
 import dev.zenith.ui.Toasts;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Util;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.DyedItemColor;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.level.block.SkullBlock;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -39,16 +61,48 @@ public final class ItemCustomizer extends Feature {
 	/** One item's chosen look. Empty strings and 0 mean left as it is. */
 	static final class Style {
 		String skin = "", dye = "", name = "";
+		/** An armor trim's pattern and its material, by their ids without "minecraft:". Both are set or neither. */
+		String trim = "", material = "";
+		/** The {@link Rune} on it, by name. */
+		String rune = "";
 		/** The name runs through the rainbow, at this speed from 1 to 10. */
 		boolean rainbow;
 		int speed;
 		/** 0 as it is, 1 always, 2 never. */
 		int glint;
+		/** Leaves out the undyed leather parts some packs draw over leather armor. */
+		boolean bare;
 
 		boolean plain() {
-			return skin.isEmpty() && dye.isEmpty() && name.isEmpty() && glint == 0 && !rainbow;
+			return skin.isEmpty() && dye.isEmpty() && name.isEmpty() && glint == 0 && !rainbow && !bare && !trimmed() && rune.isEmpty();
+		}
+
+		boolean trimmed() {
+			return !trim.isEmpty() && !material.isEmpty();
+		}
+
+		boolean same(Style o) {
+			return skin.equals(o.skin) && dye.equals(o.dye) && name.equals(o.name) && trim.equals(o.trim) && material.equals(o.material) && rune.equals(o.rune)
+					&& rainbow == o.rainbow && (!rainbow || speed == o.speed) && glint == o.glint && bare == o.bare;
+		}
+
+		Style copy() {
+			Style s = new Style();
+			s.skin = skin;
+			s.dye = dye;
+			s.name = name;
+			s.trim = trim;
+			s.material = material;
+			s.rune = rune;
+			s.rainbow = rainbow;
+			s.speed = speed;
+			s.glint = glint;
+			s.bare = bare;
+			return s;
 		}
 	}
+
+	private static final IntSetting runeSize = new IntSetting("runeSize", "Rune size", "How big the particles of the runes you picked are.", 100, 50, 250, "%");
 
 	private record Styled(int version, long frame, ItemStack copy) {
 	}
@@ -65,14 +119,19 @@ public final class ItemCustomizer extends Feature {
 	private static int version;
 
 	public ItemCustomizer() {
-		super("itemCustomizer", "Item Customizer", "Give your items skins and dyes that only you see. Hover an item in your inventory and press the customize key (C unless you change it below), or use /z customize on the one you hold.", Category.ITEMS, true);
+		super("itemCustomizer", "Item Customizer", "Give your items skins, dyes, armor trims, runes and names that only you see, and your pets other skins. Hover an item in your inventory and press the customize key (C unless you change it below), or use /z customize on the one you hold. Save whole outfits as loadouts and change between them with a key or /z loadout. From Eclipse by StylerWKeys.", Category.ITEMS, true);
 		instance = this;
 		add(new ActionSetting("open", "Customize held item", "Opens the customizer for the item in your hand.", "Open", ItemCustomizer::openHeld));
+		add(new ActionSetting("pets", "Pet skins", "Gives your pets another skin, on your screen only. You can also press the customize key over a pet in the pet menu.", "Open", ItemCustomizer::openPets));
+		add(runeSize);
 	}
 
 	@Override
 	public void init() {
 		load();
+		Loadouts.load();
+		PetSkins.init();
+		Runes.init();
 		// Your name for an item, at the top of its tooltip.
 		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
 			var name = renamed(stack);
@@ -84,6 +143,7 @@ public final class ItemCustomizer extends Feature {
 				if (!enabled() || !dev.zenith.Zenith.CUSTOMIZE_KEY.matches(event) || event.hasControlDown() || s.getFocused() instanceof net.minecraft.client.gui.components.EditBox) return true;
 				var slot = ((ContainerScreenAccess) container).zenith$hoveredSlot();
 				if (slot == null || !slot.hasItem()) return true;
+				if (PetSkins.openFrom(s, slot.getItem())) return false;
 				open(slot.getItem(), s);
 				return false;
 			});
@@ -95,7 +155,36 @@ public final class ItemCustomizer extends Feature {
 		if (mc.player != null) open(mc.player.getMainHandItem(), mc.screen);
 	}
 
+	private static void openPets() {
+		if (PetSkins.pets().isEmpty()) {
+			Toasts.show("Open /pet once so your pets are known", false);
+			return;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null) mc.execute(() -> mc.setScreen(CustomizeScreen.forPet(mc.screen, PetSkins.pets().getFirst())));
+	}
+
+	/** How big runes are, as a part of their own size. */
+	public static float runeScale() {
+		return runeSize.get() / 100f;
+	}
+
+	static IntSetting runeSize() {
+		return runeSize;
+	}
+
+	/** The rune picked for an item that can still have it, or null. */
+	public static Rune rune(ItemStack stack) {
+		Style style = look(stack);
+		Rune rune = style == null ? null : Rune.of(style.rune);
+		return rune != null && rune.fits(stack) ? rune : null;
+	}
+
 	private static void open(ItemStack stack, net.minecraft.client.gui.screens.Screen parent) {
+		if (instance == null || !instance.enabled()) {
+			Toasts.show("Turn on Item Customizer in the Items tab first", false);
+			return;
+		}
 		if (key(stack).isEmpty()) {
 			Toasts.show("Hold or hover a DragSim item to customize it", false);
 			return;
@@ -132,6 +221,29 @@ public final class ItemCustomizer extends Feature {
 		return styles.computeIfAbsent(key, k -> new Style());
 	}
 
+	/** Looks the customizer is trying out, by item, in place of the saved ones. */
+	private static Map<String, Style> trials = Map.of();
+
+	/** Draws these looks without keeping them; an empty map goes back to the saved ones. */
+	static void trial(Map<String, Style> looks) {
+		if (looks.isEmpty() && trials.isEmpty()) return;
+		trials = looks;
+		version++;
+	}
+
+	/** The look a stack is drawn with, or null. */
+	private static Style look(ItemStack stack) {
+		if (instance == null || !instance.enabled() || styles.isEmpty() && trials.isEmpty() || stack == null || stack.isEmpty()) return null;
+		String key = key(stack);
+		Style trial = trials.get(key);
+		return trial != null ? trial : styles.get(key);
+	}
+
+	/** The look being edited moved, to be drawn right away and written by {@link #changed} later. */
+	static void touch() {
+		version++;
+	}
+
 	static void changed() {
 		version++;
 		styles.values().removeIf(Style::plain);
@@ -143,6 +255,15 @@ public final class ItemCustomizer extends Feature {
 		}
 	}
 
+	/** Gives an item a whole look at once; {@link #changed} keeps it. */
+	static void put(String key, Style style) {
+		styles.put(key, style);
+	}
+
+	static boolean on() {
+		return instance != null && instance.enabled();
+	}
+
 	static void reset(String key) {
 		styles.remove(key);
 		changed();
@@ -150,9 +271,8 @@ public final class ItemCustomizer extends Feature {
 
 	/** The stack to draw in place of this one: itself unless it has a look. */
 	public static ItemStack forRender(ItemStack stack) {
-		if (instance == null || !instance.enabled() || styles.isEmpty() || stack == null || stack.isEmpty()) return stack;
-		Style style = styles.get(key(stack));
-		return style == null ? stack : apply(stack, style);
+		Style style = look(stack);
+		return style == null ? PetSkins.forMenu(stack) : apply(stack, style);
 	}
 
 	/** What the item looked like with its enchantment outline, redrawn over a texture you swapped in: the outline layers of the item's own outline model. */
@@ -164,8 +284,7 @@ public final class ItemCustomizer extends Feature {
 	 * have had an outline, and a pack made for Zenith has outline models for it. The swapped model has no outline of its own.
 	 */
 	public static ItemStack outlineOf(ItemStack stack) {
-		if (instance == null || !instance.enabled() || styles.isEmpty() || stack == null || stack.isEmpty()) return null;
-		Style style = styles.get(key(stack));
+		Style style = look(stack);
 		if (style == null || style.skin.isEmpty() || style.skin.startsWith("head:")) return null;
 		dev.zenith.Config c = dev.zenith.Config.get();
 		if (!c.enchantOutlines) return null;
@@ -204,11 +323,11 @@ public final class ItemCustomizer extends Feature {
 		ItemStack copy = stack.copy();
 		if (style.skin.startsWith("head:")) {
 			SkinData.Head head = SkinData.head(style.skin.substring(5));
-			if (head != null && skull(copy)) {
-				// Any kind of head can wear any head skin.
+			if (head != null && takesHead(copy)) {
+				// Any kind of head or helmet can wear any head skin.
 				if (!copy.is(Items.PLAYER_HEAD)) copy = copy.transmuteCopy(Items.PLAYER_HEAD);
 				copy.set(DataComponents.ITEM_MODEL, Items.PLAYER_HEAD.components().get(DataComponents.ITEM_MODEL));
-				ProfileItems.skin(copy, head.textures().get((int) (Util.getMillis() / (50L * head.ticks()) % head.textures().size())));
+				copy.set(DataComponents.PROFILE, HeadFrames.now(head));
 			}
 		} else if (style.skin.startsWith("pack:")) {
 			Identifier model = Identifier.tryParse(style.skin.substring(5));
@@ -217,14 +336,125 @@ public final class ItemCustomizer extends Feature {
 			copy.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("zenith_skins", style.skin.substring(6)));
 		}
 		int color = color(style.dye);
-		if (color >= 0) copy.set(DataComponents.DYED_COLOR, new DyedItemColor(color));
+		if (color >= 0) {
+			copy.set(DataComponents.DYED_COLOR, new DyedItemColor(color));
+			// Only leather takes color, so another kind of armor gets the look of leather with it.
+			if (leathered(stack)) {
+				var leather = leather(armorSlot(stack)).components();
+				copy.set(DataComponents.EQUIPPABLE, leather.get(DataComponents.EQUIPPABLE));
+				if (style.skin.isEmpty()) copy.set(DataComponents.ITEM_MODEL, leather.get(DataComponents.ITEM_MODEL));
+			}
+		}
+		if (style.trimmed() && trimmable(stack)) trim(copy, style);
 		if (style.glint != 0) copy.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, style.glint == 1);
 		if (!style.name.isEmpty() || style.rainbow) copy.set(DataComponents.CUSTOM_NAME, nameOf(stack, style));
+		if (style.bare) BARE.add(copy);
 		STYLED.put(stack, new Styled(version, frame, copy));
 		return copy;
 	}
 
-	static boolean skull(ItemStack stack) {
+	/** Where a piece of armor or a head is worn, or null for anything else. */
+	public static EquipmentSlot armorSlot(ItemStack stack) {
+		Equippable worn = stack.get(DataComponents.EQUIPPABLE);
+		return worn == null || stack.has(DataComponents.GLIDER) || worn.slot().getType() != EquipmentSlot.Type.HUMANOID_ARMOR ? null : worn.slot();
+	}
+
+	/** Armor the game draws as armor on the body, which is what a trim goes over. */
+	static boolean trimmable(ItemStack stack) {
+		return armorSlot(stack) != null && stack.get(DataComponents.EQUIPPABLE).assetId().isPresent();
+	}
+
+	/** Anything a head skin can go on: a head, or whatever is worn as a helmet. */
+	static boolean takesHead(ItemStack stack) {
+		return skull(stack) || armorSlot(stack) == EquipmentSlot.HEAD;
+	}
+
+	/** Styled copies drawn without their undyed parts. */
+	private static final Set<ItemStack> BARE = Collections.newSetFromMap(new WeakHashMap<>());
+
+	/** The layers to wear, without the ones a dye doesn't reach when this look hides them. */
+	public static List<EquipmentClientInfo.Layer> layers(ItemStack stack, List<EquipmentClientInfo.Layer> all) {
+		if (BARE.isEmpty() || !BARE.contains(stack) || all.stream().noneMatch(l -> l.dyeable().isPresent())) return all;
+		return all.stream().filter(l -> l.dyeable().isPresent()).toList();
+	}
+
+	/** The same for the item's picture: leather's undyed parts are the textures named "_overlay". */
+	public static void bareIcon(ItemStackRenderState state, ItemStack stack) {
+		if (BARE.isEmpty() || !BARE.contains(stack)) return;
+		boolean cut = false;
+		for (int i = 0; i < state.activeLayerCount; i++) cut |= state.layers[i].prepareQuadList().removeIf(q -> !q.materialInfo().isTinted() && q.materialInfo().sprite().contents().name().getPath().endsWith("_overlay"));
+		if (cut) state.appendModelIdentityElement("zenith:bare");
+	}
+
+	/**
+	 * Puts a swapped skin on the head of someone wearing it. The game draws a worn head from its own face and never looks
+	 * at its item model, so a skin that is a model has to go on as an item, and one that is a head has to hide the helmet.
+	 */
+	public static void wearHead(HumanoidRenderState state, ItemStack worn, ItemModelResolver models, Player player) {
+		Style style = look(worn);
+		if (style == null || style.skin.isEmpty()) return;
+		ItemStack styled = apply(worn, style);
+		if (style.skin.startsWith("head:")) {
+			if (!styled.is(Items.PLAYER_HEAD)) return;
+			state.headItem.clear();
+			state.wornHeadType = SkullBlock.Types.PLAYER;
+			state.wornHeadProfile = styled.get(DataComponents.PROFILE);
+		} else {
+			state.wornHeadType = null;
+			state.wornHeadProfile = null;
+			models.updateForLiving(state.headItem, styled, ItemDisplayContext.HEAD, player);
+		}
+		state.headEquipment = ItemStack.EMPTY;
+	}
+
+	private static boolean takesColor(ItemStack stack) {
+		return stack.has(DataComponents.DYED_COLOR) || BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().startsWith("leather_");
+	}
+
+	/** Armor that isn't leather: a dye turns it into the leather look. */
+	static boolean leathered(ItemStack stack) {
+		return !takesColor(stack) && trimmable(stack);
+	}
+
+	static boolean dyeable(ItemStack stack) {
+		return takesColor(stack) || leathered(stack);
+	}
+
+	static Item leather(EquipmentSlot slot) {
+		return switch (slot) {
+			case HEAD -> Items.LEATHER_HELMET;
+			case LEGS -> Items.LEATHER_LEGGINGS;
+			case FEET -> Items.LEATHER_BOOTS;
+			default -> Items.LEATHER_CHESTPLATE;
+		};
+	}
+
+	/** The armor texture to wear in place of a piece's own: leather's for a dyed piece that isn't leather. */
+	public static ResourceKey<EquipmentAsset> wornAsset(ItemStack stack, ResourceKey<EquipmentAsset> own) {
+		Style style = look(stack);
+		if (style == null || style.dye.isEmpty()) return own;
+		// The stack here can be the item or its styled copy already.
+		Equippable worn = apply(stack, style).get(DataComponents.EQUIPPABLE);
+		return worn != null && worn.assetId().filter(EquipmentAssets.LEATHER::equals).isPresent() ? EquipmentAssets.LEATHER : own;
+	}
+
+	/** The trims there are on this server, by registry, or null when it has none. */
+	static <T> HolderLookup.RegistryLookup<T> trims(ResourceKey<? extends Registry<T>> kind) {
+		var level = Minecraft.getInstance().level;
+		return level == null ? null : level.registryAccess().lookup(kind).orElse(null);
+	}
+
+	private static void trim(ItemStack copy, Style style) {
+		var patterns = trims(Registries.TRIM_PATTERN);
+		var materials = trims(Registries.TRIM_MATERIAL);
+		Identifier pattern = Identifier.tryParse(style.trim), material = Identifier.tryParse(style.material);
+		if (patterns == null || materials == null || pattern == null || material == null) return;
+		var p = patterns.get(ResourceKey.create(Registries.TRIM_PATTERN, pattern));
+		var m = materials.get(ResourceKey.create(Registries.TRIM_MATERIAL, material));
+		if (p.isPresent() && m.isPresent()) copy.set(DataComponents.TRIM, new ArmorTrim(m.get(), p.get()));
+	}
+
+	public static boolean skull(ItemStack stack) {
 		return stack.getItem() instanceof net.minecraft.world.item.BlockItem block && block.getBlock() instanceof net.minecraft.world.level.block.AbstractSkullBlock;
 	}
 
@@ -260,8 +490,7 @@ public final class ItemCustomizer extends Feature {
 
 	/** The name you gave this item, or null. */
 	public static net.minecraft.network.chat.Component renamed(ItemStack stack) {
-		if (instance == null || !instance.enabled() || styles.isEmpty() || stack == null || stack.isEmpty()) return null;
-		Style style = styles.get(key(stack));
+		Style style = look(stack);
 		return style == null || style.name.isEmpty() && !style.rainbow ? null : nameOf(stack, style);
 	}
 
@@ -309,14 +538,23 @@ public final class ItemCustomizer extends Feature {
 		return FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("item-looks.json");
 	}
 
+	/** Whether a look read from a file is whole; one from before trims gets what it's missing. */
+	static boolean sound(Style s) {
+		if (s == null || s.skin == null || s.dye == null) return false;
+		s.name = s.name == null ? "" : s.name;
+		s.trim = s.trim == null ? "" : s.trim;
+		s.material = s.material == null ? "" : s.material;
+		s.rune = s.rune == null ? "" : s.rune;
+		return true;
+	}
+
 	private static void load() {
 		try {
 			if (!Files.exists(file())) return;
 			Map<String, Style> m = GSON.fromJson(Files.readString(file()), new TypeToken<LinkedHashMap<String, Style>>() {
 			}.getType());
 			if (m != null) styles = m;
-			styles.values().removeIf(s -> s == null || s.skin == null || s.dye == null);
-			styles.values().forEach(s -> s.name = s.name == null ? "" : s.name);
+			styles.values().removeIf(s -> !sound(s));
 		} catch (Exception e) {
 			Zenith.LOG.error("Couldn't load item looks", e);
 		}

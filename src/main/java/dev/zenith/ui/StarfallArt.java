@@ -190,6 +190,24 @@ public final class StarfallArt {
 		for (int i = 1; i < 4; i++) Draw.rect(g, x + 9 + (WIDTH - 18) * i / 4, y + 34, 1, 6, 0x70060813);
 	}
 
+	/** A name and a detail on a small glass tag, pointing down at its spot. */
+	public static void mark(GuiGraphicsExtractor g, Font font, float x, float y, String label, String detail, int color, float size) {
+		int w = 22 + font.width(label) + font.width(detail), h = 19;
+		float margin = Math.min(g.guiWidth() / 2f, (w / 2f + 3) * size);
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(Math.clamp(x, margin, g.guiWidth() - margin), Math.clamp(y, (h + 9) * size, (float) g.guiHeight()));
+		pose.scale(size, size);
+		int left = -w / 2, top = -h - 6, cy = top + h / 2;
+		glass(g, left, top, w, h, 6, .92f, 0);
+		Draw.roundOutline(g, left, top, w, h, 6, Anim.withAlpha(color, .55f));
+		Draw.text(g, font, label, left + 7, cy - 4, Theme.TEXT);
+		Draw.rect(g, left + 11 + font.width(label), cy - 5, 1, 10, 0x42FFFFFF);
+		Draw.textRight(g, font, detail, left + w - 7, cy - 4, color);
+		for (int i = 0; i < 4; i++) Draw.rect(g, -3 + i, -6 + i, 7 - i * 2, 1, color);
+		pose.popMatrix();
+	}
+
 	public static void tag(GuiGraphicsExtractor g, Font font, float x, float y, int number, int of, double away, boolean next, float size) {
 		String label = (next ? "Star " : "") + number + "/" + of;
 		String distance = (away < 10 ? String.format(java.util.Locale.US, "%.1f", away) : Long.toString(Math.round(away))) + "m";

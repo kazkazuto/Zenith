@@ -13,8 +13,8 @@ import java.util.function.IntConsumer;
  * the hex code, which can be typed. Any color can be made. Kept as hue, saturation and brightness while open, so the hue
  * stays put when you drag into grey or black.
  */
-final class ColorPicker {
-	static final int WIDTH = 176, HEIGHT = 154, BOX_H = 100, PAD = 8;
+public final class ColorPicker {
+	public static final int WIDTH = 176, HEIGHT = 154, BOX_H = 100, PAD = 8;
 
 	final String owner;
 	final int x, y;
@@ -30,7 +30,7 @@ final class ColorPicker {
 	private boolean editing;
 
 	/** Shared standalone picker for the social screens, including keyboard and clipboard input. */
-	void drawEditable(GuiGraphicsExtractor g, Font font) {
+	public void drawEditable(GuiGraphicsExtractor g, Font font) {
 		g.nextStratum();
 		draw(g);
 		int hx = x + PAD + 22, hw = WIDTH - PAD * 2 - 22;
@@ -41,7 +41,7 @@ final class ColorPicker {
 		} else Draw.text(g, font, hex(color), hx + 6, hexY() + 4, Theme.TEXT);
 	}
 
-	void clickEditable(Font font, double mx, double my) {
+	public void clickEditable(Font font, double mx, double my) {
 		if (overHex(mx, my)) {
 			if (!editing) {
 				hexField.set(hex(color));
@@ -55,17 +55,17 @@ final class ColorPicker {
 		}
 	}
 
-	void key(KeyEvent event) {
+	public void key(KeyEvent event) {
 		if (editing && hexField.key(event)) type(hexField.text());
 	}
 
-	void input(String text) {
+	public void input(String text) {
 		if (!editing) return;
 		hexField.type(text);
 		type(hexField.text());
 	}
 
-	ColorPicker(String owner, int x, int y, int current, IntConsumer set) {
+	public ColorPicker(String owner, int x, int y, int current, IntConsumer set) {
 		this.owner = owner;
 		this.x = x;
 		this.y = y;
@@ -78,7 +78,7 @@ final class ColorPicker {
 		Color.RGBtoHSB(color >> 16 & 0xFF, color >> 8 & 0xFF, color & 0xFF, hsb);
 	}
 
-	static String hex(int color) {
+	public static String hex(int color) {
 		return String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
 	}
 
@@ -111,7 +111,7 @@ final class ColorPicker {
 		return y + HEIGHT - PAD - 16;
 	}
 
-	boolean over(double mx, double my) {
+	public boolean over(double mx, double my) {
 		return Draw.inside(mx, my, x, y, WIDTH, HEIGHT);
 	}
 
@@ -127,7 +127,7 @@ final class ColorPicker {
 		drag(mx, my);
 	}
 
-	void drag(double mx, double my) {
+	public void drag(double mx, double my) {
 		if (dragging == 0) return;
 		int w = WIDTH - PAD * 2;
 		float across = (float) Math.clamp((mx - x - PAD) / (double) w, 0, 1);
@@ -140,7 +140,7 @@ final class ColorPicker {
 		set.accept(color);
 	}
 
-	void release() {
+	public void release() {
 		dragging = 0;
 	}
 

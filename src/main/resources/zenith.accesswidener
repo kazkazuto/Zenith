@@ -16,3 +16,8 @@ accessible	field	net/minecraft/client/gui/GuiGraphicsExtractor	guiRenderState	Ln
 accessible	field	net/minecraft/world/entity/Display$TextDisplay	DATA_TEXT_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;
 accessible	field	net/minecraft/world/entity/Display	DATA_VIEW_RANGE_ID	Lnet/minecraft/network/syncher/EntityDataAccessor;
 accessible	field	com/mojang/blaze3d/opengl/GlBuffer	handle	I
+# Item Customizer: leaving leather's undyed parts out of an item's picture.
+accessible	field	net/minecraft/client/renderer/item/ItemStackRenderState	layers	[Lnet/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState;
+accessible	field	net/minecraft/client/renderer/item/ItemStackRenderState	activeLayerCount	I
+# Runes: a trail ends when its arrow is stuck in something.
+accessible	method	net/minecraft/world/entity/projectile/arrow/AbstractArrow	isInGround	()Z

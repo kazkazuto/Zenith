@@ -4,6 +4,7 @@ import dev.zenith.Config;
 import dev.zenith.api.Ext;
 import dev.zenith.core.Area;
 import dev.zenith.core.Chat;
+import dev.zenith.core.DragSimOnly;
 import dev.zenith.core.Say;
 import dev.zenith.core.Text;
 import dev.zenith.ui.Anim;
@@ -39,10 +40,29 @@ public final class Afk {
    private static boolean wasInWorld;
    private static long since;
 
+   public static final int QUIET_FPS = 30;
+   /** Set while AFK mode itself sends /afk, so that one isn't taken for yours. */
+   private static boolean sending;
+
    private Afk() {
    }
 
+   /** Performance mode is showing only the /afk menu: no world, HUD or other panels. */
+   public static boolean quiet() {
+      return active && Config.get().afkPerformance && isMenu(Minecraft.getInstance().screen);
+   }
+
+   /** Your own /afk, when it's set to start AFK mode instead; true when it was taken. */
+   static boolean command(String command) {
+      if (sending || !Config.get().afkCommand || !command.equalsIgnoreCase("afk") || DragSimOnly.hidden()) return false;
+      var server = Minecraft.getInstance().getCurrentServer();
+      if (server == null || !DragSimOnly.isDragSim(server.ip)) return false;
+      toggle();
+      return true;
+   }
+
    public static void init() {
+      AfkCredits.init();
       Chat.listen(line -> {
          if (active) {
             String t = line.text();
@@ -193,7 +213,12 @@ public final class Afk {
                   if (hub) {
                      lastTry = now;
                      tries++;
-                     mc.getConnection().sendCommand("afk");
+                     sending = true;
+                     try {
+                        mc.getConnection().sendCommand("afk");
+                     } finally {
+                        sending = false;
+                     }
                   } else {
                      if (Config.get().afkGoHub && place != Area.Place.UNKNOWN && now - lastHub > 20000L) {
                         lastHub = now;

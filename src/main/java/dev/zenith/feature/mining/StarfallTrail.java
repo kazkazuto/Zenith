@@ -99,7 +99,7 @@ public final class StarfallTrail extends Feature {
       }
    }
 
-   private static void beacon(Vec3 star, int color) {
+   public static void beacon(Vec3 star, int color) {
       float pulse = .5f + .5f * (float) Math.sin(System.currentTimeMillis() % 1800 * Math.PI / 900);
       World.tint(new AABB(star.x - .51, star.y, star.z - .51, star.x + .51, star.y + 1.01, star.z + .51),
             Anim.withAlpha(color, .09f + .06f * pulse), true);
@@ -132,33 +132,37 @@ public final class StarfallTrail extends Feature {
 
       public Hud.Layout prepare(boolean sample) {
          if (!sample && (!switchedOn() || star == null)) return null;
-         var mc = Minecraft.getInstance();
-         var camera = mc.gameRenderer.getMainCamera();
+         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
          Vec3 delta = sample ? new Vec3(6, -2, -12) : star.add(0, .5, 0).subtract(camera.position());
-         boolean vertical = delta.horizontalDistance() < .8;
-         double angle = vertical ? 0 : turn(delta, sample ? 0 : camera.yRot());
-         long degrees = Math.round(Math.abs(angle));
-         String side = angle < 0 ? "Left" : "Right";
-         String aim = vertical ? (delta.y < 0 ? "Look down" : "Look up")
-               : degrees <= 5 ? "Ahead" : (degrees >= 120 ? "Behind · " : "") + side + " " + degrees + "°";
-         String distance = "Next star · " + Math.round(delta.length()) + "m";
-         int w = 34 + Math.max(mc.font.width(aim), mc.font.width(distance));
-         int color = colour.argb();
-         return new Hud.Layout(new int[]{w, 28}, (g, x, y) -> {
-            if (Hud.boxed()) {
-               Draw.round(g, x, y, w, 28, 9, Anim.withAlpha(0xFF121322, .88f * Hud.opacity(this)));
-               Draw.roundOutline(g, x, y, w, 28, 9, Anim.withAlpha(color, .48f * Hud.opacity(this)));
-            }
-            var pose = g.pose();
-            pose.pushMatrix();
-            pose.translate(x + 14, y + 14);
-            pose.rotate((float) Math.toRadians(vertical && delta.y < 0 ? 180 : angle));
-            pointer(g, color);
-            pose.popMatrix();
-            Draw.text(g, mc.font, aim, x + 27, y + 5, color);
-            Draw.text(g, mc.font, distance, x + 27, y + 16, 0xFFEBE8F7);
-         });
+         return arrow(this, delta, sample ? 0 : camera.yRot(), "Next star", colour.argb());
       }
+   }
+
+   /** The arrow card: which way to turn for something this far from the camera, its name and how far it is. */
+   public static Hud.Layout arrow(Hud.Element card, Vec3 delta, float yaw, String what, int color) {
+      var font = Minecraft.getInstance().font;
+      boolean vertical = delta.horizontalDistance() < .8;
+      double angle = vertical ? 0 : turn(delta, yaw);
+      long degrees = Math.round(Math.abs(angle));
+      String side = angle < 0 ? "Left" : "Right";
+      String aim = vertical ? (delta.y < 0 ? "Look down" : "Look up")
+            : degrees <= 5 ? "Ahead" : (degrees >= 120 ? "Behind · " : "") + side + " " + degrees + "°";
+      String distance = what + " · " + Math.round(delta.length()) + "m";
+      int w = 34 + Math.max(font.width(aim), font.width(distance));
+      return new Hud.Layout(new int[]{w, 28}, (g, x, y) -> {
+         if (Hud.boxed()) {
+            Draw.round(g, x, y, w, 28, 9, Anim.withAlpha(0xFF121322, .88f * Hud.opacity(card)));
+            Draw.roundOutline(g, x, y, w, 28, 9, Anim.withAlpha(color, .48f * Hud.opacity(card)));
+         }
+         var pose = g.pose();
+         pose.pushMatrix();
+         pose.translate(x + 14, y + 14);
+         pose.rotate((float) Math.toRadians(vertical && delta.y < 0 ? 180 : angle));
+         pointer(g, color);
+         pose.popMatrix();
+         Draw.text(g, font, aim, x + 27, y + 5, color);
+         Draw.text(g, font, distance, x + 27, y + 16, 0xFFEBE8F7);
+      });
    }
 
    /** An arrow pointing up, about 22 tall around the origin: swept barbs, a shaft, a white tip and a dark edge. */

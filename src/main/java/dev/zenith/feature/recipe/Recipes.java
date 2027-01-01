@@ -55,8 +55,19 @@ public final class Recipes {
 		return made;
 	}
 
+	/**
+	 * Sacks name items after their ids, which carry no punctuation ("Ariadnes Thread" for Ariadne's Thread),
+	 * so it doesn't count when names are matched.
+	 */
 	private static String clean(String name) {
-		return name.replaceAll("§.", "").replaceFirst("^\\s*\\[Lvl \\d+]\\s*", "").replace("™", "").strip().toLowerCase(Locale.ROOT);
+		return name.replaceAll("§.", "").replaceFirst("^\\s*\\[Lvl \\d+]\\s*", "").replace("™", "").replace("'", "").replace("\u2019", "").replace("(", "").replace(")", "").replace(",", "")
+				.replace('-', ' ').strip().toLowerCase(Locale.ROOT);
+	}
+
+	/** The name as the recipes spell it, or the name itself when no recipe has it. */
+	public static String proper(String name) {
+		load();
+		return NAMES.getOrDefault(key(name), name);
 	}
 
 	private static synchronized void load() {

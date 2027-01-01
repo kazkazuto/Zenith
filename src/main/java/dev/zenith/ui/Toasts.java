@@ -55,7 +55,11 @@ public final class Toasts {
 		register(new Source("FIRESALE", "Fire sales", false, "", "FireSale"));
 		register(new Source("WAYPOINTS", "Waypoints", false, "", "Waypoints"));
 		register(new Source("WORMHOLE", "Wormhole Core", false, "", "WormholeWaypoint"));
+		register(new Source("POWDER", "Powder chests", false, "", "PowderChestAlert"));
+		register(new Source("STASH", "Full stash", false, "", "StashAlert"));
 		register(new Source("PHOENIX", "Phoenix alert", false, "", "PhoenixAlert"));
+		register(new Source("GOOPPET", "Goop pet alert", false, "", "GoopPetAlert"));
+		register(new Source("UPGRADES", "Community upgrades", false, "", "CommunityUpgrades"));
 		register(new Source("PROTECTOR", "Protector spawn", false, "", "ProtectorAlert"));
 		register(new Source("SOCIAL", "Boops and high fives", false, "", "Social"));
 		register(new Source("FRIENDS", "Zenith friends", false, "", "ZenithFriends", "FriendsScreen"));

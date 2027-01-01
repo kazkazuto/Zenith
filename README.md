@@ -59,6 +59,7 @@ seconds, so nobody can spam you into a kick.
 
 ## Credits
 
+- Eclipse by StylerWKeys: the Item Customizer, runes, pet skins, powder and wormhole trackers, stash, powder chest and Goop pet alerts, Community Upgrades, Armor Display, moving HUDs in chat and hiding block particles are adapted from it, with permission.
 - Price data is from [dsmnet.xyz](https://dsmnet.xyz/), used with permission.
 - Color emoji art is [Twemoji](https://github.com/twitter/twemoji) by Twitter, licensed CC-BY 4.0.
 - First-person hand rendering in Punchy hands mode is by **Punchy Guys Studios** and the Punchy! contributors.

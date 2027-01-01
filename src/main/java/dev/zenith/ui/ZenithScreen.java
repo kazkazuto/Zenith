@@ -1466,7 +1466,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			SOLVER_IDS = java.util.Set.of("terminals", "terminalHighlight", "arrowAlign", "lights", "simonSays", "puzzleSolvers");
 	private static final java.util.List<String> DS_GENERAL = java.util.List.of("activePet", "fadedSouls"),
 			SLAYER_IDS = java.util.List.of("slayerBoss", "cryptZombies", "voidgloomHelper", "slayerSwap", "slayerSpawn", "killTimes"),
-			ORION_IDS = java.util.List.of("starfall", "starfallTrail", "orionHealth", "orionSpam"),
+			ORION_IDS = java.util.List.of("starfall", "starfallTrail", "orionHealth", "ophionTracker", "orionSpam"),
 			END_IDS = java.util.List.of("dragonTimer", "dragonInfo", "dragonAlerts", "dragonMath", "goopTimers", "endNodes", "eyeProtection", "protectorStatus", "protectorAlert", "protectorWaypoint");
 
 	private static boolean on(Category category, java.util.function.Predicate<Feature> here) {
@@ -1546,6 +1546,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			}
 			if (f instanceof dev.zenith.feature.custom.ItemCustomizer && !folded()) {
 				y = keyRow(g, x, y, w, "customizekey", "Customize key", "Press it over an item in a menu to customize how it looks.", Zenith.CUSTOMIZE_KEY, !f.enabled());
+				y = keyRow(g, x, y, w, "loadoutkey", "Next loadout key", "Puts on your next saved loadout of item looks. /z loadout and its name puts on that one.", Zenith.LOADOUT_KEY, !f.enabled());
 			}
 			if (f instanceof dev.zenith.feature.price.SessionRecap && !folded()) {
 				y = keyRow(g, x, y, w, "recapkey", "Recap key", "Opens your session recap. /z recap works too.", Zenith.RECAP_KEY, !f.enabled());
@@ -2386,6 +2387,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		if (c.hudClock) y = toggleRow(g, x, y, w, "hudsecs", "Clock seconds", "Show seconds on the clock.", c.hudClockSeconds, v -> c.hudClockSeconds = v);
 		y = toggleRow(g, x, y, w, "hudsession", "Session time", "How long you've been on the server this time.", c.hudSession, v -> c.hudSession = v);
 		y = hudLooks(g, x, y, w);
+		y = toggleRow(g, x, y, w, "hudchatdrag", "Move HUDs in chat", "While chat is open, drag any HUD you can see to move it. Hold Shift to place it freely, without it lining up with the others. From Eclipse by StylerWKeys.", c.hudChatDrag, v -> c.hudChatDrag = v);
 		y = buttonRow(g, x, y, w, "hudedit", "HUD layout", "Drag the status labels (and the vanish status, for staff) wherever you like. /z hud works too.",
 				"Edit HUD", () -> minecraft.setScreen(new HudEditorScreen(this)));
 		return popUpRows(g, x, y, w);
@@ -4058,13 +4060,20 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				});
 		y = keyRow(g, x, y, w, "afkkey", "AFK key", "Starts or stops AFK mode in game.", Zenith.AFK_KEY, false);
 		y = toggleRow(g, x, y, w, "afkhub", "Go to the hub first", "/afk only works in the hub (Village). When you're somewhere else, AFK mode runs /hub first.", c.afkGoHub, v -> c.afkGoHub = v);
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "afkcommand", "/afk starts AFK mode", "Typing /afk on DragSim does the same as /z afk, so the menu is kept open for you.", c.afkCommand, v -> c.afkCommand = v);
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "afkperformance", "Performance mode", "While AFK mode has the /afk menu open, the world, HUD and other panels aren't drawn and the game runs at up to " + dev.zenith.feature.Afk.QUIET_FPS + " FPS. Everything comes back when the menu closes.", c.afkPerformance, v -> c.afkPerformance = v);
+		nextNew = pageFresh;
+		y = toggleRow(g, x, y, w, "afkcredits", "Dragon credits list", "Lists the credits you've earned beside the /afk menu: how many of each dragon, the total and your time AFK, for this session and in all.", c.afkCredits, v -> c.afkCredits = v);
+		y = buttonRow(g, x, y, w, "afkcreditsopen", "See your credits", "Opens the list on its own. /z afk credits does the same.", "Open", () -> dev.zenith.feature.AfkCredits.open(this));
 		y = section(g, x, y, "Auto reconnect");
-		y = toggleRow(g, x, y, w, "reconnect", "Auto reconnect", "When you're disconnected, joins the server again after a few seconds. Leaving yourself never reconnects. If you were AFK, /afk runs again once you're back.",
+		y = toggleRow(g, x, y, w, "reconnect", "Auto reconnect", "When you're disconnected, joins the server again after a few seconds, whatever the reason was. Leaving yourself never reconnects. If you were AFK, /afk runs again once you're back.",
 				c.autoReconnect, v -> c.autoReconnect = v);
 		if (c.autoReconnect) {
 			y = sliderRow(g, x, y, w, "reconnectdelay", "Wait before reconnecting", "Seconds before each try (a little longer after each failed one, up to a minute).", c.reconnectDelay, 3, 60, "s", v -> c.reconnectDelay = v);
-			y = toggleRow(g, x, y, w, "reconnectkeep", "Keep trying", "If joining fails (server down or restarting), keep trying until it works, instead of trying once.", c.reconnectKeepTrying, v -> c.reconnectKeepTrying = v);
-			y = toggleRow(g, x, y, w, "reconnectafk", "Only while AFK", "Only reconnect when AFK mode is on.", c.reconnectOnlyAfk, v -> c.reconnectOnlyAfk = v);
+			y = toggleRow(g, x, y, w, "reconnectkeep", "Keep trying", "If joining fails (server down or restarting), keep trying until it works, instead of trying once. After a few failed tries it also uses DragSim's other addresses (us, eu, asia and au).", c.reconnectKeepTrying, v -> c.reconnectKeepTrying = v);
+			y = toggleRow(g, x, y, w, "reconnectafk", "Only while AFK", "Only reconnect when AFK mode is on or the /afk menu was open.", c.reconnectOnlyAfk, v -> c.reconnectOnlyAfk = v);
 		}
 		return y;
 	}

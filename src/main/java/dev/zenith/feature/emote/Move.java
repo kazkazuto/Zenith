@@ -141,7 +141,10 @@ public final class Move {
     public String label() { return label; }
     // A spectator can render a restricted move without gaining a local command or wheel slot.
     static Move remote(String id) { return network.get(id); }
-    public int duration() { return frames.length/SIZE*1000/60; }
+    // Mystery's song comes back around after four 22/3 s phrases, a little before the capture ends.
+    public int duration() { return (id.equals("mystery")?1760:frames.length/SIZE)*1000/60; }
+    /** How often the sound starts over, in ms. Six Seven repeats one phrase, everything else plays its whole song. */
+    double soundPeriod() { return id.equals("sixseven")?duration()/(double)repeats():duration(); }
 
     // Fit complete phrases inside the existing multiplayer renewal interval.
     int repeats() { return switch(id) { case "sixseven" -> 12; case "mystery" -> 4; default -> 1; }; }

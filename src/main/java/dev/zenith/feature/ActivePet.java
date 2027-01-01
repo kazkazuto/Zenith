@@ -9,6 +9,7 @@ import dev.zenith.core.LootFeed;
 import dev.zenith.core.Feature;
 import dev.zenith.core.Items;
 import dev.zenith.core.Text;
+import dev.zenith.feature.custom.PetSkins;
 import dev.zenith.profile.ProfileItems;
 import dev.zenith.setting.BoolSetting;
 import dev.zenith.setting.ColorSetting;
@@ -57,6 +58,7 @@ public final class ActivePet extends Feature implements Hud.Element {
 	private String pickedName = "", pickedSkin = "";
 	private int pickedLevel;
 	private long pickedUntil;
+	private ItemStack pickedStack;
 	private static ActivePet instance;
 
 	/** The head as the pet floating beside you wears it, which shows its skin. */
@@ -75,23 +77,41 @@ public final class ActivePet extends Feature implements Hud.Element {
 		instance = this;
 		Hud.register(this);
 		Chat.listen(l -> {
-			if (!enabled() && !TopBar.showing()) return;
+			if (!tracking()) return;
 			String legacy = LootFeed.legacy(l.component());
 			for (String raw : l.text().split("\\R")) line(raw.strip(), legacy);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (!enabled() && !TopBar.showing() || mc.player == null || mc.level == null || ++ticks % 10 != 0) return;
+			if (!tracking() || mc.player == null || mc.level == null || ++ticks % 10 != 0) return;
 			if (!Config.get().petSkinsHinted && Config.get().petSkins.isEmpty() && mc.screen == null && mc.getCurrentServer() != null
 					&& mc.getCurrentServer().ip.toLowerCase(Locale.ROOT).contains("dragsim")) {
 				Config.get().petSkinsHinted = true;
 				Config.save();
 				mc.gui.getChat().addClientSystemMessage(Component.literal("§d[Zenith] §7Open §f/pet §7once (every page) so the pet panel can show your pets and their skins."));
 			}
-			if (mc.screen instanceof AbstractContainerScreen<?> menu && MENU.matcher(Text.plain(menu.getTitle()).strip()).matches()) read(menu);
+			if (mc.screen instanceof AbstractContainerScreen<?> menu && MENU.matcher(Text.plain(menu.getTitle()).strip()).matches()) {
+				read(menu);
+				PetSkins.read(menu);
+			}
 			sidebar();
 			leftRift(mc);
 			look(mc);
 		});
+	}
+
+	/** Whether a menu is the pet menu, any page of it. */
+	public static boolean menu(AbstractContainerScreen<?> menu) {
+		return MENU.matcher(Text.plain(menu.getTitle()).strip()).matches();
+	}
+
+	/** The lines under a pet in the pet menu. */
+	public static java.util.List<String> lore(ItemStack stack) {
+		return PetBinds.lore(stack);
+	}
+
+	/** Whether a pet in the pet menu is the one that's out. */
+	public static boolean out(ItemStack stack) {
+		return PetBinds.summoned(PetBinds.lore(stack));
 	}
 
 	/** A click in a menu, before the server hears of it. */
@@ -105,11 +125,14 @@ public final class ActivePet extends Feature implements Hud.Element {
 		pickedName = m.group(2);
 		pickedLevel = Integer.parseInt(m.group(1));
 		pickedSkin = texture(stack);
+		pickedStack = stack;
 		pickedUntil = System.currentTimeMillis() + 5_000;
 	}
 
 	/** The server has summoned a pet: wear the skin of the one that was clicked. */
 	private void summoned(String name) {
+		boolean clicked = name.equals(pickedName) && System.currentTimeMillis() <= pickedUntil;
+		PetSkins.summoned(name, clicked ? pickedStack : null);
 		if (!name.equals(pickedName) || System.currentTimeMillis() > pickedUntil) return;
 		pickedUntil = 0;
 		Config c = Config.get();
@@ -127,6 +150,7 @@ public final class ActivePet extends Feature implements Hud.Element {
 			// An autopet rule doesn't say which skin, so the one remembered from a click no longer counts.
 			Config.get().activePetSkin = "";
 			worn = null;
+			PetSkins.summoned(m.group(2), null);
 			set(m.group(2), Integer.parseInt(m.group(1)), DropColours.colourOf(legacy, m.group(2)));
 		}
 		else if ((m = ACTIVATED.matcher(line)).matches()) {
@@ -143,6 +167,16 @@ public final class ActivePet extends Feature implements Hud.Element {
 
 	private static boolean rift() {
 		return Area.place() == Area.Place.RIFT;
+	}
+
+	/** The Goop alert needs to know your pet too, with this panel off. */
+	private boolean tracking() {
+		return enabled() || TopBar.showing() || dev.zenith.feature.rift.GoopPetAlert.on() || PetSkins.any();
+	}
+
+	/** Whether a Goop is out, in your own slot or beside your pet. */
+	public static boolean goopOut(Minecraft mc) {
+		return Config.get().goopOut || Config.get().activePet.equals(GOOP) || goopBesideYou(mc);
 	}
 
 	/** Whether a Goop is out next to your other pet. */
@@ -317,6 +351,8 @@ public final class ActivePet extends Feature implements Hud.Element {
 
 	/** The head to draw: the floating pet's, else the skin saved from the menu, else the plain pet's. */
 	private ItemStack head(String pet) {
+		ItemStack styled = PetSkins.icon(pet);
+		if (styled != null) return styled;
 		if (worn != null) return worn;
 		Config c = Config.get();
 		String texture = pet.equals(c.activePet) && !c.activePetSkin.isEmpty() ? c.activePetSkin : c.petSkins.get(pet + "|" + c.activePetLevel);
@@ -372,6 +408,8 @@ public final class ActivePet extends Feature implements Hud.Element {
 	private ItemStack goopMade;
 
 	private ItemStack goopHead() {
+		ItemStack styled = PetSkins.icon(GOOP);
+		if (styled != null) return styled;
 		if (goopMade != null) return goopMade;
 		String texture = Config.get().petSkins.get(GOOP);
 		if (texture == null) return ProfileItems.icon(GOOP);

@@ -113,6 +113,7 @@ public final class MessageToasts {
 	}
 
 	private static void draw(GuiGraphicsExtractor g, int mx, int my, boolean mouse) {
+		if (dev.zenith.feature.Afk.quiet()) return;
 		Font font = Minecraft.getInstance().font;
 		if (!TOASTS.isEmpty()) g.nextStratum();
 		for (int n = 0; n < TOASTS.size(); n++) {

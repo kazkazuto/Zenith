@@ -4,6 +4,7 @@ import dev.zenith.core.Category;
 import dev.zenith.core.Feature;
 import dev.zenith.feature.rift.AntiRift;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,6 +13,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /** Draws a name tag in front of the mob covering it. Only a mob: a tag behind blocks stays hidden. */
 public final class NametagPopout extends Feature {
@@ -42,6 +45,28 @@ public final class NametagPopout extends Feature {
 		boolean health = name.indexOf('❤') >= 0 || name.contains("♥");
 		return (health || !mc.level.getEntities(tag, tag.getBoundingBox().inflate(1.5, 5, 1.5), NametagPopout::isMob).isEmpty())
 				&& pops(eye, at);
+	}
+
+	/**
+	 * Where the world is really seen from: View Bobbing moves the view a little with every step. That's nothing for a
+	 * mob, but a tag held right in front of the camera has to move along or it swings across the screen.
+	 */
+	public static Vec3 eye() {
+		Minecraft mc = Minecraft.getInstance();
+		var camera = mc.gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
+		var walker = camera.entityRenderState;
+		if (!mc.options.bobView().get() || !walker.isPlayer) return camera.pos;
+		Vector3f shift = camera.viewRotationMatrix.invert(new Matrix4f()).transformDirection(bobbed(walker.backwardsInterpolatedWalkDistance, walker.bob));
+		return camera.pos.add(shift.x, shift.y, shift.z);
+	}
+
+	/** The spot, seen from the camera, that Minecraft's own bobbing brings to the middle of the view. */
+	static Vector3f bobbed(float walked, float bob) {
+		float step = walked * (float) Math.PI, side = Mth.sin(step), down = Math.abs(Mth.cos(step) * bob);
+		return new Matrix4f().translate(side * bob * .5f, -down, 0)
+				.rotateZ((float) Math.toRadians(side * bob * 3))
+				.rotateX((float) Math.toRadians(Math.abs(Mth.cos(step - .2f) * bob) * 5))
+				.invert().transformPosition(new Vector3f());
 	}
 
 	private static boolean isMob(Entity e) {

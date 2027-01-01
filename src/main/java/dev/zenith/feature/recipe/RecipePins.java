@@ -54,6 +54,7 @@ final class RecipePins {
 
 	/** Some of their pages are named after the item alone; the way back says where you are. */
 	private boolean shown() {
+		if (dev.zenith.feature.Afk.isMenu(screen)) return false;
 		if (screen instanceof InventoryScreen || market(Text.plain(screen.getTitle()))) return true;
 		var player = Minecraft.getInstance().player;
 		for (var slot : screen.getMenu().slots) {

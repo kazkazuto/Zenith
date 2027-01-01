@@ -237,6 +237,7 @@ public final class Zenith implements ClientModInitializer {
    public static final KeyMapping RECIPE_KEY = key("recipe", 82);
    public static final KeyMapping USES_KEY = key("recipeUses", 85);
    public static final KeyMapping CUSTOMIZE_KEY = key("customize", 67);
+   public static final KeyMapping LOADOUT_KEY = key("loadout", InputConstants.UNKNOWN.getValue());
    public static final KeyMapping FREELOOK_KEY = key("freelook", 342);
    public static final KeyMapping LEFT_KEY = key("clickerLeft", InputConstants.UNKNOWN.getValue());
    public static final KeyMapping RIGHT_KEY = key("clickerRight", InputConstants.UNKNOWN.getValue());
@@ -265,6 +266,7 @@ public final class Zenith implements ClientModInitializer {
       {"/fake template <name>", "Show a saved template"},
       {"/z clip", "Save the last moments as a video (Zenith Clip That)"},
       {"/z clips", "Your saved clips"},
+      {"/z loadout [name]", "Your saved item looks, or put one on by name"},
       {"/z hud, /z gui", "Move the HUD elements"},
       {"/z update", "Install the newest Zenith (when there is one)"},
       {"/z waypoint <name>", "Save a waypoint where you stand (it stays until you remove it)"},
@@ -272,6 +274,7 @@ public final class Zenith implements ClientModInitializer {
       {"/z waypoints", "List your saved waypoints"},
       {"/z waypoints clear", "Remove every waypoint"},
       {"/z afk", "Start or stop DragSim AFK mode"},
+      {"/z afk credits", "The dragon credits you've earned while AFK"},
       {"/zv <player>", "Open a DragSim profile, even when /zp is turned off"},
       {"/z emote [name]", "Preview, play, join or stop an emote"},
       {"/z achievements", "View achievements and spend points in the shop"},
@@ -326,10 +329,14 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new CorpseWaypoints());
       Features.register(new WormholeWaypoint());
       Features.register(new WormholeExplorer());
+      Features.register(new dev.zenith.feature.mining.WormholeRuns());
+      Features.register(new dev.zenith.feature.mining.PowderTracker());
+      Features.register(new dev.zenith.feature.mining.PowderChestAlert());
       Features.register(new dev.zenith.feature.starfall.Starfall());
       Features.register(new StarfallTrail());
       Features.register(new dev.zenith.feature.starfall.OrionSpam());
       Features.register(new dev.zenith.feature.starfall.OrionHealth());
+      Features.register(new dev.zenith.feature.starfall.OphionTracker());
       Features.register(new ChatTabs());
       Features.register(new PuzzleSolvers());
       Features.register(new ChatWindows());
@@ -343,6 +350,10 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new SlayerProfit());
       Features.register(new ZealotProfit());
       Features.register(new CacheProfit());
+      Features.register(new dev.zenith.feature.StashAlert());
+      Features.register(new dev.zenith.feature.price.StashValue());
+      Features.register(new dev.zenith.feature.price.SatchelLoot());
+      Features.register(new dev.zenith.feature.price.CoreLoot());
       Features.register(new DisturbedProfit());
       Features.register(new ProtectorProfit());
       Features.register(new WardenProfit());
@@ -362,11 +373,13 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new MagicFind());
       Features.register(new SkillXp());
       Features.register(new KillTimes());
+      Features.register(new dev.zenith.feature.CommunityUpgrades());
       Features.register(new FpsDisplay());
       Rift.init();
       Features.register(new AntiRift());
       Features.register(new RiftTimer());
       Features.register(new PhoenixAlert());
+      Features.register(new dev.zenith.feature.rift.GoopPetAlert());
       Features.register(new RgbEverything());
       Features.register(new ProtectorStatus());
       Features.register(new ProtectorAlert());
@@ -396,6 +409,7 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new LividHighlight());
       Features.register(new DoorBoxes());
       Features.register(new DrillStatus());
+      Features.register(new dev.zenith.feature.ArmorDisplay());
       Features.register(new ForgeRecent());
       Features.register(new MiningSpread());
       Features.register(new AbilityCooldowns());
@@ -415,6 +429,7 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new ModelScale());
       Features.register(new NoFog());
       Features.register(new NoExplosions());
+      Features.register(new dev.zenith.feature.world.HideBlockBits());
       Features.register(new EtherwarpOutline());
       Features.register(new BlockSwaps());
       Features.register(new dev.zenith.feature.dungeon.ChestProfit());
@@ -444,6 +459,7 @@ public final class Zenith implements ClientModInitializer {
       MessageToasts.init();
       PublicChatGuard.init();
       Waypoints.init();
+      dev.zenith.feature.starfall.OphionScan.init();
       Names.init();
       DsuImport.init();
       ProfileViewer.init();
@@ -484,6 +500,7 @@ public final class Zenith implements ClientModInitializer {
       Freelook.init();
       OffhandGuard.init();
       MediaPlayer.init();
+      dev.zenith.ui.ChatHudDrag.init();
       QuickJoin.init();
       FireSale.init();
       Social.init();
@@ -585,6 +602,15 @@ public final class Zenith implements ClientModInitializer {
                .executes(c -> {
                   String move=c.getArgument("move",String.class);
                   Minecraft.getInstance().schedule(() -> dev.zenith.feature.emote.Emotes.command(move));
+                  return 1;
+               }))));
+         dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("loadout")
+            .executes(c -> { Minecraft.getInstance().schedule(dev.zenith.feature.custom.Loadouts::open); return 1; })
+            .then(ClientCommands.argument("loadout", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+               .suggests((c,b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(dev.zenith.feature.custom.Loadouts.names(), b))
+               .executes(c -> {
+                  String wanted=c.getArgument("loadout",String.class);
+                  Minecraft.getInstance().schedule(() -> dev.zenith.feature.custom.Loadouts.wear(wanted));
                   return 1;
                }))));
          dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("achievements").executes(c -> {
@@ -951,7 +977,10 @@ public final class Zenith implements ClientModInitializer {
                .then(ClientCommands.literal("afk").executes(c -> {
                   Afk.toggle();
                   return 1;
-               })))
+               }).then(ClientCommands.literal("credits").executes(c -> {
+                  Minecraft.getInstance().schedule(() -> dev.zenith.feature.AfkCredits.open(null));
+                  return 1;
+               }))))
             .then(
                ((LiteralArgumentBuilder)ClientCommands.literal("waypoints")
                      .executes(
@@ -1163,6 +1192,10 @@ public final class Zenith implements ClientModInitializer {
 
       while (PARTY_KEY.consumeClick()) {
          if (mc.screen == null) dev.zenith.feature.party.PartyScreen.open();
+      }
+
+      while (LOADOUT_KEY.consumeClick()) {
+         if (mc.screen == null) dev.zenith.feature.custom.Loadouts.next();
       }
 
       while (RECAP_KEY.consumeClick()) {

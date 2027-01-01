@@ -549,6 +549,34 @@ final class Tests {
             .chat("§6✦ §d§lCrypt Cache\n  §5Null Atom\n  §6Golden Droplet")
       );
       add(
+         "satchel",
+         "Profit trackers",
+         "Satchel Loot",
+         "Four finds, 7 items in all, then 3 of them lost.",
+         s -> tracker(s, "satchelLoot")
+            .chat("§6§lRARE DROP! §7(§fCorrupted Carapace§7) §8➜ §dSatchel")
+            .chat("§6§lRARE DROP! §7(§f4x Obsidian Shard§7) §8➜ §dSatchel")
+            .pause(700)
+            .chat("§6§lRARE DROP! §7(§fEnder Fossil§7) §8➜ §dSatchel")
+            .chat("§5§lVERY RARE DROP! §7(§6Dimensional Core§7) §8➜ §dSatchel")
+            .pause(1500)
+            .chat("  §8▸ §c3 items lost")
+      );
+      add(
+         "coreloot",
+         "Profit trackers",
+         "Wormhole Core Loot",
+         "2 cores opened, with their gemstones, what they're worth and the average per core.",
+         s -> tracker(s, "coreLoot")
+            .chat("§d§lWORMHOLE RUN §7• §d+50,000 Rift Powder")
+            .chat("§7  9× Flawed Amethyst")
+            .chat("§7  1× Flawless Amethyst")
+            .pause(1500)
+            .chat("§d§lWORMHOLE RUN §7• §d+50,000 Rift Powder")
+            .chat("§7  4× Flawed Voidglass")
+            .chat("§7  2× Fine Voidglass")
+      );
+      add(
          "orion",
          "Orion",
          "Orion Profit",

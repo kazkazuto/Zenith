@@ -95,8 +95,14 @@ public final class DragSimOnly {
    }
 
    public static boolean isDragSim(String address) {
+      String host = host(address);
+      return host.equals("dragsim.co") || host.endsWith(".dragsim.co");
+   }
+
+   /** An address in lower case, without its port. */
+   public static String host(String address) {
       if (address == null) {
-         return false;
+         return "";
       } else {
          String host = address.trim().toLowerCase(Locale.ROOT);
          int port = host.lastIndexOf(58);
@@ -108,7 +114,7 @@ public final class DragSimOnly {
             host = host.substring(0, host.length() - 1);
          }
 
-         return host.equals("dragsim.co") || host.endsWith(".dragsim.co");
+         return host;
       }
    }
 

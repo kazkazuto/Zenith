@@ -1,6 +1,7 @@
 package dev.zenith.feature.recipe;
 
 import dev.zenith.channel.ZenithChannel;
+import dev.zenith.feature.item.MissingAccessories;
 import dev.zenith.feature.price.SackPrices;
 import dev.zenith.storage.StoragePreview;
 import java.util.HashMap;
@@ -8,7 +9,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 
-/** How much of each item you have: what you carry, the storage pages Zenith has seen, and your sacks. */
+/** How much of each item you have: what you carry, the storage and accessory bag pages Zenith has seen, and your sacks. */
 final class Holdings {
 	private static final Map<String, Long> HELD = new HashMap<>();
 	private static long read;
@@ -35,6 +36,7 @@ final class Holdings {
 			for (int i = 0; i < inventory.getContainerSize(); i++) count(inventory.getItem(i));
 		}
 		for (var page : StoragePreview.snapshots().values()) page.items().forEach(Holdings::count);
+		for (String name : MissingAccessories.bag()) HELD.merge(Recipes.key(Recipes.resolve(name)), 1L, Long::sum);
 		ZenithChannel.request("sacks");
 		SackPrices.counts().forEach((name, count) -> HELD.merge(Recipes.key(name), (long) count, Long::sum));
 	}

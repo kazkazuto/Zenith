@@ -41,6 +41,8 @@ public final class CommandTools {
 				return false;
 			}
 
+			if (Afk.command(trimmed)) return false;
+
 			// /firesale or /fs typed by hand gets the same safe cursor spot as the automatic one.
 			if (lower.equals("firesale") || lower.equals("fs")) FireSale.expectMenu();
 

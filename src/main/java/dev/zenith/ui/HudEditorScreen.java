@@ -421,31 +421,21 @@ public final class HudEditorScreen extends Screen {
          int[] b = Hud.box(this.dragging, true, this.width, this.height);
          if (b != null && !event.hasShiftDown()) {
             List<int[]> others = new ArrayList<>();
-            List<int[]> beside = new ArrayList<>();
-            List<int[]> above = new ArrayList<>();
 
             for (Hud.Element ex : Hud.elements()) {
                if (ex != this.dragging && !this.selected.contains(ex) && this.shown(ex)) {
                   int[] o = Hud.box(ex, true, this.width, this.height);
                   if (o != null) {
                      others.add(o);
-                     if (o[1] < y + b[3] + 24 && o[1] + o[3] > y - 24) {
-                        beside.add(o);
-                     }
-
-                     if (o[0] < x + b[2] + 24 && o[0] + o[2] > x - 24) {
-                        above.add(o);
-                     }
                   }
                }
             }
 
-            int[] sx = snap(x, b[2], this.width, above, 0);
-            int[] sy = snap(y, b[3], this.height, beside, 1);
-            x = sx[0];
-            this.guideX = sx[1];
-            y = sy[0];
-            this.guideY = sy[1];
+            int[] to = snapped(x, y, b[2], b[3], this.width, this.height, others);
+            x = to[0];
+            this.guideX = to[1];
+            y = to[2];
+            this.guideY = to[3];
          }
 
          if (b != null && this.selected.size() > 1) {
@@ -474,6 +464,13 @@ public final class HudEditorScreen extends Screen {
       for (Entry<Hud.Element, int[]> one : boxes.entrySet()) {
          Hud.move(one.getKey(), one.getValue()[0] + dx, one.getValue()[1] + dy, this.width, this.height);
       }
+   }
+
+   /** Lines a box up with the screen and the ones near it: {x, its guide line, y, its guide line}; no guide is -1. */
+   static int[] snapped(int x, int y, int w, int h, int screenW, int screenH, List<int[]> others) {
+      int[] sx = snap(x, w, screenW, others.stream().filter(o -> o[0] < x + w + NEAR && o[0] + o[2] > x - NEAR).toList(), 0);
+      int[] sy = snap(y, h, screenH, others.stream().filter(o -> o[1] < y + h + NEAR && o[1] + o[3] > y - NEAR).toList(), 1);
+      return new int[]{sx[0], sx[1], sy[0], sy[1]};
    }
 
    private static int[] snap(int at, int size, int screen, List<int[]> others, int axis) {

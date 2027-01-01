@@ -380,7 +380,7 @@ public final class StoragePreview {
     }
 
     private static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
-        if (!enabled() || StorageOverview.active(screen)) {
+        if (!enabled() || StorageOverview.active(screen) || dev.zenith.feature.Afk.quiet()) {
             hoverPage = -1;
             return;
         }

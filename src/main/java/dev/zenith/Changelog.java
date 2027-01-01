@@ -4,8 +4,35 @@ import java.util.List;
 import java.util.Set;
 
 public final class Changelog {
-   public static final String VERSION = "6.9.1";
+   public static final String VERSION = "7.0.0";
    public static final List<Changelog.Release> RELEASES = List.of(
+      new Changelog.Release(
+         "7.0.0",
+         "Runes, pet skins, loadouts and wormhole trackers",
+         List.of(
+            "Credit to StylerWKeys, maker of Eclipse: the new Item Customizer, runes, pet skins, powder and wormhole trackers, stash, powder chest and Goop pet alerts, Community Upgrades, Armor Display, moving HUDs in chat and hiding block particles come from Eclipse@@general",
+            "The Item Customizer has a new menu that shows the real item or armor piece as you change it, with dyes, armor trims and animated skins. Change several armor pieces together or one at a time@@items/Item Customizer",
+            "Runes in the Item Customizer: armor, bow and kill runes that only you see, each with a preview on you@@items/Item Customizer",
+            "Pet skins: pick another look for one of your pets. It shows in the pet menu, on your HUD and on the pet floating next to you. Open /pet once on every page so Zenith knows your pets@@items/Item Customizer",
+            "Loadouts: save sets of item looks and switch with a key or /z loadout <name>@@items/Item Customizer",
+            "Ophion Tracker: shows where Ophion is through blocks, with an arrow pointing to it@@orion",
+            "Powder Tracker: Ender, Void and Rift Powder earned, and how much an hour@@mining/Powder Tracker",
+            "Wormhole Runs: runs this session and in total, average time inside and runs an hour@@mining/Wormhole Runs",
+            "Satchel Loot and Wormhole Core Loot: everything you got in wormholes and what it's worth@@trackers",
+            "Powder Chest Alert: tells you when you uncover a Rift Powder Chest@@mining/Powder Chest Alert",
+            "Full Stash Alert keeps reminding you while your material stash is full, and Stash Value shows what it's worth beside its menu@@inventory",
+            "Community Upgrades: counts down your running upgrade and tells you when it's ready, even after a restart@@general",
+            "Armor Display: the armor you're wearing on your HUD, with its dyes and skins@@general",
+            "Goop Pet Alert: a reminder a minute into the Rift when your Goop pet isn't out@@rift",
+            "Hide Block Break Particles: hides the bits that fly off blocks you mine@@general",
+            "Drag any HUD while chat is open to move it. Hold Shift to place it freely@@general",
+            "AFK mode: a performance mode while the /afk menu is open, a list of the dragon credits you earned (/z afk credits), and /afk can start it@@general",
+            "Auto reconnect covers every kind of disconnect, keeps trying if you like, and uses DragSim's other addresses when yours doesn't answer@@general",
+            "Recipes count what's in your accessory bag and find more of what's in your sacks@@inventory",
+            "The Mystery emote plays its whole song and loops on the beat@@cosmetics/Emotes",
+            "Popped-out name tags no longer swing across the screen while you walk@@fix"
+         )
+      ),
       new Changelog.Release(
          "6.9.1",
          "Smoother FPS and a Ghost Whistle fix",

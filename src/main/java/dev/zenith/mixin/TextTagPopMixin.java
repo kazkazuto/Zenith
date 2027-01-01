@@ -16,8 +16,7 @@ abstract class TextTagPopMixin {
 	private void zenith$pop(Display.TextDisplay tag, TextDisplayEntityRenderState state, float partialTick, CallbackInfo ci) {
 		Display.TextDisplay.TextRenderState text = state.textRenderState;
 		if (text == null || !NametagPopout.popsText(tag, partialTick)) return;
-		var mc = net.minecraft.client.Minecraft.getInstance();
-		var eye = mc.gameRenderer.getMainCamera().position();
+		var eye = NametagPopout.eye();
 		var position = new net.minecraft.world.phys.Vec3(state.x, state.y, state.z);
 		double distance = eye.distanceTo(position);
 		if (distance > 0.2 && state.renderState != null) {

@@ -23,6 +23,7 @@ abstract class CustomItemMixin {
 	@org.spongepowered.asm.mixin.injection.Inject(method = "updateForTopItem", at = @At("TAIL"), require = 0)
 	private void zenith$outlineOver(net.minecraft.client.renderer.item.ItemStackRenderState state, ItemStack stack, net.minecraft.world.item.ItemDisplayContext context,
 			net.minecraft.world.level.Level level, net.minecraft.world.entity.ItemOwner owner, int seed, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+		ItemCustomizer.bareIcon(state, stack);
 		ItemStack outline = zenith$outline;
 		zenith$outline = null;
 		if (outline != null) ((ItemModelResolver) (Object) this).appendItemLayers(state, outline, context, level, owner, seed);

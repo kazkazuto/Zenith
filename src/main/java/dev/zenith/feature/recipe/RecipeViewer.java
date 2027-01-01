@@ -414,7 +414,7 @@ public final class RecipeViewer extends Feature {
 
 	private boolean allowed(AbstractContainerScreen<?> screen) {
 		// The storage views cover the whole screen with their own search.
-		return enabled() && list.on() && !dev.zenith.feature.dungeon.ChestProfit.active(screen)
+		return enabled() && list.on() && !dev.zenith.feature.Afk.quiet() && !dev.zenith.feature.dungeon.ChestProfit.active(screen)
 				&& !dev.zenith.feature.item.MissingAccessories.active(screen)
 				&& !dev.zenith.storage.LiveStorageView.active(screen) && !dev.zenith.storage.StorageOverview.active(screen);
 	}

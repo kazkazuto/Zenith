@@ -1,26 +1,25 @@
 package dev.zenith.mixin;
 
 import dev.zenith.feature.custom.ItemCustomizer;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.core.component.DataComponents;
+import dev.zenith.feature.custom.PetSkins;
+import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Item Customizer: a head skin on the helmet you wear. */
-@Mixin(LivingEntityRenderer.class)
+/** Item Customizer: the skin picked for the helmet you wear, or for your pet. After the game has worked out what is on the head and which armor shows. */
+@Mixin(HumanoidMobRenderer.class)
 abstract class CustomHeadMixin {
-	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"), require = 0)
-	private void zenith$wornSkin(LivingEntity entity, LivingEntityRenderState state, float partialTick, CallbackInfo ci) {
-		if (!(entity instanceof Player) || state.wornHeadProfile == null) return;
-		ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
-		ItemStack styled = ItemCustomizer.forRender(head);
-		if (styled != head) state.wornHeadProfile = styled.get(DataComponents.PROFILE);
+	@Inject(method = "extractHumanoidRenderState", at = @At("TAIL"), require = 0)
+	private static void zenith$wornSkin(LivingEntity entity, HumanoidRenderState state, float partialTick, ItemModelResolver models, CallbackInfo ci) {
+		if (entity instanceof ArmorStand stand) PetSkins.wear(stand, state);
+		if (entity instanceof Player player) ItemCustomizer.wearHead(state, player.getItemBySlot(EquipmentSlot.HEAD), models, player);
 	}
 }
