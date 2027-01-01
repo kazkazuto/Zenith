@@ -50,6 +50,8 @@ public final class BossSpam extends Feature {
 	private final BoolSetting voidgloom = add(new BoolSetting("voidSpam", "Hide Voidgloom spam", "Hide the Voidgloom quest lines switched on under this. Zenith still reads them.", false));
 	private final BoolSetting revenant = add(new BoolSetting("revSpam", "Hide Revenant spam", "Hide the Revenant quest lines switched on under this. Zenith still reads them.", false));
 
+	private final BoolSetting wolf = add(new BoolSetting("wolfSpam", "Hide Wolf Slayer spam", "Hide the Sven and Fenrir quest lines switched on under this. Zenith still reads them.", false));
+
 	private final BoolSetting warden = add(new BoolSetting("wardenSpam", "Hide Warden boss spam", "The Warden's Sculk Shockwave, Obsidian Defender, Darkness, Sonic Boom and Mana Drain lines.", false));
 	private static final Pattern WARDEN_LINE = Pattern.compile("\\W*(?:The Warden (?:unleashes a Sculk Shockwave|summons \\d+ Obsidian Defenders?)!"
 			+ "|DARKNESS The Warden's aura weakens you! -\\d+% damage for \\d+s\\."
@@ -59,12 +61,32 @@ public final class BossSpam extends Feature {
 	private static final Pattern NO_MANA = Pattern.compile("(?i)(?:OOPS! )?You (?:don't|do not) have enough mana.*");
 
 	/** A slayer line, and the switch that hides it for one slayer. */
+	/** "» Bounty: +500,000 coins." and "» Reward: +10 Health" read like somebody called Bounty talking; a player's line never starts this way. */
+	private static final Pattern QUEST_PAY = Pattern.compile("\\s*» (?:Bounty: \\+[\\d,.]+[KMB]? coins\\.?|Reward: \\+.+)" + STACKED);
+
 	private record Line(BoolSetting on, Pattern pattern) {
 	}
 
-	private final List<Line> voidLines = new ArrayList<>(), revLines = new ArrayList<>();
+	private final List<Line> voidLines = new ArrayList<>(), revLines = new ArrayList<>(), wolfLines = new ArrayList<>();
 	/** Which slayer the lines that don't say belong to: the last quest named. Null until one is. */
-	private Boolean voidQuest;
+	private Slayer quest;
+
+	/** The slayers with lines to hide, and what their quest lines call them. */
+	private enum Slayer {
+		VOID("void", "Enderman", "Endermen", "(?:Endermen|Enderlings)", "(?:Voidling|Voidcrazed|Duskfang|Voidscale) \\w+"),
+		REVENANT("rev", "Zombie", "Zombies", "Zombies", "(?:Deformed Revenant|Revenant \\w+)"),
+		WOLF("wolf", "Wolf", "Wolves", "Wolves", "(?:Pack Enforcer|Sven Follower|Sven Alpha)");
+
+		final String id, type, prey, hunted, minis;
+
+		Slayer(String id, String type, String prey, String hunted, String minis) {
+			this.id = id;
+			this.type = type;
+			this.prey = prey;
+			this.hunted = hunted;
+			this.minis = minis;
+		}
+	}
 
 	private final BoolSetting streaks = add(new BoolSetting("revStreak", "Hide Revenant streak messages", "\"Revenant Streak 3! The next Tier 5: ...\" and \"Streak 3 Start another and it comes back harder.\" Zenith still reads them.", false));
 	private static final Pattern STREAK_LINE = Pattern.compile("\\W*(?:Revenant Streak \\d+! The next Tier \\d+: .+|Streak \\d+ Start another and it comes back harder\\..*?)" + STACKED);
@@ -76,21 +98,24 @@ public final class BossSpam extends Feature {
 
 	public BossSpam() {
 		super("bossSpam", "Hide Chat Spam", "Keep boss chatter, slayer quest lines, ability and no-mana messages out of chat.", Category.CHAT, true);
-		for (boolean isVoid : new boolean[]{true, false}) {
-			List<Line> lines = isVoid ? voidLines : revLines;
-			String id = isVoid ? "void" : "rev";
-			BoolSetting parent = isVoid ? voidgloom : revenant;
+		for (Slayer s : Slayer.values()) {
+			List<Line> lines = lines(s);
+			String id = s.id;
+			BoolSetting parent = parent(s);
 			line(lines, parent, id + "Slain", "Boss slain", "\"☠ NICE! SLAYER BOSS SLAIN!\"", "\\W*NICE! SLAYER BOSS SLAIN!");
 			line(lines, parent, id + "Reward", "Collecting reward", "\"» Collecting reward...\"", "» Collecting reward(?:\\.{3}|…)");
 			line(lines, parent, id + "Complete", "Quest complete", "\"SLAYER QUEST COMPLETE!\"", "\\W*SLAYER QUEST COMPLETE!");
 			line(lines, parent, id + "Started", "Quest started", "\"SLAYER QUEST STARTED!\"", "\\W*SLAYER QUEST STARTED!");
 			line(lines, parent, id + "Spawning", "Boss spawning", "\"☠ SLAYER BOSS SPAWNING!\" The spawn alert and marker still work.", "\\W*SLAYER BOSS SPAWNING!");
-			line(lines, parent, id + "Level", "Slayer level", "\"" + (isVoid ? "Enderman" : "Zombie") + " Slayer LVL 9 - ...\"", "\\W*" + (isVoid ? "Enderman" : "Zombie") + " Slayer LVL \\d+ - .+");
-			line(lines, parent, id + "Objective", "What to kill", "\"» Slay 13,750 Combat XP worth of " + (isVoid ? "Endermen" : "Zombies") + ".\"",
-					"» Slay [\\d,]+ Combat XP worth of " + (isVoid ? "(?:Endermen|Enderlings)" : "Zombies") + "\\.");
+			line(lines, parent, id + "Level", "Slayer level", "\"" + s.type + " Slayer LVL 9 - ...\"", "\\W*" + s.type + " Slayer LVL \\d+ - .+");
+			line(lines, parent, id + "Objective", "What to kill", "\"» Slay 13,750 Combat XP worth of " + s.prey + ".\"",
+					"» Slay [\\d,]+ Combat XP worth of " + s.hunted + "\\.(?: They live in .+)?");
 			line(lines, parent, id + "Miniboss", "Miniboss appeared", "\"⚠ ... has appeared!\"",
-					isVoid ? "⚠ (?:Voidling|Voidcrazed|Duskfang|Voidscale) \\w+ has appeared!" : "⚠ (?:Deformed Revenant|Revenant \\w+) has appeared!");
+					"⚠ " + s.minis + " has appeared!");
 		}
+		line(wolfLines, wolf, "wolfPlace", "Where wolves live", "\"» Wolves live in the Ruins. /warp ruins\"", "» Wolves live in the Ruins\\..*");
+		line(wolfLines, wolf, "wolfBounty", "Bounty", "\"» Bounty: +500,000 coins.\"", "» Bounty: \\+[\\d,.]+[KMB]? coins\\.?");
+		line(wolfLines, wolf, "wolfRewards", "Level-up reward", "\"» Reward: +10 Health & Radiant Power Orb recipe\"", "» Reward: .+");
 		line(voidLines, voidgloom, "voidSpawned", "Hitshield message", "\"☠ The Voidgloom Seraph IV has spawned! Land 100 hits to break its hitshield.\"",
 				"\\W*The Voidgloom Seraph(?: [IVX]+)? has spawned! Land \\d+ hits to break its hitshield\\.");
 		line(voidLines, voidgloom, "voidRadiation", "Broken heart radiation", "\"☠ BROKEN HEART RADIATION! Stay within 15 blocks and dodge the beams!\"",
@@ -114,6 +139,11 @@ public final class BossSpam extends Feature {
 
 	@Override
 	public void init() {
+		var config = dev.zenith.Config.get();
+		if (config.wolfSpamFollows) {
+			config.wolfSpamFollows = false;
+			if (voidgloom.on() || revenant.on()) wolf.set(true);
+		}
 		Chat.hide(line -> enabled() && ((goop.on() && hides(line.text())) || slayerSpam(line.text()) || (warden.on() && WARDEN_LINE.matcher(line.text().trim()).matches())
 				|| (streaks.on() && lines(text -> STREAK_LINE.matcher(text.trim()).matches(), line.text())) || (overflow.on() && lines(text -> OVERFLOW_ROLL.matcher(text.trim()).matches(), line.text()))
 				|| (abilities.on() && ABILITY_LINE.matcher(line.text().trim()).matches()) || (mana.on() && NO_MANA.matcher(line.text().trim()).matches())));
@@ -136,18 +166,37 @@ public final class BossSpam extends Feature {
 		String[] all = text.split("\\R");
 		// The line naming the slayer can come after the ones that don't, in the same message.
 		for (String raw : all) {
-			if (Chat.fromPlayer(raw)) return false;
-			if (raw.matches(".*(?:Voidgloom Seraph|Enderman Slayer|worth of End(?:ermen|erlings)|(?:Voidling|Voidcrazed|Duskfang|Voidscale) \\w+ has appeared).*")) voidQuest = true;
-			else if (raw.matches(".*(?:Revenant|Zombie Slayer|worth of Zombies).*")) voidQuest = false;
+			if (Chat.fromPlayer(raw) && !QUEST_PAY.matcher(raw).matches()) return false;
+			if (raw.matches(".*(?:Voidgloom Seraph|Enderman Slayer|worth of End(?:ermen|erlings)|(?:Voidling|Voidcrazed|Duskfang|Voidscale) \\w+ has appeared).*")) quest = Slayer.VOID;
+			else if (raw.matches(".*(?:Revenant|Zombie Slayer|worth of Zombies).*")) quest = Slayer.REVENANT;
+			else if (raw.matches(".*(?:Wolf Slayer|worth of Wolves|Wolves live in|Sven Packmaster|Fenrir|(?:Pack Enforcer|Sven Follower|Sven Alpha) has appeared).*")) quest = Slayer.WOLF;
 		}
 		boolean any = false;
 		for (String raw : all) {
 			String line = raw.trim();
 			if (line.isEmpty()) continue;
-			if (!(hidden(voidgloom, voidLines, line, !Boolean.FALSE.equals(voidQuest)) || hidden(revenant, revLines, line, !Boolean.TRUE.equals(voidQuest)))) return false;
+			boolean hide = false;
+			for (Slayer s : Slayer.values()) hide |= hidden(parent(s), lines(s), line, quest == null || quest == s);
+			if (!hide) return false;
 			any = true;
 		}
 		return any;
+	}
+
+	private List<Line> lines(Slayer s) {
+		return switch (s) {
+			case VOID -> voidLines;
+			case REVENANT -> revLines;
+			case WOLF -> wolfLines;
+		};
+	}
+
+	private BoolSetting parent(Slayer s) {
+		return switch (s) {
+			case VOID -> voidgloom;
+			case REVENANT -> revenant;
+			case WOLF -> wolf;
+		};
 	}
 
 	private static boolean hidden(BoolSetting parent, List<Line> lines, String line, boolean active) {

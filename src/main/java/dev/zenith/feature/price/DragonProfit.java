@@ -6,6 +6,7 @@ import dev.zenith.channel.ZenithChannel;
 import dev.zenith.core.Chat;
 import dev.zenith.core.Drops;
 import dev.zenith.core.GroundLoot;
+import dev.zenith.setting.BoolSetting;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -14,7 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
 public class DragonProfit extends BossProfit {
-   private static final Pattern PLACED = Pattern.compile("^» You placed an? (Summoning Eye|Golden Eye)\\b");
+   private static final Pattern PLACED = Pattern.compile("^» You placed an? (Summoning Eye|Golden Eye|Astral Eye)\\b");
    private static final String DRAGON_DOWN = "^\\W*[A-Z]+ DRAGON DOWN!";
    private static final Pattern DOWN = Pattern.compile("^\\W*[A-Z]+ DRAGON DOWN!");
    private static final Pattern GOLDEN_DOWN = Pattern.compile("^\\W*GOLDEN DRAGON DOWN!");
@@ -22,6 +23,7 @@ public class DragonProfit extends BossProfit {
    private static final String SUMMARY = "Here is your loot from the last dragon:";
    private static final String EYE = "Summoning Eye";
    private static final String GOLDEN_EYE = "Golden Eye";
+   private final BoolSetting npcPrices = add(new BoolSetting("npcPrices", "NPC prices", "Count drops for what an NPC pays, not their auction or bazaar price. A price you set yourself still counts.", true));
    private boolean golden;
    private boolean readingSummary;
    private boolean awaitingDamage;
@@ -31,11 +33,22 @@ public class DragonProfit extends BossProfit {
       super(
          "dragonProfit",
          "Dragon Profit",
-         "Your dragon kills, what they dropped and the profit after your Summoning Eyes and Golden Eyes, by session and all time.",
+         "Your dragon kills, what they dropped and the profit after your Summoning, Golden and Astral Eyes, by session and all time.",
          "dragon-profit.json",
          "^\\W*[A-Z]+ DRAGON DOWN!",
          DropTable.of(mob -> mob.endsWith(" Dragon"))
       );
+   }
+
+   @Override
+   boolean npcOnly() {
+      return this.npcPrices.on();
+   }
+
+   /** Golden Eyes are bought, and an NPC has no price for them, so what you paid is their market price. */
+   private double eyePrice(String eye) {
+      double price = this.price(eye);
+      return price > 0.0 ? price : this.marketPrice(eye);
    }
 
    @Override
@@ -45,7 +58,7 @@ public class DragonProfit extends BossProfit {
          this.eyesThisDragon++;
          if (!enabled()) return;
          this.touch(now);
-         this.count(placed.group(1).equals("Golden Eye") ? "goldenEyes" : "eyes", 1);
+         this.count(switch (placed.group(1)) { case "Golden Eye" -> "goldenEyes"; case "Astral Eye" -> "astralEyes"; default -> "eyes"; }, 1);
          this.save();
       } else {
          if (DOWN.matcher(line).find()) {
@@ -99,7 +112,7 @@ public class DragonProfit extends BossProfit {
    }
 
    /** The rarity of the pet you were just told about, and a pet counted before that line arrived. */
-   private String petColour;
+   private String petColour, petNamed = "", unnamed = "";
    private long petColourAt, unnamedAt;
    private boolean summaryShown;
 
@@ -115,17 +128,26 @@ public class DragonProfit extends BossProfit {
       boolean listed = this.summaryShown && plain.startsWith("- ");
       this.summaryShown = listed;
       if (!listed && !(obtained.matches() && this.personalReward(obtained.group(1)))) return;
-      String colour = DropColours.colourOf(legacy, "Ender Dragon");
-      if (colour == null) return;
+      String pet = null, colour = null;
+      for (String one : PetRarity.PETS) {
+         colour = DropColours.colourOf(legacy, one);
+         if (colour != null) {
+            pet = one;
+            break;
+         }
+      }
+
+      if (pet == null) return;
+      this.petNamed = pet;
       this.petColour = colour;
       this.petColourAt = now;
-      if (now - this.unnamedAt < 10_000L) {
+      if (now - this.unnamedAt < 10_000L && pet.equals(this.unnamed)) {
          this.unnamedAt = 0L;
-         String named = PetRarity.named("Ender Dragon", colour);
-         if (!named.equals("Ender Dragon")) {
+         String named = PetRarity.named(pet, colour);
+         if (!named.equals(pet)) {
             for (Tracker.Stats s : this.both()) {
-               if (s.drops.getOrDefault("Ender Dragon", 0) > 0) {
-                  s.drops.merge("Ender Dragon", -1, (a, b) -> a + b == 0 ? null : a + b);
+               if (s.drops.getOrDefault(pet, 0) > 0) {
+                  s.drops.merge(pet, -1, (a, b) -> a + b == 0 ? null : a + b);
                   s.drops.merge(named, 1, Integer::sum);
                }
             }
@@ -137,10 +159,14 @@ public class DragonProfit extends BossProfit {
 
    @Override
    void reward(String item, int count, long now) {
-      if (item.equalsIgnoreCase("Ender Dragon") || item.endsWith("] Ender Dragon")) {
-         item = "Ender Dragon";
-         if (now - this.petColourAt < 10_000L) item = PetRarity.named(item, this.petColour);
-         else this.unnamedAt = now;
+      String pet = PetRarity.pet(item);
+      if (pet != null) {
+         item = pet;
+         if (now - this.petColourAt < 10_000L && pet.equals(this.petNamed)) item = PetRarity.named(item, this.petColour);
+         else {
+            this.unnamed = pet;
+            this.unnamedAt = now;
+         }
       }
 
       super.reward(item, count, now);
@@ -192,9 +218,10 @@ public class DragonProfit extends BossProfit {
       Tracker.Stats s = this.shown();
       var valuation = valueDrops(s.drops);
       double earned = valuation.total();
-      double spent = this.price("Summoning Eye") * s.count("eyes");
-      double goldenSpent = s.count("goldenEyes") == 0 ? 0.0 : this.price("Golden Eye") * s.count("goldenEyes");
-      double profit = earned - spent - goldenSpent;
+      double spent = this.eyePrice("Summoning Eye") * s.count("eyes");
+      double goldenSpent = s.count("goldenEyes") == 0 ? 0.0 : this.eyePrice("Golden Eye") * s.count("goldenEyes");
+      double astralSpent = s.count("astralEyes") == 0 ? 0.0 : this.eyePrice("Astral Eye") * s.count("astralEyes");
+      double profit = earned - spent - goldenSpent - astralSpent;
       List<Tracker.Row> out = new ArrayList<>();
       out.add(new Tracker.Row("Kills", Integer.toString(s.count("kills")), -1));
       this.addActivityRate(out, "Kills per hour", s.count("kills"), s.activeMs);
@@ -207,6 +234,10 @@ public class DragonProfit extends BossProfit {
       out.add(new Tracker.Row("Eyes placed (" + s.count("eyes") + ")", signed(-spent), -38037));
       if (s.count("goldenEyes") > 0) {
          out.add(new Tracker.Row("Golden Eyes placed (" + s.count("goldenEyes") + ")", signed(-goldenSpent), -38037));
+      }
+
+      if (s.count("astralEyes") > 0) {
+         out.add(new Tracker.Row("Astral Eyes placed (" + s.count("astralEyes") + ")", signed(-astralSpent), -38037));
       }
 
       out.add(new Tracker.Row("Profit", signed(profit), profit < 0.0 ? -38037 : -10688932));

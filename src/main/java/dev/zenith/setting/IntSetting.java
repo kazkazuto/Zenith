@@ -15,6 +15,14 @@ public final class IntSetting extends Setting<Integer> {
 		this.unit = unit;
 	}
 
+	private int parts = 1;
+
+	/** Counts in tenths: 5 shows and saves as 0.5, so a setting that was whole before keeps its saved value. */
+	public IntSetting tenths() {
+		parts = 10;
+		return this;
+	}
+
 	private Runnable preview;
 
 	/** Runs each time the value is changed from the menu: a volume plays itself so you hear what you set. */
@@ -31,16 +39,20 @@ public final class IntSetting extends Setting<Integer> {
 	}
 
 	public String display() {
-		return value + unit;
+		return display(value);
+	}
+
+	public String display(int v) {
+		return (parts == 1 || v % parts == 0 ? String.valueOf(v / parts) : String.valueOf(v / (double) parts)) + unit;
 	}
 
 	@Override
 	public JsonElement save() {
-		return new JsonPrimitive(value);
+		return parts == 1 || value % parts == 0 ? new JsonPrimitive(value / parts) : new JsonPrimitive(value / (double) parts);
 	}
 
 	@Override
 	public void load(JsonElement json) {
-		if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isNumber()) super.set(Math.clamp(json.getAsInt(), min, max));
+		if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isNumber()) super.set(Math.clamp(parts == 1 ? json.getAsInt() : Math.round(json.getAsDouble() * parts), min, max));
 	}
 }

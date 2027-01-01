@@ -29,6 +29,55 @@ final class SkinData {
 	record Dye(String id, String name, int[] colors) {
 	}
 
+	/** A dye of your own that moves through its colors, kept in a look as "anim:speed:smooth:#AABBCC,#DDEEFF". */
+	record Blend(int speed, boolean smooth, int[] colors) {
+		static final String START = "anim:";
+		static final int MOST = 8;
+		private static final Map<String, Blend> READ = new java.util.HashMap<>();
+		private static final Blend NONE = new Blend(1, true, new int[0]);
+
+		/** The one a look's dye stands for, or null when it isn't one of these. */
+		static Blend of(String dye) {
+			if (!dye.startsWith(START)) return null;
+			// A color being dragged makes a new one every frame, so old ones don't pile up.
+			if (READ.size() > 200) READ.clear();
+			Blend b = READ.computeIfAbsent(dye, Blend::read);
+			return b == NONE ? null : b;
+		}
+
+		private static Blend read(String dye) {
+			String[] parts = dye.split(":");
+			if (parts.length != 4 || !parts[1].matches("\\d{1,2}")) return NONE;
+			String[] codes = parts[3].split(",");
+			if (codes.length > MOST) return NONE;
+			int[] colors = new int[codes.length];
+			for (int i = 0; i < colors.length; i++) if (!codes[i].matches("#[0-9a-fA-F]{6}") || (colors[i] = hex(codes[i])) < 0) return NONE;
+			return new Blend(Math.clamp(Integer.parseInt(parts[1]), 1, 10), !parts[2].equals("steps"), colors);
+		}
+
+		String text() {
+			StringBuilder out = new StringBuilder(START).append(speed).append(smooth ? ":smooth:" : ":steps:");
+			for (int i = 0; i < colors.length; i++) out.append(i == 0 ? "" : ",").append(String.format(java.util.Locale.ROOT, "#%06X", colors[i] & 0xFFFFFF));
+			return out.toString();
+		}
+
+		/** How long it stays with each color: three seconds at speed 1, down to a fifth of one at 10. */
+		double each() {
+			return 3000 * Math.pow(200 / 3000.0, (speed - 1) / 9.0);
+		}
+
+		/** Its color {@code ms} in. The last color goes on to the first. */
+		int at(double ms) {
+			double where = ms / each() % colors.length;
+			int from = (int) where, a = colors[from], b = colors[(from + 1) % colors.length];
+			if (!smooth) return a;
+			double part = where - from;
+			int out = 0;
+			for (int shift = 0; shift <= 16; shift += 8) out |= (int) Math.round((a >> shift & 255) + ((b >> shift & 255) - (a >> shift & 255)) * part) << shift;
+			return out;
+		}
+	}
+
 	/** The frames of the head skins that move: by the skin's own id, and by any texture among them. */
 	private record Moving(List<String> textures, int ticks) {
 	}
@@ -49,6 +98,23 @@ final class SkinData {
 		}
 		moving.putAll(byTexture);
 		return moving;
+	}
+
+	private static Map<String, String> looks;
+
+	/** Which look a head's picture belongs to: a moving skin's pictures all count as its first one. */
+	static String look(String texture) {
+		if (looks == null) {
+			looks = new java.util.HashMap<>();
+			var pets = read("pet_skins.json").getAsJsonArray("skins");
+			if (pets != null) for (JsonElement e : pets) {
+				JsonArray frames = e.getAsJsonObject().getAsJsonArray("frames");
+				if (frames.size() > 1) for (JsonElement f : frames) looks.putIfAbsent(f.getAsString(), frames.get(0).getAsString());
+			}
+			for (Moving m : moving().values()) for (String t : m.textures) looks.putIfAbsent(hash(t), hash(m.textures.getFirst()));
+		}
+		String hash = hash(texture);
+		return looks.getOrDefault(hash, hash);
 	}
 
 	static String texture(String hash) {

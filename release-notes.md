@@ -1,30 +1,31 @@
-## Zenith 7.0.0
-
-### Credits
-- **Credit to StylerWKeys, maker of Eclipse**: the new Item Customizer, runes, pet skins, powder and wormhole trackers, stash, powder chest and Goop pet alerts, Community Upgrades, Armor Display, moving HUDs in chat and hiding block particles come from Eclipse.
+## Zenith 7.1.0
 
 ### New
-- The Item Customizer has a new menu that shows the real item or armor piece as you change it, with dyes, armor trims and animated skins. Change several armor pieces together or one at a time.
-- Runes in the Item Customizer: armor, bow and kill runes that only you see, each with a preview on you.
-- Pet skins: pick another look for one of your pets. It shows in the pet menu, on your HUD and on the pet floating next to you. Open /pet once on every page so Zenith knows your pets.
-- Loadouts: save sets of item looks and switch with a key or /z loadout <name>.
-- Ophion Tracker: shows where Ophion is through blocks, with an arrow pointing to it.
-- Powder Tracker: Ender, Void and Rift Powder earned, and how much an hour.
-- Wormhole Runs: runs this session and in total, average time inside and runs an hour.
-- Satchel Loot and Wormhole Core Loot: everything you got in wormholes and what it's worth.
-- Powder Chest Alert: tells you when you uncover a Rift Powder Chest.
-- Full Stash Alert keeps reminding you while your material stash is full, and Stash Value shows what it's worth beside its menu.
-- Community Upgrades: counts down your running upgrade and tells you when it's ready, even after a restart.
-- Armor Display: the armor you're wearing on your HUD, with its dyes and skins.
-- Goop Pet Alert: a reminder a minute into the Rift when your Goop pet isn't out.
-- Hide Block Break Particles: hides the bits that fly off blocks you mine.
+- Wolf Slayer support: Sven Packmaster and Fenrir count in Slayer Profit, kill times, drop alerts, the drop gamble and Hide Drops.
+- Wolf Slayer Glow: lights up the wolves, mini bosses and bosses in colors you pick, as an outline or a box. The Revenant one has the same two styles.
+- Mute Wolf Sounds, and a switch to hide Wolf Slayer chat spam.
+- Dragons tab in the recipe menu: armor, fragments, accessories and drops sorted by dragon (/z recipes dragons).
+- All the recipes from the New Year's update.
+- Glacial and Astral Dragons and all the new dragon loot, with the server's own odds, in the trackers, drop alerts and gamble.
+- Hand & Item Animations replaces Model & Hand Scaling: presets and simple sliders for the size, place, swing and sway of what you hold.
+- Make your own animated dye in the Item Customizer.
+- A key that opens the Item Customizer anywhere, for the item you hold or your armor with an empty hand.
+- Auto Sprint: sprints whenever you walk forward.
+- Kill ding volume: turn down or mute the ding the server plays for your kills.
 
 ### Improved
-- Drag any HUD while chat is open to move it. Hold Shift to place it freely.
-- AFK mode: a performance mode while the /afk menu is open, a list of the dragon credits you earned (/z afk credits), and /afk can start it.
-- Auto reconnect covers every kind of disconnect, keeps trying if you like, and uses DragSim's other addresses when yours doesn't answer.
-- Recipes count what's in your accessory bag and find more of what's in your sacks.
-- The Mystery emote plays its whole song and loops on the beat.
+- Crosshair: a live preview while you edit it, thinner lines, and it can replace the game's crosshair in first person.
+- Recipes count what's in your pets and wardrobe toward what you need.
+- Dragon Profit counts loot at NPC prices, with a switch to go back to market prices.
+- Armor runes look smoother, and you can hide your own in first person.
+- Hide Drops is tidier: Orion drops have their own group, and things that aren't drops are gone.
+- The drop gamble only shows drops from the exact boss you killed.
+- Better FPS.
 
 ### Fixes
-- Popped-out name tags no longer swing across the screen while you walk.
+- Animated skins no longer flicker in the customizer, and customized pets no longer flicker in the pet menu.
+- Helmet skins no longer show a bit of your own head at the bottom.
+- Community Upgrades no longer counts fire sale items.
+- Close Misses Only no longer shows drops the boss can't give you.
+- Scythe hiding covers the rest of the Glacial Scythe's trail.
+- The Orion burrow tracer is steadier.

@@ -3,6 +3,7 @@
   "package": "dev.zenith.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "AutoSprintMixin",
     "BigHeadMixin",
     "BlockBitsMixin",
     "DisconnectedScreenAccess",
@@ -27,6 +28,7 @@
     "BossBarAccess", "ChatFilterMixin", "ChatSendMixin",
     "CustomItemMixin",
     "CustomArmorMixin",
+    "CrosshairMixin",
     "CustomHeadMixin",
     "RenamedItemMixin",
     "StatusStateMixin",
@@ -74,7 +76,7 @@
     "OffhandItemUsedMixin",
     "OffhandSwingMixin",
     "PlayerSizeMixin",
-    "HandScaleMixin",
+    "HandCustomizerMixin",
     "PunchyHandsMixin",
     "SwingDurationAccess",
     "ScrollLockMixin",
@@ -108,7 +110,9 @@
     "SoulRendererMixin",
     "SoulTagMixin",
     "SoulTextMixin",
-    "AvatarPoseAccess"
+    "AvatarPoseAccess",
+    "MobGlowMixin",
+    "MobGlowBufferMixin"
   ],
   "injectors": {
     "defaultRequire": 1

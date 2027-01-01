@@ -348,8 +348,13 @@ public abstract class Tracker extends Feature implements Hud.PreparedElement {
          return this.marketPrice(item);
       } else {
          double mine = DropPrices.of(item);
-         return mine >= 0.0 ? mine : this.marketPrice(item);
+         return mine >= 0.0 ? mine : this.npcOnly() ? ItemValue.npc(item) : this.marketPrice(item);
       }
+   }
+
+   /** Whether drops count for what an NPC pays, leaving the auction house and bazaar out of it. */
+   boolean npcOnly() {
+      return false;
    }
 
    public final double marketPrice(String item) {
@@ -358,7 +363,7 @@ public abstract class Tracker extends Feature implements Hud.PreparedElement {
 
    /** "~" before a price with too few sales behind it. */
    private String rough(String item) {
-      return IronmanPrices.on() || DropPrices.of(item) >= 0.0 || ItemValue.price(item, this.offer.on()).sure() ? "" : "~";
+      return IronmanPrices.on() || this.npcOnly() || DropPrices.of(item) >= 0.0 || ItemValue.price(item, this.offer.on()).sure() ? "" : "~";
    }
 
    record Valuation(double total, List<Row> rows) {}

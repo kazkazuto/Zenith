@@ -149,10 +149,10 @@ public final class DropBook {
                 Map.copyOf(state.prior);
                 List.copyOf(state.pins);
                 List.copyOf(state.rates);
-                state.kills.forEach((s,n) -> { if (n >= 0) b.kills.put(s,n); });
+                state.kills.forEach((s,n) -> { if (n >= 0) b.kills.merge(DropHistory.known(s),n,Long::sum); });
                 state.prior.forEach(b::importCount);
-                for (Target t : state.pins) if (valid(t) && b.pins.size() < 4) b.pins.add(t);
-                for (Rate r : state.rates) if (valid(r.target) && r.odds != null) b.odds(r.target,r.odds);
+                for (Target t : state.pins) if (valid(t) && b.pins.size() < 4) b.pins.add(known(t));
+                for (Rate r : state.rates) if (valid(r.target) && r.odds != null) b.odds(known(r.target),r.odds);
                 b.dirty = !path.equals(file);
                 break;
             } catch (RuntimeException | IOException e) { Zenith.LOG.warn("Unreadable drop state {}", path, e); }
@@ -184,7 +184,10 @@ public final class DropBook {
         try {
             Find f = JSON.fromJson(line, Find.class);
             if (f != null && f.item != null && f.source != null && f.tier != null && f.count > 0
-                    && f.time > 0 && Double.isFinite(f.value)) b.index(f);
+                    && f.time > 0 && Double.isFinite(f.value)) {
+                String source = DropHistory.known(f.source);
+                b.index(source.equals(f.source) ? f : new Find(f.item,f.count,source,f.time,f.value,f.tier,f.magic,f.roll,f.kills,f.gap));
+            }
         } catch (RuntimeException ignored) { }
     }
 
@@ -196,6 +199,8 @@ public final class DropBook {
         b.dirty = true;
         b.save(folder, Runnable::run);
     }
+
+    private static Target known(Target t) { return new Target(DropHistory.known(t.source), t.item); }
 
     static boolean valid(Target t) { return t != null && t.item != null && t.source != null; }
 }

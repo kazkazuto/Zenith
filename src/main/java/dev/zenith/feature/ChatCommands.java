@@ -258,6 +258,7 @@ public final class ChatCommands {
 			case CRYPTS -> "the Crypts";
 			case DUNGEON -> "a Dungeon";
 			case HUB -> "the Hub";
+			case RUINS -> "the Ruins";
 			case RIFT -> "the Rift";
 			case UNKNOWN -> "somewhere unknown";
 		};

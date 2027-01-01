@@ -2,6 +2,7 @@ package dev.zenith.feature.scene;
 
 import dev.zenith.Zenith;
 import dev.zenith.core.DropColours;
+import dev.zenith.feature.price.PetRarity;
 import dev.zenith.core.LootFeed;
 import dev.zenith.feature.DropAlerts;
 import dev.zenith.feature.price.PriceMath;
@@ -118,8 +119,11 @@ final class GambleStage {
    }
 
    static int tint(String item) {
-      return TINTS.computeIfAbsent(item, name -> {
-         String tier = ProfileItems.tier(name);
+      // A pet that drops in several rarities: the one it was just announced in, not the one the catalog happens to list.
+      String dropped = PetRarity.several(item) ? DropColours.of(item) : null;
+      return TINTS.computeIfAbsent(dropped == null ? item : item + dropped, key -> {
+         String name = item;
+         String tier = dropped == null ? ProfileItems.tier(name) : dropped;
          String s0$ = tier == null ? String.valueOf(DropColours.of(name)) : tier.toUpperCase(Locale.ROOT);
 
          return switch (s0$) {

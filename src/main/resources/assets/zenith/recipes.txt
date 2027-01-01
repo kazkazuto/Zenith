@@ -11,6 +11,22 @@ Arcane Dragon Helmet	1	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Ar
 Arcane Dragon Chestplate	1	12*Arcane Dragon Fragment		12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment
 Arcane Dragon Leggings	1	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment	12*Arcane Dragon Fragment		12*Arcane Dragon Fragment	12*Arcane Dragon Fragment		12*Arcane Dragon Fragment
 Arcane Dragon Boots	1				12*Arcane Dragon Fragment		12*Arcane Dragon Fragment	12*Arcane Dragon Fragment		12*Arcane Dragon Fragment
+Ascended Astral Helmet	1		1*Astral Core		32*Astral Fragment	1*Astral Dragon Helmet	32*Astral Fragment			
+Ascended Astral Chestplate	1		1*Astral Core		32*Astral Fragment	1*Astral Dragon Chestplate	32*Astral Fragment			
+Ascended Astral Leggings	1		1*Astral Core		32*Astral Fragment	1*Astral Dragon Leggings	32*Astral Fragment			
+Ascended Astral Boots	1		1*Astral Core		32*Astral Fragment	1*Astral Dragon Boots	32*Astral Fragment			
+Ascended Golden Helmet	1		1*Golden Droplet		32*Golden Fragment	1*Golden Dragon Helmet	32*Golden Fragment			
+Ascended Golden Chestplate	1		1*Golden Droplet		32*Golden Fragment	1*Golden Dragon Chestplate	32*Golden Fragment			
+Ascended Golden Leggings	1		1*Golden Droplet		32*Golden Fragment	1*Golden Dragon Leggings	32*Golden Fragment			
+Ascended Golden Boots	1		1*Golden Droplet		32*Golden Fragment	1*Golden Dragon Boots	32*Golden Fragment			
+Ascended Superior Helmet	1		1*Superior Heart		32*Superior Dragon Fragment	1*Superior Dragon Helmet	32*Superior Dragon Fragment			
+Ascended Superior Chestplate	1		1*Superior Heart		32*Superior Dragon Fragment	1*Superior Dragon Chestplate	32*Superior Dragon Fragment			
+Ascended Superior Leggings	1		1*Superior Heart		32*Superior Dragon Fragment	1*Superior Dragon Leggings	32*Superior Dragon Fragment			
+Ascended Superior Boots	1		1*Superior Heart		32*Superior Dragon Fragment	1*Superior Dragon Boots	32*Superior Dragon Fragment			
+Astral Dragon Helmet	1	10*Astral Fragment	10*Astral Fragment	10*Astral Fragment	10*Astral Fragment		10*Astral Fragment			
+Astral Dragon Chestplate	1	10*Astral Fragment		10*Astral Fragment	10*Astral Fragment	10*Astral Fragment	10*Astral Fragment	10*Astral Fragment	10*Astral Fragment	10*Astral Fragment
+Astral Dragon Leggings	1	10*Astral Fragment	10*Astral Fragment	10*Astral Fragment	10*Astral Fragment		10*Astral Fragment	10*Astral Fragment		10*Astral Fragment
+Astral Dragon Boots	1	10*Astral Fragment		10*Astral Fragment	10*Astral Fragment		10*Astral Fragment			
 Nightfall Helmet	1		1*Abyssal Seal			1*Shadow Assassin Helmet				
 Nightfall Chestplate	1		1*Abyssal Seal			1*Shadow Assassin Chestplate				
 Nightfall Leggings	1		1*Abyssal Seal			1*Shadow Assassin Leggings				
@@ -27,6 +43,7 @@ Berserk Dragon Helmet	1	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12
 Berserk Dragon Chestplate	1	12*Berserk Dragon Fragment		12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment
 Berserk Dragon Leggings	1	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment	12*Berserk Dragon Fragment		12*Berserk Dragon Fragment	12*Berserk Dragon Fragment		12*Berserk Dragon Fragment
 Berserk Dragon Boots	1				12*Berserk Dragon Fragment		12*Berserk Dragon Fragment	12*Berserk Dragon Fragment		12*Berserk Dragon Fragment
+Boots of the Pack	1				8*Wolf Tooth		8*Wolf Tooth	8*Wolf Tooth		8*Wolf Tooth
 Celestial Helmet	1	64*Storm Core	1*Eye of Typhon	64*Storm Core	64*Heart of Draco	1*Nemean Helmet	64*Heart of Draco	64*Pythian Laurel		2*Fallen Star
 Celestial Chestplate	1	64*Storm Core		64*Storm Core	64*Heart of Draco	1*Nemean Chestplate	64*Heart of Draco	64*Lernaean Scale	1*Immortal Head	2*Fallen Star
 Celestial Leggings	1	64*Storm Core	1*Pegasus Feather	64*Storm Core	64*Heart of Draco	1*Nemean Leggings	64*Heart of Draco	64*Lernaean Scale	2*Fallen Star	64*Chimeric Flame
@@ -35,11 +52,12 @@ Chaotic Dragon Helmet	1	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12
 Chaotic Dragon Chestplate	1	12*Chaotic Dragon Fragment		12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment
 Chaotic Dragon Leggings	1	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment		12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment		12*Chaotic Dragon Fragment
 Chaotic Dragon Boots	1				12*Chaotic Dragon Fragment		12*Chaotic Dragon Fragment	12*Chaotic Dragon Fragment		12*Chaotic Dragon Fragment
+Chestplate of the Pack	1	8*Wolf Tooth		8*Wolf Tooth	8*Wolf Tooth	8*Wolf Tooth	8*Wolf Tooth	8*Wolf Tooth	8*Wolf Tooth	8*Wolf Tooth
 Clover Helmet	1	32*Pythian Laurel	1*Tyche's Clover	32*Chimeric Flame	3*Golden Droplet	1*Sorrow Helmet	64*Stardust	1*Fallen Star		1*Fallen Star
 Clover Chestplate	1	32*Stardust		32*Stardust	32*Pythian Laurel	1*Sorrow Chestplate	32*Chimeric Flame	3*Golden Droplet	1*Tyche's Clover	2*Fallen Star
 Clover Leggings	1	32*Stardust	1*Tyche's Clover	32*Stardust	32*Pythian Laurel	1*Sorrow Leggings	32*Chimeric Flame	3*Golden Droplet		2*Fallen Star
 Clover Boots	1	1*Tyche's Clover		2*Fallen Star	32*Pythian Laurel	1*Sorrow Boots	32*Chimeric Flame	3*Golden Droplet		64*Stardust
-Crown of Avarice	1	64*Pythian Laurel	1*Delphic Tribute	64*Pythian Laurel	64*Storm Core	1*Crown of Greed	16*Fallen Star
+Crown of Avarice	1	64*Pythian Laurel	1*Delphic Tribute	64*Pythian Laurel	64*Storm Core	1*Crown of Greed	16*Fallen Star			
 Crown of Nihility	1	2*Flawless Umbrite	1*Empyrean			1*Sovereign Crown			2*Worldshard	
 Crying Obsidian Helmet	1	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Obsidian Miner Helmet	1*Refined Crying Obsidian			
 Crying Obsidian Chestplate	1	1*Refined Crying Obsidian	1*Obsidian Miner Chestplate	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian
@@ -73,12 +91,18 @@ Goldor's Chestplate	1		1*Jolly Pink Rock			1*Frozen Blaze Chestplate			1*Jolly P
 Goldor's Leggings	1		1*Jolly Pink Rock			1*Frozen Blaze Leggings			1*Jolly Pink Rock	
 Goldor's Boots	1		1*Jolly Pink Rock			1*Frozen Blaze Boots			1*Jolly Pink Rock	
 Heart of Nihility	1	2*Flawless Voidglass	1*Empyrean		64*Rift Coagulant	1*Sovereign Plate	64*Rift Coagulant		2*Worldshard	
+Helmet of the Pack	1	8*Wolf Tooth	8*Wolf Tooth	8*Wolf Tooth	8*Wolf Tooth		8*Wolf Tooth			
 Holy Dragon Helmet	1	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment		10*Holy Dragon Fragment			
 Holy Dragon Chestplate	1	10*Holy Dragon Fragment		10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment
 Holy Dragon Leggings	1	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment	10*Holy Dragon Fragment		10*Holy Dragon Fragment	10*Holy Dragon Fragment		10*Holy Dragon Fragment
 Holy Dragon Boots	1				10*Holy Dragon Fragment		10*Holy Dragon Fragment	10*Holy Dragon Fragment		10*Holy Dragon Fragment
 Leggings of Nihility	1	2*Flawless Fractalite	1*Empyrean		32*Rift Coagulant	1*Sovereign Greaves	32*Rift Coagulant		2*Worldshard	
+Leggings of the Pack	1	8*Wolf Tooth	8*Wolf Tooth	8*Wolf Tooth	8*Wolf Tooth		8*Wolf Tooth	8*Wolf Tooth		8*Wolf Tooth
 Mask of the False King	1	64*Enchanted Obsidian	16*Enchanted Diamond Block	64*Enchanted Obsidian		1*False King's Binding		64*Enchanted Obsidian	16*Enchanted Diamond Block	64*Enchanted Obsidian
+Mastiff Crown	1	5*Golden Tooth	5*Golden Tooth	5*Golden Tooth	5*Golden Tooth		5*Golden Tooth			
+Mastiff Chestplate	1	5*Golden Tooth		5*Golden Tooth	5*Golden Tooth	5*Golden Tooth	5*Golden Tooth	5*Golden Tooth	5*Golden Tooth	5*Golden Tooth
+Mastiff Leggings	1	5*Golden Tooth	5*Golden Tooth	5*Golden Tooth	5*Golden Tooth		5*Golden Tooth	5*Golden Tooth		5*Golden Tooth
+Mastiff Boots	1				5*Golden Tooth		5*Golden Tooth	5*Golden Tooth		5*Golden Tooth
 Storm Helmet	1		1*Storm's Wand			1*Frozen Blaze Helmet			1*Storm's Wand	
 Storm Chestplate	1		1*Storm's Wand			1*Frozen Blaze Chestplate			1*Storm's Wand	
 Storm Leggings	1		1*Storm's Wand			1*Frozen Blaze Leggings			1*Storm's Wand	
@@ -91,10 +115,10 @@ Necron Helmet	1		1*Necron Aegis			1*Frozen Blaze Helmet			1*Necron Aegis
 Necron Chestplate	1		1*Necron Aegis			1*Frozen Blaze Chestplate			1*Necron Aegis	
 Necron Leggings	1		1*Necron Aegis			1*Frozen Blaze Leggings			1*Necron Aegis	
 Necron Boots	1		1*Necron Aegis			1*Frozen Blaze Boots			1*Necron Aegis	
-Nemean Helmet	1	24*Nemean Pelt	16*Talos Ichor	24*Nemean Pelt	16*Ariadne's Thread		16*Scorpius Stinger
-Nemean Chestplate	1	24*Nemean Pelt		24*Nemean Pelt	8*Talos Ichor	1*Talos' Nail	8*Talos Ichor	8*Ariadne's Thread	16*Scorpius Stinger	8*Ariadne's Thread
-Nemean Leggings	1	24*Nemean Pelt	16*Scorpius Stinger	24*Nemean Pelt	8*Talos Ichor		8*Talos Ichor	8*Ariadne's Thread		8*Ariadne's Thread
-Nemean Boots	1				16*Talos Ichor		16*Ariadne's Thread	48*Nemean Pelt		16*Scorpius Stinger
+Nemean Helmet	1	24*Nemean Pelt	16*Talos Ichur	24*Nemean Pelt	16*Ariadne's Thread		16*Scorpius Stinger			
+Nemean Chestplate	1	24*Nemean Pelt		24*Nemean Pelt	8*Talos Ichur	1*Talos' Nail	8*Talos Ichur	8*Ariadne's Thread	16*Scorpius Stinger	8*Ariadne's Thread
+Nemean Leggings	1	24*Nemean Pelt	16*Scorpius Stinger	24*Nemean Pelt	8*Talos Ichur		8*Talos Ichur	8*Ariadne's Thread		8*Ariadne's Thread
+Nemean Boots	1				16*Talos Ichur		16*Ariadne's Thread	48*Nemean Pelt		16*Scorpius Stinger
 Obsidian Miner Helmet	1	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Enderite Helmet	1*Refined Obsidian			
 Obsidian Miner Chestplate	1	1*Refined Obsidian	1*Enderite Chestplate	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian
 Obsidian Miner Leggings	1	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Enderite Leggings	1*Refined Obsidian	1*Refined Obsidian		1*Refined Obsidian
@@ -124,10 +148,10 @@ Snorkeler Helmet	1	38*Inkscale	19*Sunken Scrap	2*Gloomray Wing
 Snorkeler Chestplate	1	61*Inkscale	31*Sunken Scrap	3*Gloomray Wing						
 Snorkeler Leggings	1	54*Inkscale	27*Sunken Scrap	2*Gloomray Wing						
 Snorkeler Boots	1	38*Inkscale	19*Sunken Scrap	2*Gloomray Wing						
-Sorrow Helmet	1		1*Lament		2*Golden Droplet	1*Superior Dragon Helmet	8*Endstone Rose Bush			
-Sorrow Chestplate	1		1*Lament		2*Golden Droplet	1*Superior Dragon Chestplate	8*Endstone Rose Bush			
-Sorrow Leggings	1		1*Lament		2*Golden Droplet	1*Superior Dragon Leggings	8*Endstone Rose Bush			
-Sorrow Boots	1		1*Lament		2*Golden Droplet	1*Superior Dragon Boots	8*Endstone Rose Bush			
+Sorrow Helmet	1		1*Lament		2*Golden Droplet	1*Ascended Superior Helmet	8*Endstone Rose Bush			
+Sorrow Chestplate	1		1*Lament		2*Golden Droplet	1*Ascended Superior Chestplate	8*Endstone Rose Bush			
+Sorrow Leggings	1		1*Lament		2*Golden Droplet	1*Ascended Superior Leggings	8*Endstone Rose Bush			
+Sorrow Boots	1		1*Lament		2*Golden Droplet	1*Ascended Superior Boots	8*Endstone Rose Bush			
 Sovereign Crown	1		1*Worldshard		32*Cystblob	1*Abyssalwalker Helmet	32*Cystblob			
 Sovereign Greaves	1		1*Worldshard		40*Rift Coagulant	1*Abyssalwalker Leggings	40*Rift Coagulant			
 Sovereign Plate	1		1*Worldshard		48*Rift Coagulant	1*Abyssalwalker Chestplate	48*Rift Coagulant			
@@ -154,6 +178,10 @@ Wise Dragon Chestplate	1	10*Wise Dragon Fragment		10*Wise Dragon Fragment	10*Wis
 Wise Dragon Leggings	1	10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment	10*Wise Dragon Fragment		10*Wise Dragon Fragment	10*Wise Dragon Fragment		10*Wise Dragon Fragment
 Wise Dragon Boots	1	10*Wise Dragon Fragment		10*Wise Dragon Fragment	10*Wise Dragon Fragment		10*Wise Dragon Fragment			
 Wither Goggles	1		1*Wither Lens			1*Shadow Goggles				
+Glacial Dragon Helmet	1	1*Glacial Fragment	1*Glacial Fragment	1*Glacial Fragment	1*Glacial Fragment		1*Glacial Fragment			
+Glacial Dragon Chestplate	1	1*Glacial Fragment		1*Glacial Fragment	1*Glacial Fragment	1*Glacial Fragment	1*Glacial Fragment	1*Glacial Fragment	1*Glacial Fragment	1*Glacial Fragment
+Glacial Dragon Leggings	1	1*Glacial Fragment	1*Glacial Fragment	1*Glacial Fragment	1*Glacial Fragment		1*Glacial Fragment	1*Glacial Fragment		1*Glacial Fragment
+Glacial Dragon Boots	1	1*Glacial Fragment		1*Glacial Fragment	1*Glacial Fragment		1*Glacial Fragment			
 Young Dragon Helmet	1	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment		10*Young Dragon Fragment			
 Young Dragon Chestplate	1	10*Young Dragon Fragment		10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment
 Young Dragon Leggings	1	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment	10*Young Dragon Fragment		10*Young Dragon Fragment	10*Young Dragon Fragment		10*Young Dragon Fragment
@@ -162,44 +190,49 @@ Abyssal Mace	1		1*Crystal Mace Head		4*Brine Core	1*Tidebrand	4*Brine Core
 Abyssreaver	1		2*Worldshard		32*Rift Coagulant	1*Voidfang Cleaver	16*Cystblob		4*End Sludgestone	
 Aspect of the Draconic	1	20*Berserk Dragon Fragment	1*Berserk Fang	20*Berserk Dragon Fragment	3*Ancestral Scale	1*Aspect of the Dragons	2*Ancestral Scale	20*Berserk Dragon Fragment	1*Dragon Claw	20*Berserk Dragon Fragment
 Astraea	1	1*Jolly Pink Rock	1*Giant's Core	1*Jolly Pink Rock	1*Jolly Pink Rock	1*Necron's Blade (Unrefined)	1*Jolly Pink Rock	1*Jolly Pink Rock	1*Warden Core	1*Jolly Pink Rock
+Astral Sceptre	1	1*Astral Core	1*Astral Core	1*Astral Core		1*Mysterious Handle			1*Mysterious Handle	
 Nightfall	1		1*Overlord Star			1*Nightfall			1*Overlord Star	
 Dawnbreaker	1		1*Overlord Star			1*Dawnbreaker			1*Overlord Star	
 Axe of the Shredded	1	32*Revenant Viscera	1*Shard of the Shredded	32*Revenant Viscera	1*Shard of the Shredded	1*Reaper Falchion	1*Shard of the Shredded	32*Revenant Viscera	1*Shard of the Shredded	32*Revenant Viscera
 Blinding Sword	1	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet		1*Mysterious Handle	
 Bouquet of Lies	1	1*Endstone Rose Bush	1*Rose of Lies	1*Endstone Rose Bush		1*Flower of Truth		1*Endstone Rose Bush	1*Rose of Lies	1*Endstone Rose Bush
-Daedalus Axe	1	64*Enchanted Gold Block	64*Enchanted Gold Block		64*Enchanted Gold Block	1*Daedalus Blade			64*Enchanted Gold Block
+Daedalus Axe	1	64*Enchanted Gold Block	64*Enchanted Gold Block		64*Enchanted Gold Block	1*Daedalus Blade			64*Enchanted Gold Block	
 Dark Claymore	1	8*Wither Catalyst	1*Hardened Clay	8*Wither Catalyst	1*Withered Orb	1*Giant's Sword	1*Withered Orb	8*Wither Catalyst	1*Withered Orb	8*Wither Catalyst
 Devourer's Scythe	1		1*Devourer's Heart		2*Rift Crystal		4*Stalker Fang		8*Void Essence	
 Dreadlord Sword	1	10*Arcane Dragon Fragment	1*Arcane Heart	10*Arcane Dragon Fragment	2*Ancestral Scale	1*End Sword	1*Ancestral Scale	10*Arcane Dragon Fragment	10*Crystal Fragment	10*Arcane Dragon Fragment
 Eclipsed Voidrender	1	4*Worldshard	1*Riftspirit		1*Empyrean	1*Abyssreaver	1*Peak of the Void		2*Rune-etched Blade	
 Edible Mace	1			10*Frozen Fragment			10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment	10*Frozen Fragment
-Fang of Procyon	1		64*Starhound Fang			64*Dragon's Tooth			64*Earthborn Sinew
+Fang of Procyon	1		64*Starhound Fang			64*Dragon's Tooth			64*Earthborn Sinew	
 Fleshrend Dagger	1		1*Flesh Fang		64*Revenant Viscera	1*Axe of the Shredded	64*Revenant Viscera		16*Null Atom	
 Flower of Truth	1	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*End Stone Rose	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush	1*Endstone Rose Bush
-⚚ Fragged Daedalus Axe	1	1*Labrys of Knossos	8*Fallen Star	64*Storm Core	64*Ariadne's Thread	1*Daedalus Axe	64*Chimeric Flame		64*Ariadne's Thread
+⚚ Fragged Daedalus Axe	1	1*Labrys of Knossos	8*Fallen Star	64*Storm Core	64*Ariadne's Thread	1*Daedalus Axe	64*Chimeric Flame		64*Ariadne's Thread	
 Frozen Scythe	1	20*Frozen Fragment	20*Frozen Fragment	20*Frozen Fragment			20*Frozen Fragment			20*Frozen Fragment
 Giant's Sword	1		1*Giant's Core		1*Endstone Rose Bush	1*Livid Dagger	1*Endstone Rose Bush		1*Endstone Rose Bush	
 Glacial Scythe	1	1*Golden Droplet	1*Frozen Core	1*Golden Droplet	64*Golden Fragment	1*Frozen Scythe	64*Golden Fragment	1*Golden Droplet	64*Golden Fragment	1*Golden Droplet
 Golden Sceptre	1	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet		1*Mysterious Handle			1*Mysterious Handle	
 Hyperion	1	1*Storm's Wand	64*Frozen Fragment	1*Storm's Wand	1*Storm's Wand	2*Frozen Core	1*Storm's Wand	1*Storm's Wand	1*Necron's Blade (Unrefined)	1*Storm's Wand
+Jaw of Fenrir	1		1*Fenrir's Eyetooth		32*Fenrir's Fur	1*Pooch Sword	32*Fenrir's Fur			
 Katana of the Stars	1		32*Cystblob			1*Scimitar of the Eclipse			2*End Sludgestone	
 Midas Staff	1	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Golden Droplet	1*Mysterious Handle	1*Mysterious Handle	1*Mysterious Handle
 Necron's Blade (Unrefined)	1		64*Rift Goo			1*Corrupted Core			1*Necron's Handle	
+Pooch Sword	1		1*Grizzly Salmon		8*Golden Tooth	1*Shaman Sword	8*Golden Tooth			
 Rapier of the Void	1		32*Enchanted End Stone			12*Rift Coagulant				
 Riftrender Katana	1	8*Seraph Plating	4*Void Fang	8*Seraph Plating	2*Riftstring	1*Atomsplit Katana	2*Riftstring		4*Flesh Fang	
 Scimitar of the Eclipse	1		64*Rift Coagulant			1*Rapier of the Void			8*Cystblob	
 Scylla	1	1*Maxor's Wand	2*Void Upgrade Stone	1*Maxor's Wand	1*Maxor's Wand	2*Judgement Core	1*Maxor's Wand	1*Maxor's Wand	1*Necron's Blade (Unrefined)	1*Maxor's Wand
+Shaman Sword	1		3*Golden Tooth		4*Hamster Wheel	3*Golden Tooth	4*Hamster Wheel		32*Wolf Tooth	
 Soulrend	1		1*Peak of the Void			1*Riftspirit			2*Mysterious Handle	
 Starforge	1		1*Rune-etched Blade			1*Katana of the Stars			1*Slimy Engraving	
 Starsmash	1		1*Riftspirit		24*Cystblob	1*Mysterious Handle	24*Cystblob		1*Mysterious Handle	
-Stinger of Scorpius	1		1*Nemean Claw		32*Talos Ichor	1*Fang of Procyon	32*Talos Ichor		64*Scorpius Stinger
-Thuban, Fang of Draco	1		1*Immortal Head		64*Chimeric Flame	1*Stinger of Scorpius	64*Storm Core		64*Heart of Draco
+Stinger of Scorpius	1		1*Nemean Claw		32*Talos Ichur	1*Fang of Procyon	32*Talos Ichur		64*Scorpius Stinger	
+Thuban, Fang of Draco	1		1*Immortal Head		64*Chimeric Flame	1*Stinger of Scorpius	64*Storm Core		64*Heart of Draco	
 Tidebrand	1		8*Brine Core			8*Brine Core			64*Drowned Sigil	
 Valkyrie	1	1*Necron Aegis	2*Shard of the Shredded	1*Necron Aegis	1*Necron Aegis	2*Warden Heart	1*Necron Aegis	1*Necron Aegis	1*Necron's Blade (Unrefined)	1*Necron Aegis
 Voidfang Cleaver	1		3*End Sludgestone			16*Cystblob			16*Rift Coagulant	
 Voidfang Dagger	1		1*Void Fang		64*Null Ovoid	1*Atomsplit Katana	64*Null Ovoid		16*Null Atom	
 Voidforge	1		2*Rune-etched Blade		2*Slimy Engraving	1*Starforge	2*Enquickening		2*Mana Soulstone	
 Wormhole Blade	1		2*Stalker Fang		4*Rift Fragment		2*Dimensional Tear		1*Portal Rune	
+Permafrost	1		1*Glacial Heart		2*Glacial Fragment	1*Rimebrand	2*Glacial Fragment		1*Glacial Heart	
 Anchorbreaker	1		1*Riftstring			1*Runaan's Bow			32*Null Atom	
 Apocalypse	1		1*Judgement Core		32*Cystblob	1*Rift Apex	32*Cystblob	1*Mysterious Handle	1*Riftspirit	1*Mysterious Handle
 Bonemerang	1		1*Flesh Fang			1*Flesh Fang			1*Flesh Fang	
@@ -243,14 +276,22 @@ Revenant Leggings	1	8*Revenant Viscera	8*Revenant Viscera	8*Revenant Viscera	1*Z
 Revenant Boots	1				8*Revenant Viscera		8*Revenant Viscera	1*Zombie Heart		1*Zombie Heart
 Revived Heart	1	1*Zombie Heart	1*Zombie Heart	1*Zombie Heart	1*Zombie Heart	1*Crystallized Heart	1*Zombie Heart	1*Zombie Heart	1*Zombie Heart	1*Zombie Heart
 Warden Helmet	1	1*Shard of the Shredded	1*Warden Heart	1*Shard of the Shredded	4*Summoning Eye	1*Warden Core	4*Summoning Eye	64*Revenant Viscera	1*Revived Heart	64*Revenant Viscera
+Wolfhound Helmet	1		50*Fenrir's Fur		50*Fenrir's Fur	1*Mastiff Crown	50*Fenrir's Fur		50*Fenrir's Fur	
+Wolfhound Chestplate	1	50*Fenrir's Fur		50*Fenrir's Fur	50*Fenrir's Fur	1*Mastiff Chestplate	50*Fenrir's Fur	50*Fenrir's Fur		50*Fenrir's Fur
+Wolfhound Leggings	1		50*Fenrir's Fur		50*Fenrir's Fur	1*Mastiff Leggings	50*Fenrir's Fur	50*Fenrir's Fur		50*Fenrir's Fur
+Wolfhound Boots	1				50*Fenrir's Fur	1*Mastiff Boots	50*Fenrir's Fur		50*Fenrir's Fur	
 Zombie Heart	1	4*Revenant Viscera	4*Revenant Viscera	4*Revenant Viscera	4*Revenant Viscera	1*Crystallized Heart	4*Revenant Viscera	4*Revenant Viscera	4*Revenant Viscera	4*Revenant Viscera
-Alnilam Ring	1		1*Nemean Claw		16*Ariadne's Thread	1*Alnitak Charm	16*Ariadne's Thread		1*Fallen Star
-Alnitak Charm	1		16*Stardust		8*Starhound Fang	16*Starhound Fang	8*Starhound Fang		16*Stardust
-Amalthea Charm	1		32*Nemean Pelt		2*Tyche's Clover	1*Medea's Phial	64*Talos Ichor		32*Nemean Pelt
-Amalthea Ring	1	1*Fallen Star	1*Labrys of Knossos	1*Fallen Star	64*Ariadne's Thread	1*Amalthea Charm	64*Scorpius Stinger		1*Venom of Scorpius
+Alnilam Ring	1		1*Nemean Claw		16*Ariadne's Thread	1*Alnitak Charm	16*Ariadne's Thread		1*Fallen Star	
+Alnitak Charm	1		16*Stardust		8*Starhound Fang	16*Starhound Fang	8*Starhound Fang		16*Stardust	
+Alpha Paw	1		1*Golden Tooth		1*Golden Tooth	1*Wolf Paw	1*Golden Tooth		1*Golden Tooth	
+Amalthea Charm	1		32*Nemean Pelt		2*Tyche's Clover	1*Medea's Phial	64*Talos Ichur		32*Nemean Pelt	
+Amalthea Ring	1	1*Fallen Star	1*Labrys of Knossos	1*Fallen Star	64*Ariadne's Thread	1*Amalthea Charm	64*Scorpius Stinger		1*Venom of Scorpius	
 Arcane Artifact	1	25*Arcane Dragon Fragment	4*Ancestral Scale	25*Arcane Dragon Fragment	1*Arcane Heart	1*Arcane Ring	1*Arcane Heart	25*Arcane Dragon Fragment	3*Ancestral Scale	25*Arcane Dragon Fragment
+Arcane Relic	1		1*Captured Starlight		1*Astral Core	1*Arcane Artifact	1*Astral Core		64*Astral Fragment	
 Arcane Ring	1	12*Arcane Dragon Fragment	3*Ancestral Scale	12*Arcane Dragon Fragment	1*Arcane Heart	1*Arcane Talisman	1*Arcane Heart	12*Arcane Dragon Fragment	2*Ancestral Scale	12*Arcane Dragon Fragment
 Arcane Talisman	1	6*Arcane Dragon Fragment	6*Arcane Dragon Fragment	6*Arcane Dragon Fragment	6*Arcane Dragon Fragment		6*Arcane Dragon Fragment	6*Arcane Dragon Fragment	6*Arcane Dragon Fragment	6*Arcane Dragon Fragment
+Astral Artifact	1		1*Astral Core		64*Astral Fragment	1*Astral Ring	64*Astral Fragment		1*Astral Core	
+Astral Ring	1		1*Captured Starlight		64*Astral Fragment	1*Astral Talisman	64*Astral Fragment			
 Autostep Talisman	1	16*Enchanted End Stone	16*Enchanted End Stone	16*Enchanted End Stone	16*Enchanted End Stone	1*Refined End Stone	16*Enchanted End Stone	16*Enchanted End Stone	16*Enchanted End Stone	16*Enchanted End Stone
 Average Greed	1		1*Golden Droplet			1*Low Greed			1*Golden Droplet	
 Berserk Artifact	1	25*Berserk Dragon Fragment	4*Ancestral Scale	25*Berserk Dragon Fragment	1*Berserk Fang	1*Berserk Ring	1*Berserk Fang	25*Berserk Dragon Fragment	3*Ancestral Scale	25*Berserk Dragon Fragment
@@ -265,11 +306,12 @@ Chaotic Artifact	1	25*Chaotic Dragon Fragment	4*Ancestral Scale	25*Chaotic Drago
 Chaotic Ring	1	12*Chaotic Dragon Fragment	3*Ancestral Scale	12*Chaotic Dragon Fragment	1*Chaotic Stinger	1*Chaotic Talisman	1*Chaotic Stinger	12*Chaotic Dragon Fragment	2*Ancestral Scale	12*Chaotic Dragon Fragment
 Chaotic Talisman	1	6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment		6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment	6*Chaotic Dragon Fragment
 Overlord Sigil	1		8*Soulfire Shard		8*Soulfire Shard	1*Colossus Core	8*Soulfire Shard		8*Soulfire Shard	
-Cornucopia	1	1*Delphic Tribute	1*Fang of Lerna	64*Pythian Laurel	64*Lernaean Scale	1*Amalthea Ring	64*Chimeric Flame		1*Pegasus Feather
+Cornucopia	1	1*Delphic Tribute	1*Fang of Lerna	64*Pythian Laurel	64*Lernaean Scale	1*Amalthea Ring	64*Chimeric Flame		1*Pegasus Feather	
 Crest of the Deep	1		16*Drowned Sigil			1*Paladin's Crest			16*Drowned Sigil	
 Crystal Cluster	1		10*Crystal Fragment		10*Crystal Fragment	10*Crystal Fragment	10*Crystal Fragment		10*Crystal Fragment	
 Dimensional Anchor	1				7*Dimensional Core		8*Compressed Voidstone	1*Dimensional Sigil		1*Dimensional Sigil
 Draconic Artifact	1		1*Golden Droplet			1*Draconic Ring				
+Draconic Relic	1		1*Golden Droplet		1*Superior Heart	1*Draconic Artifact	1*Superior Heart		1*Astral Core	
 Draconic Ring	1		1*Dragon Horn			1*Draconic Talisman				
 Draconic Talisman	1	8*Dragon Scale	8*Dragon Scale	8*Dragon Scale	8*Dragon Claw	8*Dragon Claw	8*Dragon Claw	8*Dragon Scale	8*Dragon Scale	8*Dragon Scale
 Ender Artifact	1	2*Null Atom	2*Null Atom	2*Null Atom	2*Null Atom	1*Ender Ring	2*Null Atom	2*Null Atom	2*Null Atom	2*Null Atom
@@ -280,39 +322,49 @@ Endstone Artifact	1	48*Enchanted End Stone	6*Refined End Stone	48*Enchanted End 
 Endstone Relic	1	64*Enchanted End Stone	12*Refined End Stone	64*Enchanted End Stone	64*Enchanted End Stone	1*Endstone Artifact	64*Enchanted End Stone	64*Enchanted End Stone	12*Refined End Stone	64*Enchanted End Stone
 Endstone Ring	1	32*Enchanted End Stone	3*Refined End Stone	32*Enchanted End Stone	32*Enchanted End Stone	1*Endstone Talisman	32*Enchanted End Stone	32*Enchanted End Stone	3*Refined End Stone	32*Enchanted End Stone
 Endstone Talisman	1	16*Enchanted End Stone	1*Refined End Stone	16*Enchanted End Stone	16*Enchanted End Stone		16*Enchanted End Stone	16*Enchanted End Stone	1*Refined End Stone	16*Enchanted End Stone
-Eye of the Graeae	1		32*Scorpius Stinger		32*Ariadne's Thread	4*Fallen Star	32*Ariadne's Thread		32*Scorpius Stinger
+Eye of the Graeae	1		32*Scorpius Stinger		32*Ariadne's Thread	4*Fallen Star	32*Ariadne's Thread		32*Scorpius Stinger	
 Eye of the Livid	1	3*Shattered Reflection	64*Enchanted Diamond Block	2*Shattered Reflection	3*Livid Fragment	1*Shadow Core	3*Livid Fragment	1*Bound Soul	64*Enchanted Diamond Block	1*Bound Soul
-Fleece Charm	1		32*Bronze Horn		32*Dragon's Tooth	64*Stardust	32*Dragon's Tooth		32*Bronze Horn
-Fleece Ring	1		2*Fallen Star		64*Bronze Horn	1*Fleece Charm	64*Bronze Horn		64*Ariadne's Thread
+Fenrir's Paw	1	8*Fenrir's Fur		8*Fenrir's Fur	1*Gleipnir Link	1*Alpha Paw	1*Gleipnir Link	8*Fenrir's Fur		8*Fenrir's Fur
+Fleece Charm	1		32*Bronze Horn		32*Dragon's Tooth	64*Stardust	32*Dragon's Tooth		32*Bronze Horn	
+Fleece Ring	1		2*Fallen Star		64*Bronze Horn	1*Fleece Charm	64*Bronze Horn		64*Ariadne's Thread	
 Frozen Urn	1	5*Frozen Fragment		5*Frozen Fragment	5*Frozen Fragment		5*Frozen Fragment	5*Frozen Fragment	5*Frozen Fragment	5*Frozen Fragment
 Gelatinous Soul	1	1*Unstable Slime Core	2*Unstable Slime Core	1*Corrupted Core		1*Gelatinous Heart		1*Heart of the Slime Rift	2*Unstable Slime Core	1*Unstable Slime Core
 Gilded Ring	1	1*Midas Jewel	1*Midas Jewel	1*Midas Jewel	1*Midas Jewel	1*Golden Hot Potato Book	1*Midas Jewel	1*Midas Jewel	1*Midas Jewel	1*Midas Jewel
 Glacial Urn	1	20*Frozen Fragment	1*Frozen Core	20*Frozen Fragment	20*Frozen Fragment	1*Frozen Urn	20*Frozen Fragment	20*Frozen Fragment	20*Frozen Fragment	20*Frozen Fragment
 Gleaning Aura	1		1*Empyrean		64*Cystblob	1*Riftspirit	64*Cystblob		1*Rune-etched Blade	
-Golden Fleece	1		1*Medea's Phial		64*Heart of Draco	1*Fleece Ring	32*Storm Core		8*Fallen Star
+Golden Fleece	1		1*Medea's Phial		64*Heart of Draco	1*Fleece Ring	32*Storm Core		8*Fallen Star	
 Gooey Artifact	1	64*Rift Goo	64*Rift Goo	64*Rift Goo	64*Rift Goo	1*Gooey Ring	64*Rift Goo		2*Goop	
 Gooey Relic	1	1*Goop	1*Heart of the Slime Rift	1*Goop	1*Goop	1*Gooey Artifact	1*Goop	1*Goop	1*Goop	1*Goop
 Gooey Ring	1	64*Rift Goo	64*Rift Goo	32*Rift Goo		1*Gooey Talisman			8*Null Atom	
 The Greediest of Them All	1	1*Midas Jewel	1*Golden Egg	1*Midas Jewel	1*Golden Droplet	1*High Greed	1*Golden Droplet	1*Midas Jewel	1*Golden Droplet	1*Midas Jewel
 High Greed	1		1*Scythe Blade		1*Tier Boost	1*Average Greed	1*Void Upgrade Stone			
 Livid's Prism	1	5*Enchanted Diamond Block	5*Enchanted Diamond Block		64*Enchanted Obsidian	1*Eye of the Livid	64*Enchanted Obsidian	1*Shattered Reflection	4*Livid Fragment	1*Shattered Reflection
+Lone Wolf Pelt	1	18*Fenrir's Fur	18*Fenrir's Fur	18*Fenrir's Fur	18*Fenrir's Fur	4*Golden Tooth	18*Fenrir's Fur	18*Fenrir's Fur	18*Fenrir's Fur	18*Fenrir's Fur
 Low Greed	1		1*Lucky Clover			1*Weak Greedness				
-Lyre of Orpheus	1		32*Pythian Laurel		16*Chimeric Flame	4*Fallen Star	16*Chimeric Flame		32*Pythian Laurel
-Mintaka Artifact	1		1*Antares		32*Pythian Laurel	1*Alnilam Ring	32*Pythian Laurel		4*Fallen Star
+Lyre of Orpheus	1		32*Pythian Laurel		16*Chimeric Flame	4*Fallen Star	16*Chimeric Flame		32*Pythian Laurel	
+Mintaka Artifact	1		1*Antares		32*Pythian Laurel	1*Alnilam Ring	32*Pythian Laurel		4*Fallen Star	
 Mirror of Deception	1	4*Shattered Reflection	2*Livid Fragment	4*Shattered Reflection	64*Enchanted Obsidian	1*Shadow Core	64*Enchanted Obsidian	1*Bound Soul	2*Livid Fragment	1*Bound Soul
 Mostly Repaired Pickaxe	1				1*Slightly Repaired Pickaxe		32*Amethyst Mixture			
 Obsidian Artifact	1	2*Refined Obsidian	1*Refined Obsidian	64*Enchanted Obsidian	2*Refined Obsidian	1*Obsidian Ring	2*Refined Obsidian	64*Enchanted Obsidian	1*Refined Obsidian	2*Refined Obsidian
 Obsidian Relic	1	5*Refined Obsidian	64*Enchanted Obsidian	4*Refined Obsidian		1*Obsidian Artifact		4*Refined Obsidian	64*Enchanted Obsidian	5*Refined Obsidian
 Obsidian Ring	1	2*Refined Obsidian	16*Enchanted Obsidian		8*Enchanted Obsidian	1*Obsidian Talisman	8*Enchanted Obsidian		16*Enchanted Obsidian	2*Refined Obsidian
 Obsidian Talisman	1	3*Enchanted Obsidian		9*Enchanted Obsidian		1*Bejeweled Handle				27*Enchanted Obsidian
-Orion's Belt	1	16*Fallen Star	1*Eye of Typhon	1*Gegenes Bracer	1*Sirius Collar	1*Mintaka Artifact	1*Colchian Ember		1*Aspis of the Sown
+Old Artifact	1	1*Dragon Scale	1*Ritual Residue	1*Dragon Scale	64*Old Dragon Fragment	1*Old Ring	64*Old Dragon Fragment		64*Old Dragon Fragment	
+Old Ring	1		1*Dragon Claw		48*Old Dragon Fragment	1*Old Talisman	48*Old Dragon Fragment			
+Orion's Belt	1	16*Fallen Star	1*Eye of Typhon	1*Gegenes Bracer	1*Sirius Collar	1*Mintaka Artifact	1*Colchian Ember		1*Aspis of the Sown	
 Personal Compactor 4000	1	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone		8*Enchanted End Stone	8*Enchanted End Stone	1*Refined End Stone	8*Enchanted End Stone
 Personal Compactor 5000	1	1*Refined End Stone	1*Refined End Stone	1*Refined End Stone	1*Refined End Stone		1*Refined End Stone	1*Refined End Stone	1*Personal Compactor 4000	1*Refined End Stone
 Personal Compactor 6000	1	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian		1*Refined Obsidian	1*Refined Obsidian	1*Personal Compactor 5000	1*Refined Obsidian
 Personal Compactor 7000	1	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Refined Crying Obsidian		1*Refined Crying Obsidian	1*Refined Crying Obsidian	1*Personal Compactor 6000	1*Refined Crying Obsidian
 Personal Deletor	1	64*Refined End Stone	64*Refined End Stone	64*Refined End Stone	64*Refined End Stone		64*Refined End Stone	16*Refined Crying Obsidian	16*Refined Crying Obsidian	16*Refined Crying Obsidian
+Protector Artifact	1	1*Dragon Scale	1*Ritual Residue	1*Dragon Scale	64*Protector Dragon Fragment	1*Protector Ring	64*Protector Dragon Fragment		64*Protector Dragon Fragment	
+Protector Ring	1		1*Dragon Claw		48*Protector Dragon Fragment	1*Protector Talisman	48*Protector Dragon Fragment			
 Protector's Shield	1		1*Giant's Core			1*Defender Talisman				
 Reaper Orb	1	1*Scythe Blade		1*Scythe Blade	1*Scythe Blade	1*Shard of the Shredded	1*Scythe Blade	1*Scythe Blade		1*Scythe Blade
+Red Claw Artifact	1		1*Red Claw Egg		2*Golden Tooth	1*Red Claw Ring	2*Golden Tooth		1*Golden Tooth	
+Red Claw Relic	1	4*Golden Tooth	8*Gleipnir Link	4*Golden Tooth	32*Fenrir's Fur	1*Red Claw Artifact	32*Fenrir's Fur	4*Golden Tooth	8*Gleipnir Link	4*Golden Tooth
+Red Claw Ring	1		32*Wolf Tooth		1*Golden Tooth	1*Red Claw Talisman	1*Golden Tooth		32*Wolf Tooth	
+Red Claw Talisman	1		8*Wolf Tooth		8*Wolf Tooth		8*Wolf Tooth		8*Wolf Tooth	
 Refurbished Pickaxe	1				1*Mostly Repaired Pickaxe		8*Jolly Pink Rock			
 Revenant Talisman	1	1*Undead Catalyst		1*Undead Catalyst	1*Revenant Catalyst		1*Revenant Catalyst	1*Undead Catalyst		1*Undead Catalyst
 Revenant Ring	1	32*Revenant Viscera	8*Beheaded Horror	32*Revenant Viscera		1*Revenant Talisman		32*Revenant Viscera	8*End Stone Rose	32*Revenant Viscera
@@ -336,8 +388,16 @@ Soulflow Battery	1		18*Null Ovoid			1*Soulflow Pile			18*Null Ovoid
 Soulflow Supercell	1	4*Null Atom		4*Null Atom		1*Soulflow Battery		4*Null Atom		4*Null Atom
 Spare Change Talisman	1	64*Revenant Viscera	4*Beheaded Horror	64*Revenant Viscera	4*Revenant Catalyst	1*Shard of the Shredded	4*Undead Catalyst	64*Revenant Viscera	4*End Stone Rose	64*Revenant Viscera
 Steadfast Charm	1				7*Goop	1*Voidstalker Carapace	1*Dwarf Turtle Shelmet			
+Strong Artifact	1	1*Dragon Scale	1*Ritual Residue	1*Dragon Scale	64*Strong Dragon Fragment	1*Strong Ring	64*Strong Dragon Fragment		64*Strong Dragon Fragment	
+Strong Ring	1		1*Dragon Claw		48*Strong Dragon Fragment	1*Strong Talisman	48*Strong Dragon Fragment			
+Superior Artifact	1	1*Dragon Horn	1*Superior Heart	1*Dragon Horn	64*Superior Dragon Fragment	1*Superior Ring	64*Superior Dragon Fragment		1*Superior Heart	
+Superior Ring	1		1*Superior Heart		64*Superior Dragon Fragment	1*Superior Talisman	64*Superior Dragon Fragment			
+Superior Talisman	1		32*Superior Dragon Fragment		32*Superior Dragon Fragment	1*Superior Heart	32*Superior Dragon Fragment		32*Superior Dragon Fragment	
 Treasure Artifact	1	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring	1*Treasure Ring
 Treasure Ring	1	1*Treasure Talisman	1*Treasure Talisman	1*Treasure Talisman	1*Treasure Talisman		1*Treasure Talisman	1*Treasure Talisman	1*Treasure Talisman	1*Treasure Talisman
+Tyr's Gauntlet	1		3*Gleipnir Link		16*Fenrir's Fur	8*Golden Tooth	16*Fenrir's Fur	2*Gleipnir Link		2*Gleipnir Link
+Unstable Artifact	1	1*Dragon Scale	1*Ritual Residue	1*Dragon Scale	64*Unstable Dragon Fragment	1*Unstable Ring	64*Unstable Dragon Fragment		64*Unstable Dragon Fragment	
+Unstable Ring	1		1*Dragon Claw		48*Unstable Dragon Fragment	1*Unstable Talisman	48*Unstable Dragon Fragment			
 Void Artifact	1	8*Null Atom	8*Null Atom	8*Null Atom	8*Null Atom	1*Void Ring	8*Null Atom	8*Null Atom	8*Null Atom	8*Null Atom
 Void Relic	1				1*Void Upgrade Stone	1*Void Artifact				
 Void Ring	1	4*Null Atom	4*Null Atom	4*Null Atom	4*Null Atom	1*Void Talisman	4*Null Atom	4*Null Atom	4*Null Atom	4*Null Atom
@@ -348,21 +408,29 @@ Weak Greedness	1		1*Golden Droplet		1*Golden Droplet		1*Golden Droplet		1*Golden
 Wilted Rose Artifact	1	2*Rose of Lies	2*Rose of Lies	2*Rose of Lies	2*Rose of Lies	1*Wilted Rose Ring	2*Rose of Lies	2*Rose of Lies	2*Rose of Lies	2*Rose of Lies
 Wilted Rose Ring	1	1*Rose of Lies	1*Rose of Lies	1*Rose of Lies	1*Rose of Lies	1*Wilted Rose Talisman	1*Rose of Lies	1*Rose of Lies	1*Rose of Lies	1*Rose of Lies
 Wilted Rose Talisman	1	1*Rose of Lies		1*Rose of Lies				1*Rose of Lies		1*Rose of Lies
+Wise Artifact	1	1*Dragon Scale	1*Ritual Residue	1*Dragon Scale	64*Wise Dragon Fragment	1*Wise Ring	64*Wise Dragon Fragment		64*Wise Dragon Fragment	
+Wise Ring	1		1*Dragon Claw		48*Wise Dragon Fragment	1*Wise Talisman	48*Wise Dragon Fragment			
 Wither Relic	1	1*Withered Orb	4*Wither Catalyst		4*Wither Catalyst	1*Wither Artifact	4*Wither Catalyst		4*Wither Catalyst	1*Withered Orb
 Witherbound Charm	1		4*Wither Catalyst		4*Wither Catalyst	1*Withered Orb	4*Wither Catalyst		4*Wither Catalyst	
+Blizzard Globe	1		1*Glacial Heart		2*Glacial Fragment	1*Glacial Snow Globe	2*Glacial Fragment		1*Glacial Heart	
+Young Artifact	1	1*Dragon Scale	1*Ritual Residue	1*Dragon Scale	64*Young Dragon Fragment	1*Young Ring	64*Young Dragon Fragment		64*Young Dragon Fragment	
+Young Ring	1		1*Dragon Claw		48*Young Dragon Fragment	1*Young Talisman	48*Young Dragon Fragment			
 Zealot Artifact	1	1*Golden Eye	1*InfiniEye™	1*Golden Eye	1*Golden Eye	1*Zealot Ring	1*Golden Eye	1*Golden Eye	1*Golden Eye	1*Golden Eye
 Zealot Ring	1	16*Summoning Eye	1*Golden Eye	16*Summoning Eye	16*Summoning Eye	1*Zealot Talisman	16*Summoning Eye	16*Summoning Eye	16*Summoning Eye	16*Summoning Eye
 Zealot Talisman	1	8*Summoning Eye	8*Summoning Eye	8*Summoning Eye	8*Summoning Eye	8*Summoning Eye	8*Summoning Eye	8*Summoning Eye	8*Summoning Eye	8*Summoning Eye
 Zombie Artifact	1	32*Revenant Viscera	32*Revenant Viscera	32*Revenant Viscera	16*Revenant Catalyst	1*Zombie Ring	4*Beheaded Horror	32*Revenant Viscera	4*Rose of Lies	32*Revenant Viscera
 Zombie Relic	1	64*Revenant Viscera	1*Shard of the Shredded	64*Revenant Viscera	64*Revenant Viscera	1*Zombie Artifact	64*Revenant Viscera	64*Revenant Viscera	64*Revenant Viscera	64*Revenant Viscera
 Zombie Ring	1	16*Revenant Viscera	16*Revenant Viscera	16*Revenant Viscera	16*Revenant Viscera	1*Zombie Talisman	16*Revenant Viscera	16*Revenant Viscera	32*Undead Catalyst	16*Revenant Viscera
+[Lvl 1] Astral Dragon	1	1*Astral Core	1*Astral Egg	1*Astral Core	64*Astral Fragment	1*[Lvl 1] Sheep	64*Astral Fragment	1*Astral Core	64*Astral Fragment	1*Astral Core
 [Lvl 1] Endermite	1	32*End Stone	32*End Stone	32*End Stone	32*End Stone	1*Null Ovoid	32*End Stone	32*End Stone	32*End Stone	32*End Stone
+Golden Clover	1		1*Golden Droplet		1*Superior Heart	1*Lucky Clover	1*Superior Heart			
 [Lvl 1] Golden Dragon	1	1*Golden Droplet	1*Golden Egg	1*Golden Droplet	64*Golden Fragment	1*[Lvl 1] Ender Dragon	64*Golden Fragment	1*Golden Droplet	64*Golden Fragment	1*Golden Droplet
 [Lvl 1] Goldor	1	1*Withered Orb	1*Jolly Pink Rock	1*Withered Orb	1*Jolly Pink Rock	1*Wither Core	1*Jolly Pink Rock	1*Withered Orb	1*Jolly Pink Rock	1*Withered Orb
+[Lvl 1] Hound	1	1*Red Claw Egg	32*Fenrir's Fur	1*Red Claw Egg	32*Fenrir's Fur	1*[Lvl 1] Hound	32*Fenrir's Fur		32*Fenrir's Fur		EPIC → LEGENDARY Hound
 [Lvl 1] Illusionist	1	2*Shattered Reflection	2*Puppeteer's Thread	3*Shattered Reflection	64*Enchanted Obsidian	3*Shadow Core	64*Enchanted Obsidian	3*Livid Fragment	2*Puppeteer's Thread	3*Livid Fragment
 [Lvl 1] Ladon	1	64*Starhound Fang		64*Starhound Fang	64*Dragon's Tooth		64*Dragon's Tooth	32*Stardust		32*Stardust	COMMON Ladon
 [Lvl 1] Ladon	1	64*Earthborn Sinew	64*Bronze Horn	64*Earthborn Sinew	64*Bronze Horn	1*[Lvl 1] Ladon	64*Bronze Horn	64*Stardust	64*Earthborn Sinew	64*Stardust	COMMON → UNCOMMON Ladon
-[Lvl 1] Ladon	1	64*Nemean Pelt	64*Talos Ichor	64*Nemean Pelt	64*Talos Ichor	1*[Lvl 1] Ladon	64*Talos Ichor	64*Stardust	64*Nemean Pelt	64*Stardust	UNCOMMON → RARE Ladon
+[Lvl 1] Ladon	1	64*Nemean Pelt	64*Talos Ichur	64*Nemean Pelt	64*Talos Ichur	1*[Lvl 1] Ladon	64*Talos Ichur	64*Stardust	64*Nemean Pelt	64*Stardust	UNCOMMON → RARE Ladon
 [Lvl 1] Ladon	1	64*Scorpius Stinger	64*Ariadne's Thread	64*Scorpius Stinger	64*Ariadne's Thread	1*[Lvl 1] Ladon	64*Ariadne's Thread	64*Stardust	64*Scorpius Stinger	64*Stardust	RARE → EPIC Ladon
 [Lvl 1] Ladon	1	64*Chimeric Flame	4*Fallen Star	64*Chimeric Flame	64*Lernaean Scale	1*[Lvl 1] Ladon	64*Lernaean Scale	64*Pythian Laurel	64*Stardust	64*Pythian Laurel	EPIC → LEGENDARY Ladon
 [Lvl 1] Ladon	1	64*Heart of Draco		64*Heart of Draco	64*Storm Core	1*[Lvl 1] Ladon	64*Storm Core	1*Bough of the Hesperides		8*Fallen Star	LEGENDARY → MYTHIC Ladon
@@ -382,19 +450,19 @@ Magmatic Gear	1		48*Enchanted Obsidian	48*Enchanted Obsidian		2*Magma Core		48*E
 Relic Shard	1	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	8*Ancient Relic Fragment	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone	8*Enchanted End Stone
 Resonating Crystal	1	32*Fine Amethyst	1*Resonance Core		32*Fine Amethyst		32*Fine Amethyst		1*Resonance Core	32*Fine Amethyst
 Weeping Fragment	1		64*Enchanted Crying Obsidian		2*Refined Crying Obsidian	64*Enchanted Crying Obsidian	2*Refined Crying Obsidian		64*Enchanted Crying Obsidian	
-Ambrosia	1		1*Tyche's Clover		16*Stardust		16*Stardust		1*Fallen Star
+Ambrosia	1		1*Tyche's Clover		16*Stardust		16*Stardust		1*Fallen Star	
 Wormhole Extender	1				8*Wormhole Residue	4*Dimensional Tear	2*Riftbound Gel			
 Abyssalite Mixture	1		6*Fine Abyssalite		1*Flawless Abyssalite		2*Refined Obsidian			
 Amethyst Gauntlet	1	1*Fine Amethyst	1*Fine Amethyst	1*Fine Amethyst	1*Fine Amethyst	16*Refined Obsidian	1*Fine Amethyst	1*Fine Amethyst	1*Fine Amethyst	1*Fine Amethyst
 Barbed Gaff	1	1*Gaffpole	1*Enchanted Inkscale	1*Enchanted Bloom Pearl	64*Sunken Scrap	1*Squatter Shell	1*Lantern Bulb			
-Cetus Stone	1	64*Lernaean Scale	1*Precursor Gear	4*Fallen Star	1*Precursor Gear	1*Fang of Lerna	1*Precursor Gear		1*Precursor Gear
+Cetus Stone	1	64*Lernaean Scale	1*Precursor Gear	4*Fallen Star	1*Precursor Gear	1*Fang of Lerna	1*Precursor Gear		1*Precursor Gear	
 Collapsed Portal Fragment	1		8*Rift Fragment			1*Eye of the Watcher			2*Spatial Tear	
 Collapsing Wormhole	1		12*Ender Fossil		8*Wormhole Residue	1*Fractured End Crystal	16*Void Dust		48*Slimeball	
 Commander's Focus	1	2*Puppeteer's Thread	32*Enchanted Iron Block	2*Puppeteer's Thread	1*Shattered Reflection	1*Livid Fragment	1*Shattered Reflection		32*Enchanted Iron Block	2*Bound Soul
 Compressed Voidstone	1				16*Obsidian Shard		4*Void Ooze			
 Core Compass	1		1*Eye of the Wormhole		5*Wormhole Core	1*Rift Compass	5*Wormhole Core		4*Dimensional Core	
 Dormant Rift Eye	1				2*Corrupted Pearl	1*Stalker's Eye	4*Unstable Core			
-Draco Stone	1	64*Heart of Draco	1*Precursor Gear	8*Fallen Star	1*Precursor Gear	1*Bough of the Hesperides	1*Precursor Gear		1*Precursor Gear
+Draco Stone	1	64*Heart of Draco	1*Precursor Gear	8*Fallen Star	1*Precursor Gear	1*Bough of the Hesperides	1*Precursor Gear		1*Precursor Gear	
 Dragon Sack	1	8*Old Dragon Fragment		8*Old Dragon Fragment	8*Old Dragon Fragment		8*Old Dragon Fragment	8*Old Dragon Fragment	8*Old Dragon Fragment	8*Old Dragon Fragment
 Enchanted Bloom Pearl	1	32*Bloom Pearl	32*Bloom Pearl	32*Bloom Pearl	32*Bloom Pearl	32*Bloom Pearl				
 Enchanted Bone	1		32*Bone		32*Bone	32*Bone	32*Bone		32*Bone	
@@ -440,18 +508,24 @@ Flawless Voidglass	1		16*Fine Voidglass		16*Fine Voidglass	16*Fine Voidglass	16*
 Fractured End Crystal	1				8*Endermite Mandible	8*Ender Fossil	16*Void Dust			
 Gaffpole	1	48*Inkscale	24*Sunken Scrap	2*Gloomray Wing						
 Gemstone Mining Sack	1	16*Flawed Amethyst		16*Flawed Amethyst	16*Flawed Amethyst		16*Flawed Amethyst	16*Flawed Amethyst	16*Flawed Amethyst	16*Flawed Amethyst
+Gleipnir	1	3*Gleipnir Link	3*Gleipnir Link	3*Gleipnir Link	16*Fenrir's Fur		16*Fenrir's Fur	2*Gleipnir Link	2*Gleipnir Link	2*Gleipnir Link
 Gloomlure Rod	1	48*Inkscale	24*Sunken Scrap	2*Gloomray Wing						
 Gold Block	1	1*Gold Ingot	1*Gold Ingot	1*Gold Ingot	1*Gold Ingot	1*Gold Ingot	1*Gold Ingot	1*Gold Ingot	1*Gold Ingot	1*Gold Ingot
-Gold Ingot	9					1*Gold Block
+Gold Ingot	9					1*Gold Block				
+Golden Tooth	1		32*Wolf Tooth		32*Wolf Tooth	1*Enchanted Gold Ingot	32*Wolf Tooth		32*Wolf Tooth	
 Goop	1	64*Rift Goo	64*Rift Goo	32*Rift Goo						
 Goop Bait	1					48*Rift Goo				
 Hoverhook Rod	1	1*Gloomlure Rod	1*Enchanted Inkscale	1*Enchanted Bloom Pearl	64*Sunken Scrap	1*Squatter Shell	1*Lantern Bulb			
-Huntsman's Starbreaker	1	64*Stardust	1*Talos' Nail	64*Stardust	32*Talos Ichor	1*Starbreaker Pick	32*Talos Ichor		64*Bronze Horn
+Huntsman's Starbreaker	1	64*Stardust	1*Talos' Nail	64*Stardust	32*Talos Ichur	1*Starbreaker Pick	32*Talos Ichur		64*Bronze Horn	
 Icy Stone	1		10*Frozen Adventurer Fragment		10*Frozen Adventurer Fragment	10*Frozen Fragment	10*Frozen Adventurer Fragment		10*Frozen Adventurer Fragment	
 Lupus Stone	1	64*Starhound Fang	1*Precursor Gear	64*Starhound Fang	1*Precursor Gear	1*Venom of Scorpius	1*Precursor Gear	64*Starhound Fang	1*Precursor Gear	4*Fallen Star
+Mana Flux Power Orb	1		2*Golden Tooth		2*Hamster Wheel	1*Radiant Power Orb	2*Hamster Wheel		2*Golden Tooth	
 Obsidian Pickaxe	1	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian		1*Bejeweled Handle			1*Bejeweled Handle	
 Orion Sack	1	8*Stardust		8*Stardust	8*Stardust		8*Stardust	8*Stardust	8*Stardust	8*Stardust
+Overflux Power Orb	1	4*Hamster Wheel	1*Overflux Capacitor	4*Hamster Wheel	4*Golden Tooth	1*Mana Flux Power Orb	4*Golden Tooth	4*Hamster Wheel	4*Golden Tooth	4*Hamster Wheel
+Plasmaflux Power Orb	1		1*Plasma Nucleus		32*Fenrir's Fur	1*Overflux Power Orb	32*Fenrir's Fur			
 Purpur Reed Rod	1	1*Endstone Whittle	48*Inkscale	24*Sunken Scrap	2*Gloomray Wing					
+Radiant Power Orb	1		8*Wolf Tooth		8*Wolf Tooth	1*Hamster Wheel	8*Wolf Tooth		8*Wolf Tooth	
 Reinforced Mining Sack	1	1*Refined Obsidian		1*Refined Obsidian	1*Refined Obsidian		1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian	1*Refined Obsidian
 Rift Compass	1	1*Watcher's Lens	1*Dimensional Sigil				4*Rift Fragment	1*Watcher's Lens	1*Spatial Tear	
 Rift Sack	1	8*Rift Goo		8*Rift Goo	8*Rift Goo		8*Rift Goo	8*Rift Goo	8*Rift Goo	8*Rift Goo
@@ -460,7 +534,7 @@ Scatha Attunement	1		2*Flawless Amethyst		6*Rift Crystal	1*Wormhole Cell	1*Reson
 Scrapper's Rod	1	24*Inkscale	24*Bloom Pearl	24*Sunken Scrap	1*Gloomray Wing	1*Leech Tooth				
 Shulkerline Caster	1	1*Purpur Reed Rod	1*Enchanted Inkscale	1*Enchanted Bloom Pearl	64*Sunken Scrap	1*Squatter Shell	1*Lantern Bulb			
 Sinkline Rod	1	1*Enchanted Hollow Scale	64*Sunken Scrap	2*Slipstream Fin						
-Skybreaker of Orion	1	64*Stardust	1*Antares	64*Stardust	64*Lernaean Scale	1*Huntsman's Starbreaker	64*Stardust		64*Ariadne's Thread
+Skybreaker of Orion	1	64*Stardust	1*Antares	64*Stardust	64*Lernaean Scale	1*Huntsman's Starbreaker	64*Stardust		64*Ariadne's Thread	
 Slagwhip Rod	1	1*Enchanted Clinker Slag	64*Sunken Scrap	2*Cinder Ember						
 Slayer Sack	1	1*Revenant Viscera		1*Revenant Viscera	1*Revenant Viscera		1*Revenant Viscera	1*Revenant Viscera	1*Revenant Viscera	1*Revenant Viscera
 Starter Mining Sack	1	1*Enchanted End Stone		1*Enchanted End Stone	1*Enchanted End Stone		1*Enchanted End Stone	1*Enchanted End Stone	1*Enchanted End Stone	1*Enchanted End Stone

@@ -99,6 +99,13 @@ public final class PetSkins {
 	/** The pets the open menu showed for the first time. */
 	private static final Set<String> added = new HashSet<>();
 	private static boolean inMenu;
+	/** What each slot of the open pet menu showed last, and which page that was. */
+	private static final Map<Integer, Held> slots = new HashMap<>();
+	private static String slotsOf = "";
+
+	private record Held(String key, String name, String color, String level) {
+	}
+
 	private static final Map<ItemStack, String> KEYS = new WeakHashMap<>();
 	private static final Map<ItemStack, ItemStack> MADE = new WeakHashMap<>();
 	private static final Map<String, ItemStack> ICONS = new HashMap<>();
@@ -109,6 +116,7 @@ public final class PetSkins {
 
 	static void init() {
 		load();
+		HeadFrames.init();
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			inMenu = mc.screen instanceof AbstractContainerScreen<?> menu && ActivePet.menu(menu);
 			ticks++;
@@ -116,6 +124,7 @@ public final class PetSkins {
 				pages.clear();
 				added.clear();
 				reading = null;
+				slots.clear();
 			}
 			find(mc);
 		});
@@ -174,6 +183,15 @@ public final class PetSkins {
 		return all;
 	}
 
+	/** One of your pets: "Black Cat", and its rarity's color code. */
+	public record Owned(String name, String color) {
+	}
+
+	/** Every pet the pet menu last showed, for counting what you have for a recipe. */
+	public static List<Owned> owned() {
+		return saved.pets.values().stream().filter(p -> !p.gone).map(p -> new Owned(p.name, p.color)).toList();
+	}
+
 	/** The kind of pet it is: "Black Cat". */
 	static String kind(String key) {
 		Pet p = saved.pets.get(key);
@@ -230,8 +248,10 @@ public final class PetSkins {
 	static ItemStack styled(String key) {
 		SkinData.Head h = skin(key);
 		if (h == null) return null;
+		var face = HeadFrames.now(h);
+		if (face == null) return null;
 		ItemStack s = ICONS.computeIfAbsent(key, k -> new ItemStack(Items.PLAYER_HEAD));
-		s.set(DataComponents.PROFILE, HeadFrames.now(h));
+		s.set(DataComponents.PROFILE, face);
 		return s;
 	}
 
@@ -254,8 +274,10 @@ public final class PetSkins {
 		if (!inMenu || !stack.is(Items.PLAYER_HEAD)) return stack;
 		SkinData.Head h = skin(key(stack));
 		if (h == null) return stack;
+		var face = HeadFrames.now(h);
+		if (face == null) return stack;
 		ItemStack made = MADE.computeIfAbsent(stack, ItemStack::copy);
-		made.set(DataComponents.PROFILE, HeadFrames.now(h));
+		made.set(DataComponents.PROFILE, face);
 		return made;
 	}
 
@@ -265,8 +287,36 @@ public final class PetSkins {
 			Matcher m = PET.matcher(Text.plain(s.getHoverName()).strip());
 			if (!m.matches()) return "";
 			String id = ItemData.uuid(s);
-			return id.isEmpty() ? m.group(2) + "|" + color(s, m.group(2)) + "|" + SkinData.hash(texture(s)) : id;
+			if (!id.isEmpty()) return id;
+			String name = m.group(2), color = color(s, name);
+			return settle(s, name + "|" + color + "|" + SkinData.look(texture(s)), name, color, m.group(1));
 		});
+	}
+
+	/**
+	 * A pet without an id is told apart by its picture, and the server can send another one for it while the menu is
+	 * open. In the same slot, with the same name, color and level, it's still the same pet.
+	 */
+	private static String settle(ItemStack stack, String key, String name, String color, String level) {
+		if (!(Minecraft.getInstance().screen instanceof AbstractContainerScreen<?> menu) || !ActivePet.menu(menu)) return key;
+		String title = Text.plain(menu.getTitle());
+		if (!title.equals(slotsOf)) slots.clear();
+		slotsOf = title;
+		var all = menu.getMenu().slots;
+		int at = -1;
+		for (int i = 0; i < all.size() && at < 0; i++) if (all.get(i).getItem() == stack && !(all.get(i).container instanceof net.minecraft.world.entity.player.Inventory)) at = i;
+		if (at < 0) return key;
+		Held was = slots.get(at);
+		if (was != null && !was.key.equals(key) && was.name.equals(name) && was.color.equals(color) && was.level.equals(level)
+				&& (picked(key).isEmpty() || !picked(was.key).isEmpty())) {
+			// Unless that one only moved to another slot.
+			String look = was.key.substring(was.key.lastIndexOf('|') + 1);
+			boolean moved = false;
+			for (Slot slot : all) moved |= slot.getItem() != stack && Text.plain(slot.getItem().getHoverName()).strip().endsWith(name) && SkinData.look(texture(slot.getItem())).equals(look);
+			if (!moved) key = was.key;
+		}
+		slots.put(at, new Held(key, name, color, level));
+		return key;
 	}
 
 	private static String color(ItemStack stack, String name) {
@@ -302,14 +352,14 @@ public final class PetSkins {
 			ItemStack stack = e.getValue();
 			Matcher m = PET.matcher(Text.plain(stack.getHoverName()).strip());
 			if (!m.matches()) continue;
-			String name = m.group(2), color = color(stack, name), texture = texture(stack);
+			String name = m.group(2), color = color(stack, name), texture = texture(stack), look = SkinData.look(texture);
 			int level = Integer.parseInt(m.group(1));
 			Pet p = saved.pets.get(e.getKey());
 			if (p == null) {
 				saved.pets.put(e.getKey(), p = new Pet());
 				added.add(e.getKey());
 			}
-			if (p.level != level || p.gone || !p.name.equals(name) || !p.color.equals(color) || !p.texture.equals(texture)) {
+			if (p.level != level || p.gone || !p.name.equals(name) || !p.color.equals(color) || !SkinData.look(p.texture).equals(look) && (p.texture.isEmpty() || !e.getKey().contains("|") || e.getKey().endsWith(look))) {
 				p.name = name;
 				p.level = level;
 				p.color = color;
@@ -349,7 +399,7 @@ public final class PetSkins {
 			// The same pet under a new id: never one that was there all along.
 			for (String key : added) {
 				Pet now = saved.pets.get(key);
-				if (now == null || !now.skin.isEmpty() || !now.name.equals(old.name) || !now.color.equals(old.color) || now.level < old.level || !now.texture.equals(old.texture)) continue;
+				if (now == null || !now.skin.isEmpty() || !now.name.equals(old.name) || !now.color.equals(old.color) || now.level < old.level || !SkinData.look(now.texture).equals(SkinData.look(old.texture))) continue;
 				now.skin = old.skin;
 				saved.pets.remove(e.getKey());
 				break;
@@ -395,8 +445,8 @@ public final class PetSkins {
 		}
 		Minecraft mc = Minecraft.getInstance();
 		if (can.size() > 1 && stands.containsKey(kind) && mc.level != null && mc.level.getEntity(stands.get(kind)) instanceof ArmorStand stand) {
-			String hash = SkinData.hash(texture(stand.getItemBySlot(EquipmentSlot.HEAD)));
-			narrow(can, p -> SkinData.hash(p.texture).equals(hash));
+			String look = SkinData.look(texture(stand.getItemBySlot(EquipmentSlot.HEAD)));
+			narrow(can, p -> SkinData.look(p.texture).equals(look));
 		}
 		return can.size() == 1 ? can.getFirst() : can.contains(known) ? known : null;
 	}
@@ -458,8 +508,8 @@ public final class PetSkins {
 		// Of those, the ones that look like it.
 		String key = out(kind);
 		if (key != null && !saved.pets.get(key).texture.isEmpty()) {
-			String hash = SkinData.hash(saved.pets.get(key).texture);
-			if (can.stream().anyMatch(s -> looks(s, hash))) can.removeIf(s -> !looks(s, hash));
+			String look = SkinData.look(saved.pets.get(key).texture);
+			if (can.stream().anyMatch(s -> looks(s, look))) can.removeIf(s -> !looks(s, look));
 		}
 		int since = ticks - summonedAt;
 		if (since <= 40) {
@@ -491,8 +541,8 @@ public final class PetSkins {
 		if (yours.size() == 1) stands.put(kind, yours.getFirst().getId());
 	}
 
-	private static boolean looks(ArmorStand stand, String hash) {
-		return SkinData.hash(texture(stand.getItemBySlot(EquipmentSlot.HEAD))).equals(hash);
+	private static boolean looks(ArmorStand stand, String look) {
+		return SkinData.look(texture(stand.getItemBySlot(EquipmentSlot.HEAD))).equals(look);
 	}
 
 	/** A player someone is playing, rather than one of the server's townspeople. */
@@ -519,14 +569,20 @@ public final class PetSkins {
 	public static void wear(ArmorStand stand, HumanoidRenderState state) {
 		if (mine.isEmpty()) return;
 		SkinData.Head h = skin(mine.get(stand.getId()));
-		if (h == null) return;
+		var face = h == null ? null : HeadFrames.now(h);
+		if (face == null) return;
 		state.headItem.clear();
 		state.wornHeadType = SkullBlock.Types.PLAYER;
-		state.wornHeadProfile = HeadFrames.now(h);
+		state.wornHeadProfile = face;
 	}
 
 	private static Path file() {
 		return FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("pet-looks.json");
+	}
+
+	private static String steady(String key) {
+		int at = key.lastIndexOf('|');
+		return at < 0 ? key : key.substring(0, at + 1) + SkinData.look(key.substring(at + 1));
 	}
 
 	static void load() {
@@ -539,7 +595,19 @@ public final class PetSkins {
 			}.getType()));
 			s.pets.values().removeIf(p -> p == null || p.name == null || p.color == null || p.texture == null || p.skin == null);
 			if (s.out == null || s.unsure == null || s.kinds == null) return;
+			// From before a moving skin's pictures counted as one: what was kept under any of them goes together.
+			Map<String, Pet> pets = new LinkedHashMap<>();
+			s.pets.forEach((k, p) -> pets.merge(steady(k), p, (a, b) -> {
+				Pet keep = a.skin.isEmpty() && !b.skin.isEmpty() ? b : a;
+				keep.gone = a.gone && b.gone;
+				keep.level = Math.max(a.level, b.level);
+				return keep;
+			}));
+			s.pets = pets;
+			s.out.replaceAll((kind, k) -> steady(k));
 			saved = s;
+			KEYS.clear();
+			slots.clear();
 		} catch (Exception e) {
 			Zenith.LOG.error("Couldn't load pet skins", e);
 		}

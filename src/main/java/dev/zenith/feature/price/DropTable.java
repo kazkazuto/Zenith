@@ -30,6 +30,10 @@ public final class DropTable {
    }
 
    private static void dragon(String name, String own) {
+      dragon(name, own, "Mysterious Handle; Dragon Scale; Dragon Claw; ");
+   }
+
+   private static void dragon(String name, String own, String usual) {
       String d = name + " Dragon ";
       put(
          "Bosses|" + name + " Dragon",
@@ -44,7 +48,9 @@ public final class DropTable {
             + d
             + "Boots; "
             + own
-            + "; [Lvl 1] Ender Dragon; Mysterious Handle; Mythic Carrot; Dragon Scale; Dragon Claw; Aspect of the Dragons; Crystal Fragment; Frozen Fragment; Frozen Core; Porier's Present"
+            + "; [Lvl 1] Ender Dragon; "
+            + usual
+            + "Draconic Talisman; Mythic Carrot; Aspect of the Dragons; Crystal Fragment; Frozen Fragment; Frozen Core; Wrapped Present; Porier's Present"
       );
    }
 
@@ -97,6 +103,20 @@ public final class DropTable {
          "Slayers|" + NIHIL,
          "Rift Coagulant; Worldshard; Cystblob; End Sludgestone; Voidbound Wormhole Cell; Voidstalker Cell; Empyrean; Mana Soulstone; Enquickening; Slimy Engraving; Rune-etched Blade; Riftspirit; Voidstalker Carapace; Soul of the Forgotten; Eye of Nihility; Singularity Core; Crown of the Eclipsed; Peak of the Void; Rift Apex; Void Knight Skin; Eclipsed Knight Skin"
       );
+      String tooth = "Wolf Tooth; Combat XP Boost; Wolf Paw";
+      String svenTwo = tooth + "; Hamster Wheel; Bigger Teeth; Feral Claw";
+      String svenThree = svenTwo + "; Hot Potato Book; Howl Rune I; Red Claw Egg";
+      put("Slayers|Sven Packmaster I", tooth);
+      put("Slayers|Sven Packmaster II", svenTwo);
+      put("Slayers|Sven Packmaster III", svenThree);
+      put("Slayers|Sven Packmaster IV", svenThree + "; Grizzly Salmon; Overflux Capacitor");
+      put(
+         "Slayers|Fenrir",
+         "Wolf Tooth; Fenrir's Fur; Golden Tooth; Summoning Eye; Hot Potato Book; Golden Eye; Howl Rune I; Gleipnir Link; Red Claw Egg; Moonbitten Fang; Porier's Present; Grizzly Salmon; High Class Archfiend Dice; Golden Hot Potato Book; The Art of War; Fenrir's Eyetooth; Overflux Capacitor; Plasma Nucleus"
+      );
+      for (String wolf : List.of("Old Wolf", "Pack Spirit", "Howling Spirit", "Soul of the Alpha", "Pack Enforcer", "Sven Follower", "Sven Alpha")) {
+         put("The Ruins|" + wolf, "Wolf Tooth; [Lvl 1] Hound");
+      }
       put(
          "Bosses|Endstone Protector",
          "Hot Potato Book; Endstone Rose Bush; End Stone Rose; Livid Dagger; Precursor Gear; [Lvl 1] Golem; Defender Talisman; Mysterious Handle; Giant's Core; Tier Boost Core"
@@ -105,21 +125,29 @@ public final class DropTable {
          "Bosses|Warden",
          "Hot Potato Book; Endstone Rose Bush; End Stone Rose; Livid Dagger; Precursor Gear; [Lvl 1] Golem; Defender Talisman; Mysterious Handle; Giant's Core; Tier Boost Core; Golem Upgrader; Lament; [Lvl 1] Warden; Warden Core; Wither Shield Scroll"
       );
-      dragon("Protector", "Dwarf Turtle Shelmet; Jolly Pink Rock; Pure Seeds; Hardened Scales; Hot Potato Book");
-      dragon("Old", "Fierce Feather; Hot Potato Book");
-      dragon("Unstable", "Maxor's Wand; Suspicious Vial; Travel Scroll to Dragon Nest");
-      dragon("Young", "Spirit Stone; Optical Lens; Rapid Cannon");
-      dragon("Strong", "Necron Aegis; Iron Claws; Sharpened Claws; [Lvl 1] Tiger");
-      dragon("Wise", "Heroic Stone; Storm's Wand; [Lvl 1] Sheep; Textbook; Crown of Greed; Necromancer's Brooch");
-      dragon("Superior", "Golden Gun; Lucky Clover; [Lvl 1] Black Cat; Dragon Horn");
+      dragon("Protector", "Dwarf Turtle Shelmet; Jolly Pink Rock; Pure Seeds; Hardened Scales; Hot Potato Book; Shed Scales; Protector Talisman");
+      dragon("Old", "Fierce Feather; Hot Potato Book; Antique Remedies; Adventurer's Stone; Old Talisman");
+      dragon("Unstable", "Maxor's Wand; Suspicious Vial; Travel Scroll to Dragon Nest; Combat XP Boost; Unstable Talisman");
+      dragon("Young", "Spirit Stone; Optical Lens; Rapid Cannon; Exp Share; Gleaming Crystal; Young Talisman");
+      dragon("Strong", "Necron Aegis; Iron Claws; Sharpened Claws; [Lvl 1] Tiger; Jagged Horn; Strong Talisman");
+      dragon("Wise", "Heroic Stone; Storm's Wand; [Lvl 1] Sheep; Textbook; Crown of Greed; Necromancer's Brooch; Worn Spellbook; Loving Heart; Wise Dragon Staff; Wise Talisman");
+      dragon("Superior", "Golden Gun; Lucky Clover; [Lvl 1] Black Cat; Dragon Horn; Superior Heart; Superior Rune I; Superior Dye; Recombobulator 3000; Golden Hot Potato Book", "");
       put(
          "Bosses|Golden Dragon",
-         "Golden Fragment; Golden Dragon Helmet; Golden Dragon Chestplate; Golden Dragon Leggings; Golden Dragon Boots; Golden Egg; Golden Droplet; Midas Jewel; Recombobulator 3000; Golden Hot Potato Book; Crystal Fragment; Frozen Fragment; Frozen Core; Porier's Present"
+         "Golden Fragment; Golden Dragon Helmet; Golden Dragon Chestplate; Golden Dragon Leggings; Golden Dragon Boots; Golden Egg; Golden Droplet; Midas Jewel; Recombobulator 3000; Golden Hot Potato Book; Lucky Coin; Gold Leaf; Gilded Rune I; Gilded Dye; Crystal Fragment; Frozen Fragment; Frozen Core; Wrapped Present; Porier's Present"
       );
-      String late = "Draconic Talisman; Swallowed Pickaxe; Ancestral Scale; Hot Potato Book; Superior Dragon Fragment; Null Ovoid; Summoning Eye";
-      dragon("Arcane", late + "; [Lvl 1] Sheep; Magical Wool Coat; Arcane Heart");
-      dragon("Chaotic", late + "; [Lvl 1] Enderman; Enderman Cortex Rewriter; Chaotic Stinger");
-      dragon("Berserk", late + "; [Lvl 1] Tiger; Canned Cat Food; Berserk Fang");
+      String late = "Swallowed Pickaxe; Ancestral Scale; Hot Potato Book; Golden Hot Potato Book; Ancestral Rune I; Ancestral Dye; Superior Dragon Fragment; Null Ovoid; Summoning Eye";
+      dragon("Arcane", late + "; [Lvl 1] Sheep; Magical Wool Coat; Arcane Heart; Textbook");
+      dragon("Chaotic", late + "; [Lvl 1] Enderman; Enderman Cortex Rewriter; Chaotic Stinger; Gold Claws");
+      dragon("Berserk", late + "; [Lvl 1] Tiger; Canned Cat Food; Berserk Fang; Antique Remedies");
+      put(
+         "Bosses|Glacial Dragon",
+         "Glacial Fragment; Rime Crystal; Rimebrand; Glacial Heart; Icicle Rune; Glacial Snow Globe; [Lvl 1] Glacial Whelp; Glacial Dye; [Lvl 1] Ender Dragon; Mysterious Handle; Mythic Carrot; Dragon Scale; Dragon Claw; Aspect of the Dragons; Crystal Fragment; Frozen Fragment; Frozen Core; Wrapped Present; Porier's Present"
+      );
+      put(
+         "Bosses|Astral Dragon",
+         "Astral Fragment; Astral Dragon Helmet; Astral Dragon Chestplate; Astral Dragon Leggings; Astral Dragon Boots; Astral Egg; Astral Dye; Arcane Capacitor; Astral Orrery; Stagehand's Binding; Captured Starlight; Astral Rune I; Astral Core; Astral Talisman; Recombobulator 3000; Golden Hot Potato Book; Crystal Fragment; Frozen Fragment; Wrapped Present; Porier's Present"
+      );
       String zealot = "Summoning Eye; Null Ovoid; [Lvl 1] Enderman; Spicy Wart; Warped Stone; InfiniEye™; Porier's Present";
       put("The End|Zealot", zealot);
       put("The End|Zealot Bruiser", zealot + "; [Lvl 1] Wolf");

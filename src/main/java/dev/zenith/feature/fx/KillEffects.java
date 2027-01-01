@@ -63,11 +63,11 @@ public final class KillEffects extends Feature {
 	}
 
 	private static final Set<String> SLAYERS = Set.of("revenant horror", "atoned horror", "voidgloom seraph", "riftborn seraph", "voidbound dragon", "umbral wyrmling", "dreadfang drake",
-			"abyssal harbinger", "endermauler", "voidbound i", "voidbound ii", "voidbound iii");
+			"abyssal harbinger", "endermauler", "sven packmaster", "fenrir", "voidbound i", "voidbound ii", "voidbound iii");
 	/** The slayers' own mini bosses, and everything else that's more than a mob and less than a dragon. */
 	private static final Set<String> MINIS = Set.of("endstone protector", "warden", "the disturbed", "disturbed", "special zealot", "golden ghoul", "revenant sycophant", "revenant champion", "deformed revenant",
 			"corrupted revenant", "atoned champion", "atoned revenant", "voidling devotee", "voidling radical", "voidcrazed maniac", "duskfang stalker", "voidscale reaper", "abyssborn devourer",
-			"abyssal reflection", "wraith harbinger", "lost adventurer", "frozen adventurer", "angry archaeologist", "shadow assassin", "king midas");
+			"abyssal reflection", "wraith harbinger", "pack enforcer", "sven follower", "sven alpha", "lost adventurer", "frozen adventurer", "angry archaeologist", "shadow assassin", "king midas");
 
 	/** How long after a mob falls its kill can still be told, and how long a kill waits for its mob to fall, in milliseconds. */
 	private static final long FALLEN = 1_500, BOSS_FALLEN = 12_000, WAIT = 700, BOSS_WAIT = 2_500;
@@ -430,8 +430,7 @@ public final class KillEffects extends Feature {
 			PoseStack pose = new PoseStack();
 			pose.last().set(context.poseStack().last());
 			pose.translate(x, y, z);
-			if (ParticleCosmetics.solid() != null && glow.solid()) context.submitNodeCollector().submitCustomGeometry(pose, ParticleCosmetics.solid(), glow::writeSolid);
-			context.submitNodeCollector().submitCustomGeometry(pose, ParticleCosmetics.type(), glow::write);
+			ParticleCosmetics.submit(pose, context.submitNodeCollector(), glow);
 		}
 	}
 }

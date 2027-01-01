@@ -65,8 +65,8 @@ public final class Config {
    public boolean scytheHideSounds = true;
    public boolean scytheLine = false;
    public String scytheEntities = "";
-   public String scytheParticles = "snowflake, item_snowball, dust, white_smoke";
-   public String scytheSounds = "entity.player.hurt_freeze, entity.bat.takeoff";
+   public String scytheParticles = "minecraft:cloud, minecraft:snowflake";
+   public String scytheSounds = "minecraft:entity.firework_rocket.launch";
    public Map<String, String> shared = new ConcurrentHashMap<>();
    public Config.Fx fxHead = new Config.Fx();
    public Config.Fx fxBack = new Config.Fx();
@@ -246,6 +246,17 @@ public final class Config {
    }
 
    // The former fixed Max preset inherited these controls from the regular mix.
+   /** A comma separated list of ids with the old ones taken out and the new one first. */
+   static String swapped(String list, String now, String... old) {
+      List<String> out = new ArrayList<>();
+      out.add(now);
+      for (String id : list == null ? new String[0] : list.split(",")) {
+         String plain = id.trim().replaceFirst("^minecraft:", "");
+         if (!plain.isEmpty() && !List.of(old).contains(plain) && !out.contains("minecraft:" + plain)) out.add(id.trim());
+      }
+      return String.join(", ", out);
+   }
+
    private void migrateDopamine(JsonObject json) {
       if (!json.has("dopamineNormal")) {
          JsonObject regular = new JsonObject();
@@ -392,6 +403,8 @@ public final class Config {
    public HashMap<String, Long> communityUpgrades = new HashMap<>();
    public int goopLevel;
    public boolean lootDefaults;
+   /** Wolf quest lines came after the other slayers' ones: hidden at first for whoever hides those. */
+   public boolean wolfSpamFollows;
    public HashMap<String, dev.zenith.core.LootPreferences.Rule> lootRules = new HashMap<>();
    public HashMap<String, Boolean> debugPicks = new HashMap<>();
    public HashMap<String, Boolean> missPicks = new HashMap<>();
@@ -457,6 +470,8 @@ public final class Config {
    public int witherVolume = 100;
    public int growlSound = 0;
    public int growlVolume = 100;
+   /** How loud the server's ding for a kill is. */
+   public int killDingVolume = 100;
    public boolean akaliArt = true;
    public boolean seeThrough = false;
    public int seeThroughOpacity = 40;
@@ -1094,8 +1109,10 @@ public final class Config {
          this.statuses = Status.defaults();
       }
 
-      if ("snowflake, item_snowball, dust".equals(this.scytheParticles)) {
-         this.scytheParticles = "snowflake, item_snowball, dust, white_smoke";
+      if (this.arrayAdded < 732) {
+         // The scythes' effects are these now. Anything you added yourself stays.
+         this.scytheParticles = swapped(swapped(this.scytheParticles, "minecraft:snowflake"), "minecraft:cloud", "item_snowball", "dust", "white_smoke");
+         this.scytheSounds = swapped(this.scytheSounds, "minecraft:entity.firework_rocket.launch", "entity.player.hurt_freeze", "entity.bat.takeoff");
       }
 
       if (this.arrayAdded < 520) {
@@ -1431,6 +1448,26 @@ public final class Config {
       if (this.arrayAdded < 731) {
          this.arrayAdded = 731;
          this.arrayModules.add("f.ophionTracker");
+      }
+      if (this.arrayAdded < 732) {
+         this.arrayAdded = 732;
+         this.arrayModules.remove("f.modelScale");
+         this.arrayModules.addAll(List.of("f.autoSprint", "f.handCustomizer"));
+      }
+      if (this.arrayAdded < 733) {
+         this.arrayAdded = 733;
+         // Names the drop list picked up that aren't drops, and the Most Wanted ones under their own names.
+         if (this.chatDrops != null) this.chatDrops = new ArrayList<>(this.chatDrops.stream().map(dev.zenith.core.ChatPicks::tidy).filter(java.util.Objects::nonNull).distinct().toList());
+         for (Map<String, ?> picks : java.util.Arrays.asList(this.shownDrops, this.missPicks, this.debugPicks, this.lootRules)) if (picks != null) dev.zenith.core.ChatPicks.tidy(picks);
+         this.arrayModules.addAll(List.of("f.wolfSounds", "f.wolfGlow"));
+         // Every wolf drops a bone, and says so.
+         dev.zenith.core.LootPreferences.routine(this, "Bone");
+         this.wolfSpamFollows = true;
+      }
+      this.killDingVolume = Math.clamp(this.killDingVolume, 0, 100);
+      if (this.arrayAdded < 734) {
+         this.arrayAdded = 734;
+         this.arrayModules.add("killding");
       }
       if (this.wormholeRuns == null) this.wormholeRuns = new dev.zenith.feature.mining.WormholeRuns.Totals();
       if (this.communityUpgrades == null) this.communityUpgrades = new HashMap<>();

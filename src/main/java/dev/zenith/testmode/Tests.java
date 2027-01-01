@@ -322,6 +322,16 @@ final class Tests {
             .drop("voidgloom_seraph_mob", "Null Atom", 1)
       );
       add(
+         "gamble-fenrir",
+         "Drop Gamble",
+         "Fenrir: reel",
+         "A reel of Fenrir's own drops that lands on Red Claw Egg.",
+         s -> gamble(s, "slayer", "REEL")
+            .kill("fenrir", "Fenrir")
+            .rare("fenrir", "Red Claw Egg", "EPIC_DROP", "§5")
+            .drop("fenrir", "Wolf Tooth", 52)
+      );
+      add(
          "gamble-zealot",
          "Drop Gamble",
          "Special Zealot: cards",
@@ -528,6 +538,17 @@ final class Tests {
          "abyssal_harbinger",
          "Abyssal Harbinger",
          s -> s.drop("abyssal_harbinger", "Riftspirit", 3).drop("abyssal_harbinger", "Worldshard", 1)
+      );
+      slayer(
+         "slayer-sven",
+         "Slayer: Sven 4",
+         "WOLF",
+         4,
+         50000L,
+         Area.Place.RUINS,
+         "sven_packmaster",
+         "Sven Packmaster IV",
+         s -> s.drop("sven_packmaster", "Wolf Tooth", 24).drop("sven_packmaster", "Hamster Wheel", 3)
       );
       add("zealot", "Profit trackers", "Zealot Profit", "13 kills, since special 0, one Summoning Eye and one Null Ovoid.", s -> {
          tracker(s, "zealotTracker").at(Area.Place.END);

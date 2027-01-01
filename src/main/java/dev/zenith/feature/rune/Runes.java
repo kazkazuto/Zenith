@@ -34,7 +34,7 @@ public final class Runes {
 		final Rune rune;
 		final boolean groundOnly;
 		final List<Particle> particles = new ArrayList<>();
-		int next, step;
+		int next, step, turn;
 
 		Active(Rune rune, boolean groundOnly) {
 			this.rune = rune;
@@ -117,11 +117,12 @@ public final class Runes {
 		RuneFrames frames = null;
 		for (EquipmentSlot slot : WORN) {
 			Rune rune = on(me.getItemBySlot(slot));
-			if (rune == null) {
+			boolean first = mc.options.getCameraType().isFirstPerson();
+			if (rune == null || first && ItemCustomizer.runesAway()) {
 				clear(slot);
 				continue;
 			}
-			boolean first = mc.options.getCameraType().isFirstPerson(), groundOnly = rune == Rune.GRAND_GARDENING && first;
+			boolean groundOnly = rune == Rune.GRAND_GARDENING && first;
 			Active active = ACTIVE.get(slot);
 			if (active == null || active.rune != rune || active.groundOnly != groundOnly) {
 				clear(slot);
@@ -130,22 +131,25 @@ public final class Runes {
 			active.particles.removeIf(p -> !p.isAlive());
 			int period = ArmorRunes.period(rune, moving) * stride;
 			if (period == 0 || rune == Rune.FLOWING_FALL && !me.onGround() || mc.screen != null || me.tickCount < active.next) continue;
-			active.next = me.tickCount + period;
+			boolean even = ArmorRunes.even(rune);
+			int turn = even ? active.turn % period : 0, of = even ? period : 1;
+			active.turn = turn + 1;
+			active.next = me.tickCount + (even ? 1 : period);
 			if (frames == null) frames = RuneFrames.of(mc, me);
 			RuneFrames here = moving && slot == EquipmentSlot.FEET ? frames.along(travel) : frames;
 			List<Particle> live = active.particles;
 			int step = active.step;
-			active.step += stride;
+			if (turn + 1 >= of) active.step += stride;
 			int[] picture = {step};
 			Vec3 eye = first ? me.getEyePosition() : null;
 			double clear = groundOnly ? 1 : CLEAR;
 			float size = groundOnly ? Math.min(size(), 1.25f) : size();
 			boolean spellbound = rune == Rune.SPELLBOUND;
-			ArmorRunes.emit(rune, new ArmorRunes.Emitter((options, at, velocity, scale, life, tint) -> {
+			ArmorRunes.emit(rune, ArmorRunes.Emitter.shared((options, at, velocity, scale, life, tint) -> {
 				if (live.size() >= MOST || eye != null && eye.distanceToSqr(at) < clear * clear) return;
 				Particle p = RuneSprite.spawn(mc, UnaryOperator.identity(), at, velocity, RuneLook.of(options, scale, tint, spellbound), picture[0]++, RuneLook.life(life), size, spellbound);
 				if (p != null) live.add(p);
-			}, (flower, at, wide, yaw, life) -> MODELS.flower(mc, rune, flower, at, wide, yaw, life), here, ArmorRunes.anchor(rune, here), step, stride, moving, groundOnly));
+			}, (flower, at, wide, yaw, life) -> MODELS.flower(mc, rune, flower, at, wide, yaw, life), here, ArmorRunes.anchor(rune, here), step, turn, of, stride, moving, groundOnly));
 		}
 		BOWS.tick(mc, stride);
 	}

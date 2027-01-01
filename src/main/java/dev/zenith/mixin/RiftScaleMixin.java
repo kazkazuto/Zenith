@@ -22,6 +22,5 @@ abstract class RiftScaleMixin {
 			state.ageScale = 1f;
 			state.isBaby = false;
 		}
-		dev.zenith.feature.ModelScale.scaleModel(entity, state);
 	}
 }

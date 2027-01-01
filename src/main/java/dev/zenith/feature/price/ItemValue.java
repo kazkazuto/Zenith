@@ -8,6 +8,8 @@ public final class ItemValue {
    /** Nothing is up and nothing sold lately, so this is what it went for before that. */
    private static final String LAST = "Last sale";
 
+   private static final java.util.regex.Pattern RUNE = java.util.regex.Pattern.compile("(?i)^(.+ Rune)(?: [IV]+)?$");
+
    private ItemValue() {
    }
 
@@ -21,6 +23,17 @@ public final class ItemValue {
       String id = Catalog.id(name);
       if (id == null && name.equals("Crypt Cache")) {
          id = Catalog.id("Porier's Present");
+      }
+
+      // Respelled by the server on 2027-01-01; the catalog may still have either name.
+      if (id == null && name.equalsIgnoreCase("Talos Ichur")) {
+         id = Catalog.id("Talos Ichor");
+      }
+
+      // A rune's market id leaves out its level: "Howl Rune I" is howl_rune.
+      if (id == null && RUNE.matcher(name).matches()) {
+         id = Catalog.id("◆ " + name);
+         if (id == null) id = guess(RUNE.matcher(name).replaceFirst("$1"));
       }
 
       return id == null ? null : id.toLowerCase(Locale.ROOT);
@@ -113,6 +126,9 @@ public final class ItemValue {
          return new Market.Price(1.0E11, "Set price", true);
       } else if (!IronmanPrices.on() && CraftPrice.egg(item)) {
          return new Market.Price(2.5E10, "Set price", true);
+      } else if ("Summoning Eye".equalsIgnoreCase(item)) {
+         // Hardly ever traded, so its auctions ask for billions. Everyone sells or places theirs.
+         return new Market.Price(npc(item), "NPC", true);
       } else {
          String blade = id(item);
          if (CraftPrice.blade(blade)) {

@@ -39,7 +39,7 @@ public final class LootLines {
 
 	public record Roll(String item, boolean miss, boolean mob, double number, double distance, boolean exact) {
 		public boolean far(double within) {
-			return miss && (Double.isFinite(distance) ? distance > within + 1e-9 : mob && item.isEmpty());
+			return miss && (Double.isNaN(distance) ? mob && item.isEmpty() : distance > within + 1e-9);
 		}
 
 		public Roll withHover(List<String> hover) {
@@ -99,7 +99,11 @@ public final class LootLines {
 			String label = classic.group(2).strip();
 			double chance = odds(classic.group(3));
 			if (bareMiss(label) && chance >= 100) chance = Double.NaN;
-			return outcome(label, number(classic.group(1)), chance, Double.NaN, null);
+			Roll roll = outcome(label, number(classic.group(1)), chance, Double.NaN, null);
+			// "95.68 → Frozen Core miss (✯ 192 | never)": this mob can't drop it, so no roll comes close.
+			if (roll != null && roll.miss() && classic.group(3).strip().equalsIgnoreCase("never"))
+				return new Roll(roll.item(), true, roll.mob(), roll.number(), Double.POSITIVE_INFINITY, true);
+			return roll;
 		}
 		if (followUp(text) || Chat.said(text)) return null;
 		Matcher prefix = PREFIX.matcher(text);

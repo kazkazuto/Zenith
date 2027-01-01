@@ -34,7 +34,7 @@ public final class SeeThrough {
 		Config c = Config.get();
 		Minecraft mc = Minecraft.getInstance();
 		if (!c.seeThrough || !c.seeThroughCrosshair || mc.player == null || mc.options.hideGui || mc.screen != null
-				|| !mc.options.getCameraType().isFirstPerson()) return;
+				|| !mc.options.getCameraType().isFirstPerson() || ThirdPersonCrosshair.replaces()) return;
 		int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2, arm = 6, edge = 0xFF000000, fill = 0xFFFFFFFF;
 		// Dark outline first, then the white cross inside it.
 		g.fill(cx - arm - 1, cy - 2, cx + arm + 2, cy + 3, edge);

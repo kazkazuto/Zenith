@@ -104,6 +104,8 @@ public final class ItemCustomizer extends Feature {
 
 	private static final IntSetting runeSize = new IntSetting("runeSize", "Rune size", "How big the particles of the runes you picked are.", 100, 50, 250, "%");
 
+	private static final dev.zenith.setting.BoolSetting runesAway = new dev.zenith.setting.BoolSetting("runesFirst", "Hide armor runes in first person", "Your armor's runes only show in third person (F5), so they don't get in your view. Bow and weapon runes still show.", false);
+
 	private record Styled(int version, long frame, ItemStack copy) {
 	}
 
@@ -124,6 +126,7 @@ public final class ItemCustomizer extends Feature {
 		add(new ActionSetting("open", "Customize held item", "Opens the customizer for the item in your hand.", "Open", ItemCustomizer::openHeld));
 		add(new ActionSetting("pets", "Pet skins", "Gives your pets another skin, on your screen only. You can also press the customize key over a pet in the pet menu.", "Open", ItemCustomizer::openPets));
 		add(runeSize);
+		add(runesAway);
 	}
 
 	@Override
@@ -142,7 +145,12 @@ public final class ItemCustomizer extends Feature {
 			ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> {
 				if (!enabled() || !dev.zenith.Zenith.CUSTOMIZE_KEY.matches(event) || event.hasControlDown() || s.getFocused() instanceof net.minecraft.client.gui.components.EditBox) return true;
 				var slot = ((ContainerScreenAccess) container).zenith$hoveredSlot();
-				if (slot == null || !slot.hasItem()) return true;
+				if (slot == null || !slot.hasItem()) {
+					// Over nothing, it's for what you hold.
+					if (Minecraft.getInstance().player == null || key(Minecraft.getInstance().player.getMainHandItem()).isEmpty()) return true;
+					openHeld();
+					return false;
+				}
 				if (PetSkins.openFrom(s, slot.getItem())) return false;
 				open(slot.getItem(), s);
 				return false;
@@ -153,6 +161,18 @@ public final class ItemCustomizer extends Feature {
 	public static void openHeld() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) open(mc.player.getMainHandItem(), mc.screen);
+	}
+
+	/** The key that works anywhere: what you hold, or else the first thing you wear. */
+	public static void openKey() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.screen != null) return;
+		for (EquipmentSlot at : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+			ItemStack stack = mc.player.getItemBySlot(at);
+			if (key(stack).isEmpty() && at != EquipmentSlot.FEET) continue;
+			open(stack, null);
+			return;
+		}
 	}
 
 	private static void openPets() {
@@ -167,6 +187,11 @@ public final class ItemCustomizer extends Feature {
 	/** How big runes are, as a part of their own size. */
 	public static float runeScale() {
 		return runeSize.get() / 100f;
+	}
+
+	/** Whether the runes on your armor stay away while you look through your own eyes. */
+	public static boolean runesAway() {
+		return runesAway.on();
 	}
 
 	static IntSetting runeSize() {
@@ -321,13 +346,16 @@ public final class ItemCustomizer extends Feature {
 		Styled done = STYLED.get(stack);
 		if (done != null && done.version == version && (done.frame == frame || !moves(style))) return done.copy;
 		ItemStack copy = stack.copy();
+		boolean waiting = false;
 		if (style.skin.startsWith("head:")) {
 			SkinData.Head head = SkinData.head(style.skin.substring(5));
-			if (head != null && takesHead(copy)) {
+			var face = head != null && takesHead(copy) ? HeadFrames.now(head) : null;
+			waiting = head != null && face == null;
+			if (face != null) {
 				// Any kind of head or helmet can wear any head skin.
 				if (!copy.is(Items.PLAYER_HEAD)) copy = copy.transmuteCopy(Items.PLAYER_HEAD);
 				copy.set(DataComponents.ITEM_MODEL, Items.PLAYER_HEAD.components().get(DataComponents.ITEM_MODEL));
-				copy.set(DataComponents.PROFILE, HeadFrames.now(head));
+				copy.set(DataComponents.PROFILE, face);
 			}
 		} else if (style.skin.startsWith("pack:")) {
 			Identifier model = Identifier.tryParse(style.skin.substring(5));
@@ -349,7 +377,8 @@ public final class ItemCustomizer extends Feature {
 		if (style.glint != 0) copy.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, style.glint == 1);
 		if (!style.name.isEmpty() || style.rainbow) copy.set(DataComponents.CUSTOM_NAME, nameOf(stack, style));
 		if (style.bare) BARE.add(copy);
-		STYLED.put(stack, new Styled(version, frame, copy));
+		// Its skin is still on the way: it keeps its own look, and is made again until the skin is there.
+		if (!waiting) STYLED.put(stack, new Styled(version, frame, copy));
 		return copy;
 	}
 
@@ -516,11 +545,16 @@ public final class ItemCustomizer extends Feature {
 		return out;
 	}
 
+	/** The animated dyes you've made, from everything that has one on. */
+	static List<String> blends() {
+		return styles.values().stream().map(s -> s.dye).filter(d -> SkinData.Blend.of(d) != null).distinct().toList();
+	}
+
 	private static boolean moves(Style s) {
 		if (s.rainbow) return true;
 		if (s.dye.equals("rainbow")) return true;
 		SkinData.Dye dye = SkinData.dyes().get(s.dye);
-		if (dye != null && dye.colors().length > 1) return true;
+		if (dye != null && dye.colors().length > 1 || SkinData.Blend.of(s.dye) != null) return true;
 		SkinData.Head head = s.skin.startsWith("head:") ? SkinData.head(s.skin.substring(5)) : null;
 		return head != null && head.textures().size() > 1;
 	}
@@ -530,6 +564,8 @@ public final class ItemCustomizer extends Feature {
 		if (dye.isEmpty()) return -1;
 		if (dye.equals("rainbow")) return net.minecraft.util.Mth.hsvToRgb(Util.getMillis() % 4000 / 4000f, 0.8f, 1f) & 0xFFFFFF;
 		if (dye.startsWith("#")) return SkinData.hex(dye);
+		SkinData.Blend blend = SkinData.Blend.of(dye);
+		if (blend != null) return blend.at(Util.getMillis());
 		SkinData.Dye d = SkinData.dyes().get(dye);
 		return d == null ? -1 : d.colors()[(int) (Util.getMillis() / 100 % d.colors().length)];
 	}

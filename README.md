@@ -18,12 +18,8 @@ Updates install when you close Minecraft.
 
 ## Punchy hands
 
-Install [Punchy!](https://modrinth.com/mod/punchy-fpa) for your version of Minecraft alongside Zenith.
-Keep Punchy enabled in its own menu, then open **Zenith → Visuals → General → Model & Hand Scaling → Basic**
-and turn on **Use Punchy hands**. Punchy draws the hands and held items and plays the animations from your
-Punchy settings and animation packs. The hand renderer choice is saved separately from Zenith's presets.
-
-First-person hand rendering and animations in this mode are by **Punchy Guys Studios** and the Punchy! contributors.
+Zenith works alongside [Punchy!](https://modrinth.com/mod/punchy-fpa). Punchy draws your hands while **Zenith → Visuals →
+General → Hand & Item Animations** is off, and Zenith draws them while it is on.
 
 ## Commands
 

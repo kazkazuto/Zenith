@@ -187,7 +187,7 @@ public final class Gamble extends Feature {
          }
 
          if (killed != null && killed != GambleEvent.DRAGON) {
-            this.begin(killed, kill.text("mob").isEmpty() || DropTable.nihil(kill.text("name")) ? kill.text("name") : kill.text("mob"));
+            this.begin(killed, GambleEvent.boss(kill.text("mob"), kill.text("name"), dev.zenith.feature.price.SlayerProfit.questNow()));
          }
       });
       GroundLoot.listen(found -> {
@@ -211,12 +211,12 @@ public final class Gamble extends Feature {
          if (!holding() && drop.mob() != null && gambleItem(drop.drop().item())) {
             GambleEvent from = GambleEvent.of(drop.mob(), "");
             if (from != null && from != GambleEvent.DRAGON) {
-               this.begin(from, drop.mob());
+               this.begin(from, GambleEvent.boss(drop.mob(), "", dev.zenith.feature.price.SlayerProfit.questNow()));
             }
          }
 
          if (waiting()) {
-            (this.spinning == 0L && !this.preview && this.event != GambleEvent.WORMHOLE ? this.loot : this.late).add(drop);
+            (this.spinning == 0L && !this.preview && this.event != GambleEvent.WORMHOLE && !this.event.other(this.boss, drop.mob()) ? this.loot : this.late).add(drop);
          }
       });
       // Reads every line, but only keeps back the ones your chat settings would have shown.
@@ -485,6 +485,8 @@ public final class Gamble extends Feature {
    private void begin(GambleEvent from, String boss) {
       if (this.enabled() && this.event == null && this.styles.get(from).get() != Gamble.Style.OFF && !DropScenes.showing()) {
          this.boss = boss == null ? "" : boss;
+         // A boss with one possible drop (Revenant Horror I) has nothing to gamble between: it just shows.
+         if (from.pool(this.boss).size() < 2) return;
          this.setUp(from, this.styles.get(from).get());
       }
    }
@@ -507,9 +509,6 @@ public final class Gamble extends Feature {
 
       this.seed = this.begun;
       this.pool = from.pool(this.boss);
-      if (this.pool.size() < 3) {
-         this.pool = GambleEvent.ORION.pool();
-      }
 
       this.prizes = this.pool
          .stream()
@@ -907,6 +906,7 @@ public final class Gamble extends Feature {
          Random random = new Random();
          List<GambleEvent> on = this.styles.keySet().stream().filter(e -> this.styles.get(e).get() != Gamble.Style.OFF).toList();
          GambleEvent from = on.isEmpty() ? GambleEvent.WORMHOLE : on.get(random.nextInt(on.size()));
+         this.boss = from.any(random);
          this.setUp(from, on.isEmpty() ? Gamble.Style.WHEEL : this.styles.get(from).get());
          this.preview = true;
          if (random.nextInt(4) > 0) {

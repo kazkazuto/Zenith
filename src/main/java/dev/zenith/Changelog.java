@@ -4,8 +4,38 @@ import java.util.List;
 import java.util.Set;
 
 public final class Changelog {
-   public static final String VERSION = "7.0.0";
+   public static final String VERSION = "7.1.0";
    public static final List<Changelog.Release> RELEASES = List.of(
+      new Changelog.Release(
+         "7.1.0",
+         "Wolf Slayer, new dragon loot and a Dragons recipe tab",
+         List.of(
+            "Wolf Slayer support: Sven Packmaster and Fenrir count in Slayer Profit, kill times, drop alerts, the drop gamble and Hide Drops@@slayers",
+            "Wolf Slayer Glow: lights up the wolves, mini bosses and bosses in colors you pick, as an outline or a box. The Revenant one has the same two styles@@slayers",
+            "Mute Wolf Sounds, and a switch to hide Wolf Slayer chat spam@@sounds",
+            "Dragons tab in the recipe menu: armor, fragments, accessories and drops sorted by dragon (/z recipes dragons)@@recipes",
+            "All the recipes from the New Year's update@@recipes",
+            "Glacial and Astral Dragons and all the new dragon loot, with the server's own odds, in the trackers, drop alerts and gamble@@trackers",
+            "Hand & Item Animations replaces Model & Hand Scaling: presets and simple sliders for the size, place, swing and sway of what you hold@@vgeneral",
+            "Make your own animated dye in the Item Customizer@@items/Item Customizer",
+            "A key that opens the Item Customizer anywhere, for the item you hold or your armor with an empty hand@@items/Item Customizer",
+            "Auto Sprint: sprints whenever you walk forward@@utilities",
+            "Kill ding volume: turn down or mute the ding the server plays for your kills@@sounds",
+            "Crosshair: a live preview while you edit it, thinner lines, and it can replace the game's crosshair in first person@@vgeneral",
+            "Recipes count what's in your pets and wardrobe toward what you need@@recipes",
+            "Dragon Profit counts loot at NPC prices, with a switch to go back to market prices@@trackers",
+            "Armor runes look smoother, and you can hide your own in first person@@items/Item Customizer",
+            "Hide Drops is tidier: Orion drops have their own group, and things that aren't drops are gone@@hidedrops",
+            "The drop gamble only shows drops from the exact boss you killed@@gamble",
+            "Better FPS@@fix",
+            "Animated skins no longer flicker in the customizer, and customized pets no longer flicker in the pet menu@@fix",
+            "Helmet skins no longer show a bit of your own head at the bottom@@fix",
+            "Community Upgrades no longer counts fire sale items@@fix",
+            "Close Misses Only no longer shows drops the boss can't give you@@fix",
+            "Scythe hiding covers the rest of the Glacial Scythe's trail@@fix",
+            "The Orion burrow tracer is steadier@@fix"
+         )
+      ),
       new Changelog.Release(
          "7.0.0",
          "Runes, pet skins, loadouts and wormhole trackers",
@@ -219,9 +249,9 @@ public final class Changelog {
          "6.3.0",
          "Hand scaling, chat fixes and profit trackers",
          List.of(
-            "Model & Hand Scaling adds separate controls for each hand and held item, an Advanced tab, and saved presets. Small Items moves both items farther out. Extended Hands shows the arms while holding items.@@vgeneral/Model & Hand Scaling",
-            "Use Punchy hands uses the hands and animations from your installed copy of Punchy. Credit to Punchy Guys Studios and the Punchy! contributors.@@vgeneral/Model & Hand Scaling",
-            "Finish swing before restarting lets a slowed swing complete when you click again. F5 Crosshair has separate switches for front and rear views.@@vgeneral/Model & Hand Scaling",
+            "Model & Hand Scaling adds separate controls for each hand and held item, an Advanced tab, and saved presets. Small Items moves both items farther out. Extended Hands shows the arms while holding items.@@vgeneral",
+            "Use Punchy hands uses the hands and animations from your installed copy of Punchy. Credit to Punchy Guys Studios and the Punchy! contributors.@@vgeneral",
+            "Finish swing before restarting lets a slowed swing complete when you click again. F5 Crosshair has separate switches for front and rear views.@@vgeneral",
             "Hide Useless Drops, Close Misses Only, and Item Debug Messages have per-item show, hide, and default choices. Close Misses accepts decimal thresholds. Item Debug Messages can filter mob rolls while keeping actual drop announcements visible.@@hidedrops",
             "Drop Alerts has a Show price option. Profit trackers autosave and can show kills, fights, or cache opens per hour.@@trackers",
             "Item Prices shows base item values and falls back to raw crafting estimates when market data is unavailable. Ironman Pricing uses raw ingredients and NPC prices.@@items",

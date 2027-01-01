@@ -315,7 +315,7 @@ final class CustomizeScreen extends FrostedScreen {
 		if (tab != to || pet != null) scroll = 0;
 		tab = to;
 		pet = null;
-		adding = false;
+		adding = blending = false;
 		renaming = deleting = null;
 		// A loadout is a whole outfit, so it's shown on you.
 		// So is a rune, which is drawn around you.
@@ -326,7 +326,7 @@ final class CustomizeScreen extends FrostedScreen {
 
 	private void boxes() {
 		boolean item = !adding && pet == null;
-		search.visible = !adding && (pet != null || tab == Tab.SKINS || tab == Tab.DYES);
+		search.visible = !adding && !blending && (pet != null || tab == Tab.SKINS || tab == Tab.DYES);
 		search.setHint(Component.literal(pet != null ? "Search every pet's skins" : tab == Tab.DYES ? "Search dyes, or type #RRGGBB" : "Search skins"));
 		nameBox.visible = item && tab == Tab.NAME;
 		loadoutBox.visible = item && tab == Tab.LOADOUTS;
@@ -354,11 +354,16 @@ final class CustomizeScreen extends FrostedScreen {
 		ItemCustomizer.changed();
 	}
 
-	/** A head's picture for its slot, moving when the skin does. */
-	private ItemStack head(SkinData.Head h) {
+	/** A head in its slot. Only the one under the mouse moves: a page full of moving ones flickers all over. */
+	private void head(GuiGraphicsExtractor g, SkinData.Head h, int x, int y, boolean moves) {
+		var face = moves ? HeadFrames.now(h) : HeadFrames.still(h);
+		if (face == null) {
+			Draw.textCentered(g, font, "·", x + 8, y + 4, Theme.FAINT);
+			return;
+		}
 		ItemStack s = icons.computeIfAbsent("head:" + h.id(), k -> new ItemStack(Items.PLAYER_HEAD));
-		s.set(DataComponents.PROFILE, HeadFrames.now(h));
-		return s;
+		s.set(DataComponents.PROFILE, face);
+		g.item(s, x, y);
 	}
 
 	/** The piece itself in this dye, for the dye's slot. */
@@ -391,7 +396,7 @@ final class CustomizeScreen extends FrostedScreen {
 	}
 
 	private List<Choice> choices() {
-		String of = tab + "|" + chosen + "|" + search.getValue();
+		String of = tab + "|" + chosen + "|" + search.getValue() + (tab == Tab.DYES ? "|" + ItemCustomizer.blends() : "");
 		if (!of.equals(choicesOf)) {
 			choices = list();
 			choicesOf = of;
@@ -405,6 +410,7 @@ final class CustomizeScreen extends FrostedScreen {
 		if (tab == Tab.DYES) {
 			if (subject(ItemCustomizer::dyeable) == null) return out;
 			if (q.startsWith("#") && SkinData.hex(q) >= 0) out.add(new Choice(q, "Color " + q.toUpperCase(Locale.ROOT), null));
+			if ("your animated dye".contains(q)) for (String mine : ItemCustomizer.blends()) out.add(new Choice(mine, "Your animated dye", null));
 			if ("rainbow".contains(q)) out.add(new Choice("rainbow", "Rainbow", null));
 			for (SkinData.Dye d : SkinData.dyes().values())
 				if (d.name().toLowerCase(Locale.ROOT).contains(q)) out.add(new Choice(d.id(), d.name(), null));
@@ -551,7 +557,10 @@ final class CustomizeScreen extends FrostedScreen {
 		if (adding) adding(g, pageX(), py, pageW(), bottom);
 		else if (pet != null) pets(g, pageX(), py + 24, pageW(), bottom);
 		else switch (tab) {
-			case SKINS, DYES -> grid(g, pageX(), py + 24, pageW(), bottom);
+			case SKINS, DYES -> {
+				if (blending) blend(g, pageX(), py, pageW(), bottom);
+				else grid(g, pageX(), py + 24, pageW(), bottom);
+			}
 			case TRIMS -> trims(g, pageX(), py, pageW(), bottom);
 			case RUNES -> runes(g, pageX(), py, pageW(), bottom);
 			case NAME -> naming(g, pageX(), py + 24, pageW());
@@ -758,7 +767,7 @@ final class CustomizeScreen extends FrostedScreen {
 		if (chosen.size() > 1) return List.of("Edited together");
 		if (s == null) return List.of("No changes yet");
 		List<String> out = new ArrayList<>(), lines = new ArrayList<>();
-		if (!s.dye.isEmpty()) out.add(s.dye.startsWith("#") ? s.dye.toUpperCase(Locale.ROOT) : s.dye.equals("rainbow") ? "Rainbow" : SkinData.pretty(s.dye));
+		if (!s.dye.isEmpty()) out.add(s.dye.startsWith("#") ? s.dye.toUpperCase(Locale.ROOT) : s.dye.equals("rainbow") ? "Rainbow" : s.dye.startsWith(SkinData.Blend.START) ? "Your animated dye" : SkinData.pretty(s.dye));
 		if (!s.skin.isEmpty()) out.add("Skin");
 		if (!s.name.isEmpty() || s.rainbow) out.add("Name");
 		if (s.bare) out.add("No padding");
@@ -852,6 +861,15 @@ final class CustomizeScreen extends FrostedScreen {
 		if (dyes && able) {
 			boolean bare = style != null && style.bare;
 			if (over(x + w - 153, bottom - 18, 76, 18)) hint = "Leaves out the brown leather parts that some texture packs draw on dyed armor";
+			if (over(x + w - 218, bottom - 18, 62, 18)) hint = "Make a dye that moves through colors you pick";
+			button(g, "blend", x + w - 218, bottom - 18, 62, "Animated...", picked.startsWith(SkinData.Blend.START), () -> {
+				if (SkinData.Blend.of(picked) == null) {
+					int color = ItemCustomizer.color(picked);
+					mix(new SkinData.Blend(5, true, new int[]{color < 0 ? 0x8B6CFF : color, 0x55FFFF}), true);
+				}
+				blending = true;
+				boxes();
+			});
 			button(g, "bare", x + w - 153, bottom - 18, 76, "Hide padding", bare, () -> edit(fits, s -> s.bare = !bare, true));
 			button(g, x + w - 74, bottom - 18, 74, "Any color...", picked.startsWith("#"), () -> {
 				int color = ItemCustomizer.color(picked);
@@ -877,11 +895,112 @@ final class CustomizeScreen extends FrostedScreen {
 				if (dyes) s.dye = to;
 				else s.skin = to;
 			});
-			g.item(dyes ? dyed(piece, c.id()) : c.icon() != null ? c.icon() : head(SkinData.head(c.id().substring(5))), cx + 2, cy + 2);
+			if (dyes || c.icon() != null) g.item(dyes ? dyed(piece, c.id()) : c.icon(), cx + 2, cy + 2);
+			else head(g, SkinData.head(c.id().substring(5)), cx + 2, cy + 2, over(cx, cy, CELL - 2, CELL - 2));
 		}
 		Scrollbar.draw(g, x + w - 5, y, visible * CELL - 2, (rows + visible) * CELL - 2, scroll * CELL, v -> scroll = Math.round(v / (float) CELL));
+		int room = dyes ? w - 222 : w;
 		String line = tip != null ? tip : !able ? "" : all.size() + (dyes ? " dyes" : " skins");
-		fitted(g, line, x, bottom - 13, dyes ? w - 158 : w, false, tip != null ? Theme.TEXT : Theme.MUTED);
+		// Nothing cut short: the count goes without its word, or not at all.
+		if (tip == null && font.width(line) > room) line = font.width(String.valueOf(all.size())) > room ? "" : String.valueOf(all.size());
+		fitted(g, line, x, bottom - 13, room, false, tip != null ? Theme.TEXT : Theme.MUTED);
+	}
+
+	/** The page for making a dye that moves is up, in place of the dyes. */
+	private boolean blending;
+	private static final Object[][] BLENDS = {{"Fire", 0xFF2A00, 0xFF8C00, 0xFFD54A}, {"Ice", 0xFFFFFF, 0x7FDBFF, 0x2B6CFF}, {"Galaxy", 0x2B1055, 0x7B2FF7, 0xF107A3}, {"Forest", 0x0B6E4F, 0x6BBF59, 0xD9F99D}, {"Sunset", 0xFF5F6D, 0xFFC371, 0x6A3093}};
+
+	private void mix(SkinData.Blend to, boolean save) {
+		edit(ItemCustomizer::dyeable, s -> s.dye = to.text(), save);
+	}
+
+	/** Making a dye of your own: its colors in turn, how fast it goes through them and whether they fade into each other. */
+	private void blend(GuiGraphicsExtractor g, int x, int y, int w, int bottom) {
+		ItemStack piece = subject(ItemCustomizer::dyeable);
+		ItemCustomizer.Style style = piece == null ? null : style(piece);
+		SkinData.Blend now = style == null ? null : SkinData.Blend.of(style.dye);
+		if (now == null) {
+			// Another piece was picked, or its look was reset.
+			blending = false;
+			boxes();
+			return;
+		}
+		int[] colors = now.colors();
+		Draw.text(g, font, "Your animated dye", x, y + 4, Theme.TEXT);
+		button(g, "blend:done", x + w - 50, y - 1, 50, "Done", true, () -> {
+			blending = false;
+			boxes();
+		});
+		// The whole round, with a mark where it is now.
+		int sy = y + 24;
+		double round = now.each() * colors.length, at = net.minecraft.util.Util.getMillis() % round;
+		for (int i = 0; i < w; i++) Draw.rect(g, x + i, sy, 1, 16, 0xFF000000 | now.at(round * i / w));
+		int mark = x + (int) (at / round * (w - 2));
+		Draw.rect(g, mark - 1, sy - 2, 4, 20, 0xC0000000);
+		Draw.rect(g, mark, sy - 2, 2, 20, 0xFFFFFFFF);
+
+		int cy = sy + 28, step = Math.min(27, w / SkinData.Blend.MOST);
+		Draw.text(g, font, "Colors", x, cy, Theme.MUTED);
+		fitted(g, "Click to change, × to remove", x + w - Math.min(w - 50, font.width("Click to change, × to remove")), cy, w - 50, false, Theme.FAINT);
+		cy += 12;
+		for (int i = 0; i < colors.length; i++) {
+			int cx = x + i * step, n = i;
+			boolean over = over(cx, cy, step - 4, 20);
+			Draw.round(g, cx, cy, step - 4, 20, 5, 0xFF000000 | colors[i]);
+			Draw.roundOutline(g, cx, cy, step - 4, 20, 5, over ? 0xFFFFFFFF : 0x60FFFFFF);
+			hit("blend:" + i, cx, cy, step - 4, 20, () -> picker = new ColorPicker("Dye", Math.clamp(x + w / 2 - ColorPicker.WIDTH / 2, 4, Math.max(4, width - ColorPicker.WIDTH - 4)),
+					Math.clamp(y, 4, Math.max(4, height - ColorPicker.HEIGHT - 4)), 0xFF000000 | colors[n], c -> recolor(n, c)));
+			if (colors.length > 2) {
+				boolean gone = over(cx, cy + 22, step - 4, 12);
+				Draw.textCentered(g, font, "×", cx + (step - 4) / 2, cy + 24, gone ? Theme.BAD : Theme.MUTED);
+				hit("blend:x" + i, cx, cy + 22, step - 4, 12, () -> {
+					int[] less = new int[colors.length - 1];
+					for (int k = 0; k < less.length; k++) less[k] = colors[k < n ? k : k + 1];
+					mix(new SkinData.Blend(now.speed(), now.smooth(), less), true);
+				});
+			}
+		}
+		if (colors.length < SkinData.Blend.MOST) {
+			int cx = x + colors.length * step;
+			boolean over = over(cx, cy, step - 4, 20);
+			Draw.round(g, cx, cy, step - 4, 20, 5, over ? 0x3CFFFFFF : 0x60050916);
+			Draw.textCentered(g, font, "+", cx + (step - 4) / 2, cy + 6, over ? Theme.TEXT : Theme.MUTED);
+			if (over) hint = "Add a color";
+			hit("blend:+", cx, cy, step - 4, 20, () -> {
+				int[] more = java.util.Arrays.copyOf(colors, colors.length + 1);
+				// A new one starts a step around the color wheel from the last, so it can be seen.
+				float[] hsb = java.awt.Color.RGBtoHSB(colors[colors.length - 1] >> 16 & 255, colors[colors.length - 1] >> 8 & 255, colors[colors.length - 1] & 255, null);
+				more[colors.length] = java.awt.Color.HSBtoRGB(hsb[0] + .17f, Math.max(.6f, hsb[1]), Math.max(.8f, hsb[2])) & 0xFFFFFF;
+				mix(new SkinData.Blend(now.speed(), now.smooth(), more), true);
+			});
+		}
+
+		int oy = cy + 42;
+		Draw.text(g, font, "Speed " + now.speed(), x, oy + 5, Theme.MUTED);
+		button(g, "blend:-", x + 50, oy, 18, "-", false, () -> mix(new SkinData.Blend(Math.max(1, now.speed() - 1), now.smooth(), colors), true));
+		button(g, "blend:f", x + 71, oy, 18, "+", false, () -> mix(new SkinData.Blend(Math.min(10, now.speed() + 1), now.smooth(), colors), true));
+		segments(g, "blendmode", x + 97, oy, w - 97, 18, new String[]{"Fade", "Jump"}, now.smooth() ? 0 : 1, i -> mix(new SkinData.Blend(now.speed(), i == 0, colors), true));
+
+		int by = oy + 27, each = (w - 4 * (BLENDS.length - 1)) / BLENDS.length;
+		Draw.text(g, font, "Start from", x, by, Theme.MUTED);
+		for (int i = 0; i < BLENDS.length; i++) {
+			Object[] of = BLENDS[i];
+			button(g, "blend:s" + i, x + i * (each + 4), by + 12, each, (String) of[0], false, () -> {
+				int[] set = new int[of.length - 1];
+				for (int k = 0; k < set.length; k++) set[k] = (int) of[k + 1];
+				mix(new SkinData.Blend(now.speed(), now.smooth(), set), true);
+			});
+		}
+	}
+
+	private void recolor(int n, int color) {
+		ItemStack piece = subject(ItemCustomizer::dyeable);
+		ItemCustomizer.Style style = piece == null ? null : style(piece);
+		SkinData.Blend now = style == null ? null : SkinData.Blend.of(style.dye);
+		if (now == null || n >= now.colors().length) return;
+		int[] colors = now.colors().clone();
+		colors[n] = color & 0xFFFFFF;
+		mix(new SkinData.Blend(now.speed(), now.smooth(), colors), false);
 	}
 
 	/** The saved outfits: click one to put it on, with the pieces it gives you in front of its name. */
@@ -1177,7 +1296,7 @@ final class CustomizeScreen extends FrostedScreen {
 				tip = h.name();
 				if (!clicked.equals(id)) petTried = h.id();
 			}
-			g.item(head(h), cx + 2, cy + 2);
+			head(g, h, cx + 2, cy + 2, hover);
 			hit(id, cx, cy, CELL - 2, CELL - 2, () -> {
 				PetSkins.pick(pet, on ? "" : h.id());
 				clicked = id;

@@ -61,7 +61,9 @@ public final class Recipes {
 	 */
 	private static String clean(String name) {
 		return name.replaceAll("§.", "").replaceFirst("^\\s*\\[Lvl \\d+]\\s*", "").replace("™", "").replace("'", "").replace("\u2019", "").replace("(", "").replace(")", "").replace(",", "")
-				.replace('-', ' ').strip().toLowerCase(Locale.ROOT);
+				.replace('-', ' ').strip().toLowerCase(Locale.ROOT)
+				// The server respelled it on 2027-01-01; items and sacks from before still say Ichor.
+				.replace("talos ichor", "talos ichur");
 	}
 
 	/** The name as the recipes spell it, or the name itself when no recipe has it. */
@@ -112,9 +114,12 @@ public final class Recipes {
 		Matcher m = UPGRADE.matcher(r.requirement().strip());
 		if (!m.matches() || !m.group(3).equalsIgnoreCase(base)) return r;
 		String made = rarity(m.group(2), base), from = m.group(1) == null ? null : rarity(m.group(1), base);
-		VARIANTS.put(key(made), base);
 		List<String> all = BASES.computeIfAbsent(key(base), k -> new ArrayList<>());
-		if (!all.contains(made)) all.add(made);
+		// The rarity it is made from counts too, even when that one only drops ("Epic Hound").
+		for (String one : from == null ? List.of(made) : List.of(from, made)) {
+			VARIANTS.put(key(one), base);
+			if (!all.contains(one)) all.add(one);
+		}
 		List<Part> parts = new ArrayList<>(r.parts());
 		if (from != null) parts.replaceAll(p -> p != null && key(p.name()).equals(key(base)) ? new Part(from, p.count()) : p);
 		return new Recipe(new Part(made, r.result().count()), parts, r.process(), r.time(), r.requirement());
@@ -141,7 +146,7 @@ public final class Recipes {
 		return BASES.getOrDefault(key(name), List.of());
 	}
 
-	private static final List<String> RANKS = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "DIVINE", "SUPREME", "SPECIAL");
+	static final List<String> RANKS = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "DIVINE", "SUPREME", "SPECIAL");
 	private static final Pattern RANK = Pattern.compile("\\b(" + String.join("|", RANKS) + ")\\b");
 	private static final Map<String, Integer> RANKED = new java.util.HashMap<>();
 
@@ -248,6 +253,7 @@ public final class Recipes {
 		String m = mob.toLowerCase(Locale.ROOT);
 		if (m.contains("revenant") || m.contains("atoned")) return "Revenant Horror";
 		if (m.contains("voidgloom") || m.contains("riftborn") || m.contains("seraph")) return "Voidgloom Seraph";
+		if (m.contains("sven") || m.contains("fenrir")) return "Sven Packmaster";
 		return "Voidbound";
 	}
 
@@ -276,6 +282,85 @@ public final class Recipes {
 			Zenith.LOG.warn("Couldn't read slayer_recipes.json", e);
 		}
 		return slayers;
+	}
+
+	/** The folds for what no single dragon owns. */
+	static final String EVERY_DRAGON = "Every dragon", EYES = "Summoning Eyes";
+	private static Map<String, List<String>> dragons;
+	private static final java.util.Set<String> DRAGON = new java.util.HashSet<>();
+
+	/**
+	 * Everything to do with dragons, under the dragon it comes from: its armor and fragments, what only it drops, and
+	 * what those go into. Slayer gear that takes a dragon's part is there, but not what is made from that gear.
+	 */
+	public static synchronized Map<String, List<String>> dragons() {
+		if (dragons != null) return dragons;
+		load();
+		List<String> kinds = new ArrayList<>(List.of("Protector", "Old", "Wise", "Unstable", "Young", "Strong", "Superior", "Holy", "Arcane", "Berserk", "Chaotic", "Golden", "Glacial", "Astral"));
+		// What each item drops from: one dragon, several, or other mobs too.
+		Map<String, java.util.Set<String>> from = new java.util.HashMap<>();
+		dev.zenith.feature.price.DropTable.all().keySet().forEach(table -> {
+			String mob = table.substring(table.indexOf('|') + 1);
+			String kind = mob.endsWith(" Dragon") && !dev.zenith.feature.price.DropTable.nihil(mob) ? mob.substring(0, mob.length() - 7) : "";
+			if (!kind.isEmpty() && !kinds.contains(kind)) kinds.add(kind);
+			for (String item : dev.zenith.feature.price.DropTable.of(mob::equals)) from.computeIfAbsent(key(item), k -> new java.util.HashSet<>()).add(kind);
+		});
+		for (String name : NAMES.values()) {
+			Matcher m = ARMORED.matcher(name);
+			if (m.matches() && !kinds.contains(m.group(1))) kinds.add(m.group(1));
+		}
+		Map<String, String> group = new java.util.HashMap<>();
+		NAMES.forEach((key, name) -> {
+			// "Dragon's Tooth" is one of Orion's.
+			if (orion(name)) return;
+			var mobs = from.getOrDefault(key, java.util.Set.of());
+			String own = kinds.stream().filter(k -> name.contains(k + " Dragon")).findFirst().orElse(null);
+			if (own != null) group.put(key, own);
+			else if (trinket(name, kinds) != null) group.put(key, trinket(name, kinds));
+			else if (name.equals("Summoning Eye")) group.put(key, EYES);
+			else if (name.contains("Dragon") || name.contains("Draconic")) group.put(key, EVERY_DRAGON);
+			else if (!mobs.isEmpty() && !mobs.contains("")) group.put(key, mobs.size() == 1 ? mobs.iterator().next() : EVERY_DRAGON);
+		});
+		java.util.Set<String> slayer = new java.util.HashSet<>();
+		slayers().values().forEach(l -> l.forEach(n -> slayer.add(key(n))));
+		for (boolean more = true; more; ) {
+			Map<String, String> made = new java.util.HashMap<>();
+			for (Recipe r : all) {
+				String result = key(r.result().name());
+				if (group.containsKey(result)) continue;
+				java.util.Set<String> parts = new java.util.TreeSet<>();
+				for (Part p : r.parts()) if (p != null && group.containsKey(key(p.name())) && !slayer.contains(key(p.name()))) parts.add(group.get(key(p.name())));
+				if (parts.isEmpty()) continue;
+				java.util.Set<String> one = new java.util.TreeSet<>(parts);
+				one.removeAll(List.of(EVERY_DRAGON, EYES));
+				made.putIfAbsent(result, one.stream().filter(k -> r.result().name().contains(k)).findFirst()
+						.orElse(one.size() == 1 ? one.iterator().next() : parts.size() == 1 ? parts.iterator().next() : EVERY_DRAGON));
+			}
+			group.putAll(made);
+			more = !made.isEmpty();
+		}
+		Map<String, List<String>> out = new LinkedHashMap<>();
+		out.put(EVERY_DRAGON, new ArrayList<>());
+		for (String kind : kinds) out.put(kind, new ArrayList<>());
+		out.put(EYES, new ArrayList<>());
+		group.forEach((key, kind) -> out.get(kind).add(NAMES.get(key)));
+		out.values().removeIf(List::isEmpty);
+		DRAGON.addAll(group.keySet());
+		return dragons = out;
+	}
+
+	/** The dragon an accessory is named after, when its talisman is a dragon's too: "Arcane" for Arcane Relic. */
+	private static String trinket(String name, List<String> kinds) {
+		Matcher m = TRINKET.matcher(name);
+		return m.matches() && kinds.contains(m.group(1)) ? m.group(1) : null;
+	}
+
+	private static final Pattern TRINKET = Pattern.compile("^(\\w+) (?:Talisman|Ring|Artifact|Relic)$");
+	private static final Pattern ARMORED = Pattern.compile("^(\\w+) Dragon (?:Helmet|Fragment)$");
+
+	static boolean dragon(String name) {
+		dragons();
+		return DRAGON.contains(key(name));
 	}
 
 	static boolean orion(String name) {

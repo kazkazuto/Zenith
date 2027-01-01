@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Hides the Frozen and Glacial Scythe's ice trail and sounds, from anyone's scythe. Which particles and sounds count
+ * Hides the Frozen and Glacial Scythe's trail and sounds, from anyone's scythe. Which particles and sounds count
  * are lists in its settings; {@code /z effects} lists the ones playing near you for a few seconds, each with a Hide
  * button that adds it. With "Beam as a line" on, the hidden particles of each tick are drawn as one thin line from
  * end to end instead, when they lie along one ({@link BeamLine}).
@@ -31,8 +31,8 @@ public final class ScytheEffects {
 	private static final double NEAR = 16, NEAR_LINE = 64;
 	private static final int LINE_MS = 300, LINE_COLOR = 0xFFA8E4FF;
 
-	/** The ice trail's particles: hidden only where a scythe swung, since bosses use them too. */
-	private static final Set<String> BEAM_ONLY = Set.of("minecraft:snowflake", "minecraft:item_snowball", "minecraft:dust", "minecraft:white_smoke");
+	/** What a scythe's shot is made of. Only hidden in a scythe's path, since other things use them too. */
+	private static final Set<String> BEAM_ONLY = Set.of("minecraft:cloud", "minecraft:entity.firework_rocket.launch", "minecraft:snowflake", "minecraft:item_snowball", "minecraft:dust", "minecraft:white_smoke");
 
 	private static long listenUntil;
 	private static final Set<String> named = new LinkedHashSet<>();
@@ -46,7 +46,7 @@ public final class ScytheEffects {
 			String id = String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(p.getType()));
 			heard("particle", id, x, y, z);
 			Config c = Config.get();
-			// The scythe's own ice particles are only hidden in a scythe's path (bosses use them too); anything else you list is hidden everywhere.
+			// The scythe's own particles are only hidden in a scythe's path (bosses use them too); anything else you list is hidden everywhere.
 			boolean hide = c.scytheEffects && c.scytheHideParticles && listed(c.scytheParticles, id) && icy(p) && (!BEAM_ONLY.contains(id) || inBeam(x, y, z));
 			if (hide && c.scytheLine && hiddenAt.size() < BeamLine.MAX_POINTS) hiddenAt.add(new double[]{x, y, z});
 			return hide;
@@ -74,7 +74,7 @@ public final class ScytheEffects {
 		Sounds.register((id, x, y, z) -> {
 			heard("sound", id, x, y, z);
 			Config c = Config.get();
-			return c.scytheEffects && c.scytheHideSounds && listed(c.scytheSounds, id);
+			return c.scytheEffects && c.scytheHideSounds && listed(c.scytheSounds, id) && (!BEAM_ONLY.contains(id) || inBeam(x, y, z));
 		});
 	}
 

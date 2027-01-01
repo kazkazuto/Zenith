@@ -213,7 +213,7 @@ public final class RecipeScreen extends FrostedScreen {
 		viewTop = y + 66;
 		viewBottom = y + H - 22;
 		int viewH = viewBottom - viewTop, gx = x + (W - cols * SLOT) / 2;
-		// What goes in the list: a plain grid, or for slayers a fold for each.
+		// What goes in the list: a plain grid, or for slayers and dragons a fold for each.
 		record Block(String head, String key, List<String> items) {
 		}
 		List<String> results = viewer.matching(query).stream().filter(n -> viewer.inKind(n, RecipeViewer.screenKind)).toList();
@@ -221,8 +221,8 @@ public final class RecipeScreen extends FrostedScreen {
 		if (typeHint != null) hint = typeHint;
 		List<String> names = type == Type.ALL ? results : results.stream().filter(n -> viewer.type(n) == type).toList();
 		List<Block> blocks = new ArrayList<>();
-		if (RecipeViewer.screenKind == RecipeViewer.Kind.SLAYER) {
-			Recipes.slayers().forEach((slayer, items) -> {
+		if (RecipeViewer.screenKind == Kind.SLAYER || RecipeViewer.screenKind == Kind.DRAGONS) {
+			(RecipeViewer.screenKind == Kind.SLAYER ? Recipes.slayers() : Recipes.dragons()).forEach((slayer, items) -> {
 				List<String> mine = items.stream().filter(names::contains).sorted(Recipes.BY_RARITY).toList();
 				if (!mine.isEmpty()) blocks.add(new Block(slayer, slayer, mine));
 			});
@@ -317,7 +317,7 @@ public final class RecipeScreen extends FrostedScreen {
 		boolean pinned = RecipePins.pinned(r);
 		button(g, x + W - 59, y + H - 18, 49, pinned ? "Unpin" : "Pin", pinned, mouseX, mouseY, () -> RecipePins.toggle(r));
 
-		String how = r.forge() ? r.process() + " at the forge · " + r.time() : "Crafting";
+		String how = "Anvil".equals(r.process()) ? "Combined at the anvil" : r.forge() ? r.process() + " at the forge · " + r.time() : "Crafting";
 		Draw.text(g, font, how, x + 10, y + 46, Theme.MUTED);
 		int line = 0;
 		if (!r.requirement().isEmpty()) for (var part : font.split(Component.literal(r.requirement()), W - 20)) {

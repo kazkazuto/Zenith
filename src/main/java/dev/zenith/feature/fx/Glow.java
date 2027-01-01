@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.zenith.Config;
 import dev.zenith.feature.fx.GlowAtlas.Shape;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.awt.Color;
@@ -263,6 +264,14 @@ public final class Glow {
 
 	private int vertices;
 
+	/** Makes room for about this many faces at once, rather than growing bit by bit. */
+	void room(int faces) {
+		if (faces * 4 <= colors.length) return;
+		int corners = (faces + faces / 16 + 4) * 4;
+		verts = new float[corners * STRIDE];
+		colors = new int[corners];
+	}
+
 	/** A solid four-cornered face, each corner with its own color. */
 	public void face(double[] a, double[] b, double[] c, double[] d, int ca, int cb, int cc, int cd) {
 		if ((ca | cb | cc | cd) >>> 24 == 0) return;
@@ -454,12 +463,63 @@ public final class Glow {
 
 	// ------------------------------------------------------------------ handing it over
 
-	/** Into the world. Each face goes in both ways round, as the game only draws the side that faces you. */
-	void write(PoseStack.Pose pose, VertexConsumer out) {
-		for (int q = 0; q < quads; q++) {
-			for (int k = 0; k < 4; k++) put(pose, out, q * 4 + k);
-			for (int k = 3; k >= 0; k--) put(pose, out, q * 4 + k);
+	/** The corners as the viewer sees them, worked out once for each drawing. Only the game's drawing thread is ever here. */
+	private static float[] placed = new float[0];
+
+	private void place(PoseStack.Pose pose) {
+		if (placed.length < vertices * 3) placed = new float[Math.max(vertices * 3, placed.length * 2)];
+		Matrix4f m = pose.pose();
+		float m00 = m.m00(), m01 = m.m01(), m02 = m.m02(), m10 = m.m10(), m11 = m.m11(), m12 = m.m12(), m20 = m.m20(), m21 = m.m21(), m22 = m.m22(), m30 = m.m30(), m31 = m.m31(), m32 = m.m32();
+		for (int i = 0, o = 0, to = 0; i < vertices; i++, o += STRIDE, to += 3) {
+			float x = verts[o], y = verts[o + 1], z = verts[o + 2];
+			placed[to] = m00 * x + m10 * y + m20 * z + m30;
+			placed[to + 1] = m01 * x + m11 * y + m21 * z + m31;
+			placed[to + 2] = m02 * x + m12 * y + m22 * z + m32;
 		}
+	}
+
+	/** Which way a corner's triangle faces someone at the middle of the view: above 0 is toward them, as a share of edge on. */
+	private static float facing(int a, int b, int c) {
+		float ax = placed[a], ay = placed[a + 1], az = placed[a + 2];
+		float ux = placed[b] - ax, uy = placed[b + 1] - ay, uz = placed[b + 2] - az, vx = placed[c] - ax, vy = placed[c + 1] - ay, vz = placed[c + 2] - az;
+		float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+		float size = (nx * nx + ny * ny + nz * nz) * (ax * ax + ay * ay + az * az);
+		return size < 1e-16f ? 0 : -(nx * ax + ny * ay + nz * az) / (float) Math.sqrt(size);
+	}
+
+	/**
+	 * Into the world. The game only draws the side of a face that's toward you, so that's the one handed over. One seen
+	 * nearly edge on, or bent so both sides show, goes in both ways round.
+	 *
+	 * @param rest whether the solid faces have been drawn already by {@link #writeSolid}
+	 */
+	void write(PoseStack.Pose pose, VertexConsumer out, boolean rest) {
+		place(pose);
+		Vector3f up = pose.transformNormal(0, 1, 0, new Vector3f());
+		float u = GlowAtlas.u(Shape.SOLID, 0), v = GlowAtlas.v(Shape.SOLID, 0);
+		for (int q = 0; q < quads; q++) {
+			int i = q * 4, o = i * 3;
+			if (rest && opaque(i, u, v)) continue;
+			boolean front = true, back = true;
+			if (!flat) {
+				float a = facing(o, o + 3, o + 6), b = facing(o + 6, o + 9, o);
+				// A corner drawn together with the next leaves one triangle with no side at all.
+				if (a == 0) a = b;
+				if (b == 0) b = a;
+				if (a > EDGE && b > EDGE) back = false;
+				else if (a < -EDGE && b < -EDGE) front = false;
+			}
+			if (front) for (int k = 0; k < 4; k++) put(out, i + k, up);
+			if (back) for (int k = 3; k >= 0; k--) put(out, i + k, up);
+		}
+	}
+
+	private static final float EDGE = .03f;
+
+	/** Whether nothing at all shows through a face. */
+	private boolean opaque(int first, float u, float v) {
+		for (int k = first; k < first + 4; k++) if (colors[k] >>> 24 != 255 || verts[k * STRIDE + 3] != u || verts[k * STRIDE + 4] != v) return false;
+		return true;
 	}
 
 	/** Whether a face is as good as solid all over. */
@@ -475,13 +535,14 @@ public final class Glow {
 
 	/** Only the solid faces, for the drawing that hides what's behind them. */
 	void writeSolid(PoseStack.Pose pose, VertexConsumer out) {
-		for (int q = 0; q < quads; q++) if (solid(q)) for (int k = 0; k < 4; k++) put(pose, out, q * 4 + k);
+		place(pose);
+		Vector3f up = pose.transformNormal(0, 1, 0, new Vector3f());
+		for (int q = 0; q < quads; q++) if (solid(q)) for (int k = 0; k < 4; k++) put(out, q * 4 + k, up);
 	}
 
-	private void put(PoseStack.Pose pose, VertexConsumer out, int i) {
-		int o = i * STRIDE;
-		out.addVertex(pose, verts[o], verts[o + 1], verts[o + 2]).setColor(colors[i]).setUv(verts[o + 3], verts[o + 4])
-				.setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose, 0, 1, 0);
+	private void put(VertexConsumer out, int i, Vector3f up) {
+		int o = i * STRIDE, p = i * 3;
+		out.addVertex(placed[p], placed[p + 1], placed[p + 2], colors[i], verts[o + 3], verts[o + 4], OverlayTexture.NO_OVERLAY, 0xF000F0, up.x, up.y, up.z);
 	}
 
 	/** Onto a menu, seen along {@link #eye}: {x, y, u, v} per corner, the farthest faces first. */

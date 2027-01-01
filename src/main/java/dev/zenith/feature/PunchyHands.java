@@ -4,7 +4,7 @@ import dev.zenith.Zenith;
 import java.util.function.BooleanSupplier;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** Lets the separately installed Punchy! renderer handle first-person hands. */
+/** Keeps the separately installed Punchy! from drawing the hands too while Zenith customizes them. */
 public final class PunchyHands {
 	private static final boolean INSTALLED = FabricLoader.getInstance().isModLoaded("punchy");
 	private static boolean publicApiRegistered;
@@ -20,7 +20,7 @@ public final class PunchyHands {
 		try {
 			Class<?> api = Class.forName("punchy.api.PunchyApi");
 			api.getMethod("disable", String.class, BooleanSupplier.class)
-					.invoke(null, "zenith", (BooleanSupplier) ModelScale::usingZenithHands);
+					.invoke(null, "zenith", (BooleanSupplier) HandCustomizer::on);
 			publicApiRegistered = true;
 		} catch (ClassNotFoundException | NoSuchMethodException e) {
 			// Punchy 2.8 provides the enable flag but predates the public API.
@@ -30,6 +30,6 @@ public final class PunchyHands {
 	}
 
 	public static boolean suppressLegacyPunchy() {
-		return INSTALLED && !publicApiRegistered && ModelScale.usingZenithHands();
+		return INSTALLED && !publicApiRegistered && HandCustomizer.on();
 	}
 }

@@ -82,7 +82,12 @@ public final class ActivePet extends Feature implements Hud.Element {
 			for (String raw : l.text().split("\\R")) line(raw.strip(), legacy);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (!tracking() || mc.player == null || mc.level == null || ++ticks % 10 != 0) return;
+			if (mc.player == null || mc.level == null || ++ticks % 10 != 0) return;
+			if (!tracking()) {
+				// Recipes count your pets whether or not anything here is on.
+				if (mc.screen instanceof AbstractContainerScreen<?> menu && menu(menu)) PetSkins.read(menu);
+				return;
+			}
 			if (!Config.get().petSkinsHinted && Config.get().petSkins.isEmpty() && mc.screen == null && mc.getCurrentServer() != null
 					&& mc.getCurrentServer().ip.toLowerCase(Locale.ROOT).contains("dragsim")) {
 				Config.get().petSkinsHinted = true;

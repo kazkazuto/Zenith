@@ -50,7 +50,7 @@ public final class OrionProfit extends Tracker {
 
    /** The Starfall materials and rare drops a recipe can consume. */
    public static boolean ingredient(String name) {
-      return MATERIALS.containsValue(name) || name.equals("Fallen Star") || name.equals("Starbreaker Pick")
+      return MATERIALS.containsValue(name) || name.equals("Talos Ichur") || name.equals("Fallen Star") || name.equals("Starbreaker Pick")
             || Drops.ORION_REWARDS.contains(name);
    }
 

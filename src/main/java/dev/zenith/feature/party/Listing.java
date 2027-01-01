@@ -7,7 +7,7 @@ public final class Listing {
 	/** The parts of the game a party can be in. The relay calls this the region. */
 	public static final List<String> AREAS = List.of("The End", "The Rift", "Wormhole", "Void Sepulture", "Crypts", "Hub", "Anywhere");
 	/** What can be asked for, in the order the host page goes through them. */
-	public static final List<String> NEEDS = List.of("", "skill:combat", "skill:mining", "slayer:enderman", "slayer:zombie", "skill:catacombs", "skill:taming", "skill:fishing");
+	public static final List<String> NEEDS = List.of("", "skill:combat", "skill:mining", "slayer:enderman", "slayer:zombie", "slayer:wolf", "skill:catacombs", "skill:taming", "skill:fishing");
 
 	public String id = "", host = "", title = "", note = "", region = "", need = "";
 	public PartyType type = PartyType.DRAGONS;
@@ -95,6 +95,7 @@ public final class Listing {
 			case "" -> "Anyone";
 			case "slayer:enderman" -> "Voidgloom";
 			case "slayer:zombie" -> "Revenant";
+			case "slayer:wolf" -> "Sven";
 			default -> {
 				String n = need.substring(need.indexOf(':') + 1).replace('_', ' ');
 				yield Character.toUpperCase(n.charAt(0)) + n.substring(1);

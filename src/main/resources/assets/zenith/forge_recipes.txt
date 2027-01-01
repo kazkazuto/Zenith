@@ -11,6 +11,7 @@ Forging	Wormhole Helmet	3h	1*Watcher's Lens	6*Eye of the Wormhole	1*Ethereal Hel
 Forging	Wormhole Chestplate	5h	16*Abyssal Pearl	48*Wormhole Residue	1*Ethereal Chestplate	16*Wormhole Core	Needs Heart of the Dragon Tier 14 · 50,000,000 coins
 Forging	Wormhole Leggings	4h	8*Dimensional Core	24*Spatial Tear	1*Ethereal Leggings	12*Wormhole Core	Needs Heart of the Dragon Tier 14 · 45,000,000 coins
 Forging	Wormhole Boots	3h	12*Stalker Fang	64*Slimeball	1*Ethereal Boots	10*Wormhole Core	24*Compressed Voidstone	Needs Heart of the Dragon Tier 13 · 25,000,000 coins
+Anvil	Aspect of the Encore		1*Aspect of the Void	1*Stagehand's Binding	1*Backstage Cane	Keep the Cane in your inventory. Your reforge, books and stars carry over.
 Forging	Delver's Talisman	12h	64*Enchanted End Stone	64*Enchanted Obsidian	16*Ender Fossil	2*Fractured End Crystal	8*Compressed Voidstone	2*Portal Rune	1*Dimensional Core	2*Spatial Tear	Needs Heart of the Dragon Tier 5
 Forging	Reflective Glass	12h	1*Reflective Shard	1*Flawless Fractalite	1*Flawless Abyssalite	1*Flawless Voidglass	1*Flawless Umbrite	1*Gemstone Core	3*Unstable Dimensional Core	Needs Heart of the Dragon Tier 14 · 60,000,000 coins
 Forging	Reflective Shard	4h	1*Flawless Amethyst	1*Flawless Fractalite	2*Dimensional Core	1*Abyssal Pearl	Needs Heart of the Dragon Tier 10 · 10,000,000 coins

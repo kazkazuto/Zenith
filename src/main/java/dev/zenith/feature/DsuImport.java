@@ -108,7 +108,7 @@ public final class DsuImport {
 			SlayerProfit slayer = feature(SlayerProfit.class);
 			for (var e : bosses.entrySet()) {
 				String name = e.getKey().toLowerCase(Locale.ROOT);
-				String target = name.startsWith("revenant") ? "Revenant" : name.startsWith("voidgloom") || name.startsWith("enderman") ? "Voidgloom" : name.startsWith("riftborn") ? "Voidbound" : null;
+				String target = name.startsWith("revenant") ? "Revenant" : name.startsWith("voidgloom") || name.startsWith("enderman") ? "Voidgloom" : name.startsWith("riftborn") ? "Voidbound" : name.startsWith("sven") || name.startsWith("wolf") ? "Sven" : null;
 				if (target == null || slayer == null) continue;
 				long[] cost = costs.getOrDefault(e.getKey(), new long[3]);
 				slayer.importTotals(target, e.getValue().kills, (int) cost[0], cost[1], cost[2], e.getValue().drops);

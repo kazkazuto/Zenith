@@ -38,6 +38,8 @@ public final class StarfallTrail extends Feature {
    private List<Vec3> way = List.of();
    private BlockPos walkedFrom;
    private BlockPos walkedTo;
+   private int walkedAt;
+   private boolean arrives;
    private int ticks;
 
    public StarfallTrail() {
@@ -64,6 +66,7 @@ public final class StarfallTrail extends Feature {
          }
       } else {
          this.star = null;
+         this.walkedFrom = null;
       }
    }
 
@@ -83,7 +86,12 @@ public final class StarfallTrail extends Feature {
    private void walk(Minecraft mc) {
       BlockPos from = BlockPos.containing(mc.player.getX(), mc.player.getY() + 0.2, mc.player.getZ());
       BlockPos to = BlockPos.containing(this.star);
-      if (!from.equals(this.walkedFrom) || !to.equals(this.walkedTo)) {
+      // The way is kept while you follow it, or it would flip between ways as good as each other with every step.
+      // One that couldn't reach the star is looked for again once you're some way closer.
+      boolean astray = this.walkedFrom != null && away(mc.player.position(), this.way) > 4;
+      boolean closer = this.walkedFrom != null && !this.arrives && from.distSqr(this.walkedFrom) > 64;
+      if (!to.equals(this.walkedTo) || this.walkedFrom == null || (astray || closer) && this.ticks - this.walkedAt >= 20) {
+         this.walkedAt = this.ticks;
          this.walkedFrom = from;
          this.walkedTo = to;
          MutableBlockPos at = new MutableBlockPos();
@@ -95,8 +103,35 @@ public final class StarfallTrail extends Feature {
             24,
             4000
          );
+         this.arrives = found.reached();
          this.way = found.path().stream().map(s -> new Vec3(s.x() + 0.5, s.y() + 0.3, s.z() + 0.5)).toList();
       }
+   }
+
+   /** How far a place is from the nearest point of a way, and which of its lines that point is on. */
+   private static double away(Vec3 at, List<Vec3> way) {
+      int line = along(at, way);
+      return way.isEmpty() ? 0 : Math.sqrt(line + 1 < way.size() ? nearest(at, way.get(line), way.get(line + 1)).distanceToSqr(at) : way.get(line).distanceToSqr(at));
+   }
+
+   /** The line of a way that's nearest to a place, by where it starts; of two as near, the one further along. */
+   public static int along(Vec3 at, List<Vec3> way) {
+      int best = 0;
+      double least = Double.MAX_VALUE;
+      for (int i = 0; i + 1 < way.size(); i++) {
+         double far = nearest(at, way.get(i), way.get(i + 1)).distanceToSqr(at);
+         if (far <= least + 1e-6) {
+            least = far;
+            best = i;
+         }
+      }
+      return best;
+   }
+
+   private static Vec3 nearest(Vec3 at, Vec3 a, Vec3 b) {
+      Vec3 line = b.subtract(a);
+      double length = line.lengthSqr();
+      return length < 1e-9 ? a : a.add(line.scale(Math.clamp(at.subtract(a).dot(line) / length, 0, 1)));
    }
 
    public static void beacon(Vec3 star, int color) {
@@ -211,9 +246,10 @@ public final class StarfallTrail extends Feature {
          }
 
          if (this.path.on()) {
-            Vec3 from = mc.player.position().add(0.0, 0.3, 0.0);
+            // Where you are this very frame: your place only moves on with each tick, which made the line shake.
+            Vec3 from = mc.player.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)).add(0.0, 0.3, 0.0);
 
-            for (int i = 1; i < this.way.size(); i++) {
+            for (int i = along(from, this.way) + 1; i < this.way.size(); i++) {
                World.ribbon(from, this.way.get(i), argb, 0.14, true);
                from = this.way.get(i);
             }

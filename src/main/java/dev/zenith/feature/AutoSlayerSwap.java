@@ -80,9 +80,9 @@ public final class AutoSlayerSwap extends Feature {
 				pickedAt = cancelAt = againAt = 0;
 			} else if (againAt != 0 && lower.contains("cancelled")) againAt = now + 250;
 			else if (waiting && ACTIVE.matcher(lower).find()) cancel();
-			else if (waiting && (lower.startsWith("travelling to the crypts") || lower.startsWith("travelling to the end"))) {
+			else if (waiting && (lower.startsWith("travelling to the crypts") || lower.startsWith("travelling to the end") || lower.startsWith("travelling to the ruins"))) {
 				// Where you were sent says which slayer it was, whatever the button was called.
-				if (command == null && tier > 0) command = (lower.contains("crypts") ? "slayer " : "slayer enderman ") + tier;
+				if (command == null && tier > 0) command = (lower.contains("crypts") ? "slayer " : lower.contains("ruins") ? "slayer wolf " : "slayer enderman ") + tier;
 				// Warped to where the slayer is, without the quest starting: the old one is still in the way.
 				pickedAt = 0;
 				quest = null;
@@ -132,13 +132,14 @@ public final class AutoSlayerSwap extends Feature {
 		};
 	}
 
-	/** The command that starts what a menu button does, for the two slayers that have one. */
+	/** The command that starts what a menu button does, for the slayers that have one. */
 	static String commandFor(String title, String button) {
-		int tier = tierOf(button);
+		int tier = button.strip().endsWith("Fenrir") ? 5 : tierOf(button);
 		if (tier == 0) return null;
 		String which = (title + " " + button).toLowerCase(Locale.ROOT);
 		if (which.contains("revenant") || which.contains("atoned") || which.contains("zombie")) return "slayer " + tier;
 		if (which.contains("voidgloom") || which.contains("enderman")) return "slayer enderman " + tier;
+		if (which.contains("sven") || which.contains("fenrir") || which.contains("wolf")) return "slayer wolf " + (which.contains("fenrir") ? 5 : tier);
 		return null;
 	}
 

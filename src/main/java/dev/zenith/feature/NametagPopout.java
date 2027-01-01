@@ -30,9 +30,8 @@ public final class NametagPopout extends Feature {
 	}
 
 	/** DragSim's mob names are floating text, not name tags: one riding or floating by a mob pops out too. */
-	public static boolean popsText(Display.TextDisplay tag, float partialTick) {
+	private static boolean looksOut(Display.TextDisplay tag, float partialTick) {
 		Minecraft mc = Minecraft.getInstance();
-		if (instance == null || !instance.enabled() || mc.level == null) return false;
 		Vec3 at = tag.getPosition(partialTick).add(0, 0.2 - AntiRift.riderDrop(tag), 0);
 		Vec3 eye = mc.gameRenderer.getMainCamera().position();
 		if (eye.distanceToSqr(at) > 48 * 48) return false;
@@ -67,6 +66,25 @@ public final class NametagPopout extends Feature {
 				.rotateZ((float) Math.toRadians(side * bob * 3))
 				.rotateX((float) Math.toRadians(Math.abs(Mth.cos(step - .2f) * bob) * 5))
 				.invert().transformPosition(new Vector3f());
+	}
+
+	/** Texts already looked at this tick: a mob or a wall doesn't come between any sooner than that. */
+	private static final it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap SEEN = new it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap();
+	private static long seenAt;
+	private static Object seenIn;
+
+	public static boolean popsText(Display.TextDisplay tag, float partialTick) {
+		Minecraft mc = Minecraft.getInstance();
+		if (instance == null || !instance.enabled() || mc.level == null) return false;
+		if (seenAt != mc.level.getGameTime() || seenIn != mc.level) {
+			SEEN.clear();
+			seenAt = mc.level.getGameTime();
+			seenIn = mc.level;
+		}
+		if (SEEN.containsKey(tag.getId())) return SEEN.get(tag.getId());
+		boolean pops = looksOut(tag, partialTick);
+		SEEN.put(tag.getId(), pops);
+		return pops;
 	}
 
 	private static boolean isMob(Entity e) {

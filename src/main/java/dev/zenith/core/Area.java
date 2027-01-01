@@ -72,7 +72,7 @@ public final class Area {
          case END, VOID_SEPULTURE -> "end";
          case CRYPTS -> "crypts";
          case DUNGEON -> "dungeons";
-         case HUB -> "hub";
+         case HUB, RUINS -> "hub";
          case RIFT -> "rift";
          case UNKNOWN -> null;
       };
@@ -92,6 +92,8 @@ public final class Area {
          return Area.Place.DUNGEON;
       } else if (s.equals("crypts") || s.startsWith("crypts ")) {
          return Area.Place.CRYPTS;
+      } else if (s.equals("ruins") || s.equals("the ruins")) {
+         return Area.Place.RUINS;
       } else if (s.startsWith("void sepulture")) {
          return Area.Place.VOID_SEPULTURE;
       } else if (s.equals("dragon's den") || s.equals("dragons den") || s.equals("the end")) {
@@ -139,6 +141,7 @@ public final class Area {
       VOID_SEPULTURE,
       DUNGEON,
       HUB,
+      RUINS,
       RIFT,
       UNKNOWN;
    }

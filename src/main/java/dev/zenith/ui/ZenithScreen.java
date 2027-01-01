@@ -212,7 +212,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	/** While searching: the page title to draw before that page's first match, and how many matched. */
 	private String pendingHeader;
 	private int matches;
-	private static final java.util.Set<String> DROPS_ELSEWHERE = java.util.Set.of("anvilSound", "gamble");
+	private static final java.util.Set<String> DROPS_ELSEWHERE = java.util.Set.of("anvilSound", "wolfSounds", "gamble");
 
 	/** Opens the menu on the page with this id. */
 	public static ZenithScreen at(String id) {
@@ -319,7 +319,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		if (modelScalePreview()) return;
+		if (handPreview()) return;
 		// Frosted blurs after the theme is drawn, and a frame can only be blurred once.
 		if (frosted()) return;
 		// In a world only the blur is the game's: how dark it gets is the dim setting, the same for every theme.
@@ -335,12 +335,15 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	}
 
 	/** Frosted glass needs a world behind it: on the title screen the game has already blurred. */
-	public boolean modelScalePreview() {
-		return minecraft != null && minecraft.level != null && (page == Page.VGENERAL || unfolded.contains("modelScale")) && dev.zenith.feature.ModelScale.preview();
+	public boolean handPreview() {
+		// Only while that card is open: your hand shows beside the menu.
+		return minecraft != null && minecraft.level != null && !searching() && dev.zenith.feature.HandCustomizer.on() && minecraft.options.getCameraType().isFirstPerson()
+				&& (page == Page.VGENERAL && dev.zenith.feature.HandCustomizer.NAME.equals(detail) || unfolded.contains("handCustomizer"));
 	}
 
+
 	private boolean frosted() {
-		return !modelScalePreview() && glass() && minecraft.level != null;
+		return !handPreview() && glass() && minecraft.level != null;
 	}
 
 	/** One of the Glass themes, which look like the Friends menu. */
@@ -386,7 +389,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		this.font = MenuFonts.get(minecraft.font);
-		minecraft.options.menuBackgroundBlurriness().set(modelScalePreview() ? 0 : frosted() ? frostiness() : Config.get().menuBlur);
+		minecraft.options.menuBackgroundBlurriness().set(handPreview() ? 0 : frosted() ? frostiness() : Config.get().menuBlur);
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		anim.frame();
 		hits.clear();
@@ -402,9 +405,9 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		capeTabSeen = false;
 		float tabOpen = anim.to("capetab", tabWanted ? 1f : 0f, 14f);
 		int shift = Math.round((TAB_W + TAB_GAP) * tabOpen);
-		pw = modelScalePreview() && width >= 560 ? Math.min(560, width * 3 / 4) : Math.min(600, width - 20 - shift);
+		pw = handPreview() && width >= 560 ? Math.min(560, width * 3 / 4) : Math.min(600, width - 20 - shift);
 		ph = Math.min(390, height - 20);
-		px = modelScalePreview() ? 10 : (width - pw - shift) / 2;
+		px = handPreview() ? 10 : (width - pw - shift) / 2;
 		py = (height - ph) / 2;
 
 		// The opening animation: how far in (0 to 1), and the fade, slide and zoom that go with the style picked.
@@ -425,6 +428,8 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		pose.translate(px + pw / 2f, py + ph / 2f + lift);
 		pose.scale(scale, scale);
 		pose.translate(-(px + pw / 2f), -(py + ph / 2f));
+		// Too little room to show your hand beside the menu: it shows through while you drag a slider.
+		if (width < 560 && dragging != null && handPreview()) alpha *= .2f;
 		Draw.alpha = alpha;
 		dev.zenith.feature.RgbEverything.menu = Config.get().menuRgbText;
 		if (glassy()) {
@@ -433,7 +438,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		}
 		int[] saved = {Theme.CARD, Theme.CARD_HOVER, Theme.FIELD, Theme.FIELD_HOVER, Theme.OFF, Theme.LINE};
 		try {
-			if (!modelScalePreview()) Draw.rect(g, 0, 0, width, height, minecraft.level == null ? Theme.SCRIM : Math.round(dim() * 2.55f) << 24 | (glassy() ? 0x030712 : 0));
+			if (!handPreview()) Draw.rect(g, 0, 0, width, height, minecraft.level == null ? Theme.SCRIM : Math.round(dim() * 2.55f) << 24 | (glassy() ? 0x030712 : 0));
 			if (frosted()) MenuBlur.request(Math.round(px + pw * (1 - scale) / 2), Math.round(py + lift + ph * (1 - scale) / 2), Math.round(pw * scale), Math.round(ph * scale),
 					R + 2, frostiness(), Config.get().menuBlur);
 			int tabW = Math.round(TAB_W * tabOpen);
@@ -816,7 +821,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			case STORAGE -> c.storagePreview || c.invPreview;
 			case ADVENT -> c.adventTracker && c.adventHud && !dev.zenith.feature.Advent.shown().isEmpty();
 			case EXT0, EXT1, EXT2, EXT3, EXT4, EXT5 -> p.ext != null && p.ext.marked();
-			case SOUNDS -> c.dopamine || c.meowmere || c.meowMode || c.witherSound != 0 || listed(java.util.List.of("anvilSound"));
+			case SOUNDS -> c.dopamine || c.meowmere || c.meowMode || c.witherSound != 0 || c.killDingVolume < 100 || listed(java.util.List.of("anvilSound", "wolfSounds"));
 			case COMMANDS -> !c.commandBinds.isEmpty() || !c.aliases.isEmpty() || !c.petBinds.isEmpty();
 			case FAVCAPES -> c.favoriteCapes.contains(c.capeId);
 			case NAMECOLOR -> c.gradientNames || c.customNamesEnabled;
@@ -1465,7 +1470,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			AUCTIONS = java.util.Set.of("auctionSearch", "auctionSell"),
 			SOLVER_IDS = java.util.Set.of("terminals", "terminalHighlight", "arrowAlign", "lights", "simonSays", "puzzleSolvers");
 	private static final java.util.List<String> DS_GENERAL = java.util.List.of("activePet", "fadedSouls"),
-			SLAYER_IDS = java.util.List.of("slayerBoss", "cryptZombies", "voidgloomHelper", "slayerSwap", "slayerSpawn", "killTimes"),
+			SLAYER_IDS = java.util.List.of("slayerBoss", "cryptZombies", "wolfGlow", "voidgloomHelper", "slayerSwap", "slayerSpawn", "killTimes"),
 			ORION_IDS = java.util.List.of("starfall", "starfallTrail", "orionHealth", "ophionTracker", "orionSpam"),
 			END_IDS = java.util.List.of("dragonTimer", "dragonInfo", "dragonAlerts", "dragonMath", "goopTimers", "endNodes", "eyeProtection", "protectorStatus", "protectorAlert", "protectorWaypoint");
 
@@ -1528,7 +1533,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			if (f.id.equals("emotes") && (!studio || emoteTab==2)) {
 				y=keyRow(g,x,y,w,"emoteWheel","Emote wheel","Look at a dancer and press to join. Hold elsewhere to open the wheel.",Zenith.EMOTE_KEY,!f.enabled());
 			}
-			if (f instanceof dev.zenith.feature.ModelScale scale) return modelScaleRows(g, x, y, w, scale);
+			if (f instanceof dev.zenith.feature.ThirdPersonCrosshair cross) y = crosshairPreview(g, x, y, w, cross);
 			for (Setting<?> s : f.settings()) {
 				if(studio && emoteGroup(s)!=emoteTab) continue;
 				if (s.staff() && !Staff.is() || s.under() != null
@@ -1546,6 +1551,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			}
 			if (f instanceof dev.zenith.feature.custom.ItemCustomizer && !folded()) {
 				y = keyRow(g, x, y, w, "customizekey", "Customize key", "Press it over an item in a menu to customize how it looks.", Zenith.CUSTOMIZE_KEY, !f.enabled());
+				y = keyRow(g, x, y, w, "customizeopenkey", "Customize anywhere key", "Opens the customizer without a menu, for the item you hold, or your armor with an empty hand.", Zenith.CUSTOMIZE_OPEN_KEY, !f.enabled());
 				y = keyRow(g, x, y, w, "loadoutkey", "Next loadout key", "Puts on your next saved loadout of item looks. /z loadout and its name puts on that one.", Zenith.LOADOUT_KEY, !f.enabled());
 			}
 			if (f instanceof dev.zenith.feature.price.SessionRecap && !folded()) {
@@ -1562,6 +1568,26 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			}
 			if (f instanceof dev.zenith.feature.price.Tracker t) y = dropChips(g, x, y, w, t);
 		return y;
+	}
+
+	/** Your crosshair as it is now: at its real size over a dark, a green and a bright background, and up close. */
+	private int crosshairPreview(GuiGraphicsExtractor g, int x, int y, int w, dev.zenith.feature.ThirdPersonCrosshair cross) {
+		if (folded() || searching() || favMode) return y;
+		int h = 76, gap = 4, cw = (w - gap * 3) / 4;
+		if (y + h < viewTop - 4 || y > viewBottom + 4) return y + h + 6;
+		int[][] scenes = {{0xFF14161F, 0xFF2A2D3A}, {0xFF3F7A35, 0xFF5E9B4A}, {0xFF8DB9F2, 0xFFD6E6FA}, {0xFF3A3F4D, 0xFF565D70}};
+		for (int i = 0; i < 4; i++) {
+			int cx = x + i * (cw + gap), scale = i == 3 ? Math.clamp((int) (Math.min(cw, h) / cross.across()), 1, 4) : 1, top = Math.max(y, viewTop), bottom = Math.min(y + h, viewBottom);
+			if (bottom <= top) continue;
+			g.fillGradient(cx, y, cx + cw, y + h, scenes[i][0], scenes[i][1]);
+			g.enableScissor(cx, top, cx + cw, bottom);
+			g.pose().pushMatrix();
+			g.pose().translate(cx, y);
+			cross.paint(g, cw, h, scale);
+			g.pose().popMatrix();
+			g.disableScissor();
+		}
+		return y + h + 6;
 	}
 
 	/** The animated inventories to pick from, each with its picture. */
@@ -1597,100 +1623,6 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 			hits.add(new Hit(cx, cy, cw, ch, true, b -> dev.zenith.feature.pack.AnimatedInventory.pick(look.id())));
 		}
 		return y + (looks.size() + cols - 1) / cols * (ch + gap);
-	}
-
-	private String modelPresetName = "";
-	private boolean modelScaleAdvanced;
-
-	private int modelScaleRows(GuiGraphicsExtractor g, int x, int y, int w, dev.zenith.feature.ModelScale scale) {
-		if (folded()) return y;
-		if (!searching()) {
-			y = modelScaleTabs(g, x, y, w);
-			if (modelScaleAdvanced) return modelScaleAdvancedRows(g, x, y, w, scale);
-		}
-		if (dev.zenith.feature.PunchyHands.installed()) {
-			y = toggleRow(g, x, y, w, "modelScale.punchyHands", "Use Punchy hands",
-					"Use Punchy's first-person hands, items, and animations. Keep Punchy enabled in its own menu.",
-					scale.punchyHandsEnabled(), scale::punchyHandsEnabled);
-			if (scale.punchyHandsEnabled() && !searching()) return y;
-		}
-		var presets = dev.zenith.feature.ModelScale.Preset.values();
-		String[] labels = java.util.Arrays.stream(presets).map(preset -> preset.label).toArray(String[]::new);
-		y = segmentRow(g, x, y, w, "modelScale.preset", "Preset", "Pick a starting point for both hands.",
-				labels, scale.preset().ordinal(), i -> scale.select(presets[i]));
-
-		if(detail==null || searching()) y = section(g, x, y, "Hands");
-		y = modelHandRows(g, x, y, w, "main", "Main hand", scale.mainHand());
-		y = modelHandRows(g, x, y, w, "off", "Offhand", scale.offHand());
-		if (!searching()) y = toggleRow(g, x, y, w, "modelScale.weaponHitQuick", "Weapon hit animation",
-				"Add a windup and follow-through to weapon swings in the extended arm pose.",
-				scale.weaponHitEnabled(), scale::weaponHitEnabled);
-
-		if(detail==null || searching()) y = section(g, x, y, "Held items");
-		y = sliderRow(g, x, y, w, "modelScale.mainItemSize", "Main item size", "Size of the item in your main hand.",
-				scale.mainHand().itemSize(), 10, 300, "%", scale.mainHand()::itemSize);
-		y = sliderRow(g, x, y, w, "modelScale.offItemSize", "Offhand item size", "Size of the item in your offhand.",
-				scale.offHand().itemSize(), 10, 300, "%", scale.offHand()::itemSize);
-
-		boolean saved = groupHeading(g, x, y, w, "Saved hand presets", Integer.toString(scale.savedNames().size()));
-		y += 18;
-		if (saved || searching()) {
-			y = stringRow(g, x, y, w, "modelScale.presetName", "Preset name", "Enter a name for these hand and swing settings.",
-					() -> modelPresetName, value -> modelPresetName = value, 24, "Preset name");
-			y = buttonRow(g, x, y, w, "modelScale.savePreset", "Save current preset", "Saving with an existing name updates that preset.", "Save", () -> {
-				if (scale.savePreset(modelPresetName)) Toasts.show("Preset saved", true);
-				else Toasts.show("Enter a name other than a built-in preset", false);
-			});
-			for (String name : scale.savedNames()) {
-				y = buttonRow(g, x, y, w, "modelScale.load/" + name, name, "Load this saved hand and swing setup.", "Load", () -> scale.loadPreset(name));
-				y = buttonRow(g, x, y, w, "modelScale.delete/" + name, "Delete " + name, "Remove this saved preset.", "Delete", () -> scale.deletePreset(name));
-			}
-		}
-		return searching() ? modelScaleAdvancedRows(g, x, y, w, scale) : y;
-	}
-
-	private int modelScaleTabs(GuiGraphicsExtractor g, int x, int y, int w) {
-		int tabWidth = w / 2;
-		Draw.round(g, x, y, w, 20, 5, Theme.FIELD);
-		for (int i = 0; i < 2; i++) {
-			boolean advanced = i == 1;
-			int left = x + i * tabWidth;
-			boolean active = modelScaleAdvanced == advanced;
-			boolean hover = inView(mouseY) && Draw.inside(mouseX, mouseY, left, y, tabWidth, 20);
-			if (active) Draw.round(g, left + 1, y + 1, tabWidth - 2, 18, 4, Theme.accent(left, y));
-			Draw.textCentered(g, font, advanced ? "Advanced" : "Basic", left + tabWidth / 2, y + 6,
-					active ? 0xFFFFFFFF : hover ? Theme.TEXT : Theme.MUTED);
-			hits.add(new Hit(left, y, tabWidth, 20, true, button -> {
-				if (modelScaleAdvanced != advanced) MenuSounds.tab();
-				modelScaleAdvanced = advanced;
-			}));
-		}
-		return y + 20 + GAP;
-	}
-
-	private int modelScaleAdvancedRows(GuiGraphicsExtractor g, int x, int y, int w, dev.zenith.feature.ModelScale scale) {
-		String[] headings = {"Model sizes and preview", "Main hand transforms", "Offhand transforms", "Arm pose and swing"};
-		String[][] keys = {{"self", "others", "npc", "villagers", "preview"}, {"mainArm", "mainItem"},
-				{"offArm", "offItem"}, {"extendedArms", "swing"}};
-		for (int i = 0; i < headings.length; i++) {
-			boolean open = searching() || groupHeading(g, x, y, w, headings[i], "");
-			if (!searching()) y += 18;
-			if (!open) continue;
-			var groupKeys = java.util.List.of(keys[i]);
-			for (Setting<?> setting : scale.advancedSettings()) {
-				if (groupKeys.contains(setting.key) || setting.under() != null && groupKeys.contains(setting.under().key)) {
-					y = settingRow(g, x, y, w, scale.id + "." + setting.key, setting, !scale.enabled());
-				}
-			}
-		}
-		return y;
-	}
-
-	private int modelHandRows(GuiGraphicsExtractor g, int x, int y, int w, String key, String name, dev.zenith.feature.ModelScale.Hand hand) {
-		y = sliderRow(g, x, y, w, "modelScale." + key + "Distance", name + " distance", "Move the hand and its item away from the camera.",
-				hand.distance(), -100, 150, "%", hand::distance);
-		return toggleRow(g, x, y, w, "modelScale." + key + "Visible", name + " visible with item", "Draw the arm when this hand holds something.",
-				hand.showHoldingArm(), hand::showHoldingArm);
 	}
 
 	private LootShare pendingLoot, previousLoot;
@@ -2248,7 +2180,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 		boolean open = searching() || unfolded.contains(key);
 		if (!searching()) {
 			boolean over = inView(mouseY) && Draw.inside(mouseX, mouseY, x + 10, y, w - 10, 14);
-			String label = f instanceof dev.zenith.feature.ModelScale ? "Adjust " + parent.name.toLowerCase(java.util.Locale.ROOT) : "Choose the lines (" + below.size() + ")";
+			String label = f instanceof dev.zenith.feature.HandCustomizer ? "Adjust " + parent.name.toLowerCase(java.util.Locale.ROOT) : "Choose the lines (" + below.size() + ")";
 			Draw.text(g, font, (open ? "▾ " : "▸ ") + label, x + 12, y + 2, over ? Theme.TEXT : Theme.MUTED);
 			hits.add(new Hit(x + 10, y, w - 10, 14, true, b -> {
 				if (!unfolded.remove(key)) unfolded.add(key);
@@ -2262,7 +2194,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	private int settingRow(GuiGraphicsExtractor g, int x, int y, int w, String id, Setting<?> s, boolean dim) {
 		if (s instanceof BoolSetting b) return toggleRow(g, x, y, w, id, s.name, s.description, b.on(), b::set);
 		if (s instanceof dev.zenith.setting.DecimalSetting d) return configText(g, x, y, w, id, s.name, s.description, d::text, d::type, 12);
-		if (s instanceof IntSetting i) return sliderRow(g, x, y, w, id, s.name, s.description, i.get(), i.min, i.max, i.unit, i::set);
+		if (s instanceof IntSetting i) return sliderRow(g, x, y, w, id, s.name, s.description, i.get(), i.min, i.max, i::display, i::set);
 		if (s instanceof ChoiceSetting<?> c) return choiceRow(g, x, y, w, id, s.name, s.description, c.display(), c::cycle);
 		if (s instanceof ColorSetting c) return colorRow(g, x, y, w, id, s.name, s.description, ColorSetting.PALETTE, c.argb(), c::set);
 		if (s instanceof TextSetting t) return textRow(g, x, y, w, id, t);
@@ -3254,7 +3186,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 	}
 
 	/** What the array list picker keeps apart: chat and cosmetic things, not something you have running. */
-	private static final java.util.Set<String> ARRAY_EXTRAS = java.util.Set.of("chatcmds", "autoboop", "highfive", "autogg", "autow", "emojis", "names", "chatfilter", "gradnames", "rainbowrank", "nametag", "badges", "playersize", "headpet", "pet", "dopamine", "meowmere", "meowmode", "jumpscares", "scythe", "withersound", "growlsound", "pirate", "discord", "f.copyChat", "f.rngHighlight", "f.nameMention", "f.messageAlert", "f.chatStack", "f.bossSpam", "f.rgbEverything", "f.itemCustomizer", "f.auctionSearch", "f.auctionSell", "f.signKeys", "f.zealotTracker", "f.cacheTracker", "f.disturbedTracker", "f.activePet");
+	private static final java.util.Set<String> ARRAY_EXTRAS = java.util.Set.of("chatcmds", "autoboop", "highfive", "autogg", "autow", "emojis", "names", "chatfilter", "gradnames", "rainbowrank", "nametag", "badges", "playersize", "headpet", "pet", "dopamine", "meowmere", "meowmode", "jumpscares", "scythe", "withersound", "killding", "growlsound", "pirate", "discord", "f.copyChat", "f.rngHighlight", "f.nameMention", "f.messageAlert", "f.chatStack", "f.bossSpam", "f.rgbEverything", "f.itemCustomizer", "f.auctionSearch", "f.auctionSell", "f.signKeys", "f.zealotTracker", "f.cacheTracker", "f.disturbedTracker", "f.activePet");
 
 	private int arrayListPage(GuiGraphicsExtractor g, int x, int y, int w) {
 		Config c = Config.get();
@@ -3478,6 +3410,12 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				});
 		if (c.growlSound != dev.zenith.feature.WitherSound.NAMES.length - 1)
 			y = sliderRow(g, x, y, w, "growlvol", "Volume", "How loud the growl is. 0 mutes it.", c.growlVolume, 0, 100, "%", v -> c.growlVolume = v);
+		y = section(g, x, y, "Kill ding sound");
+		y = sliderRow(g, x, y, w, "killdingvol", "Volume", "How loud the ding the server plays for a kill is. 0 mutes it. Moving it plays the ding.", c.killDingVolume, 0, 100, "%", v -> {
+			if (v == c.killDingVolume) return;
+			c.killDingVolume = v;
+			dev.zenith.feature.KillDing.hear();
+		});
 		y = section(g, x, y, "Meow mode");
 		y = toggleRow(g, x, y, w, "meowsounds", "Meow mode", "Celebrations, high fives, hugs and Zenith's other built-in sounds meow (Minecraft's cat sound) instead, and fireworks burst into cat faces. Sound pickers also have a Meow choice of their own.", c.meowMode, v -> c.meowMode = v);
 		y = section(g, x, y, "Dopamine mode");
@@ -3495,7 +3433,7 @@ public final class ZenithScreen extends Screen implements dev.zenith.api.Rows {
 				y = sliderRow(g, x, y, w, "meowdvdspeed", "Cat speed", "How fast it drifts.", c.meowmereDvdSpeed, 25, 300, "%", v -> c.meowmereDvdSpeed = v);
 			}
 		}
-		return listedPage(g, x, y, w, java.util.List.of("anvilSound"));
+		return listedPage(g, x, y, w, java.util.List.of("anvilSound", "wolfSounds"));
 	}
 
 	private int funSections(GuiGraphicsExtractor g, int x, int y, int w) {

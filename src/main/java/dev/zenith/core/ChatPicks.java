@@ -11,6 +11,10 @@ public final class ChatPicks {
 	/** Goop is both a material and a pet, so only the pet keeps a distinct selector. */
 	public static String dropName(String text) {
 		String name = LEVEL.matcher(text).replaceFirst("");
+		// Runes are written "◆ Howl Rune I" on some lines and without the mark on others.
+		if (name.startsWith("◆ ")) name = name.substring(2);
+		// The Most Wanted mayor's extra roll gives the same item.
+		if (name.regionMatches(true, 0, "MOST WANTED ", 0, 12)) name = name.substring(12);
 		return !name.equals(text) && name.equalsIgnoreCase("Goop") ? "Goop Pet" : name;
 	}
 
@@ -26,6 +30,27 @@ public final class ChatPicks {
 		KEYS.put(item, made);
 		return made;
 	}
+	/** Roll tables, misses, Bits from an advent calendar and lines about somebody's drop: what the chat names that isn't a drop. */
+	private static final java.util.regex.Pattern NOT_A_DROP = java.util.regex.Pattern.compile("(?i)^(?:DragonLootDrop|Special Zealot|miss|nothing|.+ miss|[\\d,.]+[KMB]? Bits|\\w{1,16} (?:has )?(?:found|obtained|unlocked) .+ from .+)$");
+
+	/** A drop's own name, without the notes a roll line puts on it ("Summoning Eye; MF not applied"), or null when it names no drop. */
+	public static String tidy(String item) {
+		if (item == null) return null;
+		int note = item.indexOf(';');
+		String name = Text.plain(note < 0 ? item : item.substring(0, note)).replaceFirst("(?i)^MOST WANTED ", "").strip();
+		return name.isEmpty() || NOT_A_DROP.matcher(name).matches() ? null : name;
+	}
+
+	/** Saved choices under tidy names: one already made for the drop itself wins. */
+	public static <T> void tidy(Map<String, T> picks) {
+		for (String name : java.util.List.copyOf(picks.keySet())) {
+			String tidy = tidy(name);
+			if (name.equals(tidy)) continue;
+			T value = picks.remove(name);
+			if (tidy != null) picks.putIfAbsent(key(tidy), value);
+		}
+	}
+
 	public static Boolean get(Map<String, Boolean> picks, String item) {
 		String key = key(item);
 		if (picks.containsKey(key)) return picks.get(key);

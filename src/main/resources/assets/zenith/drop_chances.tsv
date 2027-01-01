@@ -10,6 +10,8 @@ Abyssal Harbinger	Riftspirit	1/2,000	Wiki: Rift 0.45454545%, Wormhole 0.68181818
 Abyssal Harbinger	Worldshard	1/12.5	Wiki: Rift 3.75%, Wormhole 5.625%
 Abyssborn Devourer	Rift Coagulant	100%	-
 Abyssborn Devourer	Worldshard	100%	-
+Arcane Dragon	Ancestral Dye	1/1,500	Score 500+
+Arcane Dragon	Ancestral Rune I	1/300	Score 300+
 Arcane Dragon	Ancestral Scale	1/15	Score 300+
 Arcane Dragon	Arcane Dragon Boots	-	25% per piece if armor awarded
 Arcane Dragon	Arcane Dragon Chestplate	-	25% per piece if armor awarded
@@ -25,6 +27,7 @@ Arcane Dragon	Dragon Claw	1/33	-
 Arcane Dragon	Dragon Scale	1/33	-
 Arcane Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
 Arcane Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Arcane Dragon	Golden Hot Potato Book	1/100	Score 450+
 Arcane Dragon	Hot Potato Book	1/20	Score 350+
 Arcane Dragon	Magical Wool Coat	1/100	Score 450+
 Arcane Dragon	Mysterious Handle	1/3,333	Score 450+
@@ -33,9 +36,32 @@ Arcane Dragon	Null Ovoid	1/10	Spoils roll, any damage
 Arcane Dragon	Summoning Eye	1/17	Spoils roll, any damage
 Arcane Dragon	Superior Dragon Fragment	1/5	Spoils roll, any damage
 Arcane Dragon	Swallowed Pickaxe	1/100	Score 450+
-Arcane Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Arcane Dragon	Textbook	1/200	Score 450+
+Arcane Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Arcane Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Arcane Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Arcane Dragon	[Lvl 1] Ender Dragon	1/200	Rare / Score 150+
 Arcane Dragon	[Lvl 1] Sheep	1/100	Score 450+
+Astral Dragon	Arcane Capacitor	1/1,000	Score 450+
+Astral Dragon	Astral Core	1/250	Score 450+
+Astral Dragon	Astral Dragon Boots	-	25% per piece if armor awarded
+Astral Dragon	Astral Dragon Chestplate	-	25% per piece if armor awarded
+Astral Dragon	Astral Dragon Helmet	-	25% per piece if armor awarded
+Astral Dragon	Astral Dragon Leggings	-	25% per piece if armor awarded
+Astral Dragon	Astral Dye	1/1,500	Score 500+
+Astral Dragon	Astral Egg	1/3,000	Score 500+
+Astral Dragon	Astral Fragment	-	Damage based
+Astral Dragon	Astral Orrery	1/500	Score 450+
+Astral Dragon	Astral Rune I	1/300	Score 150+
+Astral Dragon	Astral Talisman	1/100	Score 300+
+Astral Dragon	Captured Starlight	1/450	Score 300+
+Astral Dragon	Crypt Cache	1/300	Top eligible damage
+Astral Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Astral Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Astral Dragon	Golden Hot Potato Book	1/40	Score 450+
+Astral Dragon	Recombobulator 3000	1/50	Score 450+
+Astral Dragon	Stagehand's Binding	1/500	Score 450+
+Astral Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Atoned Horror	Beheaded Horror	0.5%	Wiki: 1/200
 Atoned Horror	Crypt Cache	0.3%	Wiki: 1/333
 Atoned Horror	Flesh Fang	0.08%	Wiki: 1/1,250
@@ -46,7 +72,10 @@ Atoned Horror	Scythe Blade	0.03%	Wiki: 1/3,333
 Atoned Horror	Shard of the Shredded	0.06%	Wiki: 1/1,667
 Atoned Horror	Undead Catalyst	2%	Wiki: 1/50
 Atoned Horror	Warden Heart	0.005%	Wiki: 1/20,000
+Berserk Dragon	Ancestral Dye	1/1,500	Score 500+
+Berserk Dragon	Ancestral Rune I	1/300	Score 300+
 Berserk Dragon	Ancestral Scale	1/15	Score 300+
+Berserk Dragon	Antique Remedies	1/200	Score 450+
 Berserk Dragon	Aspect of the Dragons	1/14	Score 450+
 Berserk Dragon	Berserk Dragon Boots	-	25% per piece if armor awarded
 Berserk Dragon	Berserk Dragon Chestplate	-	25% per piece if armor awarded
@@ -62,6 +91,7 @@ Berserk Dragon	Dragon Claw	1/33	-
 Berserk Dragon	Dragon Scale	1/33	-
 Berserk Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
 Berserk Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Berserk Dragon	Golden Hot Potato Book	1/100	Score 450+
 Berserk Dragon	Hot Potato Book	1/20	Score 350+
 Berserk Dragon	Mysterious Handle	1/3,333	Score 450+
 Berserk Dragon	Mythic Carrot	1/2,000	Score 600+
@@ -69,9 +99,13 @@ Berserk Dragon	Null Ovoid	1/10	Spoils roll, any damage
 Berserk Dragon	Summoning Eye	1/17	Spoils roll, any damage
 Berserk Dragon	Superior Dragon Fragment	1/5	Spoils roll, any damage
 Berserk Dragon	Swallowed Pickaxe	1/100	Score 450+
-Berserk Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Berserk Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Berserk Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Berserk Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Berserk Dragon	[Lvl 1] Ender Dragon	1/200	Rare / Score 150+
 Berserk Dragon	[Lvl 1] Tiger	1/100	Score 450+
+Chaotic Dragon	Ancestral Dye	1/1,500	Score 500+
+Chaotic Dragon	Ancestral Rune I	1/300	Score 300+
 Chaotic Dragon	Ancestral Scale	1/15	Score 300+
 Chaotic Dragon	Aspect of the Dragons	1/14	Score 450+
 Chaotic Dragon	Chaotic Dragon Boots	-	25% per piece if armor awarded
@@ -88,6 +122,8 @@ Chaotic Dragon	Dragon Scale	1/33	-
 Chaotic Dragon	Enderman Cortex Rewriter	1/100	Score 450+
 Chaotic Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
 Chaotic Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Chaotic Dragon	Gold Claws	1/200	Score 450+
+Chaotic Dragon	Golden Hot Potato Book	1/100	Score 450+
 Chaotic Dragon	Hot Potato Book	1/20	Score 350+
 Chaotic Dragon	Mysterious Handle	1/3,333	Score 450+
 Chaotic Dragon	Mythic Carrot	1/2,000	Score 600+
@@ -95,8 +131,10 @@ Chaotic Dragon	Null Ovoid	1/10	Spoils roll, any damage
 Chaotic Dragon	Summoning Eye	1/17	Spoils roll, any damage
 Chaotic Dragon	Superior Dragon Fragment	1/5	Spoils roll, any damage
 Chaotic Dragon	Swallowed Pickaxe	1/100	Score 450+
-Chaotic Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Chaotic Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Chaotic Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Chaotic Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Chaotic Dragon	[Lvl 1] Ender Dragon	1/200	Rare / Score 150+
 Chaotic Dragon	[Lvl 1] Enderman	1/100	Score 450+
 Crypt Ghoul	Zombie Talisman	1/200	-
 Crypt Ghoul	[Lvl 1] Wolf	1/10,000	-
@@ -130,16 +168,60 @@ Endstone Protector	Mysterious Handle	1/2,000	-
 Endstone Protector	Precursor Gear	1/5,000	-
 Endstone Protector	Tier Boost Core	1/2,000	-
 Endstone Protector	[Lvl 1] Golem	1/2,000	-
+Fenrir	Crypt Cache	0.3%	-
+Fenrir	Fenrir's Eyetooth	0.02%	-
+Fenrir	Fenrir's Fur	100%	x1-2
+Fenrir	Gleipnir Link	0.5%	-
+Fenrir	Golden Eye	1.3%	-
+Fenrir	Golden Hot Potato Book	0.2%	-
+Fenrir	Golden Tooth	5%	x5-10
+Fenrir	Grizzly Salmon	0.25%	-
+Fenrir	High Class Archfiend Dice	0.225%	-
+Fenrir	Hot Potato Book	2%	-
+Fenrir	Howl Rune I	1%	-
+Fenrir	Moonbitten Fang	0.35%	-
+Fenrir	Overflux Capacitor	0.0167%	-
+Fenrir	Plasma Nucleus	0.0125%	-
+Fenrir	Red Claw Egg	0.4%	-
+Fenrir	Summoning Eye	4%	x5
+Fenrir	The Art of War	0.023%	-
+Fenrir	Wolf Tooth	100%	x48-64
+Glacial Dragon	Aspect of the Dragons	1/14	Score 450+
+Glacial Dragon	Crypt Cache	1/300	Top eligible damage
+Glacial Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Glacial Dragon	Dragon Claw	1/33	-
+Glacial Dragon	Dragon Scale	1/33	-
+Glacial Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
+Glacial Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Glacial Dragon	Glacial Dye	1/2,000	-
+Glacial Dragon	Glacial Fragment	-	1-3 by damage rank
+Glacial Dragon	Glacial Heart	1/100	-
+Glacial Dragon	Glacial Snow Globe	1/125	-
+Glacial Dragon	Icicle Rune	1/100	-
+Glacial Dragon	Mysterious Handle	1/3,333	Score 450+
+Glacial Dragon	Mythic Carrot	1/2,000	Score 600+
+Glacial Dragon	Rime Crystal	1/40	-
+Glacial Dragon	Rimebrand	1/50	-
+Glacial Dragon	Wrapped Present	-	Every kill with an eye placed or a top 4 finish
+Glacial Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Glacial Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Glacial Dragon	[Lvl 1] Glacial Whelp	1/200	Epic
+Glacial Dragon	[Lvl 1] Glacial Whelp	1/800	Legendary
 Golden Dragon	Crypt Cache	1/300	Top eligible damage
 Golden Dragon	Crystal Fragment	5%	10% with Mythic Carrot
 Golden Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
 Golden Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Golden Dragon	Gilded Dye	1/1,500	Score 500+
+Golden Dragon	Gilded Rune I	1/300	Score 150+
+Golden Dragon	Gold Leaf	1/200	Score 150+
 Golden Dragon	Golden Droplet	1/75	Score 450+
 Golden Dragon	Golden Egg	1/3,000	Score 500+
 Golden Dragon	Golden Fragment	-	Damage based
 Golden Dragon	Golden Hot Potato Book	1/30	Score 450+
+Golden Dragon	Lucky Coin	1/400	Score 450+
 Golden Dragon	Midas Jewel	1/50	Score 450+
 Golden Dragon	Recombobulator 3000	1/50	Score 450+
+Golden Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Golden Ghoul	Golden Ghoul Talisman	1/400	-
 Golden Ghoul	[Lvl 1] Wolf	1/10,000	-
 Goop	Gelatinous Glob	1/33	-
@@ -148,6 +230,9 @@ Goop	Gooey Talisman	1/50	-
 Goop	Goop	100%	-
 Goop	Rift Goo	100%	-
 Goop	[Lvl 1] Goop	1/400	-
+Howling Spirit	Wolf Tooth	1/50	-
+Howling Spirit	[Lvl 1] Hound	1/250,000	Epic / Slayer quest
+Howling Spirit	[Lvl 1] Hound	1/1,000,000	Legendary / Slayer quest
 Nihil, the Eclipsed One	Crown of the Eclipsed	1/4,500	Wiki: Rift 0.025%, Wormhole 0.0375%
 Nihil, the Eclipsed One	Cystblob	1/2.22	Wiki: Rift 11.25%, Wormhole 16.875%
 Nihil, the Eclipsed One	Eclipsed Knight Skin	1/12,000	Wiki: Rift 0.07142857%, Wormhole 0.10714286%
@@ -171,9 +256,12 @@ Nihil, the Eclipsed One	Voidstalker Cell	1/100	Wiki: Rift 2%, Wormhole 3%
 Nihil, the Eclipsed One	Worldshard	100%	Wiki: Rift 100%, Wormhole 100%
 Obsidian Defender	Combat XP Boost	1/10,000	Epic / +40%
 Obsidian Defender	Combat XP Boost	1/100,000	Legendary / +50%
+Old Dragon	Adventurer's Stone	1/67	Score 150+
+Old Dragon	Antique Remedies	1/167	Score 300+
 Old Dragon	Aspect of the Dragons	1/14	Score 450+
 Old Dragon	Crypt Cache	1/300	Top eligible damage
 Old Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Old Dragon	Draconic Talisman	1/1,111	Score 450+
 Old Dragon	Dragon Claw	1/33	-
 Old Dragon	Dragon Scale	1/33	-
 Old Dragon	Fierce Feather	1/333	Score 450+
@@ -187,11 +275,24 @@ Old Dragon	Old Dragon Chestplate	-	25% per piece if armor awarded
 Old Dragon	Old Dragon Fragment	-	Damage based
 Old Dragon	Old Dragon Helmet	-	25% per piece if armor awarded
 Old Dragon	Old Dragon Leggings	-	25% per piece if armor awarded
-Old Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Old Dragon	Old Talisman	1/25	Score 150+
+Old Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Old Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Old Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Old Dragon	[Lvl 1] Ender Dragon	1/200	Rare / Score 150+
+Old Wolf	Wolf Tooth	1/50	-
+Old Wolf	[Lvl 1] Hound	1/250,000	Epic / Slayer quest
+Old Wolf	[Lvl 1] Hound	1/1,000,000	Legendary / Slayer quest
+Pack Enforcer	Wolf Tooth	100%	-
+Pack Enforcer	[Lvl 1] Hound	1/18,750	Epic / Slayer quest
+Pack Enforcer	[Lvl 1] Hound	1/75,000	Legendary / Slayer quest
+Pack Spirit	Wolf Tooth	1/50	-
+Pack Spirit	[Lvl 1] Hound	1/250,000	Epic / Slayer quest
+Pack Spirit	[Lvl 1] Hound	1/1,000,000	Legendary / Slayer quest
 Protector Dragon	Aspect of the Dragons	1/14	Score 450+
 Protector Dragon	Crypt Cache	1/300	Top eligible damage
 Protector Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Protector Dragon	Draconic Talisman	1/1,111	Score 450+
 Protector Dragon	Dragon Claw	1/33	-
 Protector Dragon	Dragon Scale	1/33	-
 Protector Dragon	Dwarf Turtle Shelmet	1/1,000	Score 450+
@@ -207,9 +308,13 @@ Protector Dragon	Protector Dragon Chestplate	-	25% per piece if armor awarded
 Protector Dragon	Protector Dragon Fragment	-	Damage based
 Protector Dragon	Protector Dragon Helmet	-	25% per piece if armor awarded
 Protector Dragon	Protector Dragon Leggings	-	25% per piece if armor awarded
+Protector Dragon	Protector Talisman	1/25	Score 150+
 Protector Dragon	Pure Seeds	1/250	Score 450+
-Protector Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Protector Dragon	Shed Scales	1/67	Score 150+
+Protector Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Protector Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Protector Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Protector Dragon	[Lvl 1] Ender Dragon	1/200	Rare / Score 150+
 Revenant Horror I	Revenant Viscera	50%	Wiki: 1/2
 Revenant Horror II	Revenant Catalyst	1.5%	Wiki: 1/67
 Revenant Horror II	Revenant Viscera	100%	-
@@ -252,6 +357,9 @@ Riftborn Seraph	Void Talisman	1.00%	Wiki: 1/100
 Riftborn Seraph	Void Upgrade Stone	0.050%	Wiki: 1/2,000
 Riftborn Seraph	Voidgloom Fragment	0.500%	-
 Riftborn Seraph	Whetstone	0.171%	Wiki: 1/583
+Soul of the Alpha	Wolf Tooth	1/10	-
+Soul of the Alpha	[Lvl 1] Hound	1/93,750	Epic / Slayer quest
+Soul of the Alpha	[Lvl 1] Hound	1/375,000	Legendary / Slayer quest
 Special Zealot	Divine Golden Eye	1/1,000	-
 Special Zealot	Golden Eye	100%	-
 Special Zealot	Lustrous Orb	1/1,000	-
@@ -260,11 +368,13 @@ Special Zealot	Warden Catalyst	1/5	-
 Strong Dragon	Aspect of the Dragons	1/14	Score 450+
 Strong Dragon	Crypt Cache	1/300	Top eligible damage
 Strong Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Strong Dragon	Draconic Talisman	1/1,111	Score 450+
 Strong Dragon	Dragon Claw	1/33	-
 Strong Dragon	Dragon Scale	1/33	-
 Strong Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
 Strong Dragon	Frozen Fragment	-	Bonus roll with modifiers
 Strong Dragon	Iron Claws	1/333	Score 450+
+Strong Dragon	Jagged Horn	1/67	Score 150+
 Strong Dragon	Mysterious Handle	1/3,333	Score 450+
 Strong Dragon	Mythic Carrot	1/2,000	Score 600+
 Strong Dragon	Necron Aegis	1/500	Score 600+
@@ -274,28 +384,72 @@ Strong Dragon	Strong Dragon Chestplate	-	25% per piece if armor awarded
 Strong Dragon	Strong Dragon Fragment	-	Damage based
 Strong Dragon	Strong Dragon Helmet	-	25% per piece if armor awarded
 Strong Dragon	Strong Dragon Leggings	-	25% per piece if armor awarded
-Strong Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Strong Dragon	Strong Talisman	1/25	Score 150+
+Strong Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Strong Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Strong Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Strong Dragon	[Lvl 1] Ender Dragon	1/200	Rare / Score 150+
 Strong Dragon	[Lvl 1] Tiger	1/50	Score 300+
 Superior Dragon	Aspect of the Dragons	1/14	Score 450+
 Superior Dragon	Crypt Cache	1/300	Top eligible damage
 Superior Dragon	Crystal Fragment	5%	10% with Mythic Carrot
-Superior Dragon	Dragon Claw	1/33	-
+Superior Dragon	Draconic Talisman	1/1,111	Score 450+
 Superior Dragon	Dragon Horn	1/20	Score 450+
-Superior Dragon	Dragon Scale	1/33	-
 Superior Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
 Superior Dragon	Frozen Fragment	-	Bonus roll with modifiers
 Superior Dragon	Golden Gun	1/1,000	Score 450+
+Superior Dragon	Golden Hot Potato Book	1/100	Score 450+
 Superior Dragon	Lucky Clover	1/500	Score 450+
 Superior Dragon	Mythic Carrot	1/2,000	Score 600+
+Superior Dragon	Recombobulator 3000	1/200	Score 450+
 Superior Dragon	Superior Dragon Boots	-	25% per piece if armor awarded
 Superior Dragon	Superior Dragon Chestplate	-	25% per piece if armor awarded
 Superior Dragon	Superior Dragon Fragment	-	Damage based
 Superior Dragon	Superior Dragon Helmet	-	25% per piece if armor awarded
 Superior Dragon	Superior Dragon Leggings	-	25% per piece if armor awarded
+Superior Dragon	Superior Dye	1/1,500	Score 500+
+Superior Dragon	Superior Heart	1/30	Score 450+
+Superior Dragon	Superior Rune I	1/300	Score 300+
+Superior Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Superior Dragon	[Lvl 1] Black Cat	1/333	Score 450+
-Superior Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
 Superior Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Superior Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Superior Dragon	[Lvl 1] Ender Dragon	1/200	Rare / Score 150+
+Sven Alpha	Wolf Tooth	100%	-
+Sven Alpha	[Lvl 1] Hound	1/5,000	Epic / Slayer quest
+Sven Alpha	[Lvl 1] Hound	1/20,000	Legendary / Slayer quest
+Sven Follower	Wolf Tooth	100%	-
+Sven Follower	[Lvl 1] Hound	1/12,500	Epic / Slayer quest
+Sven Follower	[Lvl 1] Hound	1/50,000	Legendary / Slayer quest
+Sven Packmaster I	Combat XP Boost	3%	-
+Sven Packmaster I	Wolf Paw	1%	-
+Sven Packmaster I	Wolf Tooth	100%	x1-2
+Sven Packmaster II	Bigger Teeth	1%	-
+Sven Packmaster II	Combat XP Boost	2%	-
+Sven Packmaster II	Feral Claw	1%	-
+Sven Packmaster II	Hamster Wheel	5%	-
+Sven Packmaster II	Wolf Paw	2%	-
+Sven Packmaster II	Wolf Tooth	100%	x4-8
+Sven Packmaster III	Bigger Teeth	2%	-
+Sven Packmaster III	Combat XP Boost	3%	-
+Sven Packmaster III	Feral Claw	4%	-
+Sven Packmaster III	Hamster Wheel	5%	x2
+Sven Packmaster III	Hot Potato Book	1%	-
+Sven Packmaster III	Howl Rune I	0.2%	-
+Sven Packmaster III	Red Claw Egg	0.0625%	-
+Sven Packmaster III	Wolf Paw	3%	-
+Sven Packmaster III	Wolf Tooth	100%	x8-16
+Sven Packmaster IV	Bigger Teeth	3%	-
+Sven Packmaster IV	Combat XP Boost	1%	-
+Sven Packmaster IV	Feral Claw	5%	-
+Sven Packmaster IV	Grizzly Salmon	0.05%	-
+Sven Packmaster IV	Hamster Wheel	5%	x3
+Sven Packmaster IV	Hot Potato Book	0.5%	-
+Sven Packmaster IV	Howl Rune I	0.3%	-
+Sven Packmaster IV	Overflux Capacitor	0.0167%	-
+Sven Packmaster IV	Red Claw Egg	0.075%	-
+Sven Packmaster IV	Wolf Paw	4%	-
+Sven Packmaster IV	Wolf Tooth	100%	x16-32
 The Disturbed	Corrupted Core	1/2,188	-
 The Disturbed	Crypt Cache	1/4	-
 The Disturbed	Gelatinous Membrane	100%	-
@@ -314,8 +468,10 @@ Umbral Wyrmling	Cystblob	1/4	Wiki: Rift 6.25%, Wormhole 9.375%
 Umbral Wyrmling	Rift Coagulant	100%	Wiki: Rift 100%, Wormhole 100%
 Umbral Wyrmling	Riftspirit	1/6,000	Wiki: Rift 0.20833333%, Wormhole 0.3125%
 Unstable Dragon	Aspect of the Dragons	1/14	Score 450+
+Unstable Dragon	Combat XP Boost	1/67	Score 150+
 Unstable Dragon	Crypt Cache	1/300	Top eligible damage
 Unstable Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Unstable Dragon	Draconic Talisman	1/1,111	Score 450+
 Unstable Dragon	Dragon Claw	1/33	-
 Unstable Dragon	Dragon Scale	1/33	-
 Unstable Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
@@ -330,8 +486,11 @@ Unstable Dragon	Unstable Dragon Chestplate	-	25% per piece if armor awarded
 Unstable Dragon	Unstable Dragon Fragment	-	Damage based
 Unstable Dragon	Unstable Dragon Helmet	-	25% per piece if armor awarded
 Unstable Dragon	Unstable Dragon Leggings	-	25% per piece if armor awarded
-Unstable Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Unstable Dragon	Unstable Talisman	1/25	Score 150+
+Unstable Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Unstable Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Unstable Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Unstable Dragon	[Lvl 1] Ender Dragon	1/200	Rare / Score 150+
 Voidgloom Seraph II	Summoning Eye	5.00%	Wiki: 1/20
 Voidgloom Seraph III	Crypt Cache	0.150%	Wiki: 1/667
 Voidgloom Seraph III	Golden Eye	0.300%	Wiki: 1/333
@@ -372,11 +531,13 @@ Wise Dragon	Aspect of the Dragons	1/14	Score 450+
 Wise Dragon	Crown of Greed	1/200	Score 300+
 Wise Dragon	Crypt Cache	1/300	Top eligible damage
 Wise Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Wise Dragon	Draconic Talisman	1/1,111	Score 450+
 Wise Dragon	Dragon Claw	1/33	-
 Wise Dragon	Dragon Scale	1/33	-
 Wise Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
 Wise Dragon	Frozen Fragment	-	Bonus roll with modifiers
 Wise Dragon	Heroic Stone	1/1,500	Score 450+
+Wise Dragon	Loving Heart	1/67	Score 150+
 Wise Dragon	Mysterious Handle	1/3,333	Score 450+
 Wise Dragon	Mythic Carrot	1/2,000	Score 600+
 Wise Dragon	Necromancer's Brooch	1/40	Score 450+
@@ -387,28 +548,39 @@ Wise Dragon	Wise Dragon Chestplate	-	25% per piece if armor awarded
 Wise Dragon	Wise Dragon Fragment	-	Damage based
 Wise Dragon	Wise Dragon Helmet	-	25% per piece if armor awarded
 Wise Dragon	Wise Dragon Leggings	-	25% per piece if armor awarded
-Wise Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Wise Dragon	Wise Dragon Staff	1/50	Score 150+
+Wise Dragon	Wise Talisman	1/25	Score 150+
+Wise Dragon	Worn Spellbook	1/100	Score 150+
+Wise Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Wise Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Wise Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Wise Dragon	[Lvl 1] Ender Dragon	1/200	Rare / Score 150+
 Wise Dragon	[Lvl 1] Sheep	1/500	Score 450+
 Young Dragon	Aspect of the Dragons	1/14	Score 450+
 Young Dragon	Crypt Cache	1/300	Top eligible damage
 Young Dragon	Crystal Fragment	5%	10% with Mythic Carrot
+Young Dragon	Draconic Talisman	1/1,111	Score 450+
 Young Dragon	Dragon Claw	1/33	-
 Young Dragon	Dragon Scale	1/33	-
+Young Dragon	Exp Share	1/125	Score 300+
 Young Dragon	Frozen Core	-	1/200 of Frozen Fragment odds
 Young Dragon	Frozen Fragment	-	Bonus roll with modifiers
+Young Dragon	Gleaming Crystal	1/67	Score 150+
 Young Dragon	Mysterious Handle	1/3,333	Score 450+
 Young Dragon	Mythic Carrot	1/2,000	Score 600+
 Young Dragon	Optical Lens	1/333	Score 450+
 Young Dragon	Rapid Cannon	1/250	Score 450+
 Young Dragon	Spirit Stone	1/500	Score 450+
+Young Dragon	Wrapped Present	1/10	While Jerry is mayor, with an eye placed or a top 4 finish
 Young Dragon	Young Dragon Boots	-	25% per piece if armor awarded
 Young Dragon	Young Dragon Chestplate	-	25% per piece if armor awarded
 Young Dragon	Young Dragon Fragment	-	Damage based
 Young Dragon	Young Dragon Helmet	-	25% per piece if armor awarded
 Young Dragon	Young Dragon Leggings	-	25% per piece if armor awarded
-Young Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Young Dragon	Young Talisman	1/25	Score 150+
 Young Dragon	[Lvl 1] Ender Dragon	1/769	Epic / Score 450+
+Young Dragon	[Lvl 1] Ender Dragon	1/5,000	Legendary / Score 450+
+Young Dragon	[Lvl 1] Ender Dragon	1/200	Rare / Score 150+
 Zealot	Crypt Cache	1/2,000	Final blow
 Zealot	InfiniEye	1/100,000	-
 Zealot	Null Ovoid	1/2,000	-

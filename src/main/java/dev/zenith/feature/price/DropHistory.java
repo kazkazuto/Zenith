@@ -201,6 +201,11 @@ public final class DropHistory extends Feature {
     static String key(String text) {
         return text.toLowerCase(Locale.ROOT).replace('_',' ').replaceFirst("^\\[lvl \\d+]\\s*","").replaceFirst(" mob$","").strip();
     }
+    /** A saved source under the name it goes by now: new mobs were kept as the server writes them until their drops were known. */
+    static String known(String source) {
+        String now = POOLS.containsKey(source) ? source : source(source);
+        return POOLS.containsKey(now) ? now : source;
+    }
     static String source(String text) {
         if (DropTable.nihil(text)) return DropTable.NIHIL;
         String k = key(text);

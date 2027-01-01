@@ -31,6 +31,10 @@ public final class CommunityUpgrades extends Panel {
 	private static final Pattern LEVEL = Pattern.compile("(?i)\\s+(?:(?:level|tier)\\s+)?(?:\\d{1,2}|[IVX]{1,5})$");
 	/** The menu's tabs and its clock repeat the running upgrade's time under names of their own. */
 	private static final Pattern TAB = Pattern.compile("(?i)^(?:(?:community|account|profile)(?: (?:&|and) (?:account|profile))? (?:shop|upgrades?)|upgrades?)$");
+	/** The whole shop has one title; the tab that's open says so. */
+	private static final Pattern SHOP = Pattern.compile("(?i)^community shop\\b.*");
+	private static final Pattern OPEN = Pattern.compile("(?i)^currently selected\\b.*");
+	private static final Pattern FOR_SALE = Pattern.compile("(?i).* (?:skin|dye|rune|sound)$");
 	private static final Pattern RUNNING = Pattern.compile("(?i)^upgrade in progress\\b.*");
 	private static final Pattern STARTED = Pattern.compile("^Started your (?:profile|account) upgrade!(?: ?\\(?x\\d+\\)?)?$");
 	private static final Pattern COLLECTED = Pattern.compile("^(?:Profile|Account) upgrade completed!(?: ?\\(?x\\d+\\)?)?$");
@@ -63,12 +67,19 @@ public final class CommunityUpgrades extends Panel {
 			}
 			if (!enabled() || mc.player == null || ++ticks % 10 != 0) return;
 			long now = System.currentTimeMillis();
-			// 6.9.1 test builds saved the tab and the clock as upgrades too.
-			if (saved().keySet().removeIf(n -> TAB.matcher(n).matches() || RUNNING.matcher(n).matches())) Config.save();
+			if (tidy()) Config.save();
 			if (mc.screen instanceof AbstractContainerScreen<?> menu && MENU.matcher(Text.plain(menu.getTitle()).strip()).matches()) read(mc, menu, now);
 			// Give the lobby a moment, so it isn't lost behind the loading screen.
 			else if (mc.screen == null && now - joined > 4000) remind(mc, now);
 		});
+	}
+
+	/** Takes out what was never an upgrade: the tab and the clock that 6.9.1 test builds saved, and the fire sales 7.0.0 did. */
+	static boolean tidy() {
+		// Only one upgrade runs at a time, so several that end at the same moment are a sale.
+		List<Long> ends = new ArrayList<>(saved().values());
+		return saved().entrySet().removeIf(e -> TAB.matcher(e.getKey()).matches() || RUNNING.matcher(e.getKey()).matches() || FOR_SALE.matcher(e.getKey()).matches()
+				|| java.util.Collections.frequency(ends, e.getValue()) > 1);
 	}
 
 	void line(String line, long now) {
@@ -88,11 +99,19 @@ public final class CommunityUpgrades extends Panel {
 
 	private void read(Minecraft mc, AbstractContainerScreen<?> menu, long now) {
 		if (now < quietUntil) return;
+		Map<String, List<String>> items = new java.util.LinkedHashMap<>();
 		for (Slot slot : menu.getMenu().slots) {
 			if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
 			ItemStack stack = slot.getItem();
-			see(Items.name(stack).strip(), PetBinds.lore(stack).stream().map(s -> s.replaceAll("§.", "").strip()).toList(), now);
+			items.putIfAbsent(Items.name(stack).strip(), PetBinds.lore(stack).stream().map(s -> s.replaceAll("§.", "").strip()).toList());
 		}
+		if (upgrades(Text.plain(menu.getTitle()).strip(), items)) items.forEach((item, lore) -> see(item, lore, now));
+	}
+
+	/** Whether the page that's open is the one with the upgrades. The shop's others have times too, like its fire sales. */
+	static boolean upgrades(String title, Map<String, List<String>> items) {
+		return !SHOP.matcher(title).matches()
+				|| items.entrySet().stream().anyMatch(e -> TAB.matcher(e.getKey()).matches() && e.getValue().stream().anyMatch(l -> OPEN.matcher(l).matches()));
 	}
 
 	void see(String item, List<String> lore, long now) {

@@ -85,6 +85,25 @@ public final class MissingAccessories extends Feature {
 		return instance == null ? List.of() : instance.pages.values().stream().flatMap(List::stream).toList();
 	}
 
+	/** With the panel off, the bag's pages are still remembered: recipes count what's in them. */
+	private void remember(AbstractContainerScreen<?> menu) {
+		var match = AccessoryScan.BAG.matcher(Text.plain(menu.getTitle()).strip());
+		var player = Minecraft.getInstance().player;
+		if (!match.matches() || player == null) return;
+		scan.player(player.getUUID());
+		scan.entered(false);
+		String page = match.group(1) == null ? "1" : match.group(1);
+		int count = match.group(2) == null ? 1 : Integer.parseInt(match.group(2));
+		ScreenEvents.afterTick(menu).register(s -> {
+			if (enabled()) return;
+			List<String> names = scan.tick(menu, false, true);
+			if (names == null || names.equals(pages.get(page))) return;
+			pages.put(page, names);
+			pages.keySet().removeIf(k -> k.matches("\\d+") && Integer.parseInt(k) > count);
+			save();
+		});
+	}
+
 	public static boolean active(AbstractContainerScreen<?> menu) {
 		return instance != null && instance.enabled() && instance.panel == menu;
 	}
@@ -122,6 +141,7 @@ public final class MissingAccessories extends Feature {
 			panel = null;
 			if (!enabled() || !(screen instanceof AbstractContainerScreen<?> menu)) {
 				scan.stop("");
+				if (!enabled() && screen instanceof AbstractContainerScreen<?> menu) remember(menu);
 				return;
 			}
 			String title = Text.plain(screen.getTitle()).strip();

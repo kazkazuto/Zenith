@@ -120,6 +120,7 @@ public final class ArrayListHud implements Hud.PreparedElement {
       out.add(new ArrayListHud.Module("outlines", "Enchant Outlines", false, () -> c.enchantOutlines, () -> ""));
       out.add(new ArrayListHud.Module("scythe", "Scythe Effects", false, () -> c.scytheEffects, () -> ""));
       out.add(new ArrayListHud.Module("withersound", "Wither Sound", false, () -> c.witherSound != 0, () -> ""));
+      out.add(new ArrayListHud.Module("killding", "Kill Ding Volume", false, () -> c.killDingVolume < 100, () -> c.killDingVolume + "%"));
       out.add(new ArrayListHud.Module("growlsound", "Growl Sound", false, () -> c.growlSound != 0 || c.growlVolume < 100, () -> ""));
       out.add(new ArrayListHud.Module("portal", "Portal Waypoint", false, () -> c.portalWaypoint, () -> ""));
       out.add(new ArrayListHud.Module("reconnect", "Auto Reconnect", false, () -> c.autoReconnect, () -> ""));

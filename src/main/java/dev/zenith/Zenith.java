@@ -65,7 +65,7 @@ import dev.zenith.feature.MagicFind;
 import dev.zenith.feature.MediaPlayer;
 import dev.zenith.feature.Meowmere;
 import dev.zenith.feature.HideSpawnPlayers;
-import dev.zenith.feature.ModelScale;
+import dev.zenith.feature.HandCustomizer;
 import dev.zenith.feature.NametagPopout;
 import dev.zenith.feature.OffhandGuard;
 import dev.zenith.feature.PetBinds;
@@ -237,6 +237,7 @@ public final class Zenith implements ClientModInitializer {
    public static final KeyMapping RECIPE_KEY = key("recipe", 82);
    public static final KeyMapping USES_KEY = key("recipeUses", 85);
    public static final KeyMapping CUSTOMIZE_KEY = key("customize", 67);
+   public static final KeyMapping CUSTOMIZE_OPEN_KEY = key("customizeopen", InputConstants.UNKNOWN.getValue());
    public static final KeyMapping LOADOUT_KEY = key("loadout", InputConstants.UNKNOWN.getValue());
    public static final KeyMapping FREELOOK_KEY = key("freelook", 342);
    public static final KeyMapping LEFT_KEY = key("clickerLeft", InputConstants.UNKNOWN.getValue());
@@ -400,10 +401,14 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new NametagPopout());
       Features.register(new dev.zenith.feature.PopupEditor());
       Features.register(new ThirdPersonCrosshair());
+      Features.register(new dev.zenith.feature.AutoSprint());
       Features.register(new AnvilSound());
+      Features.register(new dev.zenith.feature.WolfSounds());
       Features.register(new CryptZombies());
+      Features.register(new dev.zenith.feature.combat.WolfGlow());
       Features.register(new WardrobeKeys());
       CloseGameButton.init();
+      dev.zenith.feature.KillDing.init();
       Features.register(new AutoSlayerSwap());
       Features.register(new BloodRoom());
       Features.register(new LividHighlight());
@@ -426,7 +431,7 @@ public final class Zenith implements ClientModInitializer {
       Features.register(new dev.zenith.feature.fx.KillEffects());
       Features.register(new dev.zenith.feature.emote.Emotes());
       Features.register(new RgbFilter());
-      Features.register(new ModelScale());
+      Features.register(new HandCustomizer());
       Features.register(new NoFog());
       Features.register(new NoExplosions());
       Features.register(new dev.zenith.feature.world.HideBlockBits());
@@ -643,6 +648,9 @@ public final class Zenith implements ClientModInitializer {
          })));
          dispatcher.register((LiteralArgumentBuilder)ClientCommands.literal(name).then(ClientCommands.literal("recipes").then(ClientCommands.literal("orion").executes(c -> {
             Minecraft.getInstance().schedule(RecipeViewer::browseOrion);
+            return 1;
+         })).then(ClientCommands.literal("dragons").executes(c -> {
+            Minecraft.getInstance().schedule(RecipeViewer::browseDragons);
             return 1;
          })).executes(c -> {
             Minecraft.getInstance().schedule(RecipeViewer::browse);
@@ -1192,6 +1200,10 @@ public final class Zenith implements ClientModInitializer {
 
       while (PARTY_KEY.consumeClick()) {
          if (mc.screen == null) dev.zenith.feature.party.PartyScreen.open();
+      }
+
+      while (CUSTOMIZE_OPEN_KEY.consumeClick()) {
+         dev.zenith.feature.custom.ItemCustomizer.openKey();
       }
 
       while (LOADOUT_KEY.consumeClick()) {

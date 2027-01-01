@@ -284,7 +284,7 @@ final class ArmorRunes {
 	private static void blazingSun(Emitter e) {
 		int pulse = e.step % 55;
 		if (pulse < 27 || pulse > 30) {
-			double phase = (double)e.step * TAU / 18.0;
+			double phase = e.time() * TAU / 18.0;
 
 			for(int point = 0; point < 8; point += e.stride) {
 				double angle = phase + (double)point * TAU / 8.0;
@@ -305,7 +305,7 @@ final class ArmorRunes {
 	}
 
 	private static void grandGardening(Emitter e) {
-		double phase = (double)e.step * TAU / 12.0;
+		double phase = e.time() * TAU / 12.0;
 
 		for(int point = 0; point < 12; point += e.stride) {
 			double angle = (double)point * TAU / 12.0 + phase;
@@ -332,7 +332,7 @@ final class ArmorRunes {
 	}
 
 	private static void grandLeafing(Emitter e) {
-		double phase = e.step * 0.51;
+		double phase = e.time() * 0.51;
 
 		for(int point = 0; point < 8; point += e.stride) {
 			double angle = phase + (double)point * TAU / 8.0;
@@ -402,7 +402,7 @@ final class ArmorRunes {
 
 	private static void grandSearing(Emitter e) {
 		Vec3 center = e.frames.ground().origin();
-		double phase = e.step * 0.29;
+		double phase = e.time() * 0.29;
 
 		for(int i = 0; i < 18; i += e.stride) {
 			double rise = (double)i / 17.0;
@@ -417,7 +417,7 @@ final class ArmorRunes {
 
 	private static void grandFreezing(Emitter e) {
 		Vec3 center = e.frames.ground().origin();
-		double phase = e.step * 0.23;
+		double phase = e.time() * 0.23;
 		int sparkLifetime = e.moving ? 10 : 8;
 
 		for(int band = 0; band < 2; ++band) {
@@ -477,7 +477,7 @@ final class ArmorRunes {
 	}
 
 	private static void spellbound(Emitter e) {
-		double phase = e.step * 0.49;
+		double phase = e.time() * 0.49;
 
 		for(int point = 0; point < 13; point += e.stride) {
 			double angle = phase + (double)point * TAU / 13.0;
@@ -506,7 +506,7 @@ final class ArmorRunes {
 	}
 
 	private static void ornamental(Emitter e) {
-		double phase = e.step * 0.58;
+		double phase = e.time() * 0.58;
 
 		for(int point = 0; point < 13; point += e.stride) {
 			double height = (double)point / 12.0;
@@ -582,9 +582,26 @@ final class ArmorRunes {
 		}
 	}
 
-	static record Emitter(ParticleSink sink, PlantSink plants, RuneFrames frames, RuneFrames.Frame anchor, int step, int stride, boolean moving, boolean groundOnly) {
-		Emitter(ParticleSink sink, PlantSink plants, RuneFrames frames, RuneFrames.Frame anchor, int step, int stride, boolean moving) {
-			this(sink, plants, frames, anchor, step, stride, moving, false);
+	/** Whether a rune's waves are spread over the ticks between them, so its shape stays lit evenly and doesn't pulse. */
+	static boolean even(Rune rune) {
+		return rune.on == Rune.On.CHESTPLATE || rune.on == Rune.On.HELMET;
+	}
+
+	/** @param part how far between this wave and the next it is, from 0 to 1 */
+	static record Emitter(ParticleSink sink, PlantSink plants, RuneFrames frames, RuneFrames.Frame anchor, int step, double part, int stride, boolean moving, boolean groundOnly) {
+		/** The one that spawns only what falls to one tick of a wave: every {@code of}th, starting at the {@code turn}th. */
+		static Emitter shared(ParticleSink sink, PlantSink plants, RuneFrames frames, RuneFrames.Frame anchor, int step, int turn, int of, int stride, boolean moving, boolean groundOnly) {
+			int[] at = {0, 0};
+			return new Emitter((options, from, velocity, scale, life, tint) -> {
+				if (at[0]++ % of == turn) sink.spawn(options, from, velocity, scale, life, tint);
+			}, (flower, from, size, yaw, life) -> {
+				if (at[1]++ % of == turn) plants.spawn(flower, from, size, yaw, life);
+			}, frames, anchor, step, turn / (double) of, stride, moving, groundOnly);
+		}
+
+		/** The step with how far it is to the next, for shapes that turn. */
+		double time() {
+			return this.step + this.part * this.stride;
 		}
 
 		void at(ParticleOptions particle, double side, double height, double front) {

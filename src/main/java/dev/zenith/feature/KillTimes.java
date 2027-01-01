@@ -37,7 +37,7 @@ public final class KillTimes extends Feature {
 	private static final Pattern PROTECTOR_LOST = Pattern.compile("(?i)^\\W*the endstone protector has despawned");
 	private static final Pattern WARDEN_HIT = Pattern.compile("^\\W*(?:DARKNESS )?The Warden(?: unleashes| summons|'s aura)");
 	private static final Pattern WARDEN_DOWN = Pattern.compile("^\\W*(?:The Warden has been defeated|THE WARDEN DOWN!)");
-	private static final Pattern SLAYER_NAME = Pattern.compile("(Revenant Horror|Atoned Horror|Voidgloom Seraph|Riftborn Seraph|Voidbound Dragon|Endermauler|Nihil the Eclipsed One)");
+	private static final Pattern SLAYER_NAME = Pattern.compile("(Revenant Horror|Atoned Horror|Voidgloom Seraph|Riftborn Seraph|Voidbound Dragon|Endermauler|Nihil the Eclipsed One|Sven Packmaster|Fenrir)");
 
 	private final BoolSetting slayers = add(new BoolSetting("slayers", "Slayer bosses", "Your slayer bosses.", true));
 	private final BoolSetting dragons = add(new BoolSetting("dragons", "Dragons", "Ender dragons.", true));

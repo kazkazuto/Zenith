@@ -52,6 +52,12 @@ public final class ParticleCosmetics {
 	private static final int MOST = 16;
 	/** How long someone else's picture is kept, in milliseconds, before it's drawn anew. */
 	private static final long KEEP = 30;
+	/** Your own is drawn anew this often: as smooth as it gets, without doing it twice for one picture on a fast screen. */
+	private static final long KEEP_OWN = 12;
+	/** With a crowd of them, how long drawing others anew may take out of one frame, in nanoseconds, and how stale one may get, in milliseconds. */
+	private static final long SPEND = 800_000, STALE = 150;
+	private static double lastFrame;
+	private static long spent;
 	private static final double EYES = 1.62, CROUCHED = 1.4;
 
 	/** Set while a player is being drawn on a menu. */
@@ -176,7 +182,7 @@ public final class ParticleCosmetics {
 				Looking look = looking(pose, state, true);
 				for (Config.Fx fx : preview.worn) {
 					Effects.Style style = Effects.byId(fx.style);
-					if (style != null) draw(look, collector, build(style, fx, preview.time, 1, look, EYES, state));
+					if (style != null) draw(look, collector, build(style, fx, preview.time, 1, look, EYES, state, 0));
 				}
 				return;
 			}
@@ -206,16 +212,20 @@ public final class ParticleCosmetics {
 				if (style == null) continue;
 				if (look == null) look = looking(pose, state, false);
 				double eye = state.isCrouching ? CROUCHED : EYES;
-				if (me) {
-					draw(look, collector, build(style, fx, time, 1, look, eye, state));
-					continue;
-				}
 				String key = p.getUUID() + slot.name() + fx.style + state.isCrouching;
 				Kept kept = KEPT.get(key);
-				long now = Util.getMillis();
-				if (kept == null || now - kept.at > KEEP) {
-					double detail = Math.clamp(1.1 - look.eye.length() / 30, 0.35, 0.8);
-					KEPT.put(key, kept = new Kept(build(style, fx, time, detail, look, eye, state), now));
+				long now = Util.getMillis(), age = kept == null ? Long.MAX_VALUE : now - kept.at;
+				double moment = mc.level.getGameTime() + (double) partial;
+				if (moment != lastFrame) {
+					lastFrame = moment;
+					spent = 0;
+				}
+				if (me ? age >= KEEP_OWN : age > KEEP && (spent < SPEND || age > STALE)) {
+					long from = System.nanoTime();
+					// With more than a few of them, the finer parts of each are fewer.
+					double detail = me ? 1 : Math.clamp((1.1 - look.eye.length() / 30) * Math.min(1, Math.sqrt(4.0 / Math.max(1, nearest.size()))), 0.3, 0.8);
+					KEPT.put(key, kept = new Kept(build(style, fx, time, detail, look, eye, state, kept == null ? 0 : kept.glow.count()), now));
+					if (!me) spent += System.nanoTime() - from;
 				}
 				draw(look, collector, kept.glow);
 			}
@@ -241,8 +251,9 @@ public final class ParticleCosmetics {
 				back.transformDirection(new Vector3f(camera.upVector())).normalize(), back.transformPosition(new Vector3f()), false);
 	}
 
-	private static Glow build(Effects.Style style, Config.Fx fx, double time, double detail, Looking look, double eye, AvatarRenderState state) {
+	private static Glow build(Effects.Style style, Config.Fx fx, double time, double detail, Looking look, double eye, AvatarRenderState state, int usual) {
 		Glow glow = new Glow(fx, time, detail, look.right, look.up, look.eye, look.flat);
+		glow.room(usual);
 		// Hanging the way the game's own cape does.
 		glow.sway = 6 + state.capeLean / 2 + state.capeFlap + (state.isCrouching ? 32 : 0);
 		glow.crouched = state.isCrouching;
@@ -260,7 +271,12 @@ public final class ParticleCosmetics {
 
 	private static void draw(Looking look, SubmitNodeCollector collector, Glow glow) {
 		if (glow.count() == 0) return;
-		if (solid() != null && glow.solid()) collector.submitCustomGeometry(look.pose, solid(), glow::writeSolid);
-		collector.submitCustomGeometry(look.pose, type(), glow::write);
+		submit(look.pose, collector, glow);
+	}
+
+	static void submit(PoseStack pose, SubmitNodeCollector collector, Glow glow) {
+		boolean solid = solid() != null && glow.solid();
+		if (solid) collector.submitCustomGeometry(pose, solid(), glow::writeSolid);
+		collector.submitCustomGeometry(pose, type(), (at, out) -> glow.write(at, out, solid));
 	}
 }

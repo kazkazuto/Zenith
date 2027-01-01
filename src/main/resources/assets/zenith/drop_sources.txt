@@ -29,3 +29,20 @@ Golden Eye	Special Zealots, Voidgloom Seraph 3 and 4, Riftborn Seraph
 Summoning Eye	Voidgloom Seraph, Riftborn Seraph
 Zombie Talisman	Crypt Ghouls
 Defender Talisman	Endstone Protector; Warden
+Wolf Tooth	Sven Packmaster, Fenrir and the wolves in the Ruins
+Wolf Paw	Sven Packmaster
+Bigger Teeth	Sven Packmaster 2-4
+Hamster Wheel	Sven Packmaster 2-4
+Feral Claw	Sven Packmaster 2-4
+Howl Rune I	Sven Packmaster 3 and 4, Fenrir
+Red Claw Egg	Sven Packmaster 3 and 4, Fenrir
+Grizzly Salmon	Sven Packmaster 4, Fenrir
+Overflux Capacitor	Sven Packmaster 4, Fenrir
+Fenrir's Fur	Fenrir
+Golden Tooth	Fenrir
+Gleipnir Link	Fenrir
+Moonbitten Fang	Fenrir
+Plasma Nucleus	Fenrir
+Fenrir's Eyetooth	Fenrir
+Glacial Fragment	Glacial Dragon
+Astral Fragment	Astral Dragon

@@ -78,7 +78,7 @@ public final class RecipeViewer extends Feature {
 		ALL("All items", Items.COMPASS), WEAPONS("Weapons", Items.IRON_SWORD), ARMOR("Armor", Items.IRON_CHESTPLATE),
 		TOOLS("Tools", Items.IRON_AXE), FISHING("Fishing", Items.FISHING_ROD), MINING("Mining", Items.IRON_PICKAXE), ACCESSORIES("Accessories", Items.EMERALD),
 		PETS("Pets and pet items", Items.BONE), DUNGEONS("Dungeons", Items.WITHER_SKELETON_SKULL),
-		MATERIALS("Materials you can't craft", Items.AMETHYST_SHARD), SLAYER("Slayer", Items.ENDER_EYE), ORION("Orion", Items.NETHER_STAR), OTHER("Other", Items.CHEST);
+		MATERIALS("Materials you can't craft", Items.AMETHYST_SHARD), SLAYER("Slayer", Items.ENDER_EYE), DRAGONS("Dragons", Items.DRAGON_EGG), ORION("Orion", Items.NETHER_STAR), OTHER("Other", Items.CHEST);
 
 		final String label;
 		final Item icon;
@@ -141,6 +141,7 @@ public final class RecipeViewer extends Feature {
 
 	@Override
 	public void init() {
+		WardrobeItems.init();
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (screen instanceof AbstractContainerScreen<?> container) attach(container);
 		});
@@ -302,6 +303,7 @@ public final class RecipeViewer extends Feature {
 	boolean inKind(String name, Kind k) {
 		if (k == Kind.ALL) return true;
 		if (k == Kind.ORION) return Recipes.orion(name);
+		if (k == Kind.DRAGONS) return Recipes.dragon(name);
 		if (k == Kind.SLAYER) return Recipes.slayers().values().stream().anyMatch(l -> l.contains(name));
 		return kinds(name).contains(k);
 	}
@@ -664,6 +666,11 @@ public final class RecipeViewer extends Feature {
 	/** Opens the whole list, for the command. */
 	public static void browseOrion() {
 		screenKind = Kind.ORION;
+		browse();
+	}
+
+	public static void browseDragons() {
+		screenKind = Kind.DRAGONS;
 		browse();
 	}
 

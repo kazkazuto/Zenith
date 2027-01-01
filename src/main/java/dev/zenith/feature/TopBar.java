@@ -82,7 +82,7 @@ public final class TopBar extends Feature {
    private static final int YELLOW = -171;
    private static final int BADGE = -10929;
    private static final Pattern SLAYER = Pattern.compile(
-      "^(Revenant Horror|Atoned Horror|Voidgloom Seraph|Riftborn Seraph|Voidbound(?: Dragon)?|Umbral Wyrmling|Dreadfang Drake|Abyssal Harbinger|Endermauler|Nihil,? the Eclipsed One)(?:\\s+(I{1,3}|IV|V))?$"
+      "^(Revenant Horror|Atoned Horror|Voidgloom Seraph|Riftborn Seraph|Voidbound(?: Dragon)?|Umbral Wyrmling|Dreadfang Drake|Abyssal Harbinger|Endermauler|Nihil,? the Eclipsed One|Sven Packmaster|Fenrir)(?:\\s+(I{1,3}|IV|V))?$"
    );
    private static final Pattern BOOSTER = Pattern.compile("([A-Za-z0-9_\\- ]+?Booster)\\s+((?:\\d+\\s*[dhms]\\s*)+)", 2);
    private static final Pattern TIME = Pattern.compile("(\\d+)\\s*([dhms])");
@@ -152,7 +152,7 @@ public final class TopBar extends Feature {
    private long carrotGone;
    private long boosterGone;
    private static final Pattern TAB_SLAYER = Pattern.compile(
-      "(Revenant Horror|Atoned Horror|Voidgloom Seraph|Riftborn Seraph|Voidbound(?: Dragon)?|Umbral Wyrmling|Dreadfang Drake|Abyssal Harbinger|Endermauler|Nihil,? the Eclipsed One)(?:\\s+(IV|III|II|I|V)\\b)?"
+      "(Revenant Horror|Atoned Horror|Voidgloom Seraph|Riftborn Seraph|Voidbound(?: Dragon)?|Umbral Wyrmling|Dreadfang Drake|Abyssal Harbinger|Endermauler|Nihil,? the Eclipsed One|Sven Packmaster|Fenrir)(?:\\s+(IV|III|II|I|V)\\b)?"
    );
    private static final Pattern TAB_XP = Pattern.compile(
       "(?i)([\\d,.]+[kmb]?\\s*/\\s*[\\d,.]+[kmb]?)\\)?\\s*(?:Combat\\s+)?XP\\b|\\bXP\\b\\s*:?\\s*([\\d,.]+[kmb]?(?:\\s*/\\s*[\\d,.]+[kmb]?)?)"
@@ -526,7 +526,7 @@ public final class TopBar extends Feature {
    }
 
    private static String label(String boss, String numeral) {
-      String type = boss.endsWith("Horror") ? "Rev" : (boss.endsWith("Seraph") ? "Eman" : "Vbound Drag");
+      String type = boss.startsWith("Sven") || boss.equals("Fenrir") ? "Sven" : boss.endsWith("Horror") ? "Rev" : (boss.endsWith("Seraph") ? "Eman" : "Vbound Drag");
       int var10000;
       if (boss.startsWith("Nihil")) {
          var10000 = 5;
@@ -534,6 +534,7 @@ public final class TopBar extends Feature {
          switch (boss) {
             case "Atoned Horror":
             case "Riftborn Seraph":
+            case "Fenrir":
                var10000 = 5;
                break;
             case "Endermauler":

@@ -57,7 +57,7 @@ public final class CollectionScreen extends Screen {
         else { selected=null; scroll=previous; }
     }
     private int page(String source) {
-        if (DropTable.all().containsKey("Slayers|"+source)) return 1;
+        if (DropTable.all().containsKey("Slayers|"+source) || DropTable.all().containsKey("The Ruins|"+source)) return 1;
         if (source.endsWith(" Dragon")) return 2;
         if (DropTable.all().containsKey("The End|"+source) || DropTable.all().containsKey("Bosses|"+source)) return 3;
         if (DropTable.all().containsKey("Rift|"+source) || DropTable.all().containsKey("VoidBound|"+source)) return 4;

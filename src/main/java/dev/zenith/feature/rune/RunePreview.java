@@ -28,7 +28,7 @@ public final class RunePreview {
 
 	private final List<Bit> bits = new ArrayList<>();
 	private Rune rune;
-	private int tick, next, step;
+	private int tick, next, step, turn;
 	private long started;
 	private float elapsed;
 
@@ -38,7 +38,7 @@ public final class RunePreview {
 		if (rune != now) {
 			bits.clear();
 			rune = now;
-			tick = next = step = 0;
+			tick = next = step = turn = 0;
 			started = ms;
 		}
 		if (rune == null) return;
@@ -87,13 +87,15 @@ public final class RunePreview {
 				});
 			}
 			default -> {
-				next = tick + Math.max(1, ArmorRunes.period(rune, moving)) * stride;
+				int period = Math.max(1, ArmorRunes.period(rune, moving)) * stride, of = ArmorRunes.even(rune) ? period : 1;
+				turn %= of;
+				next = tick + period / of;
 				double x = moving ? tick * WALK : 0;
 				RuneFrames frames = new RuneFrames(frame(x, 1.75), frame(x, 1.14), frame(x, 0.47), frame(x, 0.1), frame(x - 0.13, 0.1), frame(x + 0.13, 0.1), frame(x, 0));
 				if (moving) frames = frames.along(new Vec3(1, 0, 0));
-				ArmorRunes.emit(rune, new ArmorRunes.Emitter(sink, (flower, at, wide, yaw, life) -> add(new Bit(null, RuneLook.block(flower.getBlock()), null, at, Vec3.ZERO, wide, yaw, tick, life, step)),
-						frames, ArmorRunes.anchor(rune, frames), step, stride, moving));
-				step += stride;
+				ArmorRunes.emit(rune, ArmorRunes.Emitter.shared(sink, (flower, at, wide, yaw, life) -> add(new Bit(null, RuneLook.block(flower.getBlock()), null, at, Vec3.ZERO, wide, yaw, tick, life, step)),
+						frames, ArmorRunes.anchor(rune, frames), step, turn, of, stride, moving, false));
+				if (++turn >= of) step += stride;
 			}
 		}
 	}

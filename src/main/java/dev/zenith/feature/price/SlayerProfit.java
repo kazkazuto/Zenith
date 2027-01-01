@@ -24,6 +24,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.ClientStopping;
 import net.fabricmc.loader.api.FabricLoader;
@@ -31,6 +33,8 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class SlayerProfit extends Tracker {
    private static final long AFTER_KILL = 10000L;
    private static final long PAUSE_AFTER = 180000L;
+   /** "» Slay 250 Combat XP worth of Wolves. They live in the Ruins. /warp ruins" */
+   private static final Pattern WOLVES = Pattern.compile("^» Slay ([\\d,]+) Combat XP worth of Wolves\\.");
    private static final Gson GSON = new Gson();
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("zenith").resolve("slayer.json");
    private final Map<SlayerProfit.Slayer, SlayerProfit.Quests> mine = new EnumMap<>(SlayerProfit.Slayer.class);
@@ -57,7 +61,7 @@ public final class SlayerProfit extends Tracker {
    private boolean cancelled;
    private SlayerProfit.Real real;
    private final BoolSetting hideInHub = this.add(
-      new BoolSetting("hideInHub", "Hide in the hub", "Slayers can't be fought in the hub, so the panel stays out of it.", true)
+      new BoolSetting("hideInHub", "Hide in the hub", "Only wolves can be fought near the hub, in the Ruins. The panel stays out of it unless you're on a wolf quest.", true)
    );
 
    public SlayerProfit() {
@@ -194,7 +198,16 @@ public final class SlayerProfit extends Tracker {
 
    private void line(String line, long now) {
       if (!Chat.fromPlayer(line)) {
-         if (line.startsWith("☠ SLAYER BOSS SPAWNING")) {
+         Matcher wolves = WOLVES.matcher(line);
+         if (wolves.find()) {
+            // Says which slayer it is even if the server's own quest message didn't.
+            this.slayer = SlayerProfit.Slayer.SVEN;
+            int at = List.of("250", "650", "1650", "3300", "5000").indexOf(wolves.group(1).replace(",", ""));
+            if (at >= 0) this.tier = at + 1;
+            this.inQuest = true;
+            this.cancelled = false;
+            this.quested(now);
+         } else if (line.startsWith("☠ SLAYER BOSS SPAWNING")) {
             this.spawnedAt = now;
             this.quested(now);
          } else if (line.contains("SLAYER BOSS SLAIN")) {
@@ -388,6 +401,12 @@ public final class SlayerProfit extends Tracker {
       return "Slayer profit";
    }
 
+   /** The boss of the quest you're on or just finished ("Sven Packmaster IV"), or "". */
+   public static String questNow() {
+      for (var f : dev.zenith.core.Features.all()) if (f instanceof SlayerProfit p) return p.slayer == null ? "" : questBoss(p.slayer.type, p.tier);
+      return "";
+   }
+
    static String questBoss(String type, int tier) {
       Slayer group = Slayer.of(type);
       if (group == null || tier < 1 || tier > 5) return "";
@@ -401,6 +420,8 @@ public final class SlayerProfit extends Tracker {
          return List.of("Revenant Horror I", "Revenant Horror II", "Revenant Horror III", "Revenant Horror IV", "Atoned Horror");
       } else if (group.equals(SlayerProfit.Slayer.VOIDGLOOM.label)) {
          return List.of("Voidgloom Seraph II", "Voidgloom Seraph III", "Voidgloom Seraph IV", "Riftborn Seraph");
+      } else if (group.equals(SlayerProfit.Slayer.SVEN.label)) {
+         return List.of("Sven Packmaster I", "Sven Packmaster II", "Sven Packmaster III", "Sven Packmaster IV", "Fenrir");
       } else {
          return group.equals(SlayerProfit.Slayer.VOIDBOUND.label)
             ? List.of("Umbral Wyrmling", "Dreadfang Drake", "Abyssal Harbinger", "Endermauler", DropTable.NIHIL)
@@ -474,7 +495,8 @@ public final class SlayerProfit extends Tracker {
    @Override
    boolean active() {
       if (this.started && !this.cancelled) {
-         if (this.hideInHub.on() && Area.place() == Area.Place.HUB) {
+         // Wolves live in the Ruins, a part of the hub.
+         if (this.hideInHub.on() && Area.place() == Area.Place.HUB && !(this.slayer == SlayerProfit.Slayer.SVEN && this.inQuest)) {
             return false;
          } else {
             Area.Place at = Area.place();
@@ -483,6 +505,7 @@ public final class SlayerProfit extends Tracker {
                case REVENANT -> at != Area.Place.END && at != Area.Place.VOID_SEPULTURE && at != Area.Place.DUNGEON && at != Area.Place.RIFT;
                case VOIDGLOOM -> Area.inEnd() || at == Area.Place.RIFT;
                case VOIDBOUND -> at == Area.Place.RIFT || at == Area.Place.UNKNOWN;
+               case SVEN -> at == Area.Place.RUINS || at == Area.Place.HUB || at == Area.Place.UNKNOWN;
             };
             return here && (this.idle.get() == 0 || this.inQuest || System.currentTimeMillis() - this.questEvent < this.idle.get().intValue() * 60000L);
          }
@@ -571,7 +594,8 @@ public final class SlayerProfit extends Tracker {
    private static enum Slayer {
       REVENANT("Revenant", "ZOMBIE"),
       VOIDGLOOM("Voidgloom", "ENDERMAN"),
-      VOIDBOUND("Voidbound", "VOIDBOUND_DRAGON");
+      VOIDBOUND("Voidbound", "VOIDBOUND_DRAGON"),
+      SVEN("Sven", "WOLF");
 
       final String label;
       final String type;
@@ -583,7 +607,7 @@ public final class SlayerProfit extends Tracker {
 
       static SlayerProfit.Slayer of(String type) {
          for (SlayerProfit.Slayer slayer : values()) {
-            if (slayer.type.equals(type)) {
+            if (slayer.type.equalsIgnoreCase(type) || slayer == SVEN && type != null && type.toUpperCase(Locale.ROOT).matches("WOLF.*|SVEN.*|FENRIR")) {
                return slayer;
             }
          }

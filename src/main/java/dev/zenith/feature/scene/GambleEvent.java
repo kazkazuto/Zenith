@@ -20,41 +20,47 @@ enum GambleEvent {
    DISTURBED("The Disturbed", "What the Disturbed drops.", 5032266, mob -> mob.equals("the_disturbed"), name -> name.contains("Disturbed")),
    SLAYER(
       "Slayer bosses",
-      "Revenants, Seraphs and the Rift's slayers.",
+      "Revenants, Seraphs, Sven, Fenrir and the Rift's slayers.",
       14689852,
       GambleEvent::slayer,
-      name -> name.contains("Horror") || name.contains("Seraph") || DropTable.nihil(name) || slayer(label(name).replace(' ', '_'))
+      GambleEvent::slayer
    ),
    ZEALOT(
-      "Special Zealots", "The eye, or whatever else a Special Zealot drops.", 14699728, mob -> mob.contains("special_zealot"), name -> name.contains("Zealot")
+      "Special Zealots", "The eye, or whatever else a Special Zealot drops.", 14699728, mob -> mob.contains("special_zealot"), name -> name.equals("Special Zealot")
    ),
    ORION("Orion's bosses", "Talos and up, Ophion included.", 3963135, GambleEvent::starfall, name -> false);
 
    private static final Set<String> SLAYERS = Set.of(
-      "revenant_horror_mob",
-      "revenant_horror",
-      "atoned_horror",
-      "voidgloom_seraph_mob",
-      "voidgloom_seraph",
-      "riftborn_seraph",
+      "revenant horror",
+      "atoned horror",
+      "voidgloom seraph",
+      "riftborn seraph",
       "endermauler",
       "nihil",
-      "umbral_wyrmling",
-      "dreadfang_drake",
-      "abyssal_harbinger"
+      "umbral wyrmling",
+      "dreadfang drake",
+      "abyssal harbinger",
+      "sven packmaster",
+      "fenrir"
    );
-   private static final Set<String> BOSSES = Set.of(
-      "Talos, the Bronze Sentinel",
-      "The Nemean Lion",
-      "Asterion, the Starborn Minotaur",
-      "Scorpius, Bane of Orion",
-      "The Lernaean Hydra",
-      "The Chimera",
-      "Python of Delphi",
-      "Typhon, Father of Monsters",
-      "Draco, the Starbound Wyrm",
-      "Ophion, the World Serpent"
-   );
+   /** What each of Orion's bosses drops, from its page in the server's /starfall menu; Ophion's, from its own drop messages. The server isn't steady about capitals. */
+   private static final Map<String, List<String>> STARFALL = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+
+   static {
+      STARFALL.putAll(Map.of(
+      "Talos, the Bronze Sentinel", List.of("Talos Ichor", "Stardust", "Talos' Nail", "Medea's Phial", "Bronze Dye"),
+      "The Nemean Lion", List.of("Nemean Pelt", "Stardust", "Nemean Claw", "Tyche's Clover", "Lionheart Dye"),
+      "Asterion, the Starborn Minotaur", List.of("Ariadne's Thread", "Stardust", "Daedalus Blade", "Labrys of Knossos", "Labyrinth Dye"),
+      "Scorpius, Bane of Orion", List.of("Scorpius Stinger", "Stardust", "Antares", "Venom of Scorpius", "Antares Dye"),
+      "The Lernaean Hydra", List.of("Lernaean Scale", "Stardust", "Immortal Head", "Fang of Lerna", "Hydra Dye"),
+      "The Chimera", List.of("Chimeric Flame", "Stardust", "Chimera I", "Pegasus Feather", "Chimera Dye"),
+      "Python of Delphi", List.of("Pythian Laurel", "Stardust", "Ultimate Wise I", "Delphic Tribute", "Oracle Dye"),
+      "Typhon, Father of Monsters", List.of("Storm Core", "Stardust", "Eye of Typhon", "Thunderbolt of Zeus", "Nebula Dye"),
+      "Draco, the Starbound Wyrm", List.of("Heart of Draco", "Stardust", "Hesperian Apple", "Bough of the Hesperides", "Nebula Dye"),
+      "Ophion, the World Serpent", List.of("Eye of Typhon", "Chimera I", "Ultimate Wise I", "Hesperian Apple", "Heart of Draco")
+      ));
+   }
+
    private static final List<String> CORE = List.of(
       "Refined End Stone",
       "Void Fragment",
@@ -85,9 +91,6 @@ enum GambleEvent {
       "Refined Crying Obsidian",
       70.0
    );
-   private static final List<String> STARS = List.of(
-      "Talos Ichor", "Nemean Pelt", "Storm Core", "Heart of Draco", "Pythian Laurel", "Stardust", "Daedalus Blade", "Antares", "Immortal Head", "Eye of Typhon"
-   );
    final String title;
    final String about;
    final int accent;
@@ -103,11 +106,11 @@ enum GambleEvent {
    }
 
    private static boolean slayer(String mob) {
-      return SLAYERS.contains(mob);
+      return SLAYERS.contains(label(mob));
    }
 
    private static boolean starfall(String mob) {
-      return BOSSES.contains(mob);
+      return STARFALL.containsKey(mob);
    }
 
    /** What a boss is called in the drop table: lower case, no level, no "_mob", no tier or number ("revenant_horror_mob" and "Revenant Horror IV" are both "revenant horror"). */
@@ -122,19 +125,65 @@ enum GambleEvent {
       return s.replaceFirst("(\\s+(i|ii|iii|iv|v|vi|\\d+))+$", "").trim();
    }
 
-   /** Only what this boss drops, from the table; the event's whole pool when the boss is not known or not in the table. */
-   List<String> pool(String boss) {
-      String want = label(boss);
-      if (want.isEmpty() || this == WORMHOLE || this == ORION) {
-         return this.pool();
-      }
+   /** A name as the tables write it, tier and all: "sven_packmaster_iv" and "Sven Packmaster IV" are both "sven packmaster iv". */
+   private static String exact(String text) {
+      if (DropTable.nihil(text)) return "nihil";
+      String s = text.replaceFirst("^\\[Lvl \\d+]\\s*", "").trim().toLowerCase(java.util.Locale.ROOT).replace('_', ' ').replaceFirst("\\s+mob$", "");
+      return s.equals("revenant horror v") ? "atoned horror" : s.equals("voidgloom seraph v") ? "riftborn seraph" : s;
+   }
 
-      List<String> own = DropTable.of(table -> label(table).equals(want));
-      return own.size() >= 3 ? own : this.pool();
+   private static List<String> table(String boss) {
+      return DropTable.of(name -> exact(name).equals(exact(boss)));
+   }
+
+   /**
+    * The boss that died, as exactly as it can be told. The server names some with their tier and some without; the
+    * quest you're on settles the ones without.
+    */
+   static String boss(String mob, String name, String quest) {
+      if (STARFALL.containsKey(name)) return name;
+      for (String s : new String[]{name, mob}) if (!s.isBlank() && !table(s).isEmpty()) return s;
+      String known = name.isBlank() ? mob : name;
+      return !quest.isBlank() && label(quest).equals(label(known)) ? quest : known;
+   }
+
+   /**
+    * Only what this very boss drops, tier included. Without its tier, what any tier of it does. A dragon nobody named
+    * shows what most dragons share. Empty when there's nothing certain to show: never another boss's drops.
+    */
+   List<String> pool(String boss) {
+      if (this == WORMHOLE) return CORE;
+      if (this == ORION) return STARFALL.getOrDefault(boss, List.of());
+      if (!boss.isBlank()) {
+         List<String> own = table(boss);
+         return own.isEmpty() ? DropTable.of(table -> this.tables.test(table) && label(table).equals(label(boss))) : own;
+      }
+      List<String> mine = DropTable.all().keySet().stream().map(key -> key.substring(key.indexOf('|') + 1)).filter(this.tables).toList();
+      if (mine.size() == 1) return table(mine.getFirst());
+      if (this != DRAGON) return List.of();
+      List<List<String>> each = mine.stream().map(GambleEvent::table).toList();
+      return DropTable.of(this.tables).stream().filter(item -> each.stream().filter(t -> t.contains(item)).count() * 2 > each.size()).toList();
+   }
+
+   /** Whether a drop came from some other mob than the boss being spun for, like an Old Wolf killed beside Sven. */
+   boolean other(String boss, String mob) {
+      if (mob == null || mob.isBlank()) return false;
+      GambleEvent from = of(mob, "");
+      if (from == null && table(mob).isEmpty()) return false;
+      if (this == ZEALOT) return !label(mob).contains("zealot");
+      return boss.isBlank() ? from != this : !label(mob).equals(label(boss)) && !exact(mob).equals(exact(boss));
+   }
+
+   /** One of this event's bosses, for a try-out from the menu. */
+   String any(java.util.Random random) {
+      if (this == WORMHOLE) return "";
+      List<String> mine = (this == ORION ? STARFALL.keySet().stream() : DropTable.all().keySet().stream().map(key -> key.substring(key.indexOf('|') + 1)).filter(this.tables))
+         .filter(name -> this.pool(name).size() >= 3).sorted().toList();
+      return mine.isEmpty() ? "" : mine.get(random.nextInt(mine.size()));
    }
 
    List<String> pool() {
-      return this == WORMHOLE ? CORE : (this == ORION ? STARS : DropTable.of(this.tables));
+      return this == WORMHOLE ? CORE : DropTable.of(this.tables);
    }
 
    double chance(String item) {

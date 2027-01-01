@@ -60,6 +60,7 @@ public final class SlayerBoss extends Panel {
 	private final BoolSetting voidbound = add(new BoolSetting("forVoidbound", "Voidbound slayer", "Show this for Voidbound bosses (Nihil and the rest).", true));
 	private final BoolSetting voidgloom = add(new BoolSetting("forVoidgloom", "Voidgloom slayer", "Show this for the Voidgloom Seraph.", true));
 	private final BoolSetting revenant = add(new BoolSetting("forRevenant", "Revenant slayer", "Show this for the Revenant Horror.", true));
+	private final BoolSetting sven = add(new BoolSetting("forSven", "Wolf slayer", "Show this for the Sven Packmaster and Fenrir.", true));
 	private final dev.zenith.setting.ColorSetting outlineColor = add(new dev.zenith.setting.ColorSetting("outlineColor", "Outline color", "The box's and the line's color.", 0xFFB060FF));
 	private int bossId = -1;
 	/** The mini bosses a phase spawned, and when one was last seen: between two waves of them there is a moment with none. */
@@ -285,11 +286,12 @@ public final class SlayerBoss extends Panel {
 		else if (phase > 0 && System.currentTimeMillis() - phasedAt < 600_000) out.add(Component.literal("\u00a7dPhase " + phase).getVisualOrderText());
 		String l = bossText.toLowerCase(java.util.Locale.ROOT);
 		title = l.contains("nihil") || l.contains("endermauler") || l.contains("harbinger") || l.contains("drake") || l.contains("wyrmling") ? "Voidbound Slayer"
-				: l.contains("voidgloom") || l.contains("seraph") ? "Voidgloom Slayer" : l.contains("revenant") || l.contains("horror") ? "Revenant Slayer" : "Slayer Boss";
+				: l.contains("voidgloom") || l.contains("seraph") ? "Voidgloom Slayer" : l.contains("revenant") || l.contains("horror") ? "Revenant Slayer" : l.contains("sven") || l.contains("fenrir") ? "Wolf Slayer" : "Slayer Boss";
 		boolean wanted = switch (title) {
 			case "Voidbound Slayer" -> voidbound.on();
 			case "Voidgloom Slayer" -> voidgloom.on();
 			case "Revenant Slayer" -> revenant.on();
+			case "Wolf Slayer" -> sven.on();
 			default -> true;
 		};
 		if (!wanted) {

@@ -183,7 +183,9 @@ public final class HideDrops extends Feature {
 		if (!pair.filter()) Chat.show(pair.header());
 	}
 
-	private static void remember(String item) {
+	private static void remember(String said) {
+		String item = dev.zenith.core.ChatPicks.tidy(said);
+		if (item == null) return;
 		List<String> seen = Config.get().chatDrops;
 		if (seen.size() >= REMEMBERED || seen.stream().anyMatch(item::equalsIgnoreCase)) return;
 		seen.add(item);
@@ -203,10 +205,6 @@ public final class HideDrops extends Feature {
 	}
 
 	/** A staff roll that gave nothing names its drop "Frozen Fragment miss": not a drop of its own. */
-	private static boolean missed(String item) {
-		return item.toLowerCase(Locale.ROOT).endsWith(" miss");
-	}
-
 	/** Every drop there's a switch for, under each mob that gives it; then what only caches give, and the rest chat has named. */
 	public Map<String, List<String>> groups() {
 		Map<String, List<String>> out = new LinkedHashMap<>(dev.zenith.feature.price.DropTable.all());
@@ -215,20 +213,30 @@ public final class HideDrops extends Feature {
 		had.add("crypt cache");
 		had.add("infinieye");
 		for (Feature f : Features.all()) if (f instanceof dev.zenith.feature.price.CacheProfit c) add(out, had, "Caches", c.choices());
+		for (Feature f : Features.all()) if (f instanceof dev.zenith.feature.price.OrionProfit o) add(out, had, "Orion", o.choices());
+		for (Feature f : Features.all()) if (f instanceof dev.zenith.feature.price.DisturbedProfit d)
+			add(out, had, out.keySet().stream().filter(k -> k.endsWith("|The Disturbed")).findFirst().orElse("The Disturbed"), d.choices());
+		add(out, had, "Wormhole Core", dev.zenith.feature.scene.Gamble.coreRewards());
+		// The rolls name mobs too: "Special Zealot" is who was rolled for, not a drop.
+		dev.zenith.feature.price.DropTable.all().keySet().forEach(k -> had.add(dev.zenith.core.ChatPicks.key(k.substring(k.indexOf('|') + 1))));
 		List<String> other = new ArrayList<>(Config.get().chatDrops);
 		other.addAll(DropAlerts.pickedList());
 		other.addAll(Config.get().shownDrops.keySet());
 		other.addAll(Config.get().missPicks.keySet());
 		other.addAll(Config.get().debugPicks.keySet());
 		other.addAll(Config.get().lootRules.keySet());
-		other.removeIf(HideDrops::missed);
 		add(out, had, "Other", other);
 		return out;
 	}
 
 	private static void add(Map<String, List<String>> out, Set<String> had, String group, List<String> items) {
 		List<String> fresh = new ArrayList<>();
-		for (String item : items) if (had.add(dev.zenith.core.ChatPicks.key(item))) fresh.add(item);
-		if (!fresh.isEmpty()) out.put(group, fresh);
+		for (String said : items) {
+			String item = dev.zenith.core.ChatPicks.tidy(said);
+			if (item != null && had.add(dev.zenith.core.ChatPicks.key(item))) fresh.add(item);
+		}
+		if (fresh.isEmpty()) return;
+		if (out.containsKey(group)) fresh.addAll(0, out.get(group));
+		out.put(group, fresh);
 	}
 }

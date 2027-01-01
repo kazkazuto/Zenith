@@ -61,11 +61,16 @@ public final class LootPreferences {
 				&& rule.alert() != null && rule.gamble() != null) return rule;
 		if (!config.lootDefaults) return AUTOMATIC;
 		return switch (key) {
-			case "revenant viscera", "revenant flesh", "null ovoid", "rift goo" -> ROUTINE;
+			case "revenant viscera", "revenant flesh", "null ovoid", "rift goo", "wolf tooth", "bone" -> ROUTINE;
 			case "necron's handle", "warden heart", "judgement core", "void core", "frozen core",
 					"warden core", "golden egg", "phoenix" -> JACKPOT;
 			default -> AUTOMATIC;
 		};
+	}
+
+	/** Hides an item's drop and roll lines unless a rule for it was made already. */
+	public static void routine(Config config, String item) {
+		config.lootRules.putIfAbsent(ChatPicks.key(item), ROUTINE);
 	}
 
 	public static boolean hasRules() {

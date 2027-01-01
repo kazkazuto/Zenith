@@ -15,6 +15,9 @@ abstract class BigHeadMixin {
 	private void zenith$bigHead(HumanoidRenderState state, CallbackInfo ci) {
 		if (state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar)
 			dev.zenith.feature.emote.Move.apply(avatar,(HumanoidModel<?>)(Object)this);
+		// A worn head covers the whole head, but the hat layer hangs out half a pixel under it and the two undersides flicker.
+		if ((Object) this instanceof net.minecraft.client.model.player.PlayerModel own)
+			own.head.visible = state.wornHeadType == null || dev.zenith.Config.get().hideHelmet && dev.zenith.feature.HideArmor.applies(state);
 		float f = PlayerSize.headScale(state);
 		if (f == 1f) return;
 		HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
